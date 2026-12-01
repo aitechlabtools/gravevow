@@ -741,7 +741,7 @@ function DungeonStatus() {
   });
   const n = needsOf(exp.needs);
   return (
-    <><StatusAlign on={!phone} /><DunFrame title="Estado" testId="body-modal" closeId="body-close" closeKey="H"
+    <><StatusAlign on /><DunFrame title="Estado" testId="body-modal" closeId="body-close" closeKey="H"
       top={!(layout === "desktop") && sel && !pick && <ItemActions loc={sel} mode="dungeon" onClear={() => setSel(null)} buttonsOnly />}
       sheet={phone && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={() => setSel(null)} compact stacked /></SheetDrawer>}>
         <div className="dun-col flex flex-col dstatus-left" data-testid="intendencia-status">
@@ -851,11 +851,11 @@ function DungeonInventory() {
     return e;
   })();
   return (
-    <><StatsAlign on={layout !== 'phone'} /><DunFrame title="Inventario" testId="dungeon-inventory" closeId="btn-close-inventory" closeKey="I"
+    <><StatsAlign on /><DunFrame title="Inventario" testId="dungeon-inventory" closeId="btn-close-inventory" closeKey="I"
       top={layout !== 'desktop' && sel && <ItemActions loc={sel} mode="dungeon" onClear={clear} buttonsOnly />}
       sheet={layout === 'phone' && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={clear} compact stacked /></SheetDrawer>}>
-      <div className={layout !== 'phone' ? 'dun-col flex flex-col gap-4 dun-inv-left' : 'dun-col space-y-4'}>
-        <EquipmentView equipment={s.expedition.equipment} selected={sel} onSelect={setSel} mode="dungeon" portrait={<PlayerSprite scale={layout === 'phone' ? Math.max(6, Math.floor(window.innerHeight / 42)) : layout === 'tablet' ? 10 : 12} />} />
+      <div className={layout !== 'phone' ? 'dun-col flex flex-col gap-4 dun-inv-left' : 'dun-col flex flex-col gap-2 dun-inv-left'}>
+        <EquipmentView equipment={s.expedition.equipment} selected={sel} onSelect={setSel} mode="dungeon" portrait={<PlayerSprite scale={layout === 'phone' ? Math.max(4, Math.floor(window.innerHeight / 64)) : layout === 'tablet' ? 10 : 12} />} />
         <StatsList stats={stats} eff={effStats} resourceName={CLASSES[ch.classId].resourceName} grouped={layout !== 'phone' ? 'two' : true} />
       </div>
       <div className="dun-col"><InvBagColumn sel={sel} setSel={setSel} onOpen={layout === 'phone' ? (l) => { setSel(l); setSheet(true); } : undefined} /></div>
@@ -876,7 +876,7 @@ function StatusAlign({ on }: { on: boolean }) {
       const head = root.querySelector('[data-testid=body-row-head]') as HTMLElement | null;
       if (!left || !doll || !needs || !bag || !pocket || !bar || !head) return;
       const lt = left.getBoundingClientRect().top, pt = pocket.getBoundingClientRect().top + 6, bb = bar.getBoundingClientRect().bottom;
-      needs.style.height = `${bb - pt}px`; needs.style.paddingTop = '12px';
+      needs.style.height = `${bb - pt - 4}px`; needs.style.paddingTop = '12px';
       doll.style.flex = 'none'; doll.style.padding = '0'; doll.style.transform = '';
       doll.style.height = `${pt - lt}px`;
       const d = head.getBoundingClientRect().top - bag.getBoundingClientRect().top;
@@ -903,9 +903,19 @@ function StatsAlign({ on }: { on: boolean }) {
       const cell = (bag.querySelector('.slot') as HTMLElement).getBoundingClientRect().height;
       const mid = (tops[tops.length - 2] + cell + tops[tops.length - 1]) / 2;
       const bottom = bar.getBoundingClientRect().bottom;
-      st.style.height = `${Math.max(120, bottom - mid)}px`;
+      st.style.height = `${Math.max(60, bottom - mid)}px`;
       st.style.marginTop = 'auto';
       st.style.marginBottom = `${Math.max(0, (st.parentElement!.getBoundingClientRect().bottom) - bottom)}px`;
+      // Móvil: las casillas de equipo llenan el alto hasta la línea y la primera fila queda a ras de la mochila
+      const left = st.parentElement!, eq = left.querySelector('[data-testid=equipment]') as HTMLElement | null;
+      const b0 = (bag.querySelector('.slot') as HTMLElement).getBoundingClientRect().top;
+      if (eq && left.closest('.is-phone')) {
+        const size = Math.max(30, Math.floor((mid - 12 - b0 - 3 * 4) / 4) - 3);
+        eq.style.setProperty('--slot', `${size}px`); eq.style.setProperty('--slot-big', `${size}px`);
+        left.style.paddingTop = '0px';
+        const e0 = (eq.querySelector('.slot') as HTMLElement | null)?.getBoundingClientRect().top;
+        if (e0 !== undefined) left.style.paddingTop = `${Math.max(0, b0 - e0)}px`;
+      }
     };
     fit(); const t = window.setTimeout(fit, 60);
     window.addEventListener('resize', fit);
@@ -971,15 +981,29 @@ function InvBagColumn({ sel, setSel, onOpen }: { sel: Loc | null; setSel: (l: Lo
   const rows = Math.ceil(exp.backpack.length / 6);
   const extra = Math.max(0, Math.max(...Object.values(BAG_SIZES)) - exp.backpack.length);
   const bagScroll = false && rows > 4 ? { maxHeight: `calc(var(--slot) * 4 + 12px + 12px)`, overflowY: 'auto' as const } : undefined;
-  const slot = w ? (phone ? Math.max(34, Math.min(64, Math.floor((w - 6 * 4 - 12 - 2 - 12) / 7), Math.floor((window.innerHeight - 120) / 6) - 4)) : Math.max(44, Math.min(84, Math.floor((w - 5 * 4 - 12) / 6), Math.floor((window.innerHeight - 280) / 7)))) : 60;
+  const slot = w ? (phone ? Math.max(26, Math.min(64, Math.floor((w - 5 * 4 - 12) / 6), Math.floor((window.innerHeight - 168) / 7) - 4)) : Math.max(44, Math.min(84, Math.floor((w - 5 * 4 - 12) / 6), Math.floor((window.innerHeight - 280) / 7)))) : 60;
   // La rejilla siempre mide lo de la mochila más grande: las casillas que tu mochila no tiene salen apagadas
+  // Móvil (01/12): la ventana mide dos columnas iguales del ancho de la mochila
+  useEffect(() => { const win = ref.current?.closest('.dun-win') as HTMLElement | null; if (win && phone) { win.style.setProperty('--dun-bagw', `${slot * 6 + 20 + 12}px`); win.style.setProperty('--dun-btn', `${slot}px`); } }, [slot, phone]);
+  // Móvil: Ordenar y ✕ acaban justo en el borde derecho de la última casilla (medido tras pintar)
+  useEffect(() => {
+    if (!phone) return; const win = ref.current?.closest('.dun-win') as HTMLElement | null; const head = win?.querySelector('.dun-head>div') as HTMLElement | null;
+    const cells = [...(ref.current?.querySelectorAll('[data-testid=bag-grid] .slot') ?? [])].map((x) => x.getBoundingClientRect());
+    if (!head || !cells.length) return;
+    const l = Math.min(...cells.map((r) => r.left)), r = Math.max(...cells.map((c) => c.right));
+    win!.style.setProperty('--dun-bagvis', `${r - l}px`);
+    const col = ref.current!.closest('.dun-col') as HTMLElement | null;
+    if (col) { head.style.justifySelf = 'start'; head.style.marginLeft = `${l - col.getBoundingClientRect().left}px`; }
+  });
+  // 01/12: también en móvil el bolsillo va en fila bajo la mochila (como en escritorio) y se ven todas las casillas
+  const colPocket = false;
   const lockedCells = extra > 0 && <div className="grid gap-1 slot-grid bag-locked" style={{ gridTemplateColumns: 'repeat(6, var(--slot))' }} data-testid="bag-locked">
     {Array.from({ length: extra }, (_, i) => <div key={i} className="slot slot-off" style={{ width: 'var(--slot)', height: 'var(--slot)' }} title="Consigue una mochila más grande para usar esta casilla" aria-hidden />)}
   </div>;
   return (
     <div ref={ref} className="dun-bagcol" style={{ ['--slot' as string]: `${slot}px`, ['--slot-big' as string]: `${slot}px` }}>
-      {phone ? (
-        // Móvil: el bolsillo va en columna a la derecha de la mochila (sobra ancho y falta alto)
+      {colPocket ? (
+        // (Antes, en móvil) el bolsillo en columna a la derecha de la mochila (sobra ancho y falta alto)
         <div className="flex gap-3 items-start">
           <div data-testid="bag-grid" className="w-fit dun-bag-scroll" style={bagScroll}>
       <GridView grid={exp.backpack} container="backpack" cols={6} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={setSel}
@@ -994,11 +1018,11 @@ function InvBagColumn({ sel, setSel, onOpen }: { sel: Loc | null; setSel: (l: Lo
       {/* Escritorio: la rejilla siempre mide lo de la mochila más grande; las casillas que tu mochila no tiene salen apagadas con candado */}
       {lockedCells}
       </div>)}
-      {!phone && <div className="mt-3 flex items-center gap-3" data-testid="pocket-row">
+      {!colPocket && <div className={`${phone ? 'mt-2' : 'mt-3'} flex items-center gap-3`} data-testid="pocket-row">
         <GridView grid={exp.pocket} container="pocket" cols={3} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={setSel} onQuick={(l) => (onOpen ? onOpen(l) : actions.quickMove(l, 'backpack'))} />
         <span className="pocket-lock text-gold flex items-center gap-2" title="Bolsillo seguro: no se pierde al morir" aria-label="Bolsillo seguro"><LockGlyph /><span className="font-display text-sm tracking-wider">Bolsillo</span></span>
       </div>}
-      {!tutorial && <CarryBar className={`${phone ? 'mt-2 dun-carry' : 'mt-3'}`} />}
+      {!tutorial && <CarryBar className={phone ? 'mt-2 carry-fit' : 'mt-3'} />}
     </div>
   );
 }

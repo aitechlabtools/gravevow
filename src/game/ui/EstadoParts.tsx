@@ -117,7 +117,17 @@ const SIL: Record<Region, string> = {
 // alineados, tórax a la derecha y abdomen a la izquierda (entre brazo y pierna). La silueta baja OY para dejar sitio a la cabeza.
 type Card = { x: number; y: number; to: [number, number]; top?: boolean };
 type Geo = { VH: number; CW: number; K: number; OY: number; SX: (x: number) => number; SY: (y: number) => number; CARD: Record<Region, Card> };
-function geo(tall: boolean): Geo {
+function geo(tall: boolean, headTop = false): Geo {
+  if (tall && headTop) {
+    // Móvil (01/12): la ficha de la cabeza encima de la silueta, en el centro
+    const K = 1.78, OY = 70, SX = (x: number) => 300 + (x - 300) * K, SY = (y: number) => OY + y * K;
+    return { VH: 600, CW: 140, K, OY, SX, SY, CARD: {
+      head: { x: 230, y: 0, to: [SX(300), SY(8)], top: true },
+      armR: { x: 0, y: 230, to: [SX(234), SY(150)] }, armL: { x: 460, y: 230, to: [SX(366), SY(150)] },
+      abdomen: { x: 0, y: 360, to: [SX(262), SY(160)] }, thorax: { x: 460, y: 360, to: [SX(350), SY(110)] },
+      legR: { x: 0, y: 500, to: [SX(266), SY(262)] }, legL: { x: 460, y: 500, to: [SX(334), SY(262)] },
+    } };
+  }
   const K = tall ? 2 : 4 / 3, OY = tall ? 12 : 0, SX = (x: number) => 300 + (x - 300) * K, SY = (y: number) => OY + y * K;
   const R = tall ? 460 : 420, L = tall ? 0 : 20;
   const ys = [8, 86, 164, 242, 320];
@@ -170,8 +180,8 @@ function lesionsOf(body: Body, r: Region): { k: keyof typeof ICO; name: string; 
 /** Cuerpo: silueta y una ficha sin nombre por parte (iconos de lesión, barra y vida). Con una cura elegida o arrastrada,
  *  las partes donde sirve llevan una cruz «+» y borde dorado; tocar la ficha o la parte la aplica. El nombre y el detalle,
  *  en el tooltip y en la etiqueta accesible. */
-export function BodyMap({ body, shown, onPick, tall = false }: { body: Body; shown: string | null; onPick: (r: Region) => void; /** Silueta más grande en un lienzo más alto. */ tall?: boolean }) {
-  const { VH, CW, K, OY, SX, SY, CARD } = geo(tall);
+export function BodyMap({ body, shown, onPick, tall = false, headTop = false }: { body: Body; shown: string | null; onPick: (r: Region) => void; /** Silueta más grande en un lienzo más alto. */ tall?: boolean; /** Ficha de la cabeza encima (móvil). */ headTop?: boolean }) {
+  const { VH, CW, K, OY, SX, SY, CARD } = geo(tall, headTop);
   const ok = (r: Region) => !!shown && usefulOn(body, shown, r);
   return (
     <div className={`bmap ${tall ? 'bmap-tall' : ''}`} data-testid="body-map">

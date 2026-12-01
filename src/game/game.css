@@ -1967,3 +1967,48 @@ div.hb-acard{cursor:default}
 .dstatus-left .estado-need-top{display:flex;flex-direction:column;align-items:center;gap:6px}
 .dstatus-left .estado-need-top svg{width:28px;height:28px}
 .dstatus-left .estado-need-top .text-lg{font-size:1.2rem}
+.dun-win.is-phone .dstatus-left .estado-need-top svg{width:18px;height:18px}
+.dun-win.is-phone .dstatus-left .estado-need-top{gap:2px}
+.dun-win.is-phone .dstatus-left .estado-need-top .text-lg{font-size:.85rem}
+.dun-win.is-phone .dstatus-left .estado-need{padding:3px 2px}
+.dun-win.is-phone .dstatus-left .estado-needs{padding-top:6px}
+.dun-win.is-phone .dstatus-left .estado-need-row{flex:none}
+/* 01/12 · Móvil: Inventario y Estado con la misma columna derecha (mochila completa, bolsillo en fila y carga); a la izquierda,
+   equipo alineado con la mochila y atributos (tres columnas) repartidos hasta el final de la carga */
+.dun-win.is-phone .dun-inv-left .stats-grouped{box-sizing:border-box;flex-shrink:0;border-top-color:rgba(201,162,39,.25)}
+.dun-inv-left .stats-grouped>div{display:flex;flex-direction:column;justify-content:space-around}
+.dun-win.is-phone .dstatus-left .estado-need-row{flex:1}
+.dun-win.is-phone .pocket-lock .text-sm{font-size:11px}
+.dun-win.is-phone{grid-template-columns:minmax(0,1fr) auto;column-gap:16px}
+/* 01/12 · Móvil en ventana (no a pantalla completa): marco dorado, mismo margen interior por los cuatro lados; Ordenar y ✕
+   acaban en el borde derecho de la mochila y la carga va de borde a borde de la mochila */
+.dun-win.is-phone{width:calc(100% - 16px);height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);border-width:2px;padding:10px 12px}
+.dun-win.is-phone .dun-head>div{justify-content:flex-end;margin-right:6px;gap:8px}
+.dun-win.is-phone .dun-close{width:44px;height:44px;margin:0!important;min-width:44px!important;min-height:44px!important}
+.dun-win.is-phone .dun-top{display:none}
+.dun-win.is-phone .dun-inv-left,.dun-win.is-phone .dstatus-left{padding-left:2px}
+.dun-win.is-phone .dun-head>div{margin-right:11px}
+.dun-win.is-phone .dun-bagcol>[data-testid=carry-bar].carry-fit{width:calc(var(--slot) * 6 + 15px)}
+.dun-win.is-phone [data-testid=pocket-row]{gap:8px}
+.dun-win.is-phone{border:2px solid rgba(201,162,39,.55)}
+/* 01/12 · Móvil: dos columnas iguales (equipo/atributos o cuerpo | mochila); la ventana mide justo eso y se centra */
+.dun-win.is-phone{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;width:min(calc(100% - 16px), calc(var(--dun-bagw, 340px) * 2 + 16px + 28px));justify-self:center;margin:0 auto}
+/* Cada columna: al menos 290 px (caben los atributos en tres columnas); la mochila, centrada en la suya */
+.dun-win.is-phone{width:min(calc(100% - 16px), calc(max(var(--dun-bagw, 340px), 290px) * 2 + 16px + 28px))}
+.dun-win.is-phone .dun-grid>:last-child .dun-bagcol{width:var(--dun-bagw);margin:0 auto}
+.dun-win.is-phone .dun-head>div{margin-right:calc((max(var(--dun-bagw, 340px), 290px) - var(--dun-bagw, 340px)) / 2 + 11px)}
+.dun-win.is-phone .dun-grid>:last-child{align-items:center}
+.dun-win.is-phone .dun-head>div{width:calc(var(--dun-bagw, 340px) - 12px);justify-self:center;margin-right:0}
+/* Móvil: Ordenar y ✕ del tamaño de una casilla de la mochila, con la misma separación (4 px) y a ras de su borde derecho */
+.dun-win.is-phone .dun-head>div{gap:4px;width:calc(var(--dun-bagw, 340px) - 12px)}
+.dun-win.is-phone .dun-head .btn.icon-btn{width:var(--dun-btn,44px)!important;height:var(--dun-btn,44px)!important;min-width:0!important;min-height:0!important;padding:0;display:flex;align-items:center;justify-content:center}
+.dun-win.is-phone .dun-head .btn.icon-btn svg{width:16px;height:16px}
+.dun-win.is-phone .dun-head>div{width:var(--dun-bagvis, calc(var(--dun-bagw, 340px) - 12px))}
+.dun-win.is-phone [data-testid=pocket-row] .pocket-lock{gap:4px}
+.dun-win.is-phone [data-testid=pocket-row] .pocket-lock .text-sm{font-size:10px;letter-spacing:.04em}
+.dun-win.is-phone [data-testid=pocket-row]{gap:6px}
+/* 01/12 (2) · Móvil: la ventana acaba justo tras la mochila. Izquierda 290 px (equipo y atributos o cuerpo); derecha, el ancho de la mochila */
+.dun-win.is-phone{grid-template-columns:minmax(0,1fr) var(--dun-bagw, 200px);width:min(calc(100% - 16px), calc(290px + 16px + var(--dun-bagw, 200px) + 28px))}
+.dun-win.is-phone .dun-grid>:last-child{align-items:stretch}
+.dun-win.is-phone{padding-right:6px;width:min(calc(100% - 16px), calc(290px + 16px + var(--dun-bagw, 200px) + 22px))}
+.dun-win.is-phone{padding-right:3px;width:min(calc(100% - 16px), calc(290px + 16px + var(--dun-bagw, 200px) + 19px))}
