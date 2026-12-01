@@ -2012,3 +2012,34 @@ div.hb-acard{cursor:default}
 .dun-win.is-phone .dun-grid>:last-child{align-items:stretch}
 .dun-win.is-phone{padding-right:6px;width:min(calc(100% - 16px), calc(290px + 16px + var(--dun-bagw, 200px) + 22px))}
 .dun-win.is-phone{padding-right:3px;width:min(calc(100% - 16px), calc(290px + 16px + var(--dun-bagw, 200px) + 19px))}
+/* 01/12 (3) · Móvil a pantalla completa otra vez (en ventana todo quedaba pequeño): sin marco, margen interior mínimo y
+   la mochila lo más grande que permite el alto (8 filas: cabecera, 6 de mochila y bolsillo, más la carga) */
+.dun-win.is-phone{width:100%!important;height:100dvh;max-height:100dvh;border:0!important;padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left))!important;row-gap:4px}
+.dun-win.is-phone .dun-head>h2{font-size:.95rem}
+/* Móvil (bolsillo en columna): la carga va de la primera casilla de la mochila a la última del bolsillo */
+.dun-win.is-phone .dun-bagcol>[data-testid=carry-bar].carry-fit{width:var(--dun-bagvis);margin-left:6px}
+/* 01/12 · Botín (cofres, bolsas y cuerpos) con el marco del Inventario: «Cogerlo todo» en la cabecera desde la primera columna de la mochila */
+.dun-top .loot-top-acts{margin-left:0}
+.loot-takeall{min-height:44px;white-space:nowrap}
+.dun-win.is-phone .loot-takeall{min-height:0;height:var(--dun-btn,36px);padding:0 .6rem;font-size:12px}
+.dun-win.is-phone .dun-top{display:block}
+.dun-win.is-phone .dun-top [data-testid=item-actions]{display:none}
+.loot-left-col .share-pile{gap:4px}
+/* 01/12 · Móvil: necesidades con el icono a la izquierda y el % a la derecha */
+.dun-win.is-phone .dstatus-left .estado-need-top{flex-direction:row;gap:8px}
+.dun-win.is-phone .dun-top{padding-left:0}
+/* 01/12 · Botín en ventana: misma altura que el Inventario (la mochila no cambia) y solo el ancho justo del contenido */
+.dun-win.dun-loot{width:auto;max-width:calc(100% - 2rem)}
+.dun-win.dun-loot .dun-head,.dun-win.dun-loot .dun-grid{grid-template-columns:auto auto}
+.dun-win.is-phone.dun-loot{width:auto!important;max-width:100%;grid-template-columns:auto var(--dun-bagw, 200px);justify-content:center;border:2px solid rgba(201,162,39,.55)!important}
+.dun-win.dun-loot .dun-top{padding-left:0}
+.dun-win.dun-loot .loot-left-col{width:max-content}
+.dun-win.dun-loot{--dun-lootw:calc(var(--dun-slot, 56px) * 6 + 20px + 12px)}
+.dun-win.dun-loot:not(.is-phone) .dun-head,.dun-win.dun-loot:not(.is-phone) .dun-grid{grid-template-columns:var(--dun-lootw) auto}
+.dun-win.is-phone.dun-loot{grid-template-columns:var(--dun-lootw) var(--dun-bagw, 200px)}
+.dun-win.dun-loot:not(.is-phone) .dun-top{padding-left:6px}
+/* Móvil, botín: mismo hueco (≈ el de mochila–bolsillo) en el borde izquierdo, entre botín y mochila y en el borde derecho */
+.dun-win.is-phone.dun-loot{padding-left:13px!important;padding-right:19px!important;column-gap:4px;grid-template-columns:var(--dun-lootw) calc(var(--dun-bagvis, 260px) + 6px)}
+.dun-win.is-phone.dun-loot .dun-grid>:last-child{overflow:visible}
+/* 01/12 · Táctil: la conversación queda abajo de la pantalla (como en escritorio) */
+.talk-wrap.talk-touch{align-items:flex-end;padding-bottom:max(var(--pad),env(safe-area-inset-bottom))}

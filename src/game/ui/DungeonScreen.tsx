@@ -17,7 +17,7 @@ import { DungeonScene, activeScene } from '../engine/DungeonScene';
 import { actions, getState, useGame, exposeDebug } from '../state/store';
 import { computeStats } from '../../core/stats';
 import { CLASSES } from '../../core/data/classes';
-import { getItem, RARITY_INFO } from '../../core/data/items';
+import { getItem } from '../../core/data/items';
 import { countItem, gridValue, stackAt, type Loc } from '../../core/inventory';
 import type { ItemStack } from '../../core/types';
 import { timeLeft } from '../../core/expedition';
@@ -46,9 +46,9 @@ import { shareVerdict } from '../../core/social';
 import { pinnedQuests, questDef, questProgress } from '../../core/quests';
 import { planPayment } from '../../core/share';
 import { useLayout } from '../../config/ui';
-import { Panel } from './kit';
 import { SORT_ICON } from './kit/tabIcons';
 import { PixelIcon } from '../../shared/community';
+import { SplitPicker } from './pointerDrag';
 import { BAG_SIZES } from '../../config/gold';
 
 export function DungeonScreen() {
@@ -496,137 +496,56 @@ function SharePile({ pile, lootId, name, cols }: { pile: ItemStack[]; lootId: st
   );
 }
 
-/** Cuánto coger o dar de un montón: − y +, atajos y a quién va. Sin aliado, solo «Para mí». */
-function QtyPicker({ stack, lootId, index, name, onDone }: { stack: ItemStack; lootId: string; index: number; name?: string; onDone: () => void }) {
-  const max = stack.qty;
-  const [n, setN] = useState(max > 1 ? Math.max(1, Math.floor(max / 2)) : 1);
-  const k = Math.min(n, max);
-  return (
-    <div className="qty-pick" data-testid="qty-picker">
-      <div className="share-label" style={{ color: RARITY_INFO[getItem(stack.itemId).rarity].color }}>{getItem(stack.itemId).name}{max > 1 ? ` · ${max}` : ''}</div>
-      {max > 1 && (
-        <div className="qty-row">
-          <button className="btn qty-b" onClick={() => setN(Math.max(1, k - 1))} disabled={k <= 1} aria-label="Uno menos">−</button>
-          <b className="qty-n" data-testid="qty-n">{k}</b>
-          <button className="btn qty-b" onClick={() => setN(Math.min(max, k + 1))} disabled={k >= max} aria-label="Uno más">+</button>
-          <span className="flex-1" />
-          <button className={`btn qty-b ${k === 1 ? 'qty-on' : ''}`} onClick={() => setN(1)}>1</button>
-          <button className={`btn qty-b ${k === Math.max(1, Math.floor(max / 2)) ? 'qty-on' : ''}`} onClick={() => setN(Math.max(1, Math.floor(max / 2)))} data-testid="qty-half">Mitad</button>
-          <button className={`btn qty-b ${k === max ? 'qty-on' : ''}`} onClick={() => setN(max)} data-testid="qty-all">Todo</button>
-        </div>
-      )}
-      <div className="qty-to">
-        <button className="btn" onClick={() => { actions.takeFromLoot(lootId, index, k); onDone(); }} data-testid="btn-take-part">Para mí</button>
-        {name && <button className="btn btn-ally" onClick={() => { actions.giveToRival(lootId, index, k); onDone(); }} data-testid="btn-give">Para {name}</button>}
-      </div>
-    </div>
-  );
-}
-
 function LootModal() {
   const s = useGame((x) => x);
   const layout = useLayout();
   const [sel, setSel] = useState<Loc | null>(null);
+  /** Reparto con aliado: montón del botín tocado (ventana mínima con «Para mí» y «Para …»). */
+  const [pick, setPick] = useState<number | null>(null);
   useClearOnDrop(useCallback(() => setSel(null), []));
-  // El fondo solo cierra si el toque empezó en él: el «clic» del dedo que abrió el cofre (botón «Usar») no la cierra
-  const bgDown = useRef(false);
   if (s.modal?.type !== 'loot' || !s.expedition) return null;
   const session = s.modal.session;
-  const grid = s.chests[session.id] ?? s.bags[session.id]?.grid ?? [];
+  const lid = session.id;
+  const grid = s.chests[lid] ?? s.bags[lid]?.grid ?? [];
   const share = session.shareAsked && s.rival.disposition === 'allied';
   const who = getWanderer(s.rival.who).name.split(' ')[0];
-  const selIndex = sel?.kind === 'grid' && sel.container === 'loot' ? sel.index : -1;
-  const selStack = selIndex >= 0 ? grid[selIndex] : null;
   const pile = session.pile ?? [];
-  const picker = selStack
-    ? <QtyPicker key={selStack.uid} stack={selStack} lootId={session.id} index={selIndex} name={share ? who : undefined} onDone={() => setSel(null)} />
-    : null;
-  const strip = (compact?: boolean) => share && <ShareStrip given={session.givenValue ?? 0} total={session.totalValue ?? 0} single={session.single} who={s.rival.who} compact={compact} />;
-  const fair = share && <button className="btn btn-ally" onClick={() => { actions.fairShare(session.id); setSel(null); }} data-testid="btn-fair-share">Reparto justo</button>;
-  const close = <button className="btn loot-x" onClick={() => actions.closeLoot()} aria-label="Cerrar" title="Cerrar (Esc)" data-testid="btn-close-loot">✕</button>;
-  const lootGrid = (cols: number) => (
-    <GridView grid={grid} container="loot" cols={cols} lootId={session.id} equipment={s.expedition!.equipment} mode="dungeon" selected={sel} onSelect={setSel}
-      onQuick={(l) => actions.quickMove(l, 'backpack', session.id)} onAlt={(l) => actions.quickMove(l, 'backpack', session.id)} />
+  const same = (x: Loc | null, y: Loc) => !!x && JSON.stringify(x) === JSON.stringify(y);
+  // Como en el Inventario: tocar elige; con algo elegido, tocar una casilla libre (del botín o de la mochila) lo lleva allí.
+  const onSelect = (l: Loc) => {
+    if (share && l.kind === 'grid' && l.container === 'loot') { setPick(l.index); setSel(null); return; }
+    if (sel && sel.kind === 'grid' && l.kind === 'equip') { actions.transfer(sel, l, lid); setSel(null); return; }
+    setSel(same(sel, l) ? null : l);
+  };
+  const onEmpty = (l: Loc) => { if (!sel) return; actions.transfer(sel, l, lid); setSel(null); };
+  const pickStack = pick !== null ? grid[pick] : null;
+  const picker = pickStack && pick !== null && (
+    <SplitPicker key={pickStack.uid} itemId={pickStack.itemId} qty={pickStack.qty} all onClose={() => setPick(null)} buttons={[
+      { label: 'Para mí', onOk: (n) => actions.takeFromLoot(lid, pick, n), testId: 'btn-take-part' },
+      { label: `Para ${who}`, onOk: (n) => actions.giveToRival(lid, pick, n), cls: 'btn-ally', testId: 'btn-give' },
+    ]} />
   );
-  const bp = s.expedition.backpack;
-  const packGrid = (cols: number) => (
-    <GridView grid={bp} container="backpack" cols={cols} lootId={session.id} equipment={s.expedition!.equipment} mode="dungeon"
-      onQuick={(l) => actions.quickMove(l, 'loot', session.id)} onAlt={(l) => actions.quickMove(l, 'loot', session.id)} />
+  const phone = layout === 'phone';
+  // «Cogerlo todo» (y «Reparto justo») en la cabecera, desde la primera columna de la mochila
+  const top = (
+    <div className="flex gap-2 items-center loot-top-acts">
+      <button className="btn btn-gold loot-takeall" onClick={() => actions.takeAll(lid)} data-testid="btn-take-all">Cogerlo todo</button>
+      {share && <button className="btn btn-ally loot-takeall" onClick={() => { actions.fairShare(lid); setSel(null); }} data-testid="btn-fair-share">Reparto justo</button>}
+    </div>
   );
-  if (layout === 'phone') {
-    // Móvil (23/11): ventana flotante con la mazmorra detrás; abajo, «Cogerlo todo» o, con algo tocado, cuántos coger
-    return (
-      <div className="absolute inset-0 z-50 fade-in" data-testid="loot-modal">
-        <div className="absolute inset-0 bg-black/45" onPointerDown={() => { bgDown.current = true; }} onClick={() => { if (bgDown.current) actions.closeLoot(); bgDown.current = false; }} aria-hidden />
-        <div className="loot-win" role="dialog" aria-label={session.title}>
-          <div className="loot-win-hd">
-            {share ? <div className="flex-1 min-w-0">{strip(true)}</div> : <span className="font-display text-gold text-[15px] tracking-[0.06em] truncate flex-1">{session.title}</span>}
-            {fair}{close}
-          </div>
-          <div className="loot-win-bd">
-            <div className="min-w-0 shrink-0 overflow-y-auto scroll-thin"><div className="loot-win-h">{share ? 'Saco' : 'Dentro'}</div>{lootGrid(3)}{grid.every((x) => !x) && <p className="text-stone-400 text-[13px] mt-2 italic">Vacío.</p>}</div>
-            {share && <div className="min-w-0 shrink-0 overflow-y-auto scroll-thin"><SharePile pile={pile} lootId={session.id} name={who} cols={2} /></div>}
-            <div className="w-px bg-[#2a2830] shrink-0" />
-            <div className="min-w-0 flex-1 overflow-y-auto scroll-thin"><div className="loot-win-h">Tuyo · {bp.filter(Boolean).length}/{bp.length}</div>{packGrid(share ? 4 : 7)}</div>
-          </div>
-          <div className="loot-win-ft" data-testid="loot-bar">
-            {picker ?? (<>
-              <span className="min-w-0 flex-1 text-[12px] text-stone-400 leading-tight">{share ? `Toca algo para repartirlo con ${who}.` : 'Toca algo para elegir cuántos coger.'}</span>
-              <button className="btn btn-gold" style={{ minHeight: 44 }} onClick={() => actions.takeAll(session.id)} data-testid="btn-take-all">Cogerlo todo</button>
-            </>)}
-          </div>
-        </div>
-      </div>
-    );
-  }
-  if (layout !== 'desktop') {
-    const phone = false;
-    return (
-      <div className="absolute inset-0 z-50 flex flex-col fade-in loot-touch" data-testid="loot-modal">
-        <div className="loot-top">
-          {share ? strip(true) : <div className="panel-title loot-title">{session.title}</div>}
-          {fair}{close}
-        </div>
-        <div className="loot-cols">
-          <Panel className="min-h-0 shrink-0 loot-from" bodyClassName="overflow-y-auto scroll-thin">
-            <div className="share-label">{share ? 'Saco' : session.title}</div>
-            {lootGrid(phone ? 3 : 5)}
-          </Panel>
-          {share && <Panel className="min-h-0 shrink-0 loot-ally" bodyClassName="overflow-y-auto scroll-thin"><SharePile pile={pile} lootId={session.id} name={who} cols={2} /></Panel>}
-          <Panel className="min-h-0 flex-1 min-w-0" bodyClassName="min-h-0 h-full flex flex-col">
-            {picker ?? (
-              <>
-                <div className="share-label">Tuyo · {bp.filter(Boolean).length}/{bp.length}</div>
-                <div className="flex-1 min-h-0 overflow-y-auto scroll-thin">{packGrid(phone ? 5 : 6)}</div>
-                <button className="btn btn-gold mt-2" style={{ minHeight: 48 }} onClick={() => actions.takeAll(session.id)} data-testid="btn-take-all">Cogerlo todo</button>
-              </>
-            )}
-          </Panel>
-        </div>
-      </div>
-    );
-  }
   return (
-    <Modal onClose={() => actions.closeLoot()} fit testId="loot-modal">
-      <div className="loot-head">
-        <h2 className="panel-title text-lg">{session.title}</h2>
-        <span className="flex-1" />
-        {fair}
-        <button className="btn btn-gold" onClick={() => actions.takeAll(session.id)} data-testid="btn-take-all">Cogerlo todo</button>
-        {close}
-      </div>
-      {strip()}
-      <div className="loot-grid">
-        <div className="loot-left">
-          <div className="loot-pair">
-            <div><div className="share-label">{share ? 'Saco' : 'Contenido'}</div>{lootGrid(4)}{grid.every((x) => !x) && <p className="text-stone-400 text-sm mt-2 italic">Vacío.</p>}</div>
-            {share && <SharePile pile={pile} lootId={session.id} name={who} cols={2} />}
-          </div>
-          {picker}
+    <>{picker}<DunFrame cls="dun-loot" title={session.title} testId="loot-modal" closeId="btn-close-loot" closeKey="Esc" onClose={() => actions.closeLoot()} top={top}>
+      <div className="dun-col flex flex-col gap-3 loot-left-col" style={{ ['--slot' as string]: 'var(--dun-slot, 56px)', ['--slot-big' as string]: 'var(--dun-slot, 56px)' }}>
+        {share && <ShareStrip given={session.givenValue ?? 0} total={session.totalValue ?? 0} single={session.single} who={s.rival.who} compact={phone} />}
+        <div data-testid="loot-grid">
+          <GridView grid={grid} container="loot" cols={6} lootId={lid} equipment={s.expedition.equipment} mode="dungeon" selected={sel} onSelect={onSelect} onEmpty={onEmpty}
+            onQuick={(l) => actions.quickMove(l, 'backpack', lid)} onAlt={(l) => actions.quickMove(l, 'backpack', lid)} />
+          {grid.every((x) => !x) && <p className="text-stone-400 text-sm mt-2 italic px-1.5">Vacío.</p>}
         </div>
-        <div><div className="share-label">Tu mochila · {bp.filter(Boolean).length}/{bp.length}</div>{packGrid(6)}{!s.tutorial && <CarryBar className="mt-2" />}</div>
+        {share && <SharePile pile={pile} lootId={lid} name={who} cols={6} />}
       </div>
-    </Modal>
+      <div className="dun-col"><InvBagColumn sel={sel} setSel={setSel} onSelect={onSelect} onEmpty={onEmpty} lootId={lid} onQuickBag={(l) => actions.quickMove(l, 'loot', lid)} /></div>
+    </DunFrame></>
   );
 }
 
@@ -724,6 +643,7 @@ function DungeonStatus() {
   const [sel, setSel] = useState<Loc | null>(null);
   useClearOnDrop(useCallback(() => setSel(null), []));
   const drag = useDrag();
+  const tap = useTapMove(sel, setSel);
   const body = expBody(exp, profile);
   const stackOf = (l: Loc | null) => (l?.kind === 'grid' && (l.container === 'backpack' || l.container === 'pocket') ? exp[l.container][l.index] : null);
   const isCure = (id?: string | null) => !!id && ['treat', 'heal'].includes(getItem(id).use?.kind ?? '') && getItem(id).use?.kind !== undefined && !(getItem(id).use?.kind === 'treat' && (getItem(id).use as { treat?: string }).treat === 'painkiller');
@@ -748,7 +668,7 @@ function DungeonStatus() {
           <div className="flex-1 min-h-0 flex items-center justify-center estado-doll"><BodyMap body={body} shown={shown} onPick={(r) => sel && apply(sel, r)} tall /></div>
           <StatusNeeds body={body} needs={n} prep={exp.prep ?? null} eta={(k) => nextText(k, n, exp.body)} />
         </div>
-        <div className="dun-col" data-testid="dungeon-status-bag"><InvBagColumn sel={sel} setSel={(l) => setSel(l && sel && JSON.stringify(sel) === JSON.stringify(l) ? null : l)} onOpen={phone ? (l) => { setSel(l); setSheet(true); } : undefined} /></div>
+        <div className="dun-col" data-testid="dungeon-status-bag"><InvBagColumn sel={sel} setSel={setSel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} onOpen={phone ? (l) => { setSel(l); setSheet(true); } : undefined} /></div>
     </DunFrame></>
   );
 }
@@ -839,6 +759,7 @@ function DungeonInventory() {
   const [sel, setSel] = useState<Loc | null>(null);
   useClearOnDrop(useCallback(() => setSel(null), []));
   const clear = useCallback(() => setSel(null), []);
+  const tap = useTapMove(sel, setSel);
   if (!s.expedition || !s.profile) return null;
   const ch = s.profile.character;
   const stats = computeStats(ch.classId, ch.level, s.expedition.equipment);
@@ -855,10 +776,10 @@ function DungeonInventory() {
       top={layout !== 'desktop' && sel && <ItemActions loc={sel} mode="dungeon" onClear={clear} buttonsOnly />}
       sheet={layout === 'phone' && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={clear} compact stacked /></SheetDrawer>}>
       <div className={layout !== 'phone' ? 'dun-col flex flex-col gap-4 dun-inv-left' : 'dun-col flex flex-col gap-2 dun-inv-left'}>
-        <EquipmentView equipment={s.expedition.equipment} selected={sel} onSelect={setSel} mode="dungeon" portrait={<PlayerSprite scale={layout === 'phone' ? Math.max(4, Math.floor(window.innerHeight / 64)) : layout === 'tablet' ? 10 : 12} />} />
+        <EquipmentView equipment={s.expedition.equipment} selected={sel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} mode="dungeon" portrait={<PlayerSprite scale={layout === 'phone' ? Math.max(4, Math.floor(window.innerHeight / 64)) : layout === 'tablet' ? 10 : 12} />} />
         <StatsList stats={stats} eff={effStats} resourceName={CLASSES[ch.classId].resourceName} grouped={layout !== 'phone' ? 'two' : true} />
       </div>
-      <div className="dun-col"><InvBagColumn sel={sel} setSel={setSel} onOpen={layout === 'phone' ? (l) => { setSel(l); setSheet(true); } : undefined} /></div>
+      <div className="dun-col"><InvBagColumn sel={sel} setSel={setSel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} onOpen={layout === 'phone' ? (l) => { setSel(l); setSheet(true); } : undefined} /></div>
     </DunFrame></>
   );
 }
@@ -924,9 +845,21 @@ function StatsAlign({ on }: { on: boolean }) {
   return null;
 }
 
+/** Como en el Alijo: tocar un objeto lo elige (o lo suelta si ya estaba elegido); con uno elegido, tocar una casilla libre o una
+ *  ranura de equipo lo lleva allí (o lo equipa, cambiando lo puesto). */
+function useTapMove(sel: Loc | null, setSel: (l: Loc | null) => void) {
+  const same = (a: Loc | null, b: Loc) => !!a && JSON.stringify(a) === JSON.stringify(b);
+  const onSelect = (l: Loc) => {
+    if (sel && sel.kind === 'grid' && l.kind === 'equip') { actions.transfer(sel, l); setSel(null); return; }
+    setSel(same(sel, l) ? null : l);
+  };
+  const onEmpty = (l: Loc) => { if (!sel) return; actions.transfer(sel, l); setSel(null); };
+  return { onSelect, onEmpty };
+}
+
 /** Marco común de Inventario y Estado en la mazmorra: siempre en ventana (28/11; en móvil, compacta),
  *  con la misma cabecera (título, Ordenar y ✕) y dos columnas que se desplazan por separado si no caben. */
-function DunFrame({ title, testId, closeId, closeKey, children, top, sheet }: { title: string; testId: string; closeId: string; closeKey: string; children: ReactNode; /** Acciones del objeto elegido, en la cabecera junto a Ordenar y ✕. */ top?: ReactNode; /** Cajón de la ficha (móvil). */ sheet?: ReactNode }) {
+function DunFrame({ title, testId, closeId, closeKey, children, top, sheet, cls = '', onClose = () => actions.closeModal() }: { /** Clase extra de la ventana (botín: `dun-loot`). */ cls?: string; title: string; testId: string; closeId: string; closeKey: string; children: ReactNode; onClose?: () => void; /** Acciones del objeto elegido, en la cabecera junto a Ordenar y ✕. */ top?: ReactNode; /** Cajón de la ficha (móvil). */ sheet?: ReactNode }) {
   const layout = useLayout();
   // Misma rejilla que el cuerpo: el título sobre la columna izquierda; sobre la mochila, las acciones (desde su primera casilla)
   // y Ordenar (hasta su última casilla); en el móvil, ✕ queda encima del bolsillo.
@@ -935,18 +868,18 @@ function DunFrame({ title, testId, closeId, closeKey, children, top, sheet }: { 
       <div className="flex gap-2 items-center min-w-0">
         <div className="dun-top min-w-0 flex-1">{top}</div>
         <button className="btn icon-btn shrink-0" style={{ minWidth: 44, minHeight: 44 }} onClick={() => { actions.groupGold('backpack'); actions.sortContainer('backpack'); }} aria-label="Ordenar la mochila" title="Ordenar: agrupa el oro y ordena la mochila" data-testid="btn-sort-bag"><PixelIcon rows={SORT_ICON} size={24} color="currentColor" /></button>
-        <button className="btn icon-btn shrink-0 dun-close" style={{ minWidth: 44, minHeight: 44 }} onClick={() => actions.closeModal()} aria-label={`Cerrar (${closeKey} o Escape)`} title={`Cerrar · ${closeKey}`} data-testid={closeId}>✕</button></div></div>
+        <button className="btn icon-btn shrink-0 dun-close" style={{ minWidth: 44, minHeight: 44 }} onClick={onClose} aria-label={`Cerrar (${closeKey} o Escape)`} title={`Cerrar · ${closeKey}`} data-testid={closeId}>✕</button></div></div>
   );
   const phone = layout === 'phone';
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 fade-in" data-modal onMouseDown={(e) => e.target === e.currentTarget && actions.closeModal()} data-testid={testId} role="dialog" aria-label={title}>
-      <div className={`panel panel-gold dun-win ${phone ? 'is-phone' : ''}`}>{head}<div className="dun-grid">{children}</div></div>{sheet}
+    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 fade-in" data-modal onMouseDown={(e) => e.target === e.currentTarget && onClose()} data-testid={testId} role="dialog" aria-label={title}>
+      <div className={`panel panel-gold dun-win ${phone ? 'is-phone' : ''} ${cls}`}>{head}<div className="dun-grid">{children}</div></div>{sheet}
     </div>
   );
 }
 
 /** Columna de la mochila del inventario (escritorio): casillas que llenan el ancho, alineadas con la barra de carga. */
-function InvBagColumn({ sel, setSel, onOpen }: { sel: Loc | null; setSel: (l: Loc | null) => void; /** Móvil: doble toque abre la ficha en lugar de la acción rápida. */ onOpen?: (l: Loc) => void }) {
+function InvBagColumn({ sel, setSel, onOpen, onSelect, onEmpty, lootId, onQuickBag }: { sel: Loc | null; setSel: (l: Loc | null) => void; onSelect?: (l: Loc) => void; onEmpty?: (l: Loc) => void; /** Botín abierto: la mochila acepta lo que se suelta desde él. */ lootId?: string; /** Doble toque en la mochila (botín: devolverlo al cofre). */ onQuickBag?: (l: Loc) => void; /** Móvil: doble toque abre la ficha en lugar de la acción rápida. */ onOpen?: (l: Loc) => void }) {
   const exp = useGame((x) => x.expedition)!;
   const tutorial = useGame((x) => x.tutorial);
   const ref = useRef<HTMLDivElement | null>(null);
@@ -962,7 +895,7 @@ function InvBagColumn({ sel, setSel, onOpen }: { sel: Loc | null; setSel: (l: Lo
   if (key !== selKey.current) { selKey.current = key; selUid.current = null; }
   const atSel = sel ? stackAt({ backpack: exp.backpack, pocket: exp.pocket, equipment: exp.equipment, stash: [], shared: [], loot: [] }, sel) : null;
   useEffect(() => {
-    if (!sel) { selUid.current = null; return; }
+    if (!sel || (sel.kind === 'grid' && sel.container === 'loot')) { selUid.current = null; return; }
     if (!atSel || (selUid.current && atSel.uid !== selUid.current)) { setSel(null); selUid.current = null; return; }
     selUid.current = atSel.uid;
   }, [sel, atSel, setSel]);
@@ -978,25 +911,34 @@ function InvBagColumn({ sel, setSel, onOpen }: { sel: Loc | null; setSel: (l: Lo
   });
   // En el móvil la mochila (6) y el bolsillo (1, a la derecha) llenan juntos el ancho: así la carga y la cabecera acaban en el mismo borde.
   // Mochilas de 30 y 36 casillas: mismas casillas; la rejilla enseña 4 filas y el resto se ve con scroll
-  const rows = Math.ceil(exp.backpack.length / 6);
   const extra = Math.max(0, Math.max(...Object.values(BAG_SIZES)) - exp.backpack.length);
-  const bagScroll = false && rows > 4 ? { maxHeight: `calc(var(--slot) * 4 + 12px + 12px)`, overflowY: 'auto' as const } : undefined;
-  const slot = w ? (phone ? Math.max(26, Math.min(64, Math.floor((w - 5 * 4 - 12) / 6), Math.floor((window.innerHeight - 168) / 7) - 4)) : Math.max(44, Math.min(84, Math.floor((w - 5 * 4 - 12) / 6), Math.floor((window.innerHeight - 280) / 7)))) : 60;
+  const slot = w ? (phone ? Math.max(26, Math.min(64, Math.floor((w - 6 * 4 - 36) / 7), Math.floor((window.innerHeight - 48) / 7) - 4)) : Math.max(44, Math.min(84, Math.floor((w - 5 * 4 - 12) / 6), Math.floor((window.innerHeight - 280) / 7)))) : 60;
   // La rejilla siempre mide lo de la mochila más grande: las casillas que tu mochila no tiene salen apagadas
   // Móvil (01/12): la ventana mide dos columnas iguales del ancho de la mochila
-  useEffect(() => { const win = ref.current?.closest('.dun-win') as HTMLElement | null; if (win && phone) { win.style.setProperty('--dun-bagw', `${slot * 6 + 20 + 12}px`); win.style.setProperty('--dun-btn', `${slot}px`); } }, [slot, phone]);
+  useEffect(() => { const win = ref.current?.closest('.dun-win') as HTMLElement | null; if (win) win.style.setProperty('--dun-slot', `${slot}px`); if (win && phone) { win.style.setProperty('--dun-bagw', `${slot * 7 + 24 + 12 + 12 + 12}px`); win.style.setProperty('--dun-btn', `${slot}px`); } }, [slot, phone]);
   // Móvil: Ordenar y ✕ acaban justo en el borde derecho de la última casilla (medido tras pintar)
   useEffect(() => {
-    if (!phone) return; const win = ref.current?.closest('.dun-win') as HTMLElement | null; const head = win?.querySelector('.dun-head>div') as HTMLElement | null;
-    const cells = [...(ref.current?.querySelectorAll('[data-testid=bag-grid] .slot') ?? [])].map((x) => x.getBoundingClientRect());
+    if (!phone) return;
+    const fit = () => {
+    const win = ref.current?.closest('.dun-win') as HTMLElement | null; const head = win?.querySelector('.dun-head>div') as HTMLElement | null;
+    const cells = [...(ref.current?.querySelectorAll('[data-testid=bag-grid] .slot, [data-testid=pocket-col] .slot') ?? [])].map((x) => x.getBoundingClientRect());
     if (!head || !cells.length) return;
     const l = Math.min(...cells.map((r) => r.left)), r = Math.max(...cells.map((c) => c.right));
     win!.style.setProperty('--dun-bagvis', `${r - l}px`);
     const col = ref.current!.closest('.dun-col') as HTMLElement | null;
+    // ✕ encima del bolsillo y Ordenar encima de la última columna de la mochila
+    const pk = ref.current?.querySelector('[data-testid=pocket-col] .slot') as HTMLElement | null;
+    const bagR = Math.max(...[...(ref.current?.querySelectorAll('[data-testid=bag-grid] .slot') ?? [])].map((x) => x.getBoundingClientRect().right));
+    if (pk) head.style.gap = `${pk.getBoundingClientRect().left - bagR}px`;
     if (col) { head.style.justifySelf = 'start'; head.style.marginLeft = `${l - col.getBoundingClientRect().left}px`; }
+    };
+    fit(); const t = window.setTimeout(fit, 80);
+    window.addEventListener('resize', fit);
+    return () => { window.clearTimeout(t); window.removeEventListener('resize', fit); };
   });
   // 01/12: también en móvil el bolsillo va en fila bajo la mochila (como en escritorio) y se ven todas las casillas
-  const colPocket = false;
+  // 01/12 (3): en móvil a pantalla completa, el bolsillo vuelve a la derecha en columna: así caben las 6 filas con casillas más grandes
+  const colPocket = phone;
   const lockedCells = extra > 0 && <div className="grid gap-1 slot-grid bag-locked" style={{ gridTemplateColumns: 'repeat(6, var(--slot))' }} data-testid="bag-locked">
     {Array.from({ length: extra }, (_, i) => <div key={i} className="slot slot-off" style={{ width: 'var(--slot)', height: 'var(--slot)' }} title="Consigue una mochila más grande para usar esta casilla" aria-hidden />)}
   </div>;
@@ -1005,21 +947,21 @@ function InvBagColumn({ sel, setSel, onOpen }: { sel: Loc | null; setSel: (l: Lo
       {colPocket ? (
         // (Antes, en móvil) el bolsillo en columna a la derecha de la mochila (sobra ancho y falta alto)
         <div className="flex gap-3 items-start">
-          <div data-testid="bag-grid" className="w-fit dun-bag-scroll" style={bagScroll}>
-      <GridView grid={exp.backpack} container="backpack" cols={6} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={setSel}
-        onQuick={(l, st) => (onOpen ? onOpen(l) : getItem(st.itemId).slot ? actions.quickEquip(l) : getItem(st.itemId).use ? actions.useItem(l) : undefined)} />
+          <div data-testid="bag-grid" className="w-fit">
+      <GridView grid={exp.backpack} container="backpack" cols={6} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={onSelect ?? setSel} onEmpty={onEmpty}
+        lootId={lootId} onQuick={(l, st) => (onQuickBag ? onQuickBag(l) : onOpen ? onOpen(l) : getItem(st.itemId).slot ? actions.quickEquip(l) : getItem(st.itemId).use ? actions.useItem(l) : undefined)} />
       {lockedCells}
           </div>
-          <div className="flex flex-col items-center gap-1" data-testid="pocket-col" title="Bolsillo seguro: no se pierde al morir" aria-label="Bolsillo seguro"><GridView grid={exp.pocket} container="pocket" cols={1} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={setSel} onQuick={(l) => (onOpen ? onOpen(l) : actions.quickMove(l, 'backpack'))} /><span className="text-gold opacity-80 flex items-center justify-center" style={{ height: `${slot}px`, marginTop: -6 }} data-testid="pocket-lock"><LockGlyph /></span><span className="pocket-word">Bolsillo</span></div>
+          <div className="flex flex-col items-center gap-1" data-testid="pocket-col" title="Bolsillo seguro: no se pierde al morir" aria-label="Bolsillo seguro"><GridView grid={exp.pocket} container="pocket" cols={1} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={onSelect ?? setSel} onEmpty={onEmpty} onQuick={(l) => (onOpen ? onOpen(l) : actions.quickMove(l, 'backpack'))} /><span className="text-gold opacity-80 flex items-center justify-center" style={{ height: `${slot}px`, marginTop: -6 }} data-testid="pocket-lock"><LockGlyph /></span><span className="pocket-word">Bolsillo</span></div>
         </div>
       ) : (<div data-testid="bag-grid">
-      <GridView grid={exp.backpack} container="backpack" cols={6} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={setSel}
-        onQuick={(l, st) => (onOpen ? onOpen(l) : getItem(st.itemId).slot ? actions.quickEquip(l) : getItem(st.itemId).use ? actions.useItem(l) : undefined)} />
+      <GridView grid={exp.backpack} container="backpack" cols={6} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={onSelect ?? setSel} onEmpty={onEmpty}
+        lootId={lootId} onQuick={(l, st) => (onQuickBag ? onQuickBag(l) : onOpen ? onOpen(l) : getItem(st.itemId).slot ? actions.quickEquip(l) : getItem(st.itemId).use ? actions.useItem(l) : undefined)} />
       {/* Escritorio: la rejilla siempre mide lo de la mochila más grande; las casillas que tu mochila no tiene salen apagadas con candado */}
       {lockedCells}
       </div>)}
       {!colPocket && <div className={`${phone ? 'mt-2' : 'mt-3'} flex items-center gap-3`} data-testid="pocket-row">
-        <GridView grid={exp.pocket} container="pocket" cols={3} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={setSel} onQuick={(l) => (onOpen ? onOpen(l) : actions.quickMove(l, 'backpack'))} />
+        <GridView grid={exp.pocket} container="pocket" cols={3} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={onSelect ?? setSel} onEmpty={onEmpty} onQuick={(l) => (onOpen ? onOpen(l) : actions.quickMove(l, 'backpack'))} />
         <span className="pocket-lock text-gold flex items-center gap-2" title="Bolsillo seguro: no se pierde al morir" aria-label="Bolsillo seguro"><LockGlyph /><span className="font-display text-sm tracking-wider">Bolsillo</span></span>
       </div>}
       {!tutorial && <CarryBar className={phone ? 'mt-2 carry-fit' : 'mt-3'} />}

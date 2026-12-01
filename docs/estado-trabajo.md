@@ -4,6 +4,12 @@
 Este documento resume todo lo hablado y hecho para que otro chat de Claude pueda continuar sin perder contexto.
 Léelo junto con CLAUDE.md (reglas permanentes del proyecto).
 
+## Novedades del 01/12: Botín con el marco del Inventario
+- `LootModal` (DungeonScreen) reescrito sobre `DunFrame` (props nuevas `cls`, `onClose`) e `InvBagColumn` (props `lootId`, `onQuickBag`, `onSelect`, `onEmpty`). `--dun-slot` en la ventana = casilla de la mochila; la rejilla del botín (6 columnas) la usa. CSS `.dun-loot` (ancho justo, `--dun-lootw`).
+- `pointerDrag.tsx`: `SplitPicker` admite `all` (hasta el montón entero) y `buttons` (varios destinos); `SplitDrop` acepta botín → mochila (`takeFromLoot`). En táctil dentro de la mazmorra, arrastrar tras mantener pulsado también pregunta cuántos.
+- `useTapMove` (Inventario y Estado) y el mismo patrón en el botín. El efecto que limpia la selección ignora lo elegido en el botín.
+- `scripts/destruir-check.cjs` usa `split-range` en lugar de `qty-half`.
+
 ## Novedades del 01/12: Inventario de la mazmorra (escritorio)
 - (4) `EstadoParts.tsx`: `geo(tall)` sustituye a K, SX, SY y CARD fijos; `BodyMap tall` (Estado de la mazmorra en escritorio) usa lienzo 600 × 600, K = 2, OY = 12; fichas de 140 en x 0 y 460: cabeza a la derecha (y 50, sobre el brazo), brazos (y 190), abdomen izq. / tórax dcha. (y 330) y piernas (y 470). `Card.top` queda para una ficha centrada encima (sin uso). También en tableta, igual que atributos en dos columnas y `StatsAlign`. `.bmap-tall` cambia el aspect-ratio.
 - (3) `StatsAlign` (solo escritorio): mide las filas de `bag-grid` y la barra de carga y da a `.stats-two` el alto desde el punto medio entre las dos últimas filas hasta el fondo de la barra (`mt-auto` en la columna `dun-inv-left`). Filas con `align-content: space-between`; `::before` = línea vertical dorada.

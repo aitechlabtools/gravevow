@@ -75,7 +75,7 @@ function drop(d: DragState, raw: string | null): boolean {
   const t = JSON.parse(raw) as DropTarget;
   if (t.type === 'loc') {
     if (JSON.stringify(t.loc) === JSON.stringify(d.from)) return false;
-    if (d.split && !d.lootId && !t.lootId && t.loc.kind === 'grid' && d.from.kind === 'grid') { splitAsk = { from: d.from, to: t.loc, itemId: d.itemId }; emitSplit(); return true; }
+    if (d.split && t.loc.kind === 'grid' && d.from.kind === 'grid' && (!d.lootId || (d.from.container === 'loot' && t.loc.container !== 'loot')) && !(t.lootId && t.loc.container === 'loot')) { splitAsk = { from: d.from, to: t.loc, itemId: d.itemId, lootId: d.lootId }; emitSplit(); return true; }
     actions.transfer(d.from, t.loc, d.lootId ?? t.lootId);
     return true;
   }
@@ -91,22 +91,25 @@ function drop(d: DragState, raw: string | null): boolean {
 }
 
 // Alt + arrastrar: petición pendiente de dividir (la enseña SplitPicker, montado en DragLayer)
-let splitAsk: { from: Loc; to: Loc; itemId: string } | null = null;
+let splitAsk: { from: Loc; to: Loc; itemId: string; lootId?: string } | null = null;
 const splitListeners = new Set<() => void>();
 const emitSplit = () => splitListeners.forEach((l) => l());
 function useSplitAsk() { return useSyncExternalStore((l) => { splitListeners.add(l); return () => splitListeners.delete(l); }, () => splitAsk, () => null); }
 
 /** Ventana mínima para dividir: icono, barra y OK. */
-export function SplitPicker({ itemId, qty, onOk, onClose }: { itemId: string; qty: number; onOk: (n: number) => void; onClose: () => void }) {
-  const max = qty - 1;
-  const [n, setN] = useState(Math.max(1, Math.floor(qty / 2)));
+export function SplitPicker({ itemId, qty, onOk, onClose, all = false, buttons }: { itemId: string; qty: number; onOk?: (n: number) => void; onClose: () => void;
+  /** Se puede elegir el montón entero (coger del botín). */ all?: boolean;
+  /** En lugar de OK: varios destinos (botín con aliado: «Para mí» y «Para …»). */ buttons?: { label: string; onOk: (n: number) => void; cls?: string; testId?: string }[] }) {
+  const max = all ? qty : qty - 1;
+  const [n, setN] = useState(all ? qty : Math.max(1, Math.floor(qty / 2)));
+  const btns = buttons ?? [{ label: 'OK', onOk: onOk ?? (() => {}), cls: 'btn-gold', testId: 'split-ok' }];
   return (
     <div className="absolute inset-0 z-[60] flex items-center justify-center bg-black/60 fade-in" data-modal onMouseDown={(e) => e.target === e.currentTarget && onClose()} data-testid="split-picker"
-      onKeyDown={(e) => { if (e.key === 'Enter') { onOk(n); onClose(); } if (e.key === 'Escape') onClose(); }}>
-      <div className="panel panel-gold split-pick">
+      onKeyDown={(e) => { if (e.key === 'Enter') { btns[0].onOk(n); onClose(); } if (e.key === 'Escape') onClose(); }}>
+      <div className="panel panel-gold split-pick" data-testid="qty-picker">
         <div className="relative shrink-0"><ItemIcon itemId={itemId} size={40} /><b className="split-n" data-testid="split-n">{n}</b></div>
-        <input type="range" min={1} max={max} value={n} onChange={(e) => setN(+e.target.value)} className="accent-[#e8b33a]" aria-label="Cantidad que separas" autoFocus data-testid="split-range" />
-        <button className="btn btn-gold" style={{ minWidth: 56, minHeight: 44 }} onClick={() => { onOk(n); onClose(); }} data-testid="split-ok">OK</button>
+        {max > 1 && <input type="range" min={1} max={max} value={n} onChange={(e) => setN(+e.target.value)} className="accent-[#e8b33a]" aria-label="Cantidad" autoFocus data-testid="split-range" />}
+        {btns.map((b) => <button key={b.label} className={`btn ${b.cls ?? ''}`} style={{ minWidth: 56, minHeight: 44 }} onClick={() => { b.onOk(n); onClose(); }} data-testid={b.testId}>{b.label}</button>)}
       </div>
     </div>
   );
@@ -115,9 +118,18 @@ export function SplitPicker({ itemId, qty, onOk, onClose }: { itemId: string; qt
 function SplitDrop() {
   const ask = useSplitAsk();
   if (!ask || ask.from.kind !== 'grid') return null;
-  const c = (containersFor(getState()) ?? {}) as Record<string, (ItemStack | null)[] | undefined>;
-  const st = c[ask.from.container]?.[ask.from.index];
+  const g = getState();
   const close = () => { splitAsk = null; emitSplit(); };
+  // Desde un cofre o bolsa abierta: coger una parte (el resto se queda dentro)
+  if (ask.lootId) {
+    const lg = g.chests[ask.lootId] ?? g.bags[ask.lootId]?.grid;
+    const st = lg?.[ask.from.index];
+    const a = ask, lid = ask.lootId;
+    if (!st || st.qty < 2) { close(); actions.transfer(a.from, a.to, lid); return null; }
+    return <SplitPicker itemId={st.itemId} qty={st.qty} all onClose={close} onOk={(n) => (n >= st.qty ? actions.transfer(a.from, a.to, lid) : actions.takeFromLoot(lid, (a.from as { index: number }).index, n))} />;
+  }
+  const c = (containersFor(g) ?? {}) as Record<string, (ItemStack | null)[] | undefined>;
+  const st = c[ask.from.container]?.[ask.from.index];
   // Pila de uno o destino ocupado: se mueve como siempre
   if (!st || st.qty < 2 || ask.to.kind !== 'grid' || c[ask.to.container]?.[ask.to.index]) { const a = ask; close(); actions.transfer(a.from, a.to); return null; }
   return <SplitPicker itemId={st.itemId} qty={st.qty} onClose={close} onOk={(n) => actions.splitTo(ask.from, ask.to, n)} />;
@@ -127,7 +139,8 @@ function SplitDrop() {
 export function startPointerDrag(e: React.PointerEvent, from: Loc, itemId: string, lootId?: string, size?: { w: number; h: number }, uid?: string) {
   if (e.button !== 0 || state) return;
   const touch = e.pointerType !== 'mouse';
-  const split = e.altKey;
+  // Escritorio: Alt + arrastrar. Táctil en la mazmorra: mantener pulsado y arrastrar (si es un montón, pregunta cuántos)
+  const split = e.altKey || (touch && !!getState().expedition);
   const x0 = e.clientX, y0 = e.clientY;
   const src = e.currentTarget as HTMLElement;
   let armed = !touch;      // ratón: listo desde el principio; dedo: tras mantener pulsado

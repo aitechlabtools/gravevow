@@ -354,7 +354,7 @@ export function GridView(props: {
   );
 }
 
-export function EquipmentView({ equipment, portrait, selected, onSelect, mode }: { equipment: Equipment; portrait: ReactNode; selected?: Loc | null; onSelect?: (l: Loc) => void; mode?: InvMode }) {
+export function EquipmentView({ equipment, portrait, selected, onSelect, onEmpty, mode }: { equipment: Equipment; portrait: ReactNode; selected?: Loc | null; onSelect?: (l: Loc) => void; /** Tocar una ranura vacía con algo elegido: llevarlo allí. */ onEmpty?: (l: Loc) => void; mode?: InvMode }) {
   const slot = (s: EquipSlot) => (
     <div className="flex flex-col items-center gap-0.5" key={s}>
       <ItemSlot
@@ -366,6 +366,7 @@ export function EquipmentView({ equipment, portrait, selected, onSelect, mode }:
         label={SLOT_LABELS[s]}
         selected={selected?.kind === 'equip' && selected.slot === s}
         onSelect={onSelect}
+        onEmpty={onEmpty}
         onQuick={(l) => actions.unequip(l)}
         onAlt={(l) => actions.unequip(l)}
       />
