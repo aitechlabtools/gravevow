@@ -247,3 +247,7 @@
 - 2026-11-15: cookies.html pasa a noindex (meta robots) y se quita su Disallow para que Google pueda leerlo y desindexarla.
 - 2026-11-15: favicon.ico, PNG 48/96/192 y apple-touch-icon generados desde favicon.svg (escalado nearest) y enlazados en index.html.
 - 19/11: fase 3 del plan de interfaz hecha (inventario: ficha que no tapa, saco de botín con «Cogerlo todo» abajo, necesidades con nombre completo).
+
+- 01/12: tarjetas de vida del Estado con los números grandes encima de la barra e iconos de lesión a la derecha (escritorio, tableta y móvil); el cofre vacío ya no pone «Vacío»; personaje más grande en el Inventario de móvil.
+- 01/12: botín: botón «Coger» bajo las dos últimas columnas del cofre (2 casillas de ancho, alto de una casilla, alineado con la 3.ª fila de la mochila); dividir con 2 unidades muestra la barra.
+- 01/12: botín (cofres, bolsas, sacos y cuerpos) con el tamaño real de los objetos, como la mochila: LAYOUTS.loot (6 columnas), lootGrid/addToLoot crecen de fila en fila sin perder nada y fitLoot recoloca el botín guardado antes. Botón «Coger» medido sobre la rejilla (sigue alineado con objetos grandes; si el botín pasa de 2 filas va debajo). Tests: tests/botin-tamano.test.ts; reparto-check busca las monedas por id.

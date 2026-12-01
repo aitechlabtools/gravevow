@@ -2043,3 +2043,15 @@ div.hb-acard{cursor:default}
 .dun-win.is-phone.dun-loot .dun-grid>:last-child{overflow:visible}
 /* 01/12 · Táctil: la conversación queda abajo de la pantalla (como en escritorio) */
 .talk-wrap.talk-touch{align-items:flex-end;padding-bottom:max(var(--pad),env(safe-area-inset-bottom))}
+/* 01/12: vida grande encima de la barra, iconos de lesión a su derecha */
+.bmap-in{display:flex;flex-direction:column;justify-content:center;gap:4px;width:100%}
+.bmap-top{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.bmap-card .bmap-hp{font-size:18px;line-height:1;color:#e9e1cc}.bmap-card.ok .bmap-hp{color:#b9b2c0}
+.bmap-top .bmap-ico{min-height:0;align-items:center;flex-shrink:0;overflow:hidden}
+.bmap-in>.bmap-bar{display:block;width:100%}
+@media (max-width:1023px){.bmap-card .bmap-hp{font-size:clamp(10px,14cqw,16px)}.bmap-in{gap:2px}}
+.bmap-top{justify-content:flex-start;width:100%}.bmap-top .bmap-ico{margin-left:auto}.bmap-in>.bmap-bar{height:6px}
+/* 01/12: «Cogerlo todo» bajo el botín: 2 casillas de ancho y media de alto */
+.dun-loot .loot-acts{gap:0}
+.dun-loot .loot-acts .loot-takeall{width:calc(2 * var(--dun-slot,56px) + var(--loot-gap,4px));height:calc(var(--dun-slot,56px) / 2);min-height:0;padding:0 4px;font-size:13px;white-space:nowrap;display:flex;align-items:center;justify-content:center}
+.dun-loot .loot-acts .loot-takeall{width:var(--la-w);height:var(--la-h)}

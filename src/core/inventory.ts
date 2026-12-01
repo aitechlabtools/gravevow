@@ -28,7 +28,7 @@ export function cloneGrid(g: Grid): Grid {
 // `cover` (uid «cover:<uid del ancla>»). Así, todo lo que busca casillas libres las ve ocupadas sin saber nada más.
 // Solo los contenedores con forma fija (columnas iguales en todos los formatos) admiten objetos grandes.
 export interface GridLayout { cols: number; /** Filas por página (el almacén): un objeto no puede quedar entre dos páginas. */ blockRows?: number }
-export const LAYOUTS: Partial<Record<ContainerId, GridLayout>> & Record<"backpack" | "stash" | "shared" | "pocket", GridLayout> = { backpack: { cols: 6 }, stash: { cols: 8, blockRows: 15 }, shared: { cols: 8, blockRows: 15 }, pocket: { cols: 3 } };
+export const LAYOUTS: Partial<Record<ContainerId, GridLayout>> & Record<"backpack" | "stash" | "shared" | "pocket", GridLayout> = { backpack: { cols: 6 }, stash: { cols: 8, blockRows: 15 }, shared: { cols: 8, blockRows: 15 }, pocket: { cols: 3 }, loot: { cols: 6 } };
 export const COVER_ID = 'cover';
 const COVER_PREFIX = 'cover:';
 export const isCover = (s: ItemStack | null | undefined): boolean => !!s && s.itemId === COVER_ID;
@@ -183,6 +183,33 @@ export function addManyToGrid(grid: Grid, stacks: ItemStack[], layout?: GridLayo
     if (r.leftover) leftovers.push(r.leftover);
   }
   return { grid: g, leftovers };
+}
+
+// ── Botín (cofres, bolsas, cuerpos y sacos): 6 columnas y los objetos con su tamaño real, como en la mochila ──
+const LOOT_COLS = 6;
+const roundRows = (n: number) => Math.max(LOOT_COLS, Math.ceil(n / LOOT_COLS) * LOOT_COLS);
+/** Añade al botín; si no cabe, crece de fila en fila (el botín nunca pierde nada). */
+export function addToLoot(grid: Grid, stack: ItemStack): Grid {
+  let g = grid.length % LOOT_COLS ? [...grid, ...emptyGrid(roundRows(grid.length) - grid.length)] : grid;
+  for (;;) {
+    const r = addToGrid(g, stack, LAYOUTS.loot);
+    if (!r.leftover) return r.grid;
+    stack = r.leftover;
+    g = [...r.grid, ...emptyGrid(LOOT_COLS)];
+  }
+}
+/** Rejilla de botín con estas pilas (mínimo `min` casillas): los grandes primero para que encajen mejor. */
+export function lootGrid(stacks: ItemStack[], min = 12): Grid {
+  const items = stacks.filter((x) => x && !isCover(x));
+  const order = [...items.filter(isMulti), ...items.filter((x) => !isMulti(x))];
+  let g = emptyGrid(roundRows(min));
+  for (const st of order) g = addToLoot(g, st);
+  return g;
+}
+/** Botín guardado antes de los tamaños: marca las casillas de los objetos grandes y, si algo no cabe, lo recoloca todo. */
+export function fitLoot(grid: Grid): Grid {
+  if (grid.length % LOOT_COLS === 0) { const r = repairGridEx(grid, LAYOUTS.loot); if (!r.overflow.length) return r.grid; }
+  return lootGrid(grid.filter((x): x is ItemStack => !!x), grid.length);
 }
 
 /** Divide una pila de 1×1: separa `n` unidades (por defecto la mitad) a la casilla libre más cercana. La cantidad total se conserva. */

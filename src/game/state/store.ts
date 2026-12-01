@@ -11,7 +11,7 @@ import { STASH_PAGE_SIZE } from '../../config/stash';
 import { addCharacter, applyProfile, composeProfile, currentCharacterId, emptySave, MAX_CHARACTERS, removeCharacter, type SaveData } from '../../core/save';
 import { abandonInterruptedExpedition } from '../../core/expedition';
 import { carryBlock } from '../../core/carry';
-import { addManyToGrid, addToGrid, anchorIndex, rotateAt, splitStack, countItem, emptyGrid, isMulti, LAYOUTS, removeItem, sortGrid, transfer, isCover, quickEquip, quickMove, type ContainerId, type Loc, stackAt, clearAt } from '../../core/inventory';
+import { addManyToGrid, addToGrid, anchorIndex, rotateAt, splitStack, countItem, emptyGrid, lootGrid, fitLoot, addToLoot, isMulti, LAYOUTS, removeItem, sortGrid, transfer, isCover, quickEquip, quickMove, type ContainerId, type Loc, stackAt, clearAt } from '../../core/inventory';
 import { buy, sell } from '../../core/economy';
 import { addToPage, buySharedPage, buyStashPage, joinPages, pageCount, pageSlice as pageSliceOf, sortPage, splitPages, type StashPage } from '../../core/stashPages';
 import { equipBag } from '../../core/bag';
@@ -396,8 +396,7 @@ export const actions = {
       }
       r.grid = g;
     }
-    const remaining = emptyGrid(c.loot.length);
-    r.leftovers.forEach((s, i) => (remaining[i] = s));
+    const remaining = lootGrid(r.leftovers, c.loot.length);
     if (!applyContainers({ ...c, backpack: r.grid, loot: remaining }, lootId)) return;
     if (stacks.length > r.leftovers.length) sfx('pickup');
     if (heavy && r.leftovers.length) invError('Demasiado peso: parte del botín se queda aquí.');
@@ -674,10 +673,9 @@ export const actions = {
     const [x, y] = s.hud.playerTile;
     const existing = Object.values(s.bags).find((b) => b.x === x && b.y === y);
     const bag: Bag = existing ?? { id: makeUid('bag'), x, y, grid: emptyGrid(12), label: 'Bolsa en el suelo' };
-    const r = addToGrid(bag.grid, st);
-    if (r.leftover) return invError('No cabe nada más en esa bolsa.');
+    const grid = addToLoot(fitLoot(bag.grid), st);
     applyContainers(clearAt(c, loc));
-    set((st2) => ({ bags: { ...st2.bags, [bag.id]: { ...bag, grid: r.grid } } }));
+    set((st2) => ({ bags: { ...st2.bags, [bag.id]: { ...bag, grid } } }));
     bus.emit('bags-changed');
     sfx('pickup');
   },

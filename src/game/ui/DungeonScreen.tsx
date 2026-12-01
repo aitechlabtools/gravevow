@@ -11,7 +11,7 @@ import { playerCombatant } from '../../core/combatants';
 import { getPact } from '../../core/data/altars';
 import { useClearOnDrop, useDrag } from './pointerDrag';
 import { gridGold } from '../../core/gold';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Phaser from 'phaser';
 import { DungeonScene, activeScene } from '../engine/DungeonScene';
 import { actions, getState, useGame, exposeDebug } from '../state/store';
@@ -526,22 +526,35 @@ function LootModal() {
     ]} />
   );
   const phone = layout === 'phone';
-  // «Cogerlo todo» (y «Reparto justo») en la cabecera, desde la primera columna de la mochila
-  const top = (
-    <div className="flex gap-2 items-center loot-top-acts">
-      <button className="btn btn-gold loot-takeall" onClick={() => actions.takeAll(lid)} data-testid="btn-take-all">Cogerlo todo</button>
+  // «Cogerlo todo» (y «Reparto justo») debajo del botín: 2 casillas de ancho, media de alto
+  const actsRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // Medido sobre la rejilla (las casillas tapadas por objetos grandes no existen): 2 últimas columnas, 3.ª fila
+    const fit = () => { const el = actsRef.current, gr = document.querySelector('[data-testid=loot-grid] [style*="grid-template-columns"]') ?? document.querySelector('[data-testid=loot-grid] > *');
+      if (!el || !gr) return; const R = gr.getBoundingClientRect(), cs = getComputedStyle(gr), box = el.parentElement!.getBoundingClientRect();
+      const gap = parseFloat(cs.columnGap) || 0, pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, pt = parseFloat(cs.paddingTop) || 0;
+      const cell = (R.width - pl - pr - 5 * gap) / 6;
+      el.style.setProperty('--la-w', `${2 * cell + gap}px`); el.style.setProperty('--la-h', `${Math.round(cell)}px`);
+      const k = el.children.length, bw = 2 * cell + gap; el.style.columnGap = `${gap}px`;
+      el.style.marginLeft = `${R.right - pr - k * bw - (k - 1) * gap - box.left}px`;
+      el.style.marginTop = '0px'; el.style.marginTop = `${Math.round(Math.max(R.top + pt + 2 * (cell + gap), R.bottom - (parseFloat(cs.paddingBottom) || 0) + gap) - el.getBoundingClientRect().top)}px`; };
+    fit(); addEventListener('resize', fit); return () => removeEventListener('resize', fit);
+  });
+  const acts = (
+    <div ref={actsRef} className="flex gap-2 items-center loot-acts">
+      <button className="btn btn-gold loot-takeall" onClick={() => actions.takeAll(lid)} data-testid="btn-take-all">Coger</button>
       {share && <button className="btn btn-ally loot-takeall" onClick={() => { actions.fairShare(lid); setSel(null); }} data-testid="btn-fair-share">Reparto justo</button>}
     </div>
   );
   return (
-    <>{picker}<DunFrame cls="dun-loot" title={session.title} testId="loot-modal" closeId="btn-close-loot" closeKey="Esc" onClose={() => actions.closeLoot()} top={top}>
+    <>{picker}<DunFrame cls="dun-loot" title={session.title} testId="loot-modal" closeId="btn-close-loot" closeKey="Esc" onClose={() => actions.closeLoot()}>
       <div className="dun-col flex flex-col gap-3 loot-left-col" style={{ ['--slot' as string]: 'var(--dun-slot, 56px)', ['--slot-big' as string]: 'var(--dun-slot, 56px)' }}>
         {share && <ShareStrip given={session.givenValue ?? 0} total={session.totalValue ?? 0} single={session.single} who={s.rival.who} compact={phone} />}
         <div data-testid="loot-grid">
           <GridView grid={grid} container="loot" cols={6} lootId={lid} equipment={s.expedition.equipment} mode="dungeon" selected={sel} onSelect={onSelect} onEmpty={onEmpty}
             onQuick={(l) => actions.quickMove(l, 'backpack', lid)} onAlt={(l) => actions.quickMove(l, 'backpack', lid)} />
-          {grid.every((x) => !x) && <p className="text-stone-400 text-sm mt-2 italic px-1.5">Vacío.</p>}
         </div>
+        {acts}
         {share && <SharePile pile={pile} lootId={lid} name={who} cols={6} />}
       </div>
       <div className="dun-col"><InvBagColumn sel={sel} setSel={setSel} onSelect={onSelect} onEmpty={onEmpty} lootId={lid} onQuickBag={(l) => actions.quickMove(l, 'loot', lid)} /></div>
@@ -776,7 +789,7 @@ function DungeonInventory() {
       top={layout !== 'desktop' && sel && <ItemActions loc={sel} mode="dungeon" onClear={clear} buttonsOnly />}
       sheet={layout === 'phone' && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={clear} compact stacked /></SheetDrawer>}>
       <div className={layout !== 'phone' ? 'dun-col flex flex-col gap-4 dun-inv-left' : 'dun-col flex flex-col gap-2 dun-inv-left'}>
-        <EquipmentView equipment={s.expedition.equipment} selected={sel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} mode="dungeon" portrait={<PlayerSprite scale={layout === 'phone' ? Math.max(4, Math.floor(window.innerHeight / 64)) : layout === 'tablet' ? 10 : 12} />} />
+        <EquipmentView equipment={s.expedition.equipment} selected={sel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} mode="dungeon" portrait={<PlayerSprite scale={layout === 'phone' ? Math.max(4, Math.floor(window.innerHeight / 42)) : layout === 'tablet' ? 10 : 12} />} />
         <StatsList stats={stats} eff={effStats} resourceName={CLASSES[ch.classId].resourceName} grouped={layout !== 'phone' ? 'two' : true} />
       </div>
       <div className="dun-col"><InvBagColumn sel={sel} setSel={setSel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} onOpen={layout === 'phone' ? (l) => { setSel(l); setSheet(true); } : undefined} /></div>

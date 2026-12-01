@@ -108,7 +108,7 @@ export function SplitPicker({ itemId, qty, onOk, onClose, all = false, buttons }
       onKeyDown={(e) => { if (e.key === 'Enter') { btns[0].onOk(n); onClose(); } if (e.key === 'Escape') onClose(); }}>
       <div className="panel panel-gold split-pick" data-testid="qty-picker">
         <div className="relative shrink-0"><ItemIcon itemId={itemId} size={40} /><b className="split-n" data-testid="split-n">{n}</b></div>
-        {max > 1 && <input type="range" min={1} max={max} value={n} onChange={(e) => setN(+e.target.value)} className="accent-[#e8b33a]" aria-label="Cantidad" autoFocus data-testid="split-range" />}
+        {<input type="range" min={max > 1 ? 1 : 0} max={max} disabled={max <= 1} value={n} onChange={(e) => setN(+e.target.value)} className="accent-[#e8b33a]" aria-label="Cantidad" autoFocus data-testid="split-range" />}
         {btns.map((b) => <button key={b.label} className={`btn ${b.cls ?? ''}`} style={{ minWidth: 56, minHeight: 44 }} onClick={() => { b.onOk(n); onClose(); }} data-testid={b.testId}>{b.label}</button>)}
       </div>
     </div>

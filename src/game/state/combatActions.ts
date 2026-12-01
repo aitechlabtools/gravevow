@@ -5,7 +5,7 @@ import { needsOf } from '../../core/needs';
 import { prepMods } from '../../core/refuge';
 import type { ItemStack } from '../../core/types';
 import { rollStacks } from '../../core/data/rarity';
-import { addManyToGrid, countItem, emptyGrid, removeItem, isCover } from '../../core/inventory';
+import { countItem, removeItem, isCover, lootGrid } from '../../core/inventory';
 import { coins as coinsStack } from '../../core/gold';
 import { allyBodyStacks, bodyLabel } from '../../core/allyBody';
 import { bossMemory, restoreBoss, createCombat, distinctNames, performAction, runAITurn, currentActor, getCombatant, type CombatAction, type CombatState } from '../../core/combat';
@@ -208,7 +208,7 @@ export const combatActions = {
             xp += 60;
             const rivalCoins = rival.gold;
             // El cuerpo del errante deja una bolsa con sus pertenencias (y lo que te robó o le diste). Él queda vacío: nada se coge dos veces
-            const bagGrid = addManyToGrid(emptyGrid(12), allyBodyStacks(rival.bagItemIds, rivalCoins, 0)).grid;
+            const bagGrid = lootGrid(allyBodyStacks(rival.bagItemIds, rivalCoins, 0));
             rival = { ...rival, disposition: 'dead', bagItemIds: [], gold: 0 };
             const [x, y] = s.hud.playerTile;
             rivalBag = { id: makeUid('bag'), x, y, grid: bagGrid, label: `Pertenencias de ${getWanderer(rival.who).name.split(' ')[0]}` };
@@ -230,7 +230,7 @@ export const combatActions = {
         // Si el único enemigo era el errante, todo cae en UNA bolsa: la de sus pertenencias (antes salían dos sacos)
         const foeOnly = !next.combatants.some((c) => c.side === 'B' && c.ref && c.ref !== 'rival' && c.ref !== 'merc');
         if (rivalBag) {
-          if (dropped.length && foeOnly) rivalBag = { ...rivalBag, grid: addManyToGrid(emptyGrid(Math.max(12, rivalBag.grid.length + dropped.length)), [...rivalBag.grid.filter((x): x is ItemStack => !!x && !isCover(x)), ...dropped]).grid };
+          if (dropped.length && foeOnly) rivalBag = { ...rivalBag, grid: lootGrid([...rivalBag.grid.filter((x): x is ItemStack => !!x && !isCover(x)), ...dropped], rivalBag.grid.length) };
           const rb = rivalBag;
           set((st) => ({ bags: { ...st.bags, [rb.id]: rb } }));
           bus.emit('bags-changed');
@@ -239,7 +239,7 @@ export const combatActions = {
         if (dropped.length && !(rivalBag && foeOnly)) {
           const [x, y] = s.hud.playerTile;
           const foe = next.combatants.filter((c) => c.side === 'B' && c.ref && c.ref !== 'rival' && c.ref !== 'merc' && c.hp <= 0);
-          const bag: Bag = { id: makeUid('bag'), x, y, grid: addManyToGrid(emptyGrid(Math.max(12, dropped.length)), dropped).grid, label: foe.length === 1 ? `Saco de ${getEnemy(foe[0].ref!).name}` : 'Saco del combate', allyShare: state.rival.disposition === 'allied' && next.combatants.some((c) => c.id === 'rival' && c.side === 'A' && c.hp > 0) };
+          const bag: Bag = { id: makeUid('bag'), x, y, grid: lootGrid(dropped), label: foe.length === 1 ? `Saco de ${getEnemy(foe[0].ref!).name}` : 'Saco del combate', allyShare: state.rival.disposition === 'allied' && next.combatants.some((c) => c.id === 'rival' && c.side === 'A' && c.hp > 0) };
           bagId = bag.id;
           set((st) => ({ bags: { ...st.bags, [bag.id]: bag } }));
           bus.emit('bags-changed');
@@ -258,13 +258,13 @@ export const combatActions = {
       const alive = next.outcome !== 'defeat';
       if (mc && merc && mc.hp <= 0 && merc.alive) {
         const stacks = allyBodyStacks([], 0, merc.potions);
-        if (alive && stacks.length) bodies.push({ id: makeUid('bag'), x: bx, y: by, grid: addManyToGrid(emptyGrid(12), stacks).grid, label: bodyLabel(getMerc(merc.id).name) });
+        if (alive && stacks.length) bodies.push({ id: makeUid('bag'), x: bx, y: by, grid: lootGrid(stacks), label: bodyLabel(getMerc(merc.id).name) });
         merc = { ...merc, alive: false, potions: 0, ...(mc.side === 'B' ? { left: 'betrayed' as const } : {}) };
         toast(mc.side === 'B' ? `${getMerc(merc.id).name} cae. No lo vio venir.` : `${getMerc(merc.id).name} ha caído en combate.${merc.rescued ? '' : ' El contrato se rompe.'}`, 'danger');
       }
       if (rc && rc.side === 'A' && rc.hp <= 0 && rival.disposition !== 'dead') {
         const stacks = allyBodyStacks(rival.bagItemIds, rival.gold, rival.potions);
-        if (alive && stacks.length) bodies.push({ id: makeUid('bag'), x: bx, y: by, grid: addManyToGrid(emptyGrid(Math.max(12, stacks.length)), stacks).grid, label: bodyLabel(getWanderer(rival.who).name) });
+        if (alive && stacks.length) bodies.push({ id: makeUid('bag'), x: bx, y: by, grid: lootGrid(stacks), label: bodyLabel(getWanderer(rival.who).name) });
         rival = { ...rival, disposition: 'dead', bagItemIds: [], gold: 0, potions: 0 };
         toast(`${getWanderer(rival.who).name} ha caído en combate.`, 'danger');
       }

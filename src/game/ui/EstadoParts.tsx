@@ -212,6 +212,7 @@ export function BodyMap({ body, shown, onPick, tall = false, headTop = false }: 
             style={{ left: `${(c.x / 600) * 100}%`, top: `${(c.y / VH) * 100}%`, width: `${(CW / 600) * 100}%`, height: `${(CH / VH) * 100}%`, ['--rc' as string]: regionColor(body, r) }}
             data-drop={JSON.stringify({ type: 'body', region: r })} onClick={() => onPick(r)} title={tip} aria-label={tip} data-testid={`body-row-${r}`}>
             <span className="bmap-in">
+            <span className="bmap-top"><span className="bmap-hp">{p.hp} / {cap}</span>
             <span className="bmap-ico" data-testid={`body-state-${r}`} data-state={regionWord(body, r).cls}>
               {les.map((l) => (
                 <span key={l.k} className="bmap-l" title={l.name}>
@@ -220,7 +221,8 @@ export function BodyMap({ body, shown, onPick, tall = false, headTop = false }: 
                 </span>
               ))}
             </span>
-            <span className="bmap-row"><span className="bmap-bar"><i style={{ width: `${(p.hp / Math.max(1, max)) * 100}%`, background: regionColor(body, r) }} /></span><span className="bmap-hp">{p.hp} / {cap}</span></span>
+            </span>
+            <span className="bmap-bar"><i style={{ width: `${(p.hp / Math.max(1, max)) * 100}%`, background: regionColor(body, r) }} /></span>
             </span>
           </button>
         );

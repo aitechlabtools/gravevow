@@ -3,7 +3,7 @@ import type { Grid, ItemStack, Profile } from '../../core/types';
 import { RARITY_ORDER, rollStacks } from '../../core/data/rarity';
 import { createProfile, grantRecruitKit, recruitGaps } from '../../core/profile';
 import { startExpedition, endExpedition, timeLeft, visitedSubzones, type EndReason } from '../../core/expedition';
-import { addManyToGrid, addToGrid, countItem, emptyGrid, removeItem, cloneGrid, removeAt, isCover, splitStack, LAYOUTS } from '../../core/inventory';
+import { addManyToGrid, addToGrid, countItem, lootGrid, fitLoot, addToLoot, removeItem, cloneGrid, removeAt, isCover, splitStack, LAYOUTS } from '../../core/inventory';
 import { coins as coinsStack, gridGold, isCoins } from '../../core/gold';
 import { earnGoldSafe, stackGoldValue } from '../../core/wallet';
 import { computeStats } from '../../core/stats';
@@ -105,7 +105,7 @@ export const expeditionActions = {
     const rival = { ...initialRival('osric', 'low'), traitor: true };
     // El arma de la hoguera (paso 4), en el suelo como un saco
     const [wx, wy] = TUTORIAL_WEAPON_TILE;
-    const weapon: Bag = { id: 'tut_weapon', x: wx, y: wy, grid: addManyToGrid(emptyGrid(4), [{ uid: makeUid(), itemId: TUTORIAL_WEAPON[p.character.classId], qty: 1 }]).grid, label: 'Junto a la hoguera' };
+    const weapon: Bag = { id: 'tut_weapon', x: wx, y: wy, grid: lootGrid([{ uid: makeUid(), itemId: TUTORIAL_WEAPON[p.character.classId], qty: 1 }], 6), label: 'Junto a la hoguera' };
     set({
       profile: replay ? { ...p0 } : started.profile, expedition, dungeon: TUTORIAL_MAP, screen: 'dungeon', summary: null, combat: null, modal: null,
       rival, rivalLine: null, merc: null, chests: {}, mined: {}, bags: { [weapon.id]: weapon }, tutorial: { step: 0, replay },
@@ -355,7 +355,7 @@ export const expeditionActions = {
     set({ expedition: exp, mined: { ...s.mined, [veinId]: true } });
     if (r.leftovers.length) {
       const [x, y] = s.hud.playerTile;
-      const bag: Bag = { id: makeUid('bag'), x, y, grid: addManyToGrid(emptyGrid(12), r.leftovers).grid, label: 'Mineral que no cabía' };
+      const bag: Bag = { id: makeUid('bag'), x, y, grid: lootGrid(r.leftovers), label: 'Mineral que no cabía' };
       set((st) => ({ bags: { ...st.bags, [bag.id]: bag } }));
       bus.emit('bags-changed');
     }
@@ -373,7 +373,7 @@ export const expeditionActions = {
       set({ modal: { type: 'chestLock', chestId, table } });
       return;
     }
-    let grid = s.chests[chestId];
+    let grid = s.chests[chestId] ? fitLoot(s.chests[chestId]) : undefined;
     let gold = 0;
     if (!grid) {
       const rng = makeRng(randomSeed());
@@ -385,7 +385,7 @@ export const expeditionActions = {
       if (!s.tutorial) found.push(...chestCraftDrops(subzoneTier(sub?.id), { locked: !!ct.key, boss: ct.look === 'boss' }, rng));
       gold = loot.gold;
       // El oro del cofre son monedas dentro del cofre: hay que cogerlas
-      grid = addManyToGrid(emptyGrid(12), [...found, ...(gold > 0 ? [coinsStack(gold)] : [])]).grid;
+      grid = lootGrid([...found, ...(gold > 0 ? [coinsStack(gold)] : [])]);
       const opened = { ...(s.expedition.chestsOpened ?? {}), [table]: (s.expedition.chestsOpened?.[table] ?? 0) + 1 };
       set({ expedition: { ...state.expedition!, chestsOpened: opened } });
       sfx('chest');
@@ -417,8 +417,11 @@ export const expeditionActions = {
   },
 
   openBag(bagId: string) {
-    const b = state.bags[bagId];
-    if (!b) return;
+    const b0 = state.bags[bagId];
+    if (!b0) return;
+    // Botín guardado antes de los tamaños reales: se recoloca al abrirlo
+    const b = { ...b0, grid: fitLoot(b0.grid) };
+    set({ bags: { ...state.bags, [bagId]: b } });
     // Saco de un combate en el que luchó el errante: también espera su parte (una sola vez)
     const ask = !!b.allyShare && state.rival.disposition === 'allied';
     if (b.allyShare) set({ bags: { ...state.bags, [bagId]: { ...b, allyShare: false } } });
@@ -470,9 +473,7 @@ export const expeditionActions = {
     const pile = [...(m.session.pile ?? [])];
     const [it] = pile.splice(pileIndex, 1);
     if (!it) return;
-    const back = addToGrid(cloneGrid(s.chests[lootId] ?? s.bags[lootId]?.grid ?? []), it);
-    if (back.leftover) return invError('No cabe: haz hueco en el saco.');
-    const grid = back.grid;
+    const grid = addToLoot(cloneGrid(s.chests[lootId] ?? s.bags[lootId]?.grid ?? []), it);
     sfx('pickup');
     putLoot(lootId, grid, withPile(m.session, pile));
   },
@@ -501,7 +502,7 @@ export const expeditionActions = {
       while (given < target && grid[i]) {
         const st = grid[i]!;
         const one = st.qty > 1 && !st.gold ? { ...st, uid: makeUid(), qty: 1 } : st;
-        if (one === st) grid[i] = null; else grid[i] = { ...st, qty: st.qty - 1 };
+        if (one === st) removeAt(grid, i); else grid[i] = { ...st, qty: st.qty - 1 };
         pile.push(one);
         given += stackGoldValue(one);
       }
