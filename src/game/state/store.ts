@@ -445,6 +445,20 @@ export const actions = {
     sfx('click');
     applyContainers({ ...c, [loc.container]: r.grid });
   },
+  /** Alt + arrastrar: separa `n` de una pila y los deja en la casilla vacía `to` (mismo u otro contenedor). */
+  splitTo(from: Loc, to: Loc, n: number) {
+    const c = containersFor(state);
+    if (!c || from.kind !== 'grid' || to.kind !== 'grid') return;
+    const g0 = c[from.container], st = g0[from.index];
+    if (!st || isCover(st) || isMulti(st) || st.qty < 2 || n <= 0 || n >= st.qty) return invError('Esta pila no se puede dividir así.');
+    const sameC = from.container === to.container;
+    const gTo0 = sameC ? g0 : c[to.container];
+    if (gTo0[to.index]) return invError('Suelta la parte separada en una casilla vacía.');
+    const g = g0.slice(); g[from.index] = { ...st, qty: st.qty - n };
+    const gt = sameC ? g : gTo0.slice(); gt[to.index] = { ...st, uid: makeUid(), qty: n };
+    sfx('click');
+    applyContainers({ ...c, [from.container]: g, ...(sameC ? {} : { [to.container]: gt }) });
+  },
   /** «Agrupar oro»: monedas sueltas a los sacos con hueco y el resto en montones de 10. En el almacén, la página vista. */
   groupGold(which: 'backpack' | 'stash') {
     const c = containersFor(state);

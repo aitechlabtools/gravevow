@@ -9,10 +9,11 @@
 // Destinos: cualquier elemento con `data-drop` (JSON de DropTarget). Las casillas lo ponen solas (ItemSlot); las pestañas del
 // almacén y la casilla de la mochila puesta también. Al pasar por encima de una pestaña del almacén un momento, se abre esa página.
 // Si se suelta fuera de un destino, el icono vuelve a su sitio con una animación corta.
-import { useSyncExternalStore, useEffect, useRef } from 'react';
+import { useSyncExternalStore, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { actions } from '../state/store';
+import { actions, getState, containersFor } from '../state/store';
 import type { Loc } from '../../core/inventory';
+import type { ItemStack } from '../../core/types';
 import { ItemIcon } from './inventory';
 
 export type DropTarget =
@@ -36,6 +37,8 @@ export interface DragState {
   touch: boolean;
   /** Destino bajo el puntero (su `data-drop` tal cual, para comparar). */
   over: string | null;
+  /** Alt pulsado al empezar: al soltar en una casilla vacía se divide la pila (SplitPicker). */
+  split?: boolean;
   /** Al soltar fuera: el icono vuelve a su sitio. */
   back?: { x: number; y: number };
 }
@@ -72,6 +75,7 @@ function drop(d: DragState, raw: string | null): boolean {
   const t = JSON.parse(raw) as DropTarget;
   if (t.type === 'loc') {
     if (JSON.stringify(t.loc) === JSON.stringify(d.from)) return false;
+    if (d.split && !d.lootId && !t.lootId && t.loc.kind === 'grid' && d.from.kind === 'grid') { splitAsk = { from: d.from, to: t.loc, itemId: d.itemId }; emitSplit(); return true; }
     actions.transfer(d.from, t.loc, d.lootId ?? t.lootId);
     return true;
   }
@@ -86,10 +90,44 @@ function drop(d: DragState, raw: string | null): boolean {
   return false;
 }
 
+// Alt + arrastrar: petición pendiente de dividir (la enseña SplitPicker, montado en DragLayer)
+let splitAsk: { from: Loc; to: Loc; itemId: string } | null = null;
+const splitListeners = new Set<() => void>();
+const emitSplit = () => splitListeners.forEach((l) => l());
+function useSplitAsk() { return useSyncExternalStore((l) => { splitListeners.add(l); return () => splitListeners.delete(l); }, () => splitAsk, () => null); }
+
+/** Ventana mínima para dividir: icono, barra y OK. */
+export function SplitPicker({ itemId, qty, onOk, onClose }: { itemId: string; qty: number; onOk: (n: number) => void; onClose: () => void }) {
+  const max = qty - 1;
+  const [n, setN] = useState(Math.max(1, Math.floor(qty / 2)));
+  return (
+    <div className="absolute inset-0 z-[60] flex items-center justify-center bg-black/60 fade-in" data-modal onMouseDown={(e) => e.target === e.currentTarget && onClose()} data-testid="split-picker"
+      onKeyDown={(e) => { if (e.key === 'Enter') { onOk(n); onClose(); } if (e.key === 'Escape') onClose(); }}>
+      <div className="panel panel-gold split-pick">
+        <div className="relative shrink-0"><ItemIcon itemId={itemId} size={40} /><b className="split-n" data-testid="split-n">{n}</b></div>
+        <input type="range" min={1} max={max} value={n} onChange={(e) => setN(+e.target.value)} className="accent-[#e8b33a]" aria-label="Cantidad que separas" autoFocus data-testid="split-range" />
+        <button className="btn btn-gold" style={{ minWidth: 56, minHeight: 44 }} onClick={() => { onOk(n); onClose(); }} data-testid="split-ok">OK</button>
+      </div>
+    </div>
+  );
+}
+
+function SplitDrop() {
+  const ask = useSplitAsk();
+  if (!ask || ask.from.kind !== 'grid') return null;
+  const c = (containersFor(getState()) ?? {}) as Record<string, (ItemStack | null)[] | undefined>;
+  const st = c[ask.from.container]?.[ask.from.index];
+  const close = () => { splitAsk = null; emitSplit(); };
+  // Pila de uno o destino ocupado: se mueve como siempre
+  if (!st || st.qty < 2 || ask.to.kind !== 'grid' || c[ask.to.container]?.[ask.to.index]) { const a = ask; close(); actions.transfer(a.from, a.to); return null; }
+  return <SplitPicker itemId={st.itemId} qty={st.qty} onClose={close} onOk={(n) => actions.splitTo(ask.from, ask.to, n)} />;
+}
+
 /** Manejador de `pointerdown` para una casilla con objeto. */
 export function startPointerDrag(e: React.PointerEvent, from: Loc, itemId: string, lootId?: string, size?: { w: number; h: number }, uid?: string) {
   if (e.button !== 0 || state) return;
   const touch = e.pointerType !== 'mouse';
+  const split = e.altKey;
   const x0 = e.clientX, y0 = e.clientY;
   const src = e.currentTarget as HTMLElement;
   let armed = !touch;      // ratón: listo desde el principio; dedo: tras mantener pulsado
@@ -116,7 +154,7 @@ export function startPointerDrag(e: React.PointerEvent, from: Loc, itemId: strin
       const pt = over ? (JSON.parse(over) as DropTarget) : null;
       if (pt?.type === 'page' && pt.owned) pageTimer = window.setTimeout(() => actions.setStashPage(pt.page), PAGE_HOVER_MS);
     }
-    if (!state) set({ from, lootId, itemId, size, uid, x: px, y: ty, touch, over });
+    if (!state) set({ from, lootId, itemId, size, uid, x: px, y: ty, touch, over, split });
     // Solo los objetos grandes necesitan saber el destino (vista previa del hueco); así no se repinta en cada casilla
     else if (size && size.w * size.h > 1 && state.over !== over) set({ ...state, over });
     placeGhost();
@@ -188,7 +226,7 @@ export function DragLayer() {
   useEffect(() => {
     document.documentElement.classList.toggle('is-dragging', !!d && !d.back);
   }, [d]);
-  if (!d) return null;
+  if (!d) return <SplitDrop />;
   const pos = d.back ?? live;
   return createPortal(
     <div ref={(el) => { ghost.current = el; ghostEl = el; }} className={`drag-ghost ${d.back ? 'is-back' : ''}`}

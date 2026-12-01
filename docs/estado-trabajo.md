@@ -4,6 +4,15 @@
 Este documento resume todo lo hablado y hecho para que otro chat de Claude pueda continuar sin perder contexto.
 Léelo junto con CLAUDE.md (reglas permanentes del proyecto).
 
+## Novedades del 01/12: Inventario de la mazmorra (escritorio)
+- (4) `EstadoParts.tsx`: `geo(tall)` sustituye a K, SX, SY y CARD fijos; `BodyMap tall` (Estado de la mazmorra en escritorio) usa lienzo 600 × 600, K = 2, OY = 12; fichas de 140 en x 0 y 460: cabeza a la derecha (y 50, sobre el brazo), brazos (y 190), abdomen izq. / tórax dcha. (y 330) y piernas (y 470). `Card.top` queda para una ficha centrada encima (sin uso). También en tableta, igual que atributos en dos columnas y `StatsAlign`. `.bmap-tall` cambia el aspect-ratio.
+- (3) `StatsAlign` (solo escritorio): mide las filas de `bag-grid` y la barra de carga y da a `.stats-two` el alto desde el punto medio entre las dos últimas filas hasta el fondo de la barra (`mt-auto` en la columna `dun-inv-left`). Filas con `align-content: space-between`; `::before` = línea vertical dorada.
+- `DunFrame`: «Ordenar» pasa a icono `PixelIcon` con `SORT_ICON` (44 px, `btn-sort-bag`, aria «Ordenar la mochila»).
+- `InvBagColumn` (no móvil): tras la mochila, `36 − casillas` casillas `.slot-off` con candado apagado (`bag-locked`); orden: mochila, bolsillo (`pocket-row`) y `CarryBar`. Casilla = mín(ancho/6, (alto − 280)/7), entre 44 y 84 px.
+- Móvil y tableta sin cambios todavía.
+- (2) `DunFrame` de Inventario y Estado: `top` solo fuera de escritorio. `.slot-off` sin candado; `pocket-row` con «Bolsillo». `StatsList grouped='two'`: 9 atributos en 2 columnas (flujo por columnas, 5 filas).
+- Alt + arrastrar: `DragState.split` (alt al pulsar); `drop` en casilla de rejilla → `SplitDrop` (en `DragLayer`) abre `SplitPicker`; si la pila es de 1 o el destino está ocupado, mueve como siempre. `actions.splitTo(from, to, n)` en `store.ts`. `common.tsx` usa `SplitPicker` para «Dividir» de pilas (las monedas siguen con `GoldAmountPicker`).
+
 ## Novedades del 27/11: ESTADO en escritorio
 
 - En el Bastión (`Alijo.tsx` con `section="status"`): escritorio y tableta con tres columnas; móvil con selector vertical `estado-seg` (Cuerpo / Atributos), el panel elegido y mochila o almacén (`StashPanel noSort`, «Ordenar» junto al selector). El cuerpo es `BodyMap` (silueta en SVG 600 × 300 y fichas `body-row-*` con `data-drop`); la herida pierde el texto en fichas estrechas (`@container`). La mazmorra sigue con `BodyPanel` (pendiente).

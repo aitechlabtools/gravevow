@@ -47,6 +47,9 @@ import { pinnedQuests, questDef, questProgress } from '../../core/quests';
 import { planPayment } from '../../core/share';
 import { useLayout } from '../../config/ui';
 import { Panel } from './kit';
+import { SORT_ICON } from './kit/tabIcons';
+import { PixelIcon } from '../../shared/community';
+import { BAG_SIZES } from '../../config/gold';
 
 export function DungeonScreen() {
   const host = useRef<HTMLDivElement>(null);
@@ -714,7 +717,7 @@ function BodyModal() {
  *  Tocar una cura y luego la parte (o arrastrarla hasta ella) la aplica con las reglas de siempre: fuera de combate no gasta
  *  turno y la cirugía tarda dos pulsos. Sin curación con monedas. Se abre con la figura del HUD o con H; se cierra con ✕, H o Escape. */
 function DungeonStatus() {
-  const phone = useLayout() === 'phone';
+  const layout = useLayout(), phone = layout === 'phone';
   const [sheet, setSheet] = useState(false);
   const exp = useGame((s) => s.expedition)!;
   const profile = useGame((s) => s.profile)!;
@@ -739,10 +742,10 @@ function DungeonStatus() {
   const n = needsOf(exp.needs);
   return (
     <DunFrame title="Estado" testId="body-modal" closeId="body-close" closeKey="H"
-      top={sel && !pick && <ItemActions loc={sel} mode="dungeon" onClear={() => setSel(null)} buttonsOnly />}
+      top={!(layout === "desktop") && sel && !pick && <ItemActions loc={sel} mode="dungeon" onClear={() => setSel(null)} buttonsOnly />}
       sheet={phone && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={() => setSel(null)} compact stacked /></SheetDrawer>}>
         <div className="dun-col flex flex-col dstatus-left" data-testid="intendencia-status">
-          <div className="flex-1 min-h-0 flex items-center justify-center estado-doll"><BodyMap body={body} shown={shown} onPick={(r) => sel && apply(sel, r)} /></div>
+          <div className="flex-1 min-h-0 flex items-center justify-center estado-doll"><BodyMap body={body} shown={shown} onPick={(r) => sel && apply(sel, r)} tall /></div>
           <StatusNeeds body={body} needs={n} prep={exp.prep ?? null} eta={(k) => nextText(k, n, exp.body)} />
         </div>
         <div className="dun-col" data-testid="dungeon-status-bag"><InvBagColumn sel={sel} setSel={(l) => setSel(l && sel && JSON.stringify(sel) === JSON.stringify(l) ? null : l)} onOpen={phone ? (l) => { setSel(l); setSheet(true); } : undefined} /></div>
@@ -848,16 +851,41 @@ function DungeonInventory() {
     return e;
   })();
   return (
-    <DunFrame title="Inventario" testId="dungeon-inventory" closeId="btn-close-inventory" closeKey="I"
-      top={sel && <ItemActions loc={sel} mode="dungeon" onClear={clear} buttonsOnly />}
+    <><StatsAlign on={layout !== 'phone'} /><DunFrame title="Inventario" testId="dungeon-inventory" closeId="btn-close-inventory" closeKey="I"
+      top={layout !== 'desktop' && sel && <ItemActions loc={sel} mode="dungeon" onClear={clear} buttonsOnly />}
       sheet={layout === 'phone' && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={clear} compact stacked /></SheetDrawer>}>
-      <div className="dun-col space-y-4">
+      <div className={layout !== 'phone' ? 'dun-col flex flex-col gap-4 dun-inv-left' : 'dun-col space-y-4'}>
         <EquipmentView equipment={s.expedition.equipment} selected={sel} onSelect={setSel} mode="dungeon" portrait={<PlayerSprite scale={layout === 'phone' ? Math.max(6, Math.floor(window.innerHeight / 42)) : layout === 'tablet' ? 10 : 12} />} />
-        <StatsList stats={stats} eff={effStats} resourceName={CLASSES[ch.classId].resourceName} grouped />
+        <StatsList stats={stats} eff={effStats} resourceName={CLASSES[ch.classId].resourceName} grouped={layout !== 'phone' ? 'two' : true} />
       </div>
       <div className="dun-col"><InvBagColumn sel={sel} setSel={setSel} onOpen={layout === 'phone' ? (l) => { setSel(l); setSheet(true); } : undefined} /></div>
-    </DunFrame>
+    </DunFrame></>
   );
+}
+
+/** Escritorio: los atributos empiezan (su línea) entre las dos últimas filas de la mochila y acaban a ras de la barra de carga. */
+function StatsAlign({ on }: { on: boolean }) {
+  useEffect(() => {
+    if (!on) return;
+    const fit = () => {
+      const st = document.querySelector('.dun-inv-left [data-testid=stats]') as HTMLElement | null;
+      const bag = document.querySelector('[data-testid=dungeon-inventory] [data-testid=bag-grid]') as HTMLElement | null;
+      const bar = document.querySelector('[data-testid=dungeon-inventory] .dun-bagcol > :last-child') as HTMLElement | null;
+      if (!st || !bag || !bar) return;
+      const tops = [...new Set([...bag.querySelectorAll('.slot')].map((x) => Math.round(x.getBoundingClientRect().top)))].sort((a, b) => a - b);
+      if (tops.length < 2) return;
+      const cell = (bag.querySelector('.slot') as HTMLElement).getBoundingClientRect().height;
+      const mid = (tops[tops.length - 2] + cell + tops[tops.length - 1]) / 2;
+      const bottom = bar.getBoundingClientRect().bottom;
+      st.style.height = `${Math.max(120, bottom - mid)}px`;
+      st.style.marginTop = 'auto';
+      st.style.marginBottom = `${Math.max(0, (st.parentElement!.getBoundingClientRect().bottom) - bottom)}px`;
+    };
+    fit(); const t = window.setTimeout(fit, 60);
+    window.addEventListener('resize', fit);
+    return () => { window.clearTimeout(t); window.removeEventListener('resize', fit); };
+  });
+  return null;
 }
 
 /** Marco común de Inventario y Estado en la mazmorra: siempre en ventana (28/11; en móvil, compacta),
@@ -870,7 +898,7 @@ function DunFrame({ title, testId, closeId, closeKey, children, top, sheet }: { 
     <div className="dun-head mb-3 shrink-0"><h2 className="panel-title text-xl shrink-0 self-center">{title}</h2>
       <div className="flex gap-2 items-center min-w-0">
         <div className="dun-top min-w-0 flex-1">{top}</div>
-        <button className="btn text-sm shrink-0" style={{ minHeight: 44 }} onClick={() => { actions.groupGold('backpack'); actions.sortContainer('backpack'); }} title="Agrupa el oro y ordena la mochila">Ordenar</button>
+        <button className="btn icon-btn shrink-0" style={{ minWidth: 44, minHeight: 44 }} onClick={() => { actions.groupGold('backpack'); actions.sortContainer('backpack'); }} aria-label="Ordenar la mochila" title="Ordenar: agrupa el oro y ordena la mochila" data-testid="btn-sort-bag"><PixelIcon rows={SORT_ICON} size={24} color="currentColor" /></button>
         <button className="btn icon-btn shrink-0 dun-close" style={{ minWidth: 44, minHeight: 44 }} onClick={() => actions.closeModal()} aria-label={`Cerrar (${closeKey} o Escape)`} title={`Cerrar · ${closeKey}`} data-testid={closeId}>✕</button></div></div>
   );
   const phone = layout === 'phone';
@@ -902,7 +930,7 @@ function InvBagColumn({ sel, setSel, onOpen }: { sel: Loc | null; setSel: (l: Lo
     if (!atSel || (selUid.current && atSel.uid !== selUid.current)) { setSel(null); selUid.current = null; return; }
     selUid.current = atSel.uid;
   }, [sel, atSel, setSel]);
-  const phone = useLayout() === 'phone';
+  const layout = useLayout(), phone = layout === 'phone';
   // En el móvil, casillas de 44 px: así caben la mochila, la carga y el bolsillo sin desplazar.
   // Móvil: la cabecera alinea ✕ con el bolsillo y Ordenar con la última casilla de la mochila (medidas reales tras pintar)
   useEffect(() => {
@@ -915,8 +943,13 @@ function InvBagColumn({ sel, setSel, onOpen }: { sel: Loc | null; setSel: (l: Lo
   // En el móvil la mochila (6) y el bolsillo (1, a la derecha) llenan juntos el ancho: así la carga y la cabecera acaban en el mismo borde.
   // Mochilas de 30 y 36 casillas: mismas casillas; la rejilla enseña 4 filas y el resto se ve con scroll
   const rows = Math.ceil(exp.backpack.length / 6);
-  const bagScroll = rows > 4 ? { maxHeight: `calc(var(--slot) * 4 + 12px + 12px)`, overflowY: 'auto' as const } : undefined;
-  const slot = w ? (phone ? Math.max(44, Math.min(64, Math.floor((w - 6 * 4 - 12 - 2 - 12) / 7))) : Math.max(44, Math.min(84, Math.floor((w - 5 * 4 - 12) / 6)))) : 60;
+  const extra = Math.max(0, Math.max(...Object.values(BAG_SIZES)) - exp.backpack.length);
+  const bagScroll = false && rows > 4 ? { maxHeight: `calc(var(--slot) * 4 + 12px + 12px)`, overflowY: 'auto' as const } : undefined;
+  const slot = w ? (phone ? Math.max(34, Math.min(64, Math.floor((w - 6 * 4 - 12 - 2 - 12) / 7), Math.floor((window.innerHeight - 120) / 6) - 4)) : Math.max(44, Math.min(84, Math.floor((w - 5 * 4 - 12) / 6), Math.floor((window.innerHeight - 280) / 7)))) : 60;
+  // La rejilla siempre mide lo de la mochila más grande: las casillas que tu mochila no tiene salen apagadas
+  const lockedCells = extra > 0 && <div className="grid gap-1 slot-grid bag-locked" style={{ gridTemplateColumns: 'repeat(6, var(--slot))' }} data-testid="bag-locked">
+    {Array.from({ length: extra }, (_, i) => <div key={i} className="slot slot-off" style={{ width: 'var(--slot)', height: 'var(--slot)' }} title="Consigue una mochila más grande para usar esta casilla" aria-hidden />)}
+  </div>;
   return (
     <div ref={ref} className="dun-bagcol" style={{ ['--slot' as string]: `${slot}px`, ['--slot-big' as string]: `${slot}px` }}>
       {phone ? (
@@ -925,18 +958,21 @@ function InvBagColumn({ sel, setSel, onOpen }: { sel: Loc | null; setSel: (l: Lo
           <div data-testid="bag-grid" className="w-fit dun-bag-scroll" style={bagScroll}>
       <GridView grid={exp.backpack} container="backpack" cols={6} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={setSel}
         onQuick={(l, st) => (onOpen ? onOpen(l) : getItem(st.itemId).slot ? actions.quickEquip(l) : getItem(st.itemId).use ? actions.useItem(l) : undefined)} />
+      {lockedCells}
           </div>
-          <div className="flex flex-col items-center gap-1" data-testid="pocket-col" title="Bolsillo seguro: no se pierde al morir" aria-label="Bolsillo seguro"><GridView grid={exp.pocket} container="pocket" cols={1} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={setSel} onQuick={(l) => (onOpen ? onOpen(l) : actions.quickMove(l, 'backpack'))} /><span className="text-gold opacity-80 flex items-center justify-center" style={{ height: `${slot}px`, marginTop: -6 }} data-testid="pocket-lock"><LockGlyph /></span></div>
+          <div className="flex flex-col items-center gap-1" data-testid="pocket-col" title="Bolsillo seguro: no se pierde al morir" aria-label="Bolsillo seguro"><GridView grid={exp.pocket} container="pocket" cols={1} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={setSel} onQuick={(l) => (onOpen ? onOpen(l) : actions.quickMove(l, 'backpack'))} /><span className="text-gold opacity-80 flex items-center justify-center" style={{ height: `${slot}px`, marginTop: -6 }} data-testid="pocket-lock"><LockGlyph /></span><span className="pocket-word">Bolsillo</span></div>
         </div>
-      ) : (<div className="dun-bag-scroll" style={bagScroll}>
+      ) : (<div data-testid="bag-grid">
       <GridView grid={exp.backpack} container="backpack" cols={6} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={setSel}
         onQuick={(l, st) => (onOpen ? onOpen(l) : getItem(st.itemId).slot ? actions.quickEquip(l) : getItem(st.itemId).use ? actions.useItem(l) : undefined)} />
+      {/* Escritorio: la rejilla siempre mide lo de la mochila más grande; las casillas que tu mochila no tiene salen apagadas con candado */}
+      {lockedCells}
       </div>)}
-      {!tutorial && <CarryBar className={`mt-2 ${phone ? 'dun-carry' : ''}`} />}
-      {!phone && <div className="mt-3 flex items-center gap-3">
+      {!phone && <div className="mt-3 flex items-center gap-3" data-testid="pocket-row">
         <GridView grid={exp.pocket} container="pocket" cols={3} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={setSel} onQuick={(l) => (onOpen ? onOpen(l) : actions.quickMove(l, 'backpack'))} />
-        <span className="pocket-lock text-gold" title="Bolsillo seguro: no se pierde al morir" aria-label="Bolsillo seguro"><LockGlyph /></span>
+        <span className="pocket-lock text-gold flex items-center gap-2" title="Bolsillo seguro: no se pierde al morir" aria-label="Bolsillo seguro"><LockGlyph /><span className="font-display text-sm tracking-wider">Bolsillo</span></span>
       </div>}
+      {!tutorial && <CarryBar className={`${phone ? 'mt-2 dun-carry' : 'mt-3'}`} />}
     </div>
   );
 }

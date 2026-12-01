@@ -1,6 +1,7 @@
 import { capacityOf, isCoins } from '../../core/gold';
 import { BAG_SIZES } from '../../config/gold';
 import { GoldAmountPicker } from './GoldAmountPicker';
+import { SplitPicker } from './pointerDrag';
 import { canPocket, canRotate } from '../../core/inventory';
 import { useIsTouch } from '../../shared/device';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -138,10 +139,7 @@ export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false }:
         confirm={(n) => `Sacar ${n}`} note="Las monedas que saques irán a una casilla libre de este mismo sitio (de 10 en 10)."
         onConfirm={(n) => actions.withdrawGold(loc, n)} />
     : picker === 'stack'
-    ? <GoldAmountPicker title="Dividir montón" max={st.qty - 1} initial={Math.floor(st.qty / 2)} onClose={() => setPicker(null)}
-        from={<><ItemIcon itemId={st.itemId} size={36} /><span className="font-body text-lg">{def.name} · <b className="text-gold">{st.qty}</b></span></>}
-        confirm={(n) => `Separar ${n}`} note="Los que separes irán a la casilla libre más cercana."
-        onConfirm={(n) => actions.splitStack(loc, n)} />
+    ? <SplitPicker itemId={st.itemId} qty={st.qty} onClose={() => setPicker(null)} onOk={(n) => actions.splitStack(loc, n)} />
     : <GoldAmountPicker title="Dividir montón" max={st.qty - 1} initial={Math.floor(st.qty / 2)} onClose={() => setPicker(null)}
         from={<span className="font-body text-lg">Monedas de oro · <b className="text-gold">{st.qty}</b></span>}
         confirm={(n) => `Separar ${n}`} note="Las que separes irán a la casilla libre más cercana."

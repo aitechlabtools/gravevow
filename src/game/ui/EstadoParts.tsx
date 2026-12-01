@@ -113,13 +113,27 @@ const SIL: Record<Region, string> = {
   legL: '302,182 338,182 336,232 332,292 304,292',
 };
 // Lienzo de 600 × 400 (27/11): la silueta se dibuja con las coordenadas de 600 × 300 y se agranda ×4/3 desde el centro.
-const K = 4 / 3, SX = (x: number) => 300 + (x - 300) * K, SY = (y: number) => y * K;
-const CARD: Record<Region, { x: number; y: number; to: [number, number] }> = {
-  head: { x: 420, y: 8, to: [SX(328), SY(34)] }, thorax: { x: 420, y: 86, to: [SX(348), SY(100)] }, abdomen: { x: 420, y: 164, to: [SX(340), SY(158)] },
-  armL: { x: 420, y: 242, to: [SX(368), SY(178)] }, legL: { x: 420, y: 320, to: [SX(334), SY(262)] },
-  armR: { x: 20, y: 150, to: [SX(232), SY(150)] }, legR: { x: 20, y: 296, to: [SX(280), SY(256)] },
-};
-const CW = 160, CH = 56;
+// Versión alta (01/12, Estado de la mazmorra): lienzo 600 × 600; cabeza arriba en el centro, brazos y piernas a los dos lados
+// alineados, tórax a la derecha y abdomen a la izquierda (entre brazo y pierna). La silueta baja OY para dejar sitio a la cabeza.
+type Card = { x: number; y: number; to: [number, number]; top?: boolean };
+type Geo = { VH: number; CW: number; K: number; OY: number; SX: (x: number) => number; SY: (y: number) => number; CARD: Record<Region, Card> };
+function geo(tall: boolean): Geo {
+  const K = tall ? 2 : 4 / 3, OY = tall ? 12 : 0, SX = (x: number) => 300 + (x - 300) * K, SY = (y: number) => OY + y * K;
+  const R = tall ? 460 : 420, L = tall ? 0 : 20;
+  const ys = [8, 86, 164, 242, 320];
+  if (tall) return { VH: 600, CW: 140, K, OY, SX, SY, CARD: {
+    head: { x: R, y: 50, to: [SX(328), SY(34)] },
+    armR: { x: L, y: 190, to: [SX(234), SY(150)] }, armL: { x: R, y: 190, to: [SX(366), SY(150)] },
+    abdomen: { x: L, y: 330, to: [SX(262), SY(160)] }, thorax: { x: R, y: 330, to: [SX(350), SY(110)] },
+    legR: { x: L, y: 470, to: [SX(266), SY(262)] }, legL: { x: R, y: 470, to: [SX(334), SY(262)] },
+  } };
+  return { VH: 400, CW: 160, K, OY, SX, SY, CARD: {
+    head: { x: R, y: ys[0], to: [SX(328), SY(34)] }, thorax: { x: R, y: ys[1], to: [SX(348), SY(100)] }, abdomen: { x: R, y: ys[2], to: [SX(340), SY(158)] },
+    armL: { x: R, y: ys[3], to: [SX(368), SY(178)] }, legL: { x: R, y: ys[4], to: [SX(334), SY(262)] },
+    armR: { x: L, y: tall ? 190 : 150, to: [SX(232), SY(150)] }, legR: { x: L, y: tall ? 380 : 296, to: [SX(280), SY(256)] },
+  } };
+}
+const CH = 56;
 
 // Iconos de lesión en pixel art (27/11): gota (sangrado, con 1 o 2 marcas), hueso (fractura), rayo (dolor), inutilizada y operada.
 const ICO = {
@@ -156,17 +170,18 @@ function lesionsOf(body: Body, r: Region): { k: keyof typeof ICO; name: string; 
 /** Cuerpo: silueta y una ficha sin nombre por parte (iconos de lesión, barra y vida). Con una cura elegida o arrastrada,
  *  las partes donde sirve llevan una cruz «+» y borde dorado; tocar la ficha o la parte la aplica. El nombre y el detalle,
  *  en el tooltip y en la etiqueta accesible. */
-export function BodyMap({ body, shown, onPick }: { body: Body; shown: string | null; onPick: (r: Region) => void }) {
+export function BodyMap({ body, shown, onPick, tall = false }: { body: Body; shown: string | null; onPick: (r: Region) => void; /** Silueta más grande en un lienzo más alto. */ tall?: boolean }) {
+  const { VH, CW, K, OY, SX, SY, CARD } = geo(tall);
   const ok = (r: Region) => !!shown && usefulOn(body, shown, r);
   return (
-    <div className="bmap" data-testid="body-map">
-      <svg viewBox="0 0 600 400" className="bmap-svg" shapeRendering="crispEdges" aria-hidden>
+    <div className={`bmap ${tall ? 'bmap-tall' : ''}`} data-testid="body-map">
+      <svg viewBox={`0 0 600 ${VH}`} className="bmap-svg" shapeRendering="crispEdges" aria-hidden>
         {REGIONS.map((r) => {
           const c = CARD[r], left = c.x < 300, on = ok(r);
           return (
             <g key={r}>
-              <line x1={left ? c.x + CW : c.x} y1={c.y + CH / 2} x2={c.to[0]} y2={c.to[1]} stroke={on ? '#e8b33a' : '#4a4652'} strokeWidth={1.5} />
-              <polygon transform={`translate(300 0) scale(${K}) translate(-300 0)`} points={SIL[r]} fill={on ? '#3a2f17' : '#262c27'} stroke={on ? '#e8b33a' : isDisabled(body, r) ? '#6b6470' : regionColor(body, r)} strokeWidth={on ? 3 : 2} onClick={() => onPick(r)} style={{ cursor: 'pointer', pointerEvents: 'all' }} />
+              <line x1={c.top ? c.x + CW / 2 : left ? c.x + CW : c.x} y1={c.top ? c.y + CH : c.y + CH / 2} x2={c.to[0]} y2={c.to[1]} stroke={on ? '#e8b33a' : '#4a4652'} strokeWidth={1.5} />
+              <polygon transform={`translate(300 ${OY}) scale(${K}) translate(-300 0)`} points={SIL[r]} fill={on ? '#3a2f17' : '#262c27'} stroke={on ? '#e8b33a' : isDisabled(body, r) ? '#6b6470' : regionColor(body, r)} strokeWidth={on ? 3 : 2} onClick={() => onPick(r)} style={{ cursor: 'pointer', pointerEvents: 'all' }} />
             </g>
           );
         })}
@@ -184,7 +199,7 @@ export function BodyMap({ body, shown, onPick }: { body: Body; shown: string | n
         const tip = [`${REGION_NAME[r]}: ${p.hp} / ${cap}`, ...les.map((l) => l.name)].join(' · ');
         return (
           <button key={r} type="button" className={`bmap-card ${hurt ? 'hurt' : 'ok'} ${d === 'yes' ? 'drop-yes' : d === 'no' ? 'drop-no' : ''}`}
-            style={{ left: `${(c.x / 600) * 100}%`, top: `${(c.y / 400) * 100}%`, width: `${(CW / 600) * 100}%`, height: `${(CH / 400) * 100}%`, ['--rc' as string]: regionColor(body, r) }}
+            style={{ left: `${(c.x / 600) * 100}%`, top: `${(c.y / VH) * 100}%`, width: `${(CW / 600) * 100}%`, height: `${(CH / VH) * 100}%`, ['--rc' as string]: regionColor(body, r) }}
             data-drop={JSON.stringify({ type: 'body', region: r })} onClick={() => onPick(r)} title={tip} aria-label={tip} data-testid={`body-row-${r}`}>
             <span className="bmap-in">
             <span className="bmap-ico" data-testid={`body-state-${r}`} data-state={regionWord(body, r).cls}>

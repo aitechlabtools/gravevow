@@ -61,3 +61,6 @@ export const BASTION_SKYLINE: string[] = [
   'XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX',
   'XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX',
 ];
+
+/** Ordenar (inventario): flecha hacia arriba y barras que crecen hacia abajo. */
+export const SORT_ICON: string[] = ['.XX.........', 'XXXX........', 'XXXX....XXXX', '.XX.....XXXX', '.XX.........', '.XX...XXXXXX', '.XX...XXXXXX', '.XX.........', '.XX..XXXXXXX', '.XX..XXXXXXX', '.XX.........', '.XX.XXXXXXXX'];
