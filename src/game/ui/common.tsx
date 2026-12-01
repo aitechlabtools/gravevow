@@ -69,11 +69,13 @@ export function Toasts() {
   const inCombat = useGame((s) => !!s.combat);
   const inSummary = useGame((s) => s.screen === 'summary');
   const touch = useIsTouch();
+  const inDungeon = useGame((s) => s.screen === 'dungeon');
   // En táctil, abajo a la derecha están los botones de poción y «Usar»: los avisos van arriba, bajo Inventario/Menú.
   // En combate los avisos salen dentro del registro (CombatScreen), no encima de la escena
   // En resultados tampoco: lo que pasó en la expedición ya está resumido en la propia pantalla (fase 6, P-17)
   if (inCombat || inSummary) return null;
-  const place = touch ? 'top-16' : 'bottom-4';
+  // En la mazmorra (ordenador), encima del botón de poción para no taparlo
+  const place = touch ? 'top-16' : inDungeon ? 'bottom-[104px]' : 'bottom-4';
   const color = { loot: 'border-gold text-gold', info: 'border-stone-500', danger: 'border-blood text-[#ff8a7a]', social: 'border-heal text-heal', good: 'border-heal' };
   return (
     <div className={`absolute right-4 ${place} z-[60] flex flex-col gap-2 w-80 max-w-[45vw] pointer-events-none`} aria-live="polite">

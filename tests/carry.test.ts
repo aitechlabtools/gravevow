@@ -163,6 +163,21 @@ describe('Partidas de antes de los tamaños', () => {
     expect(r.ok).toBe(false);
     expect(p.backpack[30]?.uid).toBe('last');
   });
+
+  it('la mochila que te quitas ocupa sus casillas reales (01/12: antes quedaba en una sola y se descuadraba todo)', async () => {
+    const { addToGrid, LAYOUTS, isCover } = await import('../src/core/inventory');
+    const p = createProfile('Aldric', 'warrior', { cloak: 0, skin: 0 });
+    p.bag = st('backpack_basic', 'old');
+    p.backpack = emptyGrid(24);
+    p.backpack = addToGrid(p.backpack, st('backpack_30', 'new'), LAYOUTS.backpack).grid;
+    const at = p.backpack.findIndex((x) => x?.uid === 'new');
+    const r = equipBag(p, 'backpack', at);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const covers = r.profile.backpack.filter((x) => isCover(x) && x!.uid === 'cover:old').length;
+    expect(covers).toBeGreaterThan(0);
+    expect(r.profile.backpack.filter((x) => isCover(x) && x!.uid === 'cover:new')).toHaveLength(0);
+  });
 });
 
 describe('Fase 6: dividir y fusionar (A19)', () => {

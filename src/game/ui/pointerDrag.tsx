@@ -20,6 +20,8 @@ export type DropTarget =
   | { type: 'loc'; loc: Loc; lootId?: string }
   | { type: 'page'; page: number | 'shared'; owned: boolean }
   | { type: 'bag' }
+  /** Montón «Para …» del aliado en la ventana de botín: lo que se suelta del cofre va a su lado. */
+  | { type: 'ally'; lootId: string }
   /** Zona de venta del mercader: el objeto queda marcado para vender (Mercaderes escucha «cr-drop-sell»). */
   | { type: 'sell' }
   /** Una parte del cuerpo (Intendencia → Estado): curar con el objeto que se suelta (BodyPanel escucha «cr-drop-body»). */
@@ -75,7 +77,7 @@ function drop(d: DragState, raw: string | null): boolean {
   const t = JSON.parse(raw) as DropTarget;
   if (t.type === 'loc') {
     if (JSON.stringify(t.loc) === JSON.stringify(d.from)) return false;
-    if (d.split && t.loc.kind === 'grid' && d.from.kind === 'grid' && (!d.lootId || (d.from.container === 'loot' && t.loc.container !== 'loot')) && !(t.lootId && t.loc.container === 'loot')) { splitAsk = { from: d.from, to: t.loc, itemId: d.itemId, lootId: d.lootId }; emitSplit(); return true; }
+    if (d.split && t.loc.kind === 'grid' && d.from.kind === 'grid' && !(d.from.container === 'loot' && t.loc.container === 'loot')) { splitAsk = { from: d.from, to: t.loc, itemId: d.itemId, lootId: d.lootId ?? t.lootId }; emitSplit(); return true; }
     actions.transfer(d.from, t.loc, d.lootId ?? t.lootId);
     return true;
   }
@@ -85,13 +87,18 @@ function drop(d: DragState, raw: string | null): boolean {
     return true;
   }
   if (t.type === 'bag') { actions.equipBag(d.from); return true; }
+  if (t.type === 'ally') {
+    if (d.from.kind !== 'grid' || d.from.container !== 'loot') return false;
+    if (d.split) { splitAsk = { from: d.from, to: d.from, itemId: d.itemId, lootId: t.lootId, ally: true }; emitSplit(); return true; }
+    actions.giveToRival(t.lootId, d.from.index); return true;
+  }
   if (t.type === 'body') { if (d.lootId) return false; window.dispatchEvent(new CustomEvent('cr-drop-body', { detail: { itemId: d.itemId, region: t.region, from: d.from } })); return true; }
   if (t.type === 'sell') { if (d.lootId) return false; window.dispatchEvent(new CustomEvent('cr-drop-sell', { detail: d.from })); return true; }
   return false;
 }
 
 // Alt + arrastrar: petición pendiente de dividir (la enseña SplitPicker, montado en DragLayer)
-let splitAsk: { from: Loc; to: Loc; itemId: string; lootId?: string } | null = null;
+let splitAsk: { from: Loc; to: Loc; itemId: string; lootId?: string; ally?: boolean } | null = null;
 const splitListeners = new Set<() => void>();
 const emitSplit = () => splitListeners.forEach((l) => l());
 function useSplitAsk() { return useSyncExternalStore((l) => { splitListeners.add(l); return () => splitListeners.delete(l); }, () => splitAsk, () => null); }
@@ -121,18 +128,23 @@ function SplitDrop() {
   const g = getState();
   const close = () => { splitAsk = null; emitSplit(); };
   // Desde un cofre o bolsa abierta: coger una parte (el resto se queda dentro)
-  if (ask.lootId) {
+  if (ask.lootId && ask.from.container === 'loot') {
     const lg = g.chests[ask.lootId] ?? g.bags[ask.lootId]?.grid;
     const st = lg?.[ask.from.index];
     const a = ask, lid = ask.lootId;
+    const idx = (a.from as { index: number }).index;
+    // Al montón del aliado: dar solo una parte
+    if (a.ally) { if (!st || st.qty < 2 || st.gold) { close(); actions.giveToRival(lid, idx); return null; }
+      return <SplitPicker itemId={st.itemId} qty={st.qty} all onClose={close} onOk={(n) => actions.giveToRival(lid, idx, n >= st.qty ? undefined : n)} />; }
     if (!st || st.qty < 2) { close(); actions.transfer(a.from, a.to, lid); return null; }
     return <SplitPicker itemId={st.itemId} qty={st.qty} all onClose={close} onOk={(n) => (n >= st.qty ? actions.transfer(a.from, a.to, lid) : actions.takeFromLoot(lid, (a.from as { index: number }).index, n))} />;
   }
-  const c = (containersFor(g) ?? {}) as Record<string, (ItemStack | null)[] | undefined>;
+  const c = (containersFor(g, ask.lootId) ?? {}) as Record<string, (ItemStack | null)[] | undefined>;
   const st = c[ask.from.container]?.[ask.from.index];
   // Pila de uno o destino ocupado: se mueve como siempre
-  if (!st || st.qty < 2 || ask.to.kind !== 'grid' || c[ask.to.container]?.[ask.to.index]) { const a = ask; close(); actions.transfer(a.from, a.to); return null; }
-  return <SplitPicker itemId={st.itemId} qty={st.qty} onClose={close} onOk={(n) => actions.splitTo(ask.from, ask.to, n)} />;
+  const a = ask;
+  if (!st || st.qty < 2 || a.to.kind !== 'grid' || c[a.to.container]?.[a.to.index]) { close(); actions.transfer(a.from, a.to, a.lootId); return null; }
+  return <SplitPicker itemId={st.itemId} qty={st.qty} onClose={close} onOk={(n) => actions.splitTo(a.from, a.to, n, a.lootId)} />;
 }
 
 /** Manejador de `pointerdown` para una casilla con objeto. */

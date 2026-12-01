@@ -1,3 +1,4 @@
+import { BAG_SIZES } from '../../config/gold';
 import { basicAttackOf, isTwoHanded, itemSpecials } from '../../core/data/weapons';
 import { Seal } from './kit/Seal';
 import { durability, isBroken, maxDurability, wearLevel } from '../../core/durability';
@@ -461,6 +462,15 @@ export function Bar({ value, max, color, label, testId, spend = 0 }: { value: nu
 }
 
 /** Candado de 7×8 en pixel art (objeto protegido). */
+/** Casillas de la mochila más grande que la tuya aún no tiene: se ven apagadas (como en la mazmorra). */
+export function BagLockedCells({ used }: { used: number }) {
+  const extra = Math.max(0, Math.max(...Object.values(BAG_SIZES)) - used);
+  if (!extra) return null;
+  return <div className="grid gap-1 slot-grid bag-locked" style={{ gridTemplateColumns: 'repeat(6, var(--slot))', marginTop: 4 }} data-testid="bag-locked">
+    {Array.from({ length: extra }, (_, i) => <div key={i} className="slot slot-off" style={{ width: 'var(--slot)', height: 'var(--slot)' }} title="Consigue una mochila más grande para usar esta casilla" aria-hidden />)}
+  </div>;
+}
+
 export function LockGlyph() {
   const R = ['..###..', '.#...#.', '.#...#.', '#######', '###.###', '###.###', '#######', '#######'];
   return <svg width={14} height={16} viewBox="0 0 7 8" shape-rendering="crispEdges" aria-hidden>{R.flatMap((r, y) => [...r].map((c, x) => c === '#' ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#e8b33a" /> : null))}</svg>;

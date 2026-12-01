@@ -78,7 +78,7 @@ export function canPlace(grid: Grid, L: GridLayout, i: number, w: number, h: num
   return !!cells && cells.every((k) => { const x = grid[k]; return !x || (!!selfUid && (x.uid === selfUid || x.uid === COVER_PREFIX + selfUid)); });
 }
 /** Coloca (sin comprobar) un objeto con su ancla en `i` y marca las casillas que tapa. Modifica `g`. */
-function placeAt(g: Grid, L: GridLayout | undefined, i: number, s: ItemStack) {
+export function placeAt(g: Grid, L: GridLayout | undefined, i: number, s: ItemStack) {
   g[i] = s;
   if (!L || !isMulti(s)) return;
   const f = stackSize(s);
@@ -109,7 +109,7 @@ export function findPlaceFor(grid: Grid, L: GridLayout, s: ItemStack): { index: 
   return null;
 }
 /** Coloca un objeto con su ancla en `i` si cabe ahí (tal como está o girado). Modifica `g`. */
-function placeHere(g: Grid, L: GridLayout, i: number, s: ItemStack, selfUid?: string): boolean {
+export function placeHere(g: Grid, L: GridLayout, i: number, s: ItemStack, selfUid?: string): boolean {
   for (const t of canRotate(s.itemId) ? [s, turned(s)] : [s]) {
     const f = stackSize(t);
     if (canPlace(g, L, i, f.w, f.h, selfUid)) { placeAt(g, L, i, t); return true; }

@@ -2055,3 +2055,5 @@ div.hb-acard{cursor:default}
 .dun-loot .loot-acts{gap:0}
 .dun-loot .loot-acts .loot-takeall{width:calc(2 * var(--dun-slot,56px) + var(--loot-gap,4px));height:calc(var(--dun-slot,56px) / 2);min-height:0;padding:0 4px;font-size:13px;white-space:nowrap;display:flex;align-items:center;justify-content:center}
 .dun-loot .loot-acts .loot-takeall{width:var(--la-w);height:var(--la-h)}
+.dun-loot .loot-acts .loot-takeall{font-size:17px;letter-spacing:.02em}.is-phone .dun-loot .loot-acts .loot-takeall,.dun-win.is-phone .loot-takeall{font-size:14px}
+.dun-loot .loot-acts,.dun-loot .loot-acts .loot-takeall{transition:none}

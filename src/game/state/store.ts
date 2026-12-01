@@ -375,7 +375,7 @@ export const actions = {
   takeAll(lootId: string) {
     const c = containersFor(state, lootId);
     if (!c) return;
-    const stacks = c.loot.filter((s): s is ItemStack => !!s);
+    const stacks = c.loot.filter((s): s is ItemStack => !!s && !isCover(s));
     // Las monedas, primero a los saquitos y sacos con hueco de la mochila; luego sueltas
     const coinsIn = stacks.filter((x) => x.itemId === COIN_ID).reduce((n, x) => n + x.qty, 0);
     const pc = putCoinsPartial(c.backpack, coinsIn);
@@ -445,8 +445,8 @@ export const actions = {
     applyContainers({ ...c, [loc.container]: r.grid });
   },
   /** Alt + arrastrar: separa `n` de una pila y los deja en la casilla vacía `to` (mismo u otro contenedor). */
-  splitTo(from: Loc, to: Loc, n: number) {
-    const c = containersFor(state);
+  splitTo(from: Loc, to: Loc, n: number, lootId?: string) {
+    const c = containersFor(state, lootId);
     if (!c || from.kind !== 'grid' || to.kind !== 'grid') return;
     const g0 = c[from.container], st = g0[from.index];
     if (!st || isCover(st) || isMulti(st) || st.qty < 2 || n <= 0 || n >= st.qty) return invError('Esta pila no se puede dividir así.');
@@ -456,7 +456,7 @@ export const actions = {
     const g = g0.slice(); g[from.index] = { ...st, qty: st.qty - n };
     const gt = sameC ? g : gTo0.slice(); gt[to.index] = { ...st, uid: makeUid(), qty: n };
     sfx('click');
-    applyContainers({ ...c, [from.container]: g, ...(sameC ? {} : { [to.container]: gt }) });
+    applyContainers({ ...c, [from.container]: g, ...(sameC ? {} : { [to.container]: gt }) }, lootId);
   },
   /** «Agrupar oro»: monedas sueltas a los sacos con hueco y el resto en montones de 10. En el almacén, la página vista. */
   groupGold(which: 'backpack' | 'stash') {

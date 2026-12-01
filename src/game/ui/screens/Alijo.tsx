@@ -18,7 +18,7 @@ const BAG_DROP = JSON.stringify({ type: 'bag' });
 import { Modal } from '../common';
 import type { EquipSlot, ItemStack } from '../../../core/types';
 import { CarryBar } from '../CarryBar';
-import { ItemSlot, GridView, LockGlyph, SLOT_LABELS, highlightItems, compareWithEquipped, type InvMode } from '../inventory';
+import { ItemSlot, GridView, BagLockedCells, LockGlyph, SLOT_LABELS, highlightItems, compareWithEquipped, type InvMode } from '../inventory';
 import { PlayerSprite } from '../common';
 import { Panel, SubHead, Segmented, usePixelScale } from '../kit';
 import { BodyPanel, usefulOn } from '../BodyFigure';
@@ -114,7 +114,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
         <button className="btn text-xs" onClick={() => { actions.groupGold('backpack'); actions.sortContainer('backpack'); }} data-testid="sort-backpack" title="Agrupa el oro en sus saquitos y ordena la mochila">Ordenar</button></span>}>
         {profile.backpack.filter(Boolean).length}/{profile.backpack.length}
       </SubHead>
-      <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={quickFromBag} onAlt={(l) => { actions.quickMove(l, 'stash'); clear(); }} />
+      <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={quickFromBag} onAlt={(l) => { actions.quickMove(l, 'stash'); clear(); }} /><BagLockedCells used={profile.backpack.length} />
       <CarryBar className="mt-1.5 carry-fit" />
     </div>
   );
@@ -170,7 +170,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
             <button className="btn text-xs" style={{ minHeight: 44, padding: '0 8px' }} onClick={() => { actions.groupGold('backpack'); actions.sortContainer('backpack'); }} data-testid="sort-backpack">Ordenar</button>
           </span>
         </div>
-        <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={(l) => openSheet(l)} onAlt={(l) => { actions.quickMove(l, 'stash'); clear(); }} />
+        <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={(l) => openSheet(l)} onAlt={(l) => { actions.quickMove(l, 'stash'); clear(); }} /><BagLockedCells used={profile.backpack.length} />
         <CarryBar className="mt-1 carry-fit" />
         <div className="al-box al-box-row mt-1.5" data-testid="alijo-pocket">
           <span className="pocket-lock text-gold" title="Bolsillo seguro: no se pierde al morir" aria-label="Bolsillo seguro" data-testid="pocket-gold"><LockGlyph /></span>
@@ -238,7 +238,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
           </div>
           {src === 'backpack' ? (
             <div className="flex-1 min-h-0 overflow-y-auto scroll-thin flex flex-col items-center" data-testid="alijo-backpack">
-              <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={quickFromBag} onAlt={(l) => { actions.quickMove(l, 'stash'); clear(); }} />
+              <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={quickFromBag} onAlt={(l) => { actions.quickMove(l, 'stash'); clear(); }} /><BagLockedCells used={profile.backpack.length} />
               <CarryBar className="mt-1.5 carry-fit carry-center" />
             </div>
           ) : <div className="flex-1 min-h-0 flex"><StashPanel cols={stashCols} bare noSort sel={sel} onSelect={onSelect} onEmpty={onEmpty}
@@ -349,7 +349,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
   }
   // Vista «Equipo» (escritorio y tableta): Personaje y equipo · Mochila · Almacén
   // Escritorio: casillas de hasta 60 px, más pequeñas si la pantalla es baja, para que el panel Equipo quepa sin desplazar
-  const deskSlot = typeof window !== 'undefined' ? Math.max(40, Math.min(compact ? 56 : 72, Math.floor((window.innerHeight - 380) / 9))) : 60;
+  const deskSlot = typeof window !== 'undefined' ? Math.max(40, Math.min(compact ? 56 : 72, Math.floor((window.innerHeight - 330) / 11.5))) : 60;
   const slotVar = layout === 'tablet' ? { ['--slot' as string]: '44px', ['--slot-big' as string]: '44px' } : { ['--slot' as string]: `${deskSlot}px`, ['--slot-big' as string]: `${deskSlot}px` };
   // Alijo › Equipo (25/11, v3): Aventurero (héroe, nivel y atributos) · Equipo (muñeco de ranuras y mochila con bolsillo y oro) · Almacén
   const btnH = { minHeight: touchy ? 44 : 34 };
@@ -365,8 +365,9 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
             <button className="btn text-xs" style={btnH} onClick={() => { actions.groupGold('backpack'); actions.sortContainer('backpack'); }} data-testid="sort-backpack" title="Agrupa el oro en sus saquitos y ordena la mochila">Ordenar</button></span>
           </div>
           {/* Mochilas de 30 y 36: se ven 4 filas y el resto con scroll; la carga queda siempre justo debajo */}
-          <div className="dun-bag-scroll" style={profile.backpack.length > 24 ? { maxHeight: 'calc(var(--slot) * 4 + 24px)', overflowY: 'auto' } : undefined}>
-            <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={quickFromBag} onAlt={(l) => { actions.quickMove(l, 'stash'); clear(); }} />
+          {/* 01/12: como en la mazmorra, siempre las 36 casillas de la mochila más grande (las que no tienes, apagadas), sin scroll */}
+          <div className="dun-bag-scroll">
+            <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={quickFromBag} onAlt={(l) => { actions.quickMove(l, 'stash'); clear(); }} /><BagLockedCells used={profile.backpack.length} />
           </div>
           <div data-testid="backpack-foot"><CarryBar className="mt-1.5 carry-fit" /></div>
           <div className="mt-2">
@@ -527,7 +528,7 @@ function CureBag({ grids, quick, onStash }: { grids: Record<string, unknown>; qu
       {dimCss && <style>{dimCss}</style>}
       <div className="flex items-center justify-between mb-2"><span className="font-display text-parchment">Mochila · {profile.backpack.filter(Boolean).length}/{profile.backpack.length}</span></div>
       <div className="mb-2"><Segmented full options={[{ id: 'all', label: 'Todo' }, { id: 'cure', label: `Curación${cures.length ? ` · ${cures.length}` : ''}` }]} value={only} onChange={(v) => { sfx('click'); setOnly(v); }} testId="bag-filter" /></div>
-      <GridView grid={profile.backpack} container="backpack" cols={6} {...(grids as object)} onQuick={quick} onAlt={onStash} />
+      <GridView grid={profile.backpack} container="backpack" cols={6} {...(grids as object)} onQuick={quick} onAlt={onStash} /><BagLockedCells used={profile.backpack.length} />
       <CarryBar className="mt-2 carry-fit" />
       <button className="btn text-xs mt-2 carry-fit" style={{ minHeight: touchy ? 44 : 34 }} onClick={() => actions.sortContainer('backpack')} data-testid="sort-backpack">Ordenar mochila</button>
       <p className="text-[12px] text-stone-400 mt-2">{touchy ? 'Toca' : 'Elige'} un objeto curativo y luego la parte del cuerpo para tratar una lesión.</p>

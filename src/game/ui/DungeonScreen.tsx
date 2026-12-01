@@ -158,8 +158,10 @@ function Hud() {
       <HudClock variant={variant} />
       <div className="absolute z-10 flex flex-col items-end gap-2" style={variant === 'desktop' ? { right: 12, top: 12 } : { right: safe('right', TOUCH_CFG.edge[size]), top: safe('top', TOUCH_CFG.edge[size]) }}>
         <HudButtons variant={variant} />
-        {variant === 'phone' ? <PhoneRight /> : <Companions width={variant === 'desktop' ? 'w-56' : 'w-48'} />}
+        {variant === 'phone' && <PhoneRight />}
       </div>
+      {/* Aliado y misiones fijadas: debajo de la ficha del héroe, del mismo ancho */}
+      {variant !== 'phone' && <UnderHero><Companions width="w-full" /></UnderHero>}
 
       {/* Centro abajo: canalización del portal y lo que se puede usar (en táctil, sin tecla y sobre los pulgares) */}
       <div className="absolute left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 pointer-events-none max-w-[44vw]"
@@ -194,6 +196,19 @@ function PinnedQuestsHud({ width }: { width: string }) {
       })}
     </div>
   );
+}
+
+/** Columna pegada debajo de la ficha del héroe (mismo borde izquierdo y ancho). */
+function UnderHero({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const hero = document.querySelector('[data-testid=hud-player]') as HTMLElement | null, el = ref.current;
+    if (!hero || !el) return;
+    const fit = () => { el.style.left = `${hero.offsetLeft}px`; el.style.top = `${hero.offsetTop + hero.offsetHeight + 8}px`; el.style.width = `${hero.offsetWidth}px`; };
+    fit(); const ro = new ResizeObserver(fit); ro.observe(hero); addEventListener('resize', fit);
+    return () => { ro.disconnect(); removeEventListener('resize', fit); };
+  });
+  return <div ref={ref} className="absolute z-10 flex flex-col gap-2">{children}</div>;
 }
 
 /** Aliado (Kael) y mercenario: barras pequeñas bajo los botones de la derecha. */
@@ -369,7 +384,7 @@ function HudClock({ variant }: { variant: HudVariant }) {
 
 /** Inventario, menú y pantalla completa: iconos en todos los formatos. Escritorio: la tecla debajo; tableta: el nombre. */
 function HudButtons({ variant }: { variant: HudVariant }) {
-  const cap = (desk: string, tab: string) => variant === 'desktop' ? <kbd className="hud-ibtn-cap">{desk}</kbd> : variant === 'tablet' ? <span className="hud-ibtn-cap">{tab}</span> : null;
+  const cap = (_desk: string, tab: string) => variant === 'tablet' ? <span className="hud-ibtn-cap">{tab}</span> : null;
   return (
     <div className="flex gap-2 items-start">
       <div className="hud-ibtn">
@@ -482,7 +497,7 @@ function SharePile({ pile, lootId, name, cols }: { pile: ItemStack[]; lootId: st
   return (
     <div>
       <div className="share-label share-ally">Para {name}</div>
-      <div className="share-pile" style={{ gridTemplateColumns: `repeat(${cols}, var(--slot))` }}>
+      <div className="share-pile" data-drop={JSON.stringify({ type: 'ally', lootId })} data-testid="share-pile-drop" style={{ gridTemplateColumns: `repeat(${cols}, var(--slot))` }}>
         {Array.from({ length: slots }, (_, i) => {
           const it = pile[i];
           return it ? (
@@ -532,12 +547,16 @@ function LootModal() {
     // Medido sobre la rejilla (las casillas tapadas por objetos grandes no existen): 2 últimas columnas, 3.ª fila
     const fit = () => { const el = actsRef.current, gr = document.querySelector('[data-testid=loot-grid] [style*="grid-template-columns"]') ?? document.querySelector('[data-testid=loot-grid] > *');
       if (!el || !gr) return; const R = gr.getBoundingClientRect(), cs = getComputedStyle(gr), box = el.parentElement!.getBoundingClientRect();
-      const gap = parseFloat(cs.columnGap) || 0, pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, pt = parseFloat(cs.paddingTop) || 0;
-      const cell = (R.width - pl - pr - 5 * gap) / 6;
-      el.style.setProperty('--la-w', `${2 * cell + gap}px`); el.style.setProperty('--la-h', `${Math.round(cell)}px`);
-      const k = el.children.length, bw = 2 * cell + gap; el.style.columnGap = `${gap}px`;
-      el.style.marginLeft = `${R.right - pr - k * bw - (k - 1) * gap - box.left}px`;
-      el.style.marginTop = '0px'; el.style.marginTop = `${Math.round(Math.max(R.top + pt + 2 * (cell + gap), R.bottom - (parseFloat(cs.paddingBottom) || 0) + gap) - el.getBoundingClientRect().top)}px`; };
+      // La ventana entra con una animación de escala: se mide en píxeles sin escalar para que el botón no salte
+      const W = (gr as HTMLElement).offsetWidth, sc = W ? R.width / W : 1;
+      const gap = parseFloat(cs.columnGap) || 0, pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+      const cell = (W - pl - pr - 5 * gap) / 6, H = (gr as HTMLElement).offsetHeight;
+      const h = Math.round(cell * 0.6), bw = 2 * cell + gap, k = el.children.length;
+      el.style.setProperty('--la-w', `${bw}px`); el.style.setProperty('--la-h', `${h}px`); el.style.columnGap = `${gap}px`;
+      el.style.marginLeft = `${(R.left - box.left) / sc + W - pr - k * bw - (k - 1) * gap}px`;
+      const want = Math.max(pt + 2 * (cell + gap) + (cell - h) / 2, H - pb + gap);
+      const mt0 = parseFloat(el.style.marginTop) || 0;
+      el.style.marginTop = `${Math.round(mt0 + want - (el.getBoundingClientRect().top - R.top) / sc)}px`; };
     fit(); addEventListener('resize', fit); return () => removeEventListener('resize', fit);
   });
   const acts = (
@@ -800,7 +819,7 @@ function DungeonInventory() {
 /** Escritorio y tableta (Estado): la ficha de vida de arriba a la altura de la mochila; la línea de las necesidades a la del
  *  bolsillo y las necesidades centradas entre esa línea y el final de la barra de carga. */
 function StatusAlign({ on }: { on: boolean }) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!on) return;
     const fit = () => {
       const root = document.querySelector('[data-testid=body-modal]'); if (!root) return;
@@ -825,7 +844,7 @@ function StatusAlign({ on }: { on: boolean }) {
 
 /** Escritorio: los atributos empiezan (su línea) entre las dos últimas filas de la mochila y acaban a ras de la barra de carga. */
 function StatsAlign({ on }: { on: boolean }) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!on) return;
     const fit = () => {
       const st = document.querySelector('.dun-inv-left [data-testid=stats]') as HTMLElement | null;
@@ -897,8 +916,10 @@ function InvBagColumn({ sel, setSel, onOpen, onSelect, onEmpty, lootId, onQuickB
   const tutorial = useGame((x) => x.tutorial);
   const ref = useRef<HTMLDivElement | null>(null);
   const [w, setW] = useState(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current; if (!el || typeof ResizeObserver === 'undefined') return;
+    // Primera medida antes de pintar: sin ella las casillas cambian de tamaño en el primer cuadro
+    { const cs = getComputedStyle(el); setW(el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)); }
     const ro = new ResizeObserver(([e]) => setW(e.contentRect.width)); ro.observe(el); return () => ro.disconnect();
   }, []);
   // Al usar, mover o equipar lo elegido, la casilla deja de quedar marcada en amarillo.
@@ -915,7 +936,7 @@ function InvBagColumn({ sel, setSel, onOpen, onSelect, onEmpty, lootId, onQuickB
   const layout = useLayout(), phone = layout === 'phone';
   // En el móvil, casillas de 44 px: así caben la mochila, la carga y el bolsillo sin desplazar.
   // Móvil: la cabecera alinea ✕ con el bolsillo y Ordenar con la última casilla de la mochila (medidas reales tras pintar)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current; const win = el?.closest('.dun-win') as HTMLElement | null; if (!el || !win || !phone) return;
     const bag = el.querySelector('[data-testid=bag-grid]') as HTMLElement | null, pk = el.querySelector('[data-testid=pocket-col]') as HTMLElement | null;
     if (!bag || !pk) return;
@@ -928,9 +949,9 @@ function InvBagColumn({ sel, setSel, onOpen, onSelect, onEmpty, lootId, onQuickB
   const slot = w ? (phone ? Math.max(26, Math.min(64, Math.floor((w - 6 * 4 - 36) / 7), Math.floor((window.innerHeight - 48) / 7) - 4)) : Math.max(44, Math.min(84, Math.floor((w - 5 * 4 - 12) / 6), Math.floor((window.innerHeight - 280) / 7)))) : 60;
   // La rejilla siempre mide lo de la mochila más grande: las casillas que tu mochila no tiene salen apagadas
   // Móvil (01/12): la ventana mide dos columnas iguales del ancho de la mochila
-  useEffect(() => { const win = ref.current?.closest('.dun-win') as HTMLElement | null; if (win) win.style.setProperty('--dun-slot', `${slot}px`); if (win && phone) { win.style.setProperty('--dun-bagw', `${slot * 7 + 24 + 12 + 12 + 12}px`); win.style.setProperty('--dun-btn', `${slot}px`); } }, [slot, phone]);
+  useLayoutEffect(() => { const win = ref.current?.closest('.dun-win') as HTMLElement | null; if (win) win.style.setProperty('--dun-slot', `${slot}px`); if (win && phone) { win.style.setProperty('--dun-bagw', `${slot * 7 + 24 + 12 + 12 + 12}px`); win.style.setProperty('--dun-btn', `${slot}px`); } }, [slot, phone]);
   // Móvil: Ordenar y ✕ acaban justo en el borde derecho de la última casilla (medido tras pintar)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!phone) return;
     const fit = () => {
     const win = ref.current?.closest('.dun-win') as HTMLElement | null; const head = win?.querySelector('.dun-head>div') as HTMLElement | null;
