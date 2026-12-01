@@ -741,7 +741,7 @@ function DungeonStatus() {
   });
   const n = needsOf(exp.needs);
   return (
-    <DunFrame title="Estado" testId="body-modal" closeId="body-close" closeKey="H"
+    <><StatusAlign on={!phone} /><DunFrame title="Estado" testId="body-modal" closeId="body-close" closeKey="H"
       top={!(layout === "desktop") && sel && !pick && <ItemActions loc={sel} mode="dungeon" onClear={() => setSel(null)} buttonsOnly />}
       sheet={phone && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={() => setSel(null)} compact stacked /></SheetDrawer>}>
         <div className="dun-col flex flex-col dstatus-left" data-testid="intendencia-status">
@@ -749,7 +749,7 @@ function DungeonStatus() {
           <StatusNeeds body={body} needs={n} prep={exp.prep ?? null} eta={(k) => nextText(k, n, exp.body)} />
         </div>
         <div className="dun-col" data-testid="dungeon-status-bag"><InvBagColumn sel={sel} setSel={(l) => setSel(l && sel && JSON.stringify(sel) === JSON.stringify(l) ? null : l)} onOpen={phone ? (l) => { setSel(l); setSheet(true); } : undefined} /></div>
-    </DunFrame>
+    </DunFrame></>
   );
 }
 
@@ -861,6 +861,32 @@ function DungeonInventory() {
       <div className="dun-col"><InvBagColumn sel={sel} setSel={setSel} onOpen={layout === 'phone' ? (l) => { setSel(l); setSheet(true); } : undefined} /></div>
     </DunFrame></>
   );
+}
+
+/** Escritorio y tableta (Estado): la ficha de vida de arriba a la altura de la mochila; la línea de las necesidades a la del
+ *  bolsillo y las necesidades centradas entre esa línea y el final de la barra de carga. */
+function StatusAlign({ on }: { on: boolean }) {
+  useEffect(() => {
+    if (!on) return;
+    const fit = () => {
+      const root = document.querySelector('[data-testid=body-modal]'); if (!root) return;
+      const left = root.querySelector('.dstatus-left') as HTMLElement | null, doll = root.querySelector('.estado-doll') as HTMLElement | null;
+      const needs = root.querySelector('.estado-needs') as HTMLElement | null, bag = root.querySelector('[data-testid=bag-grid] .slot') as HTMLElement | null;
+      const pocket = root.querySelector('[data-testid=pocket-row]') as HTMLElement | null, bar = root.querySelector('.dun-bagcol > :last-child') as HTMLElement | null;
+      const head = root.querySelector('[data-testid=body-row-head]') as HTMLElement | null;
+      if (!left || !doll || !needs || !bag || !pocket || !bar || !head) return;
+      const lt = left.getBoundingClientRect().top, pt = pocket.getBoundingClientRect().top + 6, bb = bar.getBoundingClientRect().bottom;
+      needs.style.height = `${bb - pt}px`; needs.style.paddingTop = '12px';
+      doll.style.flex = 'none'; doll.style.padding = '0'; doll.style.transform = '';
+      doll.style.height = `${pt - lt}px`;
+      const d = head.getBoundingClientRect().top - bag.getBoundingClientRect().top;
+      doll.style.transform = `translateY(${-d}px)`;
+    };
+    fit(); const t = window.setTimeout(fit, 80);
+    window.addEventListener('resize', fit);
+    return () => { window.clearTimeout(t); window.removeEventListener('resize', fit); };
+  });
+  return null;
 }
 
 /** Escritorio: los atributos empiezan (su línea) entre las dos últimas filas de la mochila y acaban a ras de la barra de carga. */

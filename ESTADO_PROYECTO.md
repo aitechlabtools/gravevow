@@ -51,6 +51,8 @@
 - **Legal:** aviso legal, privacidad y cookies. Los datos del titular solo van en imagen y el correo de contacto también.
 
 ## En curso / por verificar
+- **Estado de la mazmorra, escritorio y tableta (01/12):** `StatusAlign` sube el esqueleto (la ficha de la cabeza, ahora y 16, a ras de la mochila), pone la línea de las necesidades a la altura del bolsillo ; Vida/Saciedad/Sed/Descanso en tarjetas con el icono encima del % que llenan el hueco hasta el final de la barra de carga.
+- **Bolsillo seguro (01/12):** el borde dorado se mantiene aunque haya objetos (manda sobre el color de rareza).
 - **Móvil (01/12):** la mochila de la mazmorra ya no se desplaza: se ven las 6 filas (36 casillas, las que faltan apagadas). La casilla sale del alto: unos 33 px en un móvil de 342 px de alto, **por debajo de los 44 px táctiles** (a decidir).
 - **Inventario y Estado de la mazmorra en móvil (01/12):** vuelve el título en la fila de los botones; la mochila incluye las casillas apagadas hasta 36 dentro del desplazamiento (4 filas a la vista); «Bolsillo» bajo el candado; Estado con silueta alta y fichas 4 + 3; atributos en tres columnas más apretadas. Botones de acción al tocar un objeto: siguen en móvil y tableta (pendiente de decidir).
 - **Inventario y Estado de la mazmorra en tableta (01/12):** mismo diseño que escritorio (casillas apagadas, bolsillo encima de la carga, atributos en dos columnas alineados, silueta grande); los botones de acción del objeto siguen en tableta y móvil. Móvil: icono de ordenar y orden de carga sin más cambios (pendiente de definir comportamientos táctiles).

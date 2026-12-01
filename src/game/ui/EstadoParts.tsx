@@ -122,7 +122,7 @@ function geo(tall: boolean): Geo {
   const R = tall ? 460 : 420, L = tall ? 0 : 20;
   const ys = [8, 86, 164, 242, 320];
   if (tall) return { VH: 600, CW: 140, K, OY, SX, SY, CARD: {
-    head: { x: R, y: 50, to: [SX(328), SY(34)] },
+    head: { x: R, y: 16, to: [SX(328), SY(34)] },
     armR: { x: L, y: 190, to: [SX(234), SY(150)] }, armL: { x: R, y: 190, to: [SX(366), SY(150)] },
     abdomen: { x: L, y: 330, to: [SX(262), SY(160)] }, thorax: { x: R, y: 330, to: [SX(350), SY(110)] },
     legR: { x: L, y: 470, to: [SX(266), SY(262)] }, legL: { x: R, y: 470, to: [SX(334), SY(262)] },

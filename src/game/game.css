@@ -1956,3 +1956,14 @@ div.hb-acard{cursor:default}
 .pocket-word{font-family:var(--font-display,inherit);font-size:9px;letter-spacing:.06em;color:#c9a227;margin-top:-4px;text-transform:uppercase}
 .dun-win.is-phone .dun-inv-phone .stats-grouped>div>div[data-stat],.dun-win.is-phone .stats-grouped>div>div[data-stat]{line-height:1.3}
 .dun-win.is-phone .stats-grouped{gap:.5rem}
+/* 01/12 · Bolsillo seguro: el borde dorado se mantiene aunque haya objetos (manda sobre el color de rareza) */
+[data-testid=grid-pocket] .slot{border-color:rgba(201,162,39,.65)!important}
+.dstatus-left .estado-needs{box-sizing:border-box;flex-shrink:0;border-top-color:rgba(201,162,39,.25)}
+.dstatus-left{gap:0}
+/* 01/12 · Estado (escritorio y tableta): necesidades con el icono encima del % y tarjetas que llenan el hueco hasta la carga */
+.dstatus-left .estado-needs{justify-content:stretch}
+.dstatus-left .estado-need-row{flex:1;min-height:0}
+.dstatus-left .estado-need{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px}
+.dstatus-left .estado-need-top{display:flex;flex-direction:column;align-items:center;gap:6px}
+.dstatus-left .estado-need-top svg{width:28px;height:28px}
+.dstatus-left .estado-need-top .text-lg{font-size:1.2rem}
