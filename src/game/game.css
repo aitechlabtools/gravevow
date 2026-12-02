@@ -1719,7 +1719,7 @@ button.qj-free{cursor:pointer}button.qj-free:hover{color:#e9e1cc}
 .hb-band{font-family:var(--font-display);font-size:14px;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;margin-bottom:6px;background:#1b1922;border-left:3px solid currentColor}
 @media (max-height:560px){.hb-effbox{min-height:0}}
 /* Alijo › Equipo (v3): muñeco de ranuras y mochila con bolsillo y oro al lado */
-.al-doll{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-areas:'arma cabeza sec' 'arma amuleto sec' 'manos torso anillo' 'atuendo pies mochila';gap:0 8px;justify-items:center;align-items:start;padding-bottom:6px;border-bottom:1px solid #2a2730}
+.al-doll{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-areas:'arma cabeza sec' 'arma amuleto sec' 'manos torso anillo' 'atuendo pies mochila';gap:0 8px;justify-items:center;align-items:start;padding-bottom:0}
 .al-doll-top{display:flex;justify-content:space-between;align-items:flex-start}
 .al-doll-row{display:flex;justify-content:space-between;align-items:flex-start;gap:4px}
 .al-sec{padding-top:6px}
@@ -1731,7 +1731,8 @@ button.qj-free{cursor:pointer}button.qj-free:hover{color:#e9e1cc}
 
 .alijo-stats .hs-up{background:#132313}.alijo-stats .hs-down{background:#2a1214}
 .pill .nb.alert{background:#c4283b;color:#fff}
-@media (max-height:1000px){.al-doll span.uppercase{display:none}.al-doll{gap:6px 8px}}
+/* 02/12: sin nombres bajo las ranuras del equipo (el icono ya lo dice; nombre en la ficha y al pasar el ratón) */
+.al-doll span.uppercase{display:none}.al-doll{gap:6px 8px}
 .al-doll>:nth-child(1),.al-doll>:nth-child(5),.al-doll>:nth-child(8){justify-self:start}
 .al-doll>:nth-child(3),.al-doll>:nth-child(7),.al-doll>:nth-child(10){justify-self:end}
 .ui-drawer-tab.right.has{color:#1a1206;background:#e8b33a;border-color:#e8b33a}
@@ -2057,3 +2058,30 @@ div.hb-acard{cursor:default}
 .dun-loot .loot-acts .loot-takeall{width:var(--la-w);height:var(--la-h)}
 .dun-loot .loot-acts .loot-takeall{font-size:17px;letter-spacing:.02em}.is-phone .dun-loot .loot-acts .loot-takeall,.dun-win.is-phone .loot-takeall{font-size:14px}
 .dun-loot .loot-acts,.dun-loot .loot-acts .loot-takeall{transition:none}
+/* 02/12: bolsillo del Alijo sin contorno; casillas pegadas a la derecha, alineadas con la mochila */
+.al-pocket-flat{border:0;background:transparent;padding:0}
+.al-pocket-flat .pocket-label{padding-left:0}
+.al-pocket-flat>:last-child{margin-right:-6px}
+
+/* 02/12 (Estado): barra de vida de cada parte fina (no crece) */
+.bmap-in>.bmap-bar{flex:0 0 6px;height:6px}
+/* 02/12: el mapa del cuerpo mantiene su proporción dentro del hueco (antes se estiraba en alto y las fichas no caían junto a sus líneas) */
+.estado-doll{container-type:size}
+.estado-doll>.bmap{height:auto;width:min(100cqw,150cqh);max-width:none}
+.estado-doll>.bmap.bmap-tall{width:min(100cqw,100cqh)}
+/* 02/12: «100 %» sin partirse y las cuatro tarjetas dentro del panel también en tableta */
+.estado-need{min-width:0}.estado-need-top{gap:6px}.estado-need-top .text-lg{white-space:nowrap}
+.is-touch .estado-need-top .text-lg{font-size:15px}
+/* 02/12: el mismo selector de iconos en horizontal (Estado móvil: Mochila / Almacén) */
+.al-vsw.al-hsw{flex-direction:row}.al-hsw button{flex:0 0 auto;width:44px;height:44px}
+/* 02/12: esqueleto sin fichas: la vida va dentro de cada parte y la silueta ocupa todo el hueco */
+.bmap.bmap-sk{aspect-ratio:2/3;height:100%;max-width:100%}
+.estado-doll>.bmap.bmap-sk{height:auto;width:min(100cqw,66cqh)}
+.bmap-num{font-family:var(--font-body,inherit);font-weight:600;paint-order:stroke;stroke:#0d0b0c;stroke-width:2.5px;pointer-events:none}
+.bmap-part:hover polygon{fill-opacity:.3}
+/* 02/12: lista de heridas (Estado) */
+.wound-row{border-bottom:1px solid #2a2730}.wound-row button{background:none;border:0;color:inherit;font:inherit;cursor:default}
+.wound-row.can button{cursor:pointer}.wound-row.can button:hover{background:#1f1b14}
+.bmap-fill{transition:y .4s ease,height .4s ease}
+/* 02/12: silueta «vaso de agua» en la figura de fondo de los paneles de cuerpo */
+.body-ghost{aspect-ratio:2/3;opacity:.85}.body-ghost>svg{width:100%;height:100%}

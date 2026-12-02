@@ -64,3 +64,9 @@ export const BASTION_SKYLINE: string[] = [
 
 /** Ordenar (inventario): flecha hacia arriba y barras que crecen hacia abajo. */
 export const SORT_ICON: string[] = ['.XX.........', 'XXXX........', 'XXXX....XXXX', '.XX.....XXXX', '.XX.........', '.XX...XXXXXX', '.XX...XXXXXX', '.XX.........', '.XX..XXXXXXX', '.XX..XXXXXXX', '.XX.........', '.XX.XXXXXXXX'];
+/** Vaciar: flecha que baja a un cofre (pasa la mochila al almacén). */
+export const EMPTY_ICON: string[] = ['.....XX.....', '.....XX.....', '.....XX.....', '...XXXXXX...', '....XXXX....', '.....XX.....', '............', 'XXXXXXXXXXXX', 'X..........X', 'X...XXXX...X', 'X..........X', 'XXXXXXXXXXXX'];
+/** Mochila (selector Mochila / Almacén). */
+export const BAG_ICON: string[] = ['....XXXX....', '...X....X...', '...X....X...', '.XXXXXXXXXX.', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'XX........XX', 'XXXXXXXXXXXX', 'XXXX....XXXX', 'XXXX....XXXX', 'XXXXXXXXXXXX', '.XXXXXXXXXX.'];
+/** Ataques (Habilidades): espada en diagonal. */
+export const SWORD_ICON: string[] = ['..........XX', '.........XXX', '........XXX.', '.......XXX..', '......XXX...', '.X...XXX....', '.XX.XXX.....', '..XXXX......', '..XXX.......', '.XX.XX......', 'XX...X......', 'X...........'];

@@ -10,12 +10,7 @@ import type { Grid } from '../../core/types';
 import { useIsTouch } from '../../shared/device';
 import { TREATMENT_ITEM } from '../state/medicalActions';
 import { ItemIcon } from './inventory';
-
-/** Casillas de la silueta (rejilla de 9 × 15): x, y, ancho y alto. */
-const SHAPE: Record<Region, [number, number, number, number]> = {
-  head: [3, 0, 3, 3], thorax: [2, 3, 5, 4], abdomen: [2, 7, 5, 2],
-  armR: [0, 3, 2, 6], armL: [7, 3, 2, 6], legR: [2, 9, 2, 6], legL: [5, 9, 2, 6],
-};
+import { GlassBody } from './BodyGlass';
 
 export function regionColor(b: Body, r: Region): string {
   if (isDisabled(b, r)) return BODY_COLOR.disabled;
@@ -39,26 +34,10 @@ export function regionStatus(b: Body, r: Region): string[] {
 
 /** Silueta pixelada (escala entera). `unit`: píxeles por casilla. */
 export function BodyFigure({ body, unit = 3, onClick, testId, label = 'Heridas', flash }: { body: Body; unit?: number; onClick?: () => void; testId?: string; label?: string; /** Regiones que acaban de cambiar: parpadean con borde blanco. */ flash?: Region[] }) {
-  const w = 9 * unit, h = 15 * unit;
+  // 02/12: la silueta «vaso de agua» común (BodyGlass.tsx), del mismo alto que antes (15 casillas)
+  const h = 15 * unit, w = Math.round((h * 2) / 3);
   const hurt = urgencies(body).length > 0;
-  const svg = (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} shapeRendering="crispEdges" aria-hidden="true">
-      {REGIONS.map((r) => {
-        const [x, y, cw, ch] = SHAPE[r];
-        const p = body.parts[r];
-        const X = x * unit, Y = y * unit, W = cw * unit, H = ch * unit;
-        const m = Math.max(1, Math.floor(unit / 3));
-        return (
-          <g key={r} data-region={r}>
-            <rect x={X + m / 2} y={Y + m / 2} width={W - m} height={H - m} fill={regionColor(body, r)} stroke={BODY_COLOR.outline} strokeWidth={m} className={flash?.includes(r) ? 'body-flash' : undefined} />
-            {isDisabled(body, r) && <line x1={X + m} y1={Y + H - m} x2={X + W - m} y2={Y + m} stroke="#8c8693" strokeWidth={m} />}
-            {p.fracture && <><line x1={X + m} y1={Y + H / 2 - unit} x2={X + W - m} y2={Y + H / 2 + unit} stroke="#f2ead8" strokeWidth={m} /><line x1={X + W - m} y1={Y + H / 2 - unit} x2={X + m} y2={Y + H / 2 + unit} stroke="#f2ead8" strokeWidth={m} /></>}
-            {p.bleed > 0 && <rect x={X + W - unit - m} y={Y + m} width={unit} height={p.bleed === 2 ? unit * 2 : unit} fill="#ff2030" stroke={BODY_COLOR.outline} strokeWidth={m / 2} />}
-          </g>
-        );
-      })}
-    </svg>
-  );
+  const svg = <GlassBody body={body} width={w} height={h} flash={flash} id={`${testId ?? 'fig'}-`} />;
   const summary = REGIONS.map((r) => `${REGION_NAME[r]}: ${body.parts[r].hp}/${regionCap(body, r)}${regionStatus(body, r).length ? ` (${regionStatus(body, r).join(', ').toLowerCase()})` : ''}`).join('. ');
   if (!onClick) return <span className="inline-block" role="img" aria-label={summary} data-testid={testId}>{svg}</span>;
   return (
@@ -78,16 +57,7 @@ const TAG_NAME: Record<Region, string> = { head: 'Cabeza', thorax: 'Tórax', abd
 
 /** Silueta de fondo, neutra: solo se tiñen (tenue) las regiones heridas. */
 function Ghost({ body }: { body: Body }) {
-  const u = 10;
-  return (
-    <svg className="body-ghost" viewBox={`0 0 ${9 * u} ${15 * u}`} shapeRendering="crispEdges" aria-hidden="true">
-      {REGIONS.map((r) => {
-        const [x, y, w, h] = SHAPE[r];
-        const hurt = body.parts[r].hp < regionMaxes(body.total)[r] || body.parts[r].bleed > 0 || body.parts[r].fracture;
-        return <rect key={r} x={x * u + 1} y={y * u + 1} width={w * u - 2} height={h * u - 2} fill={hurt ? regionColor(body, r) : '#3a3640'} opacity={hurt ? 0.45 : 1} />;
-      })}
-    </svg>
-  );
+  return <div className="body-ghost"><GlassBody body={body} width={undefined} height={undefined} id="ghost-" /></div>;
 }
 
 /** Etiqueta de una región: nombre, vida y una barra fina; las lesiones con símbolo (nunca solo color). */

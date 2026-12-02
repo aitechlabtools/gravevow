@@ -118,7 +118,6 @@ Capas: datos → lógica → estado → interfaz y motor.
   - Migración de mini tutoriales (partida antigua: «!» solo en lo no usado): `node scripts/migracion-minis-check.cjs <url>/play/ <carpeta> [dispositivo]`.
   - Guía de Ajustes, «?», desactivar y reiniciar mini tutoriales: `node scripts/e2e-guia.cjs <url>/play/ <carpeta> [dispositivo]`.
   - Mini tutoriales (cola, «!», cartel, guardado en la cuenta): `node scripts/minis-check.cjs <url>/play/ <carpeta> [dispositivo]`. Con `?debug` los mini tutoriales no salen; con `?debug&minis`, sí.
-  - Jugar con fichas (ratón o mantener pulsado en zona y Expedición): `node scripts/jugar-ficha-check.cjs <url>/play/ <carpeta> [dispositivo]`.
   - Bastión unificado (8 mercaderes, pestañas, estación de cada uno, Catre de pago, Curtiduría, Forja de armaduras y Laboratorio): `node scripts/bastion-check.cjs <url>/play/ <carpeta> [dispositivo]`.
   - Refugio, estaciones, crafteo, runas, desguace y cocina: `node scripts/refugio-check.cjs <url>/play/ <carpeta> [dispositivo]`.
   - Desguace (seguro y posible, recluta fuera, confirmación y varios a la vez): `node scripts/desguace-check.cjs <url>/play/ <carpeta> [dispositivo]`.

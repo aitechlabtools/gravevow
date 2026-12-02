@@ -471,7 +471,7 @@ export function BagLockedCells({ used }: { used: number }) {
   </div>;
 }
 
-export function LockGlyph() {
+export function LockGlyph({ scale = 2 }: { scale?: number } = {}) {
   const R = ['..###..', '.#...#.', '.#...#.', '#######', '###.###', '###.###', '#######', '#######'];
-  return <svg width={14} height={16} viewBox="0 0 7 8" shape-rendering="crispEdges" aria-hidden>{R.flatMap((r, y) => [...r].map((c, x) => c === '#' ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#e8b33a" /> : null))}</svg>;
+  return <svg width={7 * scale} height={8 * scale} viewBox="0 0 7 8" shape-rendering="crispEdges" aria-hidden>{R.flatMap((r, y) => [...r].map((c, x) => c === '#' ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#e8b33a" /> : null))}</svg>;
 }

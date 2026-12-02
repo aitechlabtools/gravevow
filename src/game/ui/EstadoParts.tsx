@@ -3,7 +3,7 @@
 // Todas las cifras salen de la lógica (anatomy.ts, needs.ts y refuge.ts): aquí no se inventa ningún efecto.
 import { REGION_NAME, type Region } from '../../config/anatomy';
 import { NEED_COLOR, NEED_LOW, NEED_NAME, NEEDS } from '../../config/needs';
-import { bodyHp, initiativeMult, isDisabled, isLimb, offenseMult, painLoss, REGIONS, summaryHp, type Body } from '../../core/anatomy';
+import { bodyHp, initiativeMult, isDisabled, isLimb, offenseMult, painLoss, REGIONS, summaryHp, TREATMENT_NAME, type Body } from '../../core/anatomy';
 import { CLASSES, STAT_LABELS } from '../../core/data/classes';
 import { exhaustionLoss, needsOf, resourceLoss, type Needs } from '../../core/needs';
 import { prepText } from '../../core/refuge';
@@ -11,7 +11,9 @@ import { baseStats, computeStats } from '../../core/stats';
 import { STAT_KEYS, type Stats } from '../../core/types';
 import { actions, useGame } from '../state/store';
 import { useCure } from './CureOffer';
-import { regionColor, regionWord, usefulOn, woundsOf } from './BodyFigure';
+import { regionWord, usefulOn, woundsOf } from './BodyFigure';
+import { WOUND_FIXES, WOUND_TEXT } from '../../config/anatomy';
+import { GlassPart, GLASS_VIEWBOX, partColor } from './BodyGlass';
 import { PixelIcon } from '../../shared/community';
 import { ItemIcon } from './inventory';
 import { MiniBust } from './QuestNotes';
@@ -103,49 +105,6 @@ export function StatusTop({ body }: { body: Body }) {
 }
 
 // Estado corporal: silueta plana (coordenadas base de 600 × 300, ver K) y una ficha por parte unida con una línea.
-const SIL: Record<Region, string> = {
-  head: '282,8 318,8 330,22 328,48 314,60 286,60 272,48 270,22',
-  thorax: '256,70 344,70 356,84 350,132 250,132 244,84',
-  abdomen: '256,138 344,138 340,176 260,176',
-  armR: '240,76 252,72 254,132 242,192 222,188 230,128',
-  armL: '360,76 348,72 346,132 358,192 378,188 370,128',
-  legR: '262,182 298,182 296,292 268,292 264,232',
-  legL: '302,182 338,182 336,232 332,292 304,292',
-};
-// Lienzo de 600 × 400 (27/11): la silueta se dibuja con las coordenadas de 600 × 300 y se agranda ×4/3 desde el centro.
-// Versión alta (01/12, Estado de la mazmorra): lienzo 600 × 600; cabeza arriba en el centro, brazos y piernas a los dos lados
-// alineados, tórax a la derecha y abdomen a la izquierda (entre brazo y pierna). La silueta baja OY para dejar sitio a la cabeza.
-type Card = { x: number; y: number; to: [number, number]; top?: boolean };
-type Geo = { VH: number; CW: number; K: number; OY: number; SX: (x: number) => number; SY: (y: number) => number; CARD: Record<Region, Card> };
-function geo(tall: boolean, headTop = false): Geo {
-  if (tall && headTop) {
-    // Móvil (01/12): la ficha de la cabeza encima de la silueta, en el centro
-    const K = 1.78, OY = 70, SX = (x: number) => 300 + (x - 300) * K, SY = (y: number) => OY + y * K;
-    return { VH: 600, CW: 140, K, OY, SX, SY, CARD: {
-      head: { x: 230, y: 0, to: [SX(300), SY(8)], top: true },
-      armR: { x: 0, y: 230, to: [SX(234), SY(150)] }, armL: { x: 460, y: 230, to: [SX(366), SY(150)] },
-      abdomen: { x: 0, y: 360, to: [SX(262), SY(160)] }, thorax: { x: 460, y: 360, to: [SX(350), SY(110)] },
-      legR: { x: 0, y: 500, to: [SX(266), SY(262)] }, legL: { x: 460, y: 500, to: [SX(334), SY(262)] },
-    } };
-  }
-  const K = tall ? 2 : 4 / 3, OY = tall ? 12 : 0, SX = (x: number) => 300 + (x - 300) * K, SY = (y: number) => OY + y * K;
-  const R = tall ? 460 : 420, L = tall ? 0 : 20;
-  const ys = [8, 86, 164, 242, 320];
-  if (tall) return { VH: 600, CW: 140, K, OY, SX, SY, CARD: {
-    head: { x: R, y: 16, to: [SX(328), SY(34)] },
-    armR: { x: L, y: 190, to: [SX(234), SY(150)] }, armL: { x: R, y: 190, to: [SX(366), SY(150)] },
-    abdomen: { x: L, y: 330, to: [SX(262), SY(160)] }, thorax: { x: R, y: 330, to: [SX(350), SY(110)] },
-    legR: { x: L, y: 470, to: [SX(266), SY(262)] }, legL: { x: R, y: 470, to: [SX(334), SY(262)] },
-  } };
-  return { VH: 400, CW: 160, K, OY, SX, SY, CARD: {
-    head: { x: R, y: ys[0], to: [SX(328), SY(34)] }, thorax: { x: R, y: ys[1], to: [SX(348), SY(100)] }, abdomen: { x: R, y: ys[2], to: [SX(340), SY(158)] },
-    armL: { x: R, y: ys[3], to: [SX(368), SY(178)] }, legL: { x: R, y: ys[4], to: [SX(334), SY(262)] },
-    armR: { x: L, y: tall ? 190 : 150, to: [SX(232), SY(150)] }, legR: { x: L, y: tall ? 380 : 296, to: [SX(280), SY(256)] },
-  } };
-}
-const CH = 56;
-
-// Iconos de lesión en pixel art (27/11): gota (sangrado, con 1 o 2 marcas), hueso (fractura), rayo (dolor), inutilizada y operada.
 const ICO = {
   bleed: ['...X...', '..XXX..', '.XXXXX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..'],
   frac: ['XX.....', 'XXX....', '.XXX...', '..X.X..', '...XXX.', '....XXX', '.....XX'],
@@ -154,16 +113,6 @@ const ICO = {
   op: ['...X...', '...X...', '...X...', 'XXXXXXX', '...X...', '...X...', '...X...'],
   plus: ['..X..', '..X..', 'XXXXX', '..X..', '..X..'],
 };
-/** Centro de una parte a la altura `y`: punto medio entre los dos bordes del polígono (la cruz nunca toca el contorno). */
-function midAt(r: Region, y: number): [number, number] {
-  const pts = SIL[r].split(' ').map((q) => q.split(',').map(Number) as [number, number]);
-  const xs: number[] = [];
-  pts.forEach(([x1, y1], i) => { const [x2, y2] = pts[(i + 1) % pts.length]; if ((y >= Math.min(y1, y2)) && (y <= Math.max(y1, y2)) && y1 !== y2) xs.push(x1 + ((y - y1) / (y2 - y1)) * (x2 - x1)); });
-  return [(Math.min(...xs) + Math.max(...xs)) / 2, y];
-}
-/** Altura de la cruz en cada parte: en brazos y piernas, donde son más anchos. */
-const MID_Y: Record<Region, number> = { head: 34, thorax: 100, abdomen: 157, armR: 140, armL: 140, legR: 225, legL: 225 };
-const LIMB = (r: Region) => r.startsWith('arm') || r.startsWith('leg');
 
 /** Lesiones de una parte, en orden, con su icono y color (el dolor solo si no lo calma un analgésico). */
 function lesionsOf(body: Body, r: Region): { k: keyof typeof ICO; name: string; color: string; grade?: number }[] {
@@ -177,56 +126,29 @@ function lesionsOf(body: Body, r: Region): { k: keyof typeof ICO; name: string; 
   return out;
 }
 
-/** Cuerpo: silueta y una ficha sin nombre por parte (iconos de lesión, barra y vida). Con una cura elegida o arrastrada,
- *  las partes donde sirve llevan una cruz «+» y borde dorado; tocar la ficha o la parte la aplica. El nombre y el detalle,
- *  en el tooltip y en la etiqueta accesible. */
-export function BodyMap({ body, shown, onPick, tall = false, headTop = false }: { body: Body; shown: string | null; onPick: (r: Region) => void; /** Silueta más grande en un lienzo más alto. */ tall?: boolean; /** Ficha de la cabeza encima (móvil). */ headTop?: boolean }) {
-  const { VH, CW, K, OY, SX, SY, CARD } = geo(tall, headTop);
+
+/** Cuerpo (02/12): solo la silueta, a todo el tamaño posible. Cada parte lleva dentro su vida «XX/XX» y los iconos de
+ *  sus lesiones, y se pinta verde, naranja (herida) o roja (grave). Con una cura elegida o arrastrada, las partes donde
+ *  sirve se marcan en dorado; tocar una parte la aplica. Nombre y detalle, en el tooltip y en la etiqueta accesible. */
+export function BodyMap({ body, shown, onPick }: { body: Body; shown: string | null; onPick: (r: Region) => void; tall?: boolean; headTop?: boolean }) {
   const ok = (r: Region) => !!shown && usefulOn(body, shown, r);
   return (
-    <div className={`bmap ${tall ? 'bmap-tall' : ''}`} data-testid="body-map">
-      <svg viewBox={`0 0 600 ${VH}`} className="bmap-svg" shapeRendering="crispEdges" aria-hidden>
+    <div className="bmap bmap-sk" data-testid="body-map">
+      <svg viewBox={GLASS_VIEWBOX} className="bmap-svg" shapeRendering="crispEdges">
         {REGIONS.map((r) => {
-          const c = CARD[r], left = c.x < 300, on = ok(r);
+          const p = body.parts[r], cap = regionCap(body, r), les = lesionsOf(body, r);
+          const on = ok(r);
+          const tip = [`${REGION_NAME[r]}: ${p.hp} / ${cap}`, ...les.map((l) => l.name)].join(' · ');
           return (
-            <g key={r}>
-              <line x1={c.top ? c.x + CW / 2 : left ? c.x + CW : c.x} y1={c.top ? c.y + CH : c.y + CH / 2} x2={c.to[0]} y2={c.to[1]} stroke={on ? '#e8b33a' : '#4a4652'} strokeWidth={1.5} />
-              <polygon transform={`translate(300 ${OY}) scale(${K}) translate(-300 0)`} points={SIL[r]} fill={on ? '#3a2f17' : '#262c27'} stroke={on ? '#e8b33a' : isDisabled(body, r) ? '#6b6470' : regionColor(body, r)} strokeWidth={on ? 3 : 2} onClick={() => onPick(r)} style={{ cursor: 'pointer', pointerEvents: 'all' }} />
+            <g key={r} role="button" aria-label={tip} data-testid={`body-row-${r}`} data-drop={JSON.stringify({ type: 'body', region: r })}
+              className={`bmap-part ${shown ? (on ? 'drop-yes' : 'drop-no') : ''}`} onClick={() => onPick(r)} style={{ cursor: 'pointer' }}>
+              <title>{tip}</title>
+              <GlassPart body={body} r={r} gold={on} id="map" />
+              <g data-testid={`body-state-${r}`} data-state={regionWord(body, r).cls} />
             </g>
           );
         })}
-        {REGIONS.filter(ok).map((r) => (
-          <g key={r} transform={(() => { const [mx, my] = midAt(r, MID_Y[r]); const k = LIMB(r) ? 1.8 : 2.4; return `translate(${SX(mx) - 2.5 * k} ${SY(my) - 2.5 * k}) scale(${k})`; })()} style={{ pointerEvents: 'none' }}>
-            {ICO.plus.flatMap((row, y) => [...row].map((ch, x) => (ch === 'X' ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#e8b33a" /> : null)))}
-          </g>
-        ))}
       </svg>
-      {REGIONS.map((r) => {
-        const c = CARD[r], p = body.parts[r], cap = regionCap(body, r), max = regionMaxes(body.total)[r];
-        const les = lesionsOf(body, r);
-        const hurt = les.length > 0 || p.hp < max;
-        const on = ok(r), d = shown ? (on ? 'yes' : 'no') : null;
-        const tip = [`${REGION_NAME[r]}: ${p.hp} / ${cap}`, ...les.map((l) => l.name)].join(' · ');
-        return (
-          <button key={r} type="button" className={`bmap-card ${hurt ? 'hurt' : 'ok'} ${d === 'yes' ? 'drop-yes' : d === 'no' ? 'drop-no' : ''}`}
-            style={{ left: `${(c.x / 600) * 100}%`, top: `${(c.y / VH) * 100}%`, width: `${(CW / 600) * 100}%`, height: `${(CH / VH) * 100}%`, ['--rc' as string]: regionColor(body, r) }}
-            data-drop={JSON.stringify({ type: 'body', region: r })} onClick={() => onPick(r)} title={tip} aria-label={tip} data-testid={`body-row-${r}`}>
-            <span className="bmap-in">
-            <span className="bmap-top"><span className="bmap-hp">{p.hp} / {cap}</span>
-            <span className="bmap-ico" data-testid={`body-state-${r}`} data-state={regionWord(body, r).cls}>
-              {les.map((l) => (
-                <span key={l.k} className="bmap-l" title={l.name}>
-                  <PixelIcon rows={ICO[l.k]} size={12} color={l.color} label={l.name} />
-                  {l.grade && <span className="bmap-g">{[1, 2].map((g) => <i key={g} style={{ background: g <= l.grade! ? l.color : '#3a3741' }} />)}</span>}
-                </span>
-              ))}
-            </span>
-            </span>
-            <span className="bmap-bar"><i style={{ width: `${(p.hp / Math.max(1, max)) * 100}%`, background: regionColor(body, r) }} /></span>
-            </span>
-          </button>
-        );
-      })}
     </div>
   );
 }
@@ -263,5 +185,41 @@ export function StatusNeeds({ body, needs, prep: prepIn, eta }: { body: Body; /*
       </div>
       {prep.map((t) => <p key={t} className="text-heal text-sm text-center" data-testid="estado-prep">▲ {t}</p>)}
     </div>
+  );
+}
+
+/** Heridas (02/12): una línea por lesión, de la más grave a la menos, con su efecto y lo que la cura. Lo que llevas en la
+ *  mochila sale en dorado; tocar la línea elige ese objeto (luego se toca la parte, o se arrastra). */
+const WOUND_ORDER = ['bleed2', 'disabled', 'fracture', 'bleed1', 'operated', 'hurt'] as const;
+const WOUND_ICO: Record<string, keyof typeof ICO | null> = { bleed2: 'bleed', bleed1: 'bleed', fracture: 'frac', disabled: 'off', operated: 'op', hurt: null };
+const WOUND_COL: Record<string, string> = { bleed2: '#e0605a', bleed1: '#e0605a', fracture: '#f2ead8', disabled: '#a8a0b0', operated: '#8fc0e0', hurt: '#e8892b' };
+const TREAT_ITEM = (t: string) => (t === 'surgery' ? 'surgery_kit' : t);
+export function StatusWounds({ body, onItem }: { body: Body; onItem?: (itemId: string) => void }) {
+  const p = useGame((s) => s.profile)!;
+  const rows = REGIONS.flatMap((r) => woundsOf(body, r).map((k) => ({ r, k }))).sort((a, b) => WOUND_ORDER.indexOf(a.k) - WOUND_ORDER.indexOf(b.k));
+  if (!rows.length) return <p className="text-[14px] text-stone-400 py-2" data-testid="wounds-none">Sin heridas.</p>;
+  return (
+    <ul className="flex flex-col" data-testid="wounds-list">
+      {rows.map(({ r, k }) => {
+        const fixes = WOUND_FIXES[k];
+        const has = (t: string) => p.backpack.some((x) => x && x.itemId === TREAT_ITEM(t));
+        const have = fixes.find(has);
+        const vital = (r === 'head' || r === 'thorax') && body.parts[r].hp <= regionMaxes(body.total)[r] * 0.3;
+        const ico = WOUND_ICO[k];
+        return (
+          <li key={`${r}-${k}`} className={`wound-row ${have ? 'can' : ''}`} data-testid={`wound-${r}-${k}`}>
+            <button type="button" className="w-full text-left flex items-start gap-2.5 py-2" disabled={!have || !onItem} onClick={() => have && onItem?.(TREAT_ITEM(have))} title={WOUND_TEXT[k].text}>
+              <span className="shrink-0 mt-1" style={{ width: 14 }}>{ico && <PixelIcon rows={ICO[ico]} size={14} color={WOUND_COL[k]} label={WOUND_TEXT[k].name} />}</span>
+              <span className="flex-1 min-w-0">
+                <span className="flex justify-between gap-2"><span className="text-parchment">{REGION_NAME[r]} · <span style={{ color: k === 'hurt' ? partColor(body, r) : WOUND_COL[k] }}>{WOUND_TEXT[k].name}</span></span>
+                  <span className="text-[12px] text-stone-400 whitespace-nowrap">{body.parts[r].hp}/{regionCap(body, r)}</span></span>
+                <span className="block text-[13px] text-stone-400 leading-snug">{vital ? <b className="text-blood">¡Peligro de muerte! </b> : null}{WOUND_TEXT[k].text}</span>
+                {fixes.length > 0 && <span className="block text-[12px] mt-0.5">{fixes.map((t, i) => <span key={t} style={{ color: has(t) ? '#e8b33a' : '#8c8693' }}>{i ? ' · ' : 'Cura: '}{TREATMENT_NAME[t]}</span>)}</span>}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

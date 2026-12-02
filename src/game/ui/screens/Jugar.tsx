@@ -1,6 +1,5 @@
 // Pantalla «Jugar» (opción D): héroe grande en el centro bajo un haz de luz, tarjeta de zona arriba a la izquierda,
 // panel de expedición con «Descender» abajo a la izquierda y nivel + accesos rápidos abajo a la derecha.
-import { g } from '../../../core/gender';
 import { useEffect, useState } from 'react';
 import { actions, useGame } from '../../state/store';
 import { ZONES, ZONE_ORDER, defaultSubzone, subzoneLock, zoneLock, type ZoneId } from '../../../core/data/zones';
@@ -8,8 +7,6 @@ import { SUBZONE_ORDER, getSubzone, isSubzoneId, subzonesOf, type SubzoneDef, ty
 import { overlevelPenalty } from '../../../config/subzones';
 import { Segmented } from '../kit';
 import { getEnemy } from '../../../core/data/enemies';
-import { countItem, equippedValue, gridValue } from '../../../core/inventory';
-import { EXPEDITION_DURATION_MS } from '../../../core/expedition';
 import { getMerc } from '../../../core/data/mercenaries';
 import { pinnedQuests, questDef, questProgress } from '../../../core/quests';
 import { PlayerSprite, MonsterSprite, Modal } from '../common';
@@ -19,8 +16,6 @@ import { useLayout } from '../../../config/ui';
 import { DISCORD_HINT, DISCORD_URL, DiscordIcon, EXTERNAL, HeartIcon, SUPPORT_HINT, SUPPORT_URL } from '../../../shared/community';
 import { sfx } from '../../audio';
 import { startMusic } from '../../music/director';
-import { CureButton, useCure } from '../CureOffer';
-import { useLongPress } from '../combatActions';
 import { InsureModal } from '../InsurePanels';
 import { canInsureAny } from '../../../core/insurance';
 import type { EquipSlot } from '../../../core/types';
@@ -32,7 +27,6 @@ export type QuickTarget = 'quests' | 'merchants' | 'bestiary' | 'contracts';
 
 export function Jugar({ onNavigate }: { onNavigate: (t: QuickTarget) => void }) {
   const profile = useGame((s) => s.profile)!;
-  const cure = useCure();
   const ch = profile.character;
   const layout = useLayout();
   const phone = layout === 'phone';
@@ -54,8 +48,6 @@ export function Jugar({ onNavigate }: { onNavigate: (t: QuickTarget) => void }) 
   const zone = ZONES[sub.zone];
   const lock = firstTime ? null : subzoneLock(sub, ch.level, profile.bossesDefeated);
   const easy = !firstTime && overlevelPenalty(sub.levels[1], ch.level);
-  const potions = countItem(profile.backpack, 'health_potion');
-  const risk = gridValue(profile.backpack) + equippedValue(profile.equipment);
   const merc = profile.contract ? getMerc(profile.contract.mercId) : null;
   const pins = pinnedQuests(profile);
   // El mercenario, un poco más pequeño y detrás: el protagonista eres tú (escala entera)
@@ -96,9 +88,8 @@ export function Jugar({ onNavigate }: { onNavigate: (t: QuickTarget) => void }) 
       {/* Abajo a la izquierda: la zona (con el mapa) y, debajo, la expedición con «Descender» */}
       <div className="absolute flex flex-col" style={{ left: edge.left, bottom: edge.bottom, width: phone ? 250 : 324, gap: 'var(--gap)' }}>
       {/* Tarjeta de zona */}
-      <HoldTip testId="zone-tip" tip={<><b className="text-parchment">{sub.name}</b> · {zone.name}<br />Niveles {sub.levels[0]}–{sub.levels[1]} · mapa nuevo cada vez.{sub.tagline ? <><br /><i>{sub.tagline}</i></> : null}</>}>
-      {(consume) => (
-      <section className="panel panel-gold overflow-hidden" data-testid="zone-card" onClickCapture={(e) => { if (consume()) { e.stopPropagation(); e.preventDefault(); } }}>
+      {/* 02/12: sin ficha al pasar el ratón ni al mantener pulsado */}
+      <section className="panel panel-gold overflow-hidden" data-testid="zone-card">
         <button className="block w-full text-left relative" onClick={() => !firstTime && setMap(true)} aria-label={`Destino: ${sub.name}, ${zone.name}. Abrir el mapa de zonas`} disabled={firstTime}>
           <ZoneArt sub={sub} height={phone ? 44 : 96} />
           {!phone && <span className="absolute top-2 left-2 ui-tag bg-black/70" data-testid="zone-zone">{zone.name} · {sub.index}/10</span>}
@@ -110,33 +101,18 @@ export function Jugar({ onNavigate }: { onNavigate: (t: QuickTarget) => void }) 
           {!firstTime && <button className="btn text-xs shrink-0" onClick={() => { setMap(true); sfx('click'); }} data-testid="btn-zone-map">Mapa de zonas</button>}
         </div>
       </section>
-      )}
-      </HoldTip>
 
       {/* Expedición y Descender */}
-      <HoldTip testId="expedition-tip" tip={<>
-        <span data-testid="expedition-summary">{potions} {potions === 1 ? 'poción' : 'pociones'} · {risk} de oro en riesgo{merc ? ` · ${merc.name} te acompaña` : ''}</span><br />
-        {EXPEDITION_DURATION_MS / 60000} minutos para encontrar el portal. Si caes, pierdes lo que llevas.
-      </>}>
-      {(consume) => (
-      <section className="panel panel-gold" data-testid="expedition-panel" onClickCapture={(e) => { if (consume()) { e.stopPropagation(); e.preventDefault(); } }}>
+      <section className="panel panel-gold" data-testid="expedition-panel">
         <div className={phone ? 'p-2.5' : 'p-4'}>
           <h2 className="panel-title text-sm">Expedición</h2>
           <div className="font-body text-parchment leading-tight mt-1 min12">{phone ? sub.name : zone.name} · Nv {sub.levels[0]}–{sub.levels[1]}</div>
           {easy && <div className="text-xs text-ember mt-1" data-testid="zone-easy-note">Demasiado fácil para ti: {Math.round(easy.xp * 100)} % de experiencia y {Math.round(easy.gold * 100)} % de oro.</div>}
           {lock && <div className="text-xs text-blood mt-1" data-testid="zone-lock">{lock}</div>}
           {!profile.equipment.mainHand && <div className="text-xs text-ember mt-1">Vas sin arma. Revisa tu equipo en el Alijo.</div>}
-          {cure && (
-            <div className="flex items-center gap-2 mt-2" data-testid="jugar-cure">
-              <span className="text-xs text-blood flex-1">{cure.fallen ? 'Caíste en la última incursión.' : g('Vas herid{o|a}.')} {g('Vesper puede dejarte enter{o|a}.')}</span>
-              <CureButton className="shrink-0 text-sm" />
-            </div>
-          )}
           <button className="btn btn-gold cta w-full mt-2" onClick={descend} disabled={!!lock} data-testid="btn-enter-dungeon">Descender</button>
         </div>
       </section>
-      )}
-      </HoldTip>
       </div>
 
       {/* Comunidad (Apoyar y Discord) y misiones fijadas; el nivel ya sale sobre el personaje y los accesos están en el menú */}
@@ -154,22 +130,6 @@ export function Jugar({ onNavigate }: { onNavigate: (t: QuickTarget) => void }) 
       </div>
 
       {map && <ZoneMap current={subId} onPick={(z) => { setSubId(z); setMap(false); sfx('click'); }} onClose={() => setMap(false)} />}
-    </div>
-  );
-}
-
-/**
- * Ficha de un bloque del lobby: aparece encima al pasar el ratón (escritorio) o al mantener pulsado (táctil), y se
- * cierra al salir o al soltar. Guarda la información que antes iba en líneas de texto fijas.
- */
-function HoldTip({ tip, testId, children }: { tip: React.ReactNode; testId: string; children: (consume: () => boolean) => React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const lp = useLongPress(() => setOpen(true), () => window.setTimeout(() => setOpen(false), 1600));
-  return (
-    <div className="relative" {...lp.handlers}
-      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setOpen(true); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setOpen(false); }}>
-      {children(lp.consume)}
-      <div role="tooltip" className={`absolute left-0 right-0 bottom-full mb-2 panel p-2 z-20 text-[13px] leading-snug text-stone-300 pointer-events-none ${open ? '' : 'hidden'}`} data-testid={testId}>{tip}</div>
     </div>
   );
 }

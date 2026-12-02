@@ -1,6 +1,6 @@
 // Almacén por páginas: pestañas 1–5 (las no compradas, con candado y precio) y «Compartido».
 // Mover un objeto a otra página: arrastrarlo hasta la pestaña, o tocarlo (queda elegido) y tocar la pestaña.
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { actions, useGame } from '../state/store';
 import { pageCount, pageSlice, pageStart, nextPageCost, type StashPage } from '../../core/stashPages';
 import { SHARED_PAGE_COST, STASH_MAX_PAGES, STASH_PAGE_SIZE } from '../../config/stash';
@@ -11,11 +11,15 @@ import { dragJustEnded, useDrag } from './pointerDrag';
 import { GoldAmount, Modal } from './common';
 import { useLayout } from '../../config/ui';
 import { sfx } from '../audio';
+import { PixelIcon } from '../../shared/community';
+import { SORT_ICON } from './kit/tabIcons';
 
 /** Color propio de la página «Compartido» (verde azulado): se distingue de las páginas del personaje. */
 export const SHARED_COLOR = '#7fd6c9';
 
-export function StashPanel({ cols, sel, onSelect, onEmpty, onQuick, onAlt, mode = 'lobby', compactHeader = false, title = 'Almacén', testId = 'alijo-storage', marked, hideShared = false, onlyShared = false, fill = false, ptitle = false, bare = false, sortBelow = false, noSort = false }: {
+export function StashPanel({ cols, sel, onSelect, onEmpty, onQuick, onAlt, mode = 'lobby', compactHeader = false, title = 'Almacén', testId = 'alijo-storage', marked, hideShared = false, onlyShared = false, fill = false, ptitle = false, bare = false, sortBelow = false, noSort = false, onSlot }: {
+  /** Alijo: avisa del tamaño de casilla del almacén para que la mochila use el mismo. */
+  onSlot?: (px: number | null) => void;
   /** Estado (móvil): sin «Ordenar» (va junto al selector Mochila / Almacén). */
   noSort?: boolean;
   /** Estado (escritorio): «Ordenar» en una fila propia bajo las pestañas, para que quepa «Compartido». */
@@ -65,10 +69,11 @@ export function StashPanel({ cols, sel, onSelect, onEmpty, onQuick, onAlt, mode 
     ro.observe(el);
     return () => ro.disconnect();
   }, [touchy, cols, fill, layout, ptitle, bare]);
+  useEffect(() => { onSlot?.(slot); }, [slot, onSlot]);
   return (
-    <section className={`panel ui-panel min-h-0 ${bare ? 'flex-1 min-w-0' : ''}`} data-testid={testId} style={shownPage === 'shared' ? { borderColor: '#3f8f8a' } : undefined}>
+    <section className={`panel ui-panel min-h-0 ${bare ? 'flex-1 min-w-0' : ''}`} data-testid={testId} style={sortBelow ? { border: 0, background: 'transparent', boxShadow: 'none' } : shownPage === 'shared' ? { borderColor: '#3f8f8a' } : undefined}>
       {ptitle && <h2 className="ui-ptitle">{title}</h2>}
-      {!bare && <div className="flex items-center justify-between gap-2" style={{ padding: compactHeader || touchy ? '6px 8px 0' : '10px 12px 0' }}>
+      {!bare && !ptitle && <div className="flex items-center justify-between gap-2" style={{ padding: compactHeader || touchy ? '6px 8px 0' : '10px 12px 0' }}>
         {ptitle ? <span /> :
         <h2 className="font-display text-parchment uppercase tracking-[0.1em] truncate" style={{ fontSize: 'var(--fs-title, 15px)' }}>
           {title} <span className="normal-case tracking-normal text-xs font-body" style={{ color: shownPage === 'shared' ? SHARED_COLOR : '#a8a29e' }} data-testid="stash-count">· {label} · {used}/{STASH_PAGE_SIZE}</span>
@@ -78,10 +83,15 @@ export function StashPanel({ cols, sel, onSelect, onEmpty, onQuick, onAlt, mode 
         </span>
       </div>}
       <div style={{ padding: touchy ? '6px 8px' : '8px 12px' }} className="border-b border-[#2a2830]">
-        {onlyShared ? null : bare && noSort ? <PageTabs sel={sel} onMoved={() => sel && onSelect(sel)} hideShared={hideShared} /> : bare && sortBelow ? <><PageTabs sel={sel} onMoved={() => sel && onSelect(sel)} hideShared={hideShared} />
+        {onlyShared ? null : bare && noSort && !sortBelow ? <PageTabs sel={sel} onMoved={() => sel && onSelect(sel)} hideShared={hideShared} /> : false ? <><PageTabs sel={sel} onMoved={() => sel && onSelect(sel)} hideShared={hideShared} />
           <div className="flex justify-end mt-1.5"><button className="btn text-xs" style={{ minHeight: 34, padding: '0 10px' }} onClick={() => { actions.groupGold('stash'); actions.sortContainer('stash'); }} data-testid="sort-stash" title="Agrupa el oro en sus saquitos y ordena esta página">Ordenar</button></div></>
-          : bare ? <div className="flex gap-1 items-stretch"><div className="flex-1 min-w-0"><PageTabs sel={sel} onMoved={() => sel && onSelect(sel)} hideShared={hideShared} /></div>
-          <button className="btn text-xs shrink-0" style={{ minHeight: 44, padding: '0 8px' }} onClick={() => { actions.groupGold('stash'); actions.sortContainer('stash'); }} data-testid="sort-stash" title="Agrupa el oro en sus saquitos y ordena esta página">Ordenar</button></div>
+          : bare && !sortBelow ? <div className="flex gap-1 items-stretch"><div className="flex-1 min-w-0"><PageTabs sel={sel} onMoved={() => sel && onSelect(sel)} hideShared={hideShared} iconOnly /></div>
+          <button className="btn icon-btn shrink-0" style={{ width: 44, minWidth: 44, minHeight: 44, padding: 0 }} onClick={() => { actions.groupGold('stash'); actions.sortContainer('stash'); }} data-testid="sort-stash" aria-label="Ordenar el almacén" title="Ordenar: agrupa el oro en sus saquitos y ordena esta página"><PixelIcon rows={SORT_ICON} size={24} color="currentColor" /></button></div>
+          : ptitle || sortBelow ? /* 02/12 (Alijo, y Estado con sortBelow): pestañas alineadas con la cuadrícula, Compartido solo con su icono y Ordenar como icono al lado */
+            <div className="flex mx-auto items-stretch" style={{ gap: 4, width: slot ? slot * cols + (cols - 1) * 4 : '100%', maxWidth: '100%' }}>
+              <div className="flex-1 min-w-0"><PageTabs sel={sel} onMoved={() => sel && onSelect(sel)} hideShared={hideShared} iconOnly /></div>
+              {!noSort &&               <button className="btn icon-btn shrink-0" style={{ width: 44, minWidth: 44, minHeight: 44, padding: 0 }} onClick={() => { actions.groupGold('stash'); actions.sortContainer('stash'); }} data-testid="sort-stash" aria-label="Ordenar el almacén" title="Ordenar: agrupa el oro en sus saquitos y ordena esta página"><PixelIcon rows={SORT_ICON} size={24} color="currentColor" /></button>}
+            </div>
           : <PageTabs sel={sel} onMoved={() => sel && onSelect(sel)} hideShared={hideShared} />}
       </div>
       {shownPage === 'shared' && <p className="text-[11px] px-3 pt-2" style={{ color: SHARED_COLOR }}>Lo que dejes aquí lo verán y podrán coger todos tus personajes.</p>}
@@ -96,10 +106,10 @@ export function StashPanel({ cols, sel, onSelect, onEmpty, onQuick, onAlt, mode 
 }
 
 /** Pestañas de páginas. Son destino de arrastre y, con un objeto elegido, un toque lo lleva a esa página. */
-function PageTabs({ sel, onMoved, hideShared = false }: { sel: Loc | null; onMoved: () => void; hideShared?: boolean }) {
+function PageTabs({ sel, onMoved, hideShared = false, iconOnly = false }: { sel: Loc | null; onMoved: () => void; hideShared?: boolean; iconOnly?: boolean }) {
   const profile = useGame((s) => s.profile)!;
   const page = useGame((s) => s.stashPage);
-  const wide = useLayout() === 'desktop';
+  const wide = useLayout() === 'desktop' && !iconOnly;
   const owned = pageCount(profile.stash);
   const [buying, setBuying] = useState<StashPage | null>(null);
   // Arrastrar un objeto sobre una pestaña: se resalta y, si se queda encima, se abre esa página (pointerDrag.tsx)

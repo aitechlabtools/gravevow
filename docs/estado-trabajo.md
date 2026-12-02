@@ -1015,3 +1015,41 @@ bienvenida explica ficha, arrastrar y doble clic (antes iba en la barra). Captur
 - 01/12: «Cogerlo todo» ya no se lleva las marcas cover del botín a la mochila (dejaban huecos invisibles); el botón «Coger» se mide sin la escala de la animación de entrada (no salta).
 - 01/12: arrastrar del cofre al montón «Para …» del aliado (Alt o mantener pulsado = dar una parte); dividir revisado en escritorio (Alt), móvil y tableta (mantener y arrastrar) entre mochila, cofre y aliado; splitTo acepta lootId. HUD: aliado y misiones fijadas debajo de la ficha del héroe; sin teclas bajo los botones en escritorio; avisos encima de la poción. Ventanas de mazmorra miden antes de pintar (useLayoutEffect): nada se mueve al abrir.
 - 01/12: cambiar de mochila: la que te quitas ocupa sus casillas reales (antes quedaba en una sola y descuadraba la rejilla). Alijo: la mochila enseña siempre las 36 casillas (las que no tienes apagadas, BagLockedCells) y sin scroll en escritorio (casilla según el alto).
+
+## 02/12 · g62 · Mochila del Alijo al tamaño del almacén
+- `StashPanel` avisa de su tamaño de casilla (`onSlot`); la vista Equipo lo aplica al panel Equipo (muñeco, mochila y bolsillo). Se acepta scroll en ese panel. Tableta: mínimo 44 px. Móvil (vistas propias) sin cambios.
+- Iteración: iconos `SORT_ICON` y `EMPTY_ICON` (`kit/tabIcons.ts`) para Ordenar y Vaciar; `PageTabs iconOnly`; ajuste a la altura del panel Equipo con `ResizeObserver` (mín. 40 px, 44 en tableta); textos del tutorial de Ordenar y Vaciar actualizados.
+- Ajuste final: cabecera «Mochila · n/30» con iconos (30 px en escritorio, 44 en tableta), bolsillo y carga alineados con la cuadrícula; sin nombres bajo las ranuras del muñeco; mínimo de casilla en escritorio 36 px para caber sin scroll en 1366 × 768.
+- Bolsillo del Alijo sin contorno, candado y texto más grandes; la carga queda al pie del panel Equipo; más aire entre el muñeco y la mochila (mt-6 en escritorio, mt-2 en tableta).
+- Móvil (Alijo y Estado): mismos cambios que escritorio y tableta: «Mochila · n/x» con iconos de 44 px, bolsillo sin recuadro, carga al final; Ordenar del almacén y de Estado como icono (con scroll permitido).
+
+## 02/12 · g68 · Jugar sin fichas emergentes
+- Se quita `HoldTip` de la tarjeta de zona y del bloque Expedición (sin hover ni pulsación larga). Fuera de CLAUDE.md la prueba jugar-ficha-check.
+- Fuera también el aviso de cura (`jugar-cure`) del bloque Expedición.
+
+## 02/12 · g69 · Estado más ordenado
+- `EstadoParts.tsx`: CH 44 y armR/legR en las filas ys[2]/ys[4]. CSS: `.bmap-in>.bmap-bar{flex:0 0 6px}`, `.estado-doll{container-type:size}` y `.bmap` con `width:min(100cqw,150cqh)`; `.estado-need` sin partir el porcentaje.
+- `Alijo.tsx`: cabecera de la mochila de Estado con contador e iconos; `bagSlot` hasta 110 px para llenar la columna; selector con 6 px a la izquierda para casar con la cuadrícula.
+
+## 02/12 · g70 · Selectores con iconos
+- `IconSeg` + CSS `.al-hsw`; Estado (escritorio, tableta y móvil) y Habilidades pasan de texto a iconos; testids `seg-backpack`, `seg-stash`, `seg-atk`, `seg-class` se mantienen.
+- Estado › Almacén (escritorio y tableta): misma cabecera que el Alijo (pestañas alineadas con la cuadrícula, Compartido solo candado, Ordenar icono al lado) y sin recuadro doble.
+
+## 02/12 · g72 · Esqueleto con la vida dentro
+- `BodyMap` reescrito (EstadoParts.tsx): un `<g>` por parte con `data-testid=body-row-*`, `data-drop` de cura y `<title>`; `partColor`; `SIL` nuevo (viewBox 200 0 200 300). CSS `.bmap-sk`, `.bmap-num`. Fuera `geo`, fichas `.bmap-card` y líneas.
+- Ajuste: vuelve la forma clásica del cuerpo (cabeza octogonal, brazos en ángulo, piernas que se estrechan) con separación entre partes y miembros más anchos.
+- Estado › Almacén: el selector Mochila/Almacén se alinea con el borde izquierdo de la cuadrícula del almacén.
+
+## 02/12 · g74 · Heridas en Estado
+- `StatusWounds` (orden bleed2, disabled, fracture, bleed1, operated, hurt; `TREAT_ITEM`), CSS `.wound-row`; `pickTreat` en Alijo.tsx; `phoneStat` admite 'wounds' (icono `WOUNDS_ICON`).
+- Esqueleto «vaso de agua»: `clipPath` por parte y `rect` desde abajo hasta el % de vida; sin texto ni iconos (todo en Heridas).
+
+## 02/12 · g75 · Vaso de agua en todas partes
+- Nuevo `BodyGlass.tsx`; `BodyFigure` (HUD, combate, resultados) y `Ghost` de `BodyPanel` lo usan; fuera `SHAPE` y las marcas de sangrado/fractura de la figura pequeña (el detalle está en Heridas).
+
+## 02/12 · g76 · Mochila y almacén iguales en Estado
+- `bagSlot` = `stSlot` (medido por StashPanel) o estimación `(rightW-84)/8`; bloque de ancho `slot*8+28` centrado, mochila con `marginLeft:-6`. Quitados los `backpack-count`.
+- Brazos con la proporción de antes (hombro estrecho junto al tórax, se abren hacia la mano). Estado: con la mochila, Ordenar y Vaciar acaban justo en el borde derecho de su cuadrícula.
+- Estado (escritorio y tableta): las casillas de la mochila crecen para ocupar el mismo ancho que el almacén, con Ordenar y Vaciar en el borde; sin barra de carga.
+- Estado: Ordenar siempre arriba a la derecha en la fila del selector (en la mochila, a la derecha de Vaciar); en el almacén las pestañas de página ocupan todo el ancho de la cuadrícula.
+- Vaciar a la izquierda y Ordenar a la derecha en todas las mochilas (Alijo y Estado, todos los dispositivos).

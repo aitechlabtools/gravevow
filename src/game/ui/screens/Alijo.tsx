@@ -20,9 +20,9 @@ import type { EquipSlot, ItemStack } from '../../../core/types';
 import { CarryBar } from '../CarryBar';
 import { ItemSlot, GridView, BagLockedCells, LockGlyph, SLOT_LABELS, highlightItems, compareWithEquipped, type InvMode } from '../inventory';
 import { PlayerSprite } from '../common';
-import { Panel, SubHead, Segmented, usePixelScale } from '../kit';
+import { Panel, Segmented, IconSeg, usePixelScale } from '../kit';
 import { BodyPanel, usefulOn } from '../BodyFigure';
-import { BodyMap, StatusAttrs, StatusNeeds, StatusTop } from '../EstadoParts';
+import { BodyMap, StatusWounds, StatusAttrs, StatusNeeds, StatusTop } from '../EstadoParts';
 import type { Region } from '../../../config/anatomy';
 import { NeedsPanel } from '../NeedsBars';
 import { needsOf } from '../../../core/needs';
@@ -33,8 +33,10 @@ import { bodyHp } from '../../../core/anatomy';
 import { useLayout } from '../../../config/ui';
 import { ItemCard } from './ItemCard';
 import { PixelIcon } from '../../../shared/community';
-import { TAB_ICONS, VENDOR_TAB_ICONS } from '../kit/tabIcons';
+import { TAB_ICONS, VENDOR_TAB_ICONS, SORT_ICON, EMPTY_ICON, BAG_ICON } from '../kit/tabIcons';
 const HELM = ['...XXXXXX...', '..XXXXXXXX..', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '.XX..XX..XX.', '.XX..XX..XX.', '.XX..XX..XX.', '.XXX.XX.XXX.', '.XXX.XX.XXX.', '.XXX....XXX.', '..XX....XX..', '............'];
+/** Heridas: gota de sangre. */
+const WOUNDS_ICON = ['.....XX.....', '.....XX.....', '....XXXX....', '....XXXX....', '...XXXXXX...', '..XXXXXXXX..', '..XXXXXXXX..', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '..XXXXXXXX..', '...XXXXXX...'];
 const SIDE_ICONS: Record<string, string[]> = { gear: HELM, storage: TAB_ICONS.stash, status: VENDOR_TAB_ICONS.infirmary };
 import { sfx } from '../../audio';
 import { SkinSlot, SkinPicker } from './Atuendos';
@@ -108,14 +110,8 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
 
   const pickerModal = <>{picker && <SkinPicker onClose={() => setPicker(false)} onShop={onShop} />}{emptyModal}</>;
   const backpack = (
-    <div data-testid="alijo-backpack">
-      <SubHead right={<span className="flex gap-1">
-        <button className="btn text-xs" style={{}} onClick={askEmpty} disabled={!bagUsed} data-testid="empty-backpack" title="Pasa todo lo de la mochila al almacén (no toca el equipo ni el bolsillo seguro)">Vaciar</button>
-        <button className="btn text-xs" onClick={() => { actions.groupGold('backpack'); actions.sortContainer('backpack'); }} data-testid="sort-backpack" title="Agrupa el oro en sus saquitos y ordena la mochila">Ordenar</button></span>}>
-        {profile.backpack.filter(Boolean).length}/{profile.backpack.length}
-      </SubHead>
+    <div data-testid="alijo-backpack" style={{ width: 'calc(var(--slot) * 6 + 26px)', maxWidth: '100%' }}>
       <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={quickFromBag} onAlt={(l) => { actions.quickMove(l, 'stash'); clear(); }} /><BagLockedCells used={profile.backpack.length} />
-      <CarryBar className="mt-1.5 carry-fit" />
     </div>
   );
   const pocket = (
@@ -128,14 +124,30 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
   const cmp = selStack ? compareWithEquipped(selStack, profile.equipment) : null;
   const preview = cmp ? Object.fromEntries(cmp.diffs) as Partial<Record<keyof Stats, number>> : undefined;
   const stashCols = LAYOUTS.stash.cols; // debe coincidir con la lógica (8): con otro número los objetos grandes se pintan 1×1 y la página parece medio vacía
+  // 02/12: en la vista Equipo (escritorio y tableta) la mochila usa el mismo tamaño de casilla que el almacén; el panel Equipo desplaza si no cabe
+  const [stSlot, setStSlot] = useState<number | null>(null);
+  const [eqFit, setEqFit] = useState<number | null>(null);
+  const eqScroll = useRef<HTMLDivElement | null>(null);
+  useEffect(() => { const r = () => setEqFit(null); window.addEventListener('resize', r); return () => window.removeEventListener('resize', r); }, []);
+  useEffect(() => {
+    const el = eqScroll.current; if (!el || typeof ResizeObserver === 'undefined') return;
+    const fit = () => {
+      const cur = parseFloat(el.style.getPropertyValue('--slot')) || 0; if (!cur) return;
+      const over = el.scrollHeight - el.clientHeight;
+      // el panel tiene unas 11 filas de casilla de alto (muñeco, mochila y bolsillo)
+      if (over > 1) setEqFit(Math.floor(cur - over / 11 - 0.5));
+    };
+    const ro = new ResizeObserver(fit); ro.observe(el); if (el.firstElementChild) ro.observe(el.firstElementChild); fit();
+    return () => ro.disconnect();
+  });
   const storage = (
-    <StashPanel cols={stashCols} ptitle={!phone} sel={sel} onSelect={onSelect} onEmpty={onEmpty}
+    <StashPanel cols={stashCols} ptitle={!phone} onSlot={setStSlot} sel={sel} onSelect={onSelect} onEmpty={onEmpty}
       onQuick={(l, st) => { if (getItem(st.itemId).use?.kind === 'need') actions.eat(l); else actions.quickMove(l, 'backpack'); clear(); }} onAlt={(l) => { actions.quickMove(l, 'backpack'); clear(); }} />
   );
   const card = <ItemCard loc={sel} mode={MODE} onClear={clear} compact={phone} stacked={(phone && view !== 'status') || (layout === 'tablet' && view === 'gear')} />;
   const status = <StatusView withNeeds={phone} />;
   const [src, setSrc] = useState<'backpack' | 'stash'>('backpack');
-  const [phoneStat, setPhoneStat] = useState<'body' | 'attrs'>('body');
+  const [phoneStat, setPhoneStat] = useState<'body' | 'attrs' | 'wounds'>('body');
   // ESTADO (escritorio): la mochila llena el ancho de su columna, como el almacén (casillas de hasta 80 px)
   const rightRef = useRef<HTMLDivElement | null>(null);
   const [rightW, setRightW] = useState(0);
@@ -143,7 +155,10 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
     const el = rightRef.current; if (!el || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(([e]) => setRightW(e.contentRect.width)); ro.observe(el); return () => ro.disconnect();
   });
-  const bagSlot = rightW ? Math.max(44, Math.min(80, Math.floor((rightW - 40) / 6))) : 56;
+  // 02/12: la mochila de Estado usa el mismo tamaño de casilla que el almacén (el medido, o el que tendría), centrada como él
+  // las casillas de la mochila (6 columnas) llenan el mismo ancho que las 8 del almacén
+  const bagSlot = stSlot ?? (rightW ? Math.max(36, Math.min(80, Math.floor((rightW - 84) / 8))) : 56);
+  const bagCell = Math.floor((bagSlot * 8 + 28 - 20) / 6);
   const drag = useDrag();
   // Soltar una cura sobre el cuerpo (escritorio): sale de la casilla de origen, sea mochila o almacén
   useEffect(() => {
@@ -163,19 +178,20 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
     );
     const bagCol = (
       <div className="flex flex-col shrink-0" style={{ width: 'calc(var(--slot) * 6 + 20px)' }} data-testid="alijo-backpack">
-        <div className="flex items-center justify-between gap-1 mb-1">
-          <span className="hb-cap whitespace-nowrap" style={{ margin: 0 }}>{profile.backpack.filter(Boolean).length}/{profile.backpack.length}</span>
-          <span className="flex gap-1">
-            <button className="btn text-xs" style={{ minHeight: 44, padding: '0 8px' }} onClick={askEmpty} disabled={!bagUsed} data-testid="empty-backpack" title="Pasa todo lo de la mochila al almacén">Vaciar</button>
-            <button className="btn text-xs" style={{ minHeight: 44, padding: '0 8px' }} onClick={() => { actions.groupGold('backpack'); actions.sortContainer('backpack'); }} data-testid="sort-backpack">Ordenar</button>
+        {/* 02/12: como en escritorio y tableta: «Mochila · n/x» con iconos, bolsillo sin recuadro y la carga al final */}
+        <div className="flex items-center justify-between gap-1 mt-2" style={{ paddingLeft: 6 }}>
+          <span className="al-box-t" style={{ margin: 0, color: 'var(--gold, #e8b33a)' }}>Mochila</span>
+          <span className="flex items-center gap-1">
+            <button className="btn icon-btn" style={{ width: 44, height: 44, minWidth: 0, padding: 0 }} onClick={askEmpty} disabled={!bagUsed} data-testid="empty-backpack" aria-label="Vaciar la mochila" title="Vaciar: pasa todo lo de la mochila al almacén"><PixelIcon rows={EMPTY_ICON} size={24} color="currentColor" /></button>
+            <button className="btn icon-btn" style={{ width: 44, height: 44, minWidth: 0, padding: 0 }} onClick={() => { actions.groupGold('backpack'); actions.sortContainer('backpack'); }} data-testid="sort-backpack" aria-label="Ordenar la mochila" title="Ordenar: agrupa el oro y ordena la mochila"><PixelIcon rows={SORT_ICON} size={24} color="currentColor" /></button>
           </span>
         </div>
         <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={(l) => openSheet(l)} onAlt={(l) => { actions.quickMove(l, 'stash'); clear(); }} /><BagLockedCells used={profile.backpack.length} />
-        <CarryBar className="mt-1 carry-fit" />
-        <div className="al-box al-box-row mt-1.5" data-testid="alijo-pocket">
-          <span className="pocket-lock text-gold" title="Bolsillo seguro: no se pierde al morir" aria-label="Bolsillo seguro" data-testid="pocket-gold"><LockGlyph /></span>
+        <div className="al-box al-box-row al-pocket-flat mt-2" style={{ marginLeft: 6 }} data-testid="alijo-pocket">
+          <span className="pocket-lock pocket-label text-gold" title="Bolsillo seguro: no se pierde al morir" data-testid="pocket-gold"><LockGlyph scale={3} /><span className="al-box-t" style={{ margin: 0, fontSize: 14 }}>Bolsillo</span></span>
           <GridView grid={profile.pocket} container="pocket" cols={profile.pocket.length} {...grids} onQuick={(l) => openSheet(l)} />
         </div>
+        <CarryBar className="mt-3 mb-3 carry-fit" />
       </div>
     );
     return (
@@ -211,12 +227,13 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
     const pick = selStack && !isCover(selStack) && ['treat', 'heal'].includes(getItem(selStack.itemId).use?.kind ?? '') ? selStack.itemId : null;
     const shown = drag && !drag.lootId && ['treat', 'heal'].includes(getItem(drag.itemId).use?.kind ?? '') ? drag.itemId : pick;
     const onPart = (r: Region) => { if (pick && sel && usefulOn(body, pick, r)) { actions.cureFrom(sel, r); clear(); } };
+    const pickTreat = (itemId: string) => { const i = profile.backpack.findIndex((x) => x?.itemId === itemId); if (i >= 0) { setSrc('backpack'); setSel({ kind: 'grid', container: 'backpack', index: i }); sfx('click'); } };
     const mode = shown ? 'body' : phoneStat; // con una cura elegida, siempre el cuerpo
     const sortNow = () => { const c = src === 'backpack' ? 'backpack' : 'stash'; actions.groupGold(c); actions.sortContainer(c); };
     return (
       <div className="h-full flex relative overflow-hidden" style={{ padding: '0 max(var(--pad), env(safe-area-inset-right)) var(--pad) max(var(--pad), env(safe-area-inset-left))', gap: 'var(--gap)' }} data-testid="screen-estado">
         <div className="al-vsw" role="tablist" aria-orientation="vertical" data-testid="estado-seg">
-          {([{ id: 'body', label: 'Cuerpo y supervivencia', icon: SIDE_ICONS.status }, { id: 'attrs', label: 'Atributos', icon: SIDE_ICONS.gear }] as const).map((o) => (
+          {([{ id: 'body', label: 'Cuerpo y supervivencia', icon: SIDE_ICONS.status }, { id: 'attrs', label: 'Atributos', icon: SIDE_ICONS.gear }, { id: 'wounds', label: 'Heridas', icon: WOUNDS_ICON }] as const).map((o) => (
             <button key={o.id} role="tab" aria-selected={o.id === mode} className={o.id === mode ? 'on' : ''} aria-label={o.label} title={o.label} onClick={() => { setPhoneStat(o.id); sfx('click'); }} data-testid={`seg-${o.id}`}>
               <PixelIcon rows={o.icon} size={22} color={o.id === mode ? '#1a1206' : 'currentColor'} />
             </button>
@@ -229,15 +246,19 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
               <div className="flex-1 min-h-0 flex items-center justify-center estado-doll"><BodyMap body={body} shown={shown} onPick={onPart} /></div>
               <StatusNeeds body={body} />
             </div>
-          ) : <div className="flex-1 min-h-0 overflow-y-auto scroll-thin pr-1 al-stats-tight"><StatusAttrs body={body} /></div>}
+          ) : mode === 'wounds' ? <div className="flex-1 min-h-0 overflow-y-auto scroll-thin pr-1" data-testid="estado-wounds"><StatusWounds body={body} onItem={pickTreat} /></div>
+          : <div className="flex-1 min-h-0 overflow-y-auto scroll-thin pr-1 al-stats-tight"><StatusAttrs body={body} /></div>}
         </div>
         <div className="panel ui-panel min-h-0 flex flex-col p-2 shrink-0" style={{ width: 'calc(44px * 8 + 28px)', ['--slot' as string]: '44px', ['--slot-big' as string]: '44px' }}>
-          <div className="flex gap-1 items-stretch mb-1.5">
-            <div className="flex-1 min-w-0"><Segmented full options={[{ id: 'backpack', label: 'Mochila' }, { id: 'stash', label: 'Almacén' }]} value={src} onChange={(v) => { sfx('click'); setSrc(v); clear(); }} testId="estado-src" /></div>
-            <button className="btn text-xs shrink-0" style={{ minHeight: 44, padding: '0 8px' }} onClick={sortNow} data-testid={src === 'backpack' ? 'sort-backpack' : 'sort-stash'} title="Agrupa el oro y ordena">Ordenar</button>
+          {/* 02/12: Mochila / Almacén con el mismo selector de iconos que la columna de la izquierda; a la derecha, contador, Ordenar y Vaciar */}
+          <div className="flex items-center gap-1 mb-1.5">
+            <IconSeg options={[{ id: 'backpack', label: 'Mochila', icon: BAG_ICON }, { id: 'stash', label: 'Almacén', icon: TAB_ICONS.stash }]} value={src} onChange={(v) => { sfx('click'); setSrc(v); clear(); }} testId="estado-src" />
+            <span className="flex-1" />
+            {src === 'backpack' && <button className="btn icon-btn shrink-0" style={{ width: 44, minWidth: 44, minHeight: 44, padding: 0 }} onClick={askEmpty} disabled={!bagUsed} data-testid="empty-backpack" aria-label="Vaciar la mochila" title="Vaciar: pasa todo lo de la mochila al almacén"><PixelIcon rows={EMPTY_ICON} size={24} color="currentColor" /></button>}
+                        <button className="btn icon-btn shrink-0" style={{ width: 44, minWidth: 44, minHeight: 44, padding: 0 }} onClick={sortNow} data-testid={src === 'backpack' ? 'sort-backpack' : 'sort-stash'} aria-label="Ordenar" title="Ordenar: agrupa el oro y ordena"><PixelIcon rows={SORT_ICON} size={24} color="currentColor" /></button>
           </div>
           {src === 'backpack' ? (
-            <div className="flex-1 min-h-0 overflow-y-auto scroll-thin flex flex-col items-center" data-testid="alijo-backpack">
+            <div className="flex-1 min-h-0 overflow-y-auto scroll-thin flex flex-col items-start" data-testid="alijo-backpack" style={{ marginLeft: -6, ["--slot" as string]: "58px", ["--slot-big" as string]: "58px" }}>
               <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={quickFromBag} onAlt={(l) => { actions.quickMove(l, 'stash'); clear(); }} /><BagLockedCells used={profile.backpack.length} />
               <CarryBar className="mt-1.5 carry-fit carry-center" />
             </div>
@@ -309,10 +330,15 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
     const pick = selStack && !isCover(selStack) && ['treat', 'heal'].includes(getItem(selStack.itemId).use?.kind ?? '') ? selStack.itemId : null;
     const shown = drag && !drag.lootId && ['treat', 'heal'].includes(getItem(drag.itemId).use?.kind ?? '') ? drag.itemId : pick;
     const onPart = (r: Region) => { if (pick && sel && usefulOn(body, pick, r)) { actions.cureFrom(sel, r); clear(); } };
+    const pickTreat = (itemId: string) => { const i = profile.backpack.findIndex((x) => x?.itemId === itemId); if (i >= 0) { setSrc('backpack'); setSel({ kind: 'grid', container: 'backpack', index: i }); sfx('click'); } };
     return (
       <div className="h-full flex flex-col" data-testid="screen-estado" style={padX}>
         <div className="flex-1 min-h-0 grid" style={{ gridTemplateColumns: 'minmax(0,0.85fr) minmax(0,1.2fr) minmax(calc(8 * 44px + 60px),1fr)', gap: 'var(--gap)' }}>
-          <Panel title="Atributos" className="min-h-0" bodyClassName="overflow-y-auto scroll-thin" testId="alijo-hero"><StatusAttrs body={body} /></Panel>
+          <div className="min-h-0 flex flex-col" style={{ gap: 'var(--gap)' }}>
+            {/* 02/12: la columna izquierda en dos: Atributos y Heridas (resumen de lesiones con lo que las cura) */}
+            <Panel title="Atributos" className="min-h-0 shrink-0" bodyClassName="overflow-y-auto scroll-thin" testId="alijo-hero"><StatusAttrs body={body} /></Panel>
+            <Panel title="Heridas" className="min-h-0 flex-1" bodyClassName="overflow-y-auto scroll-thin" testId="estado-wounds"><StatusWounds body={body} onItem={pickTreat} /></Panel>
+          </div>
           <Panel title="Estado" className="min-h-0" bodyClassName="min-h-0 flex flex-col">
             <div className="flex-1 min-h-0 flex flex-col estado-center" data-testid="intendencia-status">
               <StatusTop body={body} />
@@ -323,9 +349,16 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
             </div>
           </Panel>
           <Panel className="min-h-0" bodyClassName="overflow-y-auto scroll-thin flex flex-col">
-            <div className="mb-2"><Segmented full options={[{ id: 'backpack', label: 'Mochila' }, { id: 'stash', label: 'Almacén' }]} value={src} onChange={(v) => { sfx('click'); setSrc(v); clear(); }} testId="estado-src" /></div>
+            {/* 02/12: una sola fila: Mochila / Almacén en iconos y, con la mochila, contador, Ordenar y Vaciar (ganamos altura) */}
+            <div className="mb-2 flex items-center gap-1.5" style={src === 'backpack' ? { width: bagSlot * 8 + 28, maxWidth: '100%', margin: '0 auto 8px' } : { width: stSlot ? stSlot * 8 + 28 : '100%', maxWidth: '100%', margin: '0 auto 8px' }}>
+              <IconSeg options={[{ id: 'backpack', label: 'Mochila', icon: BAG_ICON }, { id: 'stash', label: 'Almacén', icon: TAB_ICONS.stash }]} value={src} onChange={(v) => { sfx('click'); setSrc(v); clear(); }} testId="estado-src" />
+              <span className="flex-1" />
+              {/* 02/12: Vaciar (solo mochila) y Ordenar siempre arriba a la derecha, en la misma fila que el selector */}
+              {src === 'backpack' && <button className="btn icon-btn shrink-0" style={{ width: 44, minWidth: 44, minHeight: 44, padding: 0 }} onClick={askEmpty} disabled={!bagUsed} data-testid="empty-backpack" aria-label="Vaciar la mochila" title="Vaciar: pasa todo lo de la mochila al almacén"><PixelIcon rows={EMPTY_ICON} size={24} color="currentColor" /></button>}
+              <button className="btn icon-btn shrink-0" style={{ width: 44, minWidth: 44, minHeight: 44, padding: 0 }} onClick={() => { const k = src === 'backpack' ? 'backpack' : 'stash'; actions.groupGold(k); actions.sortContainer(k); }} data-testid={src === 'backpack' ? 'sort-backpack' : 'sort-stash'} aria-label="Ordenar" title="Ordenar: agrupa el oro en sus saquitos y ordena"><PixelIcon rows={SORT_ICON} size={24} color="currentColor" /></button>
+            </div>
             <div ref={rightRef} className="w-full" />
-            {src === 'backpack' ? <div style={{ ['--slot' as string]: `${bagSlot}px`, ['--slot-big' as string]: `${bagSlot}px` }}>{backpack}</div> : <StashPanel cols={stashCols} bare sortBelow sel={sel} onSelect={onSelect} onEmpty={onEmpty}
+            {src === 'backpack' ? <div className="mx-auto" style={{ width: bagSlot * 8 + 28, maxWidth: '100%', ['--slot' as string]: `${bagCell}px`, ['--slot-big' as string]: `${bagCell}px` }}><div style={{ marginLeft: -6 }}>{backpack}</div></div> : <StashPanel cols={stashCols} bare sortBelow noSort onSlot={setStSlot} sel={sel} onSelect={onSelect} onEmpty={onEmpty}
               onQuick={(l, st) => { if (getItem(st.itemId).use?.kind === 'need') actions.eat(l); else actions.quickMove(l, 'backpack'); clear(); }} onAlt={(l) => { actions.quickMove(l, 'backpack'); clear(); }} />}
             {sel && !pick && <div className="panel p-3 mt-3">{card}</div>}
           </Panel>
@@ -350,32 +383,38 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
   // Vista «Equipo» (escritorio y tableta): Personaje y equipo · Mochila · Almacén
   // Escritorio: casillas de hasta 60 px, más pequeñas si la pantalla es baja, para que el panel Equipo quepa sin desplazar
   const deskSlot = typeof window !== 'undefined' ? Math.max(40, Math.min(compact ? 56 : 72, Math.floor((window.innerHeight - 330) / 11.5))) : 60;
-  const slotVar = layout === 'tablet' ? { ['--slot' as string]: '44px', ['--slot-big' as string]: '44px' } : { ['--slot' as string]: `${deskSlot}px`, ['--slot-big' as string]: `${deskSlot}px` };
+  const baseSlot = layout === 'tablet' ? 44 : deskSlot;
+  const slotVar = { ['--slot' as string]: `${baseSlot}px`, ['--slot-big' as string]: `${baseSlot}px` };
+  const eqSlot0 = Math.max(layout === 'tablet' ? 44 : 40, stSlot ?? baseSlot); // táctil: nunca por debajo de 44 px
   // Alijo › Equipo (25/11, v3): Aventurero (héroe, nivel y atributos) · Equipo (muñeco de ranuras y mochila con bolsillo y oro) · Almacén
-  const btnH = { minHeight: touchy ? 44 : 34 };
+  // 02/12: el panel Equipo cabe sin desplazar: si desborda, se encoge la casilla lo justo (nunca por debajo de 40, o 44 en tableta)
+  const eqSlot = Math.max(layout === 'tablet' ? 44 : 36, Math.min(eqSlot0, eqFit ?? 999));
+  const iconBtn = { width: touchy ? 44 : 30, height: touchy ? 44 : 30, minWidth: 0, padding: 0 };
   const equipPanel = (
     <Panel title="Equipo" className="min-h-0" bodyClassName="min-h-0 flex flex-col" testId="alijo-backpack-panel">
-      <div className="flex-1 min-h-0 overflow-y-auto scroll-thin">
-      <div className="mx-auto flex flex-col" style={{ width: `calc(var(--slot) * 6 + 26px)`, maxWidth: '100%' }}>
+      <div ref={eqScroll} className="flex-1 min-h-0 overflow-y-auto scroll-thin" style={{ ['--slot' as string]: `${eqSlot}px`, ['--slot-big' as string]: `${eqSlot}px` }}>
+      <div className="mx-auto flex flex-col" style={{ width: `calc(var(--slot) * 6 + 26px)`, maxWidth: '100%', minHeight: '100%' }}>
         <EquipDoll sel={sel} onSelect={onSelect} onEmpty={onEmpty} onDone={clear} onSkin={() => setPicker(true)} />
-        <div className="al-sec" data-testid="alijo-backpack">
-          <div className="flex items-center justify-between gap-2 mb-1.5">
-            <span className="hb-cap" style={{ margin: 0 }}>{profile.backpack.filter(Boolean).length}/{profile.backpack.length}</span>
-            <span className="flex gap-1.5"><button className="btn text-xs" style={btnH} onClick={askEmpty} disabled={!bagUsed} data-testid="empty-backpack" title="Pasa todo lo de la mochila al almacén (no toca el equipo ni el bolsillo seguro)">Vaciar</button>
-            <button className="btn text-xs" style={btnH} onClick={() => { actions.groupGold('backpack'); actions.sortContainer('backpack'); }} data-testid="sort-backpack" title="Agrupa el oro en sus saquitos y ordena la mochila">Ordenar</button></span>
+        <div className="al-sec flex-1 flex flex-col" data-testid="alijo-backpack">
+          {/* 02/12: cabecera «Mochila · n/30» con Ordenar y Vaciar como iconos, como en el esquema del usuario */}
+          <div className={`flex items-center justify-between gap-2 ${touchy ? 'mt-2' : 'mt-6 mb-1'}`} style={{ padding: '0 0 0 6px' }}>
+            <span className="al-box-t" style={{ margin: 0, color: "var(--gold, #e8b33a)" }}>Mochila</span>
+            <span className="flex items-center gap-1.5">
+              <button className="btn icon-btn" style={iconBtn} onClick={askEmpty} disabled={!bagUsed} data-testid="empty-backpack" aria-label="Vaciar la mochila" title="Vaciar: pasa todo lo de la mochila al almacén (no toca el equipo ni el bolsillo seguro)"><PixelIcon rows={EMPTY_ICON} size={touchy ? 24 : 18} color="currentColor" /></button>
+              <button className="btn icon-btn" style={iconBtn} onClick={() => { actions.groupGold('backpack'); actions.sortContainer('backpack'); }} data-testid="sort-backpack" aria-label="Ordenar la mochila" title="Ordenar: agrupa el oro en sus saquitos y ordena la mochila"><PixelIcon rows={SORT_ICON} size={touchy ? 24 : 18} color="currentColor" /></button>
+            </span>
           </div>
-          {/* Mochilas de 30 y 36: se ven 4 filas y el resto con scroll; la carga queda siempre justo debajo */}
-          {/* 01/12: como en la mazmorra, siempre las 36 casillas de la mochila más grande (las que no tienes, apagadas), sin scroll */}
           <div className="dun-bag-scroll">
             <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={quickFromBag} onAlt={(l) => { actions.quickMove(l, 'stash'); clear(); }} /><BagLockedCells used={profile.backpack.length} />
           </div>
-          <div data-testid="backpack-foot"><CarryBar className="mt-1.5 carry-fit" /></div>
-          <div className="mt-2">
-            <div className="al-box al-box-row" data-testid="alijo-pocket">
-              <span className="pocket-lock pocket-label text-gold" title="Bolsillo seguro: no se pierde al morir" data-testid="pocket-gold"><LockGlyph /><span className="al-box-t" style={{ margin: 0 }}>Bolsillo</span></span>
+          <div className={touchy ? 'mt-1' : 'mt-2'} style={{ marginLeft: 6 }}>
+            <div className="al-box al-box-row al-pocket-flat" data-testid="alijo-pocket">
+              <span className="pocket-lock pocket-label text-gold" title="Bolsillo seguro: no se pierde al morir" data-testid="pocket-gold"><LockGlyph scale={3} /><span className="al-box-t" style={{ margin: 0, fontSize: 15 }}>Bolsillo</span></span>
               <GridView grid={profile.pocket} container="pocket" cols={profile.pocket.length} {...grids} onQuick={(l) => { actions.quickMove(l, 'backpack'); clear(); }} />
             </div>
           </div>
+          {/* 02/12: la carga va debajo del bolsillo */}
+          <div data-testid="backpack-foot" className="mt-auto"><CarryBar className={`${touchy ? 'mt-1' : 'mt-2'} carry-fit`} /></div>
         </div>
         {sel && layout !== 'tablet' && <div className="panel p-3 mt-3 shrink-0" data-testid="item-card-wrap">{card}</div>}
       </div>
@@ -385,7 +424,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
   return (
     <div className="h-full flex flex-col" data-testid="screen-stash" style={padX}>
     {deskSeg}
-    <div className="flex-1 min-h-0 grid" style={{ ...slotVar, gridTemplateColumns: 'minmax(0,1fr) minmax(calc(var(--slot) * 6 + 90px),1fr) minmax(calc(var(--slot) * 8 + 72px),1fr)', gap: 'var(--gap)' }}>
+    <div className="flex-1 min-h-0 grid" style={{ ...slotVar, gridTemplateColumns: `minmax(0,1fr) minmax(${eqSlot * 6 + 90}px,1fr) minmax(calc(var(--slot) * 8 + 72px),1fr)`, gap: 'var(--gap)' }}>
       {sel && layout === 'tablet' ? (
         <Panel className="min-h-0" bodyClassName="overflow-y-auto scroll-thin" testId="item-sheet">
           <div className="relative"><button className="btn icon-btn absolute right-0 top-0" onClick={clear} aria-label="Cerrar la ficha">✕</button>{card}</div>
@@ -527,7 +566,7 @@ function CureBag({ grids, quick, onStash }: { grids: Record<string, unknown>; qu
     <div data-testid="alijo-backpack" className={only === 'cure' ? 'bag-cure' : ''}>
       {dimCss && <style>{dimCss}</style>}
       <div className="flex items-center justify-between mb-2"><span className="font-display text-parchment">Mochila · {profile.backpack.filter(Boolean).length}/{profile.backpack.length}</span></div>
-      <div className="mb-2"><Segmented full options={[{ id: 'all', label: 'Todo' }, { id: 'cure', label: `Curación${cures.length ? ` · ${cures.length}` : ''}` }]} value={only} onChange={(v) => { sfx('click'); setOnly(v); }} testId="bag-filter" /></div>
+      <div className="mb-2" style={{ paddingLeft: 6 }}><Segmented full options={[{ id: 'all', label: 'Todo' }, { id: 'cure', label: `Curación${cures.length ? ` · ${cures.length}` : ''}` }]} value={only} onChange={(v) => { sfx('click'); setOnly(v); }} testId="bag-filter" /></div>
       <GridView grid={profile.backpack} container="backpack" cols={6} {...(grids as object)} onQuick={quick} onAlt={onStash} /><BagLockedCells used={profile.backpack.length} />
       <CarryBar className="mt-2 carry-fit" />
       <button className="btn text-xs mt-2 carry-fit" style={{ minHeight: touchy ? 44 : 34 }} onClick={() => actions.sortContainer('backpack')} data-testid="sort-backpack">Ordenar mochila</button>

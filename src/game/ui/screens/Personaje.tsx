@@ -18,10 +18,10 @@ import { pendingUnlocks, unlocksEarned } from '../../../core/classSkills';
 import { CLASS_UNLOCK_LEVELS, skillCost } from '../../../config/progression';
 import { PlayerSprite } from '../common';
 import { ActionIcon } from '../combatActions';
-import { Panel, Segmented, usePixelScale } from '../kit';
+import { Panel, IconSeg, usePixelScale } from '../kit';
 import { useLayout } from '../../../config/ui';
 import { PixelIcon } from '../../../shared/community';
-import { TAB_ICONS } from '../kit/tabIcons';
+import { TAB_ICONS, SWORD_ICON } from '../kit/tabIcons';
 import { className } from '../../../core/gender';
 
 // Mismos colores que la barra de combate (combatActions.tsx → SOURCE)
@@ -313,7 +313,7 @@ function SkillsPanel({ k, focus, onFocus, earned, tab, onTab, fixed }: { k: Retu
   );
   return (
     <div className="flex flex-col flex-1 min-h-0" data-testid="class-path">
-      {!fixed && <div className="mb-2 shrink-0"><Segmented full options={[{ id: 'atk', label: 'Ataques' }, { id: 'class', label: 'Habilidad' }]} value={tab} onChange={onTab} testId="skills-tab" /></div>}
+      {!fixed && <div className="mb-2 shrink-0"><IconSeg options={[{ id: 'atk', label: 'Ataques', icon: SWORD_ICON }, { id: 'class', label: 'Habilidad de clase', icon: TAB_ICONS.character }]} value={tab} onChange={onTab} testId="skills-tab" /></div>}
       {tab === 'atk' ? (
         <div className="flex-1 min-h-0 overflow-y-auto scroll-thin pr-1">
           {hand(k.right.label, C.weapon, k.right.items)}
