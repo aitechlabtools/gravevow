@@ -244,8 +244,8 @@ function VENDOR_MINIS(): MiniTutorial[] {
   return [
     v('nira', [
       { text: 'Cuero, comida, saquitos para tu oro. Lo que necesites para no morir de tont{o|a}.', target: 'vendor-view-shop' },
-      { text: 'Te compro cuero, tela y armadura ligera. Y lo de quien aún no tenga su taller en pie. En **Vender**, «Todo lo vendible» te lo marca de una vez.', target: 'vendor-view-sell' },
-      { text: 'Te iré pidiendo cosas: aquí ves **cuántos encargos** tengo para ti. Cúmplelos y subirá tu **reputación** conmigo.', target: 'vendor-quests-link' },
+      { text: 'Te compro cuero, tela y armadura ligera. Y lo de quien aún no tenga su taller en pie. En **Vender**, «Marcar todo» te lo marca de una vez.', target: 'vendor-view-sell' },
+      { text: 'Te iré pidiendo cosas: mis **encargos** están en **Misiones**. Cúmplelos y subirá tu **reputación** conmigo.', target: 'tab-quests' },
       { text: 'Y en mi **Curtiduría** te enseño a trabajar el cuero y la tela.', target: 'vendor-view-station' },
     ]),
     v('vesper', [

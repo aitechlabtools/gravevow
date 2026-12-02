@@ -1053,3 +1053,25 @@ bienvenida explica ficha, arrastrar y doble clic (antes iba en la barra). Captur
 - Estado (escritorio y tableta): las casillas de la mochila crecen para ocupar el mismo ancho que el almacén, con Ordenar y Vaciar en el borde; sin barra de carga.
 - Estado: Ordenar siempre arriba a la derecha en la fila del selector (en la mochila, a la derecha de Vaciar); en el almacén las pestañas de página ocupan todo el ancho de la cuadrícula.
 - Vaciar a la izquierda y Ordenar a la derecha en todas las mochilas (Alijo y Estado, todos los dispositivos).
+- Estado: la fila del selector mide siempre lo mismo en Mochila y Almacén (el icono Ordenar ya no se mueve al cambiar); estimación del tamaño por dispositivo antes de medir el almacén.
+
+## 02/12 · g80 · Mercader: tienda más limpia
+- Mercaderes.tsx: lado de la tienda = solo `ShopCard`; `.vtabs-icons`; `.vback-compact`. VendorsTab.tsx: sin `d.description` en la fila; `.shop-rank`. CSS de precio con `tabular-nums`.
+
+## 02/12 · g81 · Mercader: pestañas 2×2 y ficha grande
+- CSS `.vtabs-icons` en rejilla 2 columnas cuadradas; `.vback-compact` flex-1. `ShopCard` reescrita (compareWithEquipped, STAT_LABELS).
+
+## 02/12 · g83 · Vender en dos columnas
+- `SellGrids` con prop `sale` (escritorio/tableta): rejilla 1fr/600px; `IconSeg` `sell-src`, `sell-sort`, `sell-empty-backpack`; `SHARED_ICON`; StashPanel `bare sortBelow noSort onSlot`. CSS: última pestaña impar a dos columnas.
+- Vender: la zona de venta y la mochila/almacén en dos paneles separados (escritorio y tableta).
+- Vender simplificado: «Rareza», «Tipo», «Marcar todo», «Comunes» y papelera para limpiar; filas con icono de 32 px y precio con moneda; pie con «Oro X → Y» y Total grande; botón «Vender · N oro» (o «Nada marcado»). Tutorial de Nira: «Marcar todo».
+- Vender: fuera «A vender · n» y «Oro X → Y» (escritorio y tableta); botones de 44 px con texto mayor; filas de 56 px con icono de 40 px, nombre a 17 px y controles de cantidad mayores.
+
+## 02/12 · g86 · Vender: elegir, mover a la zona, doble = ficha
+- `SellGrids.toggle` solo elige; `open` (onQuick) abre `SheetDrawer` con `ItemCard`; `sell-drop` marca el elegido al tocarla. Quitado `sale-inspect` incrustado (ahora dentro del cajón).
+
+## 02/12 · g87 · Mercader sin encargos
+- Quitado `questLink` y sus consultas; `noSide` para vender y para la estación en ruinas; tutorial `vendor-quests-link` → `tab-quests`. ShopCard: atributos a 18 px.
+
+## 02/12 · g89 · Revisión de coherencia
+- Capturas de 7 pantallas en 3 dispositivos y búsqueda de botones táctiles < 44 px (ninguno). Arreglado: Vender en móvil (IconSeg, iconos, `tools` común) y nombre de Vesper en móvil.

@@ -70,3 +70,5 @@ export const EMPTY_ICON: string[] = ['.....XX.....', '.....XX.....', '.....XX...
 export const BAG_ICON: string[] = ['....XXXX....', '...X....X...', '...X....X...', '.XXXXXXXXXX.', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'XX........XX', 'XXXXXXXXXXXX', 'XXXX....XXXX', 'XXXX....XXXX', 'XXXXXXXXXXXX', '.XXXXXXXXXX.'];
 /** Ataques (Habilidades): espada en diagonal. */
 export const SWORD_ICON: string[] = ['..........XX', '.........XXX', '........XXX.', '.......XXX..', '......XXX...', '.X...XXX....', '.XX.XXX.....', '..XXXX......', '..XXX.......', '.XX.XX......', 'XX...X......', 'X...........'];
+/** Limpiar: papelera. */
+export const TRASH_ICON: string[] = ['....XXXX....', '.XXXXXXXXXX.', '............', '..XXXXXXXX..', '..X.X..X.X..', '..X.X..X.X..', '..X.X..X.X..', '..X.X..X.X..', '..X.X..X.X..', '..X.X..X.X..', '..XXXXXXXX..', '............'];
