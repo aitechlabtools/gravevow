@@ -18,6 +18,7 @@ import { QUALITIES } from '../../../core/data/forge';
 import { compareWithEquipped, FoodLine, ItemIcon, SLOT_LABELS, type InvMode } from '../inventory';
 import { ItemActions } from '../common';
 import { useIsTouch } from '../../../shared/device';
+import { SheetHead, SheetStats } from '../ItemSheet';
 
 const CATEGORY: Record<string, string> = { potion: 'Consumible', material: 'Material', relic: 'Reliquia', jewel: 'Joya', key: 'Llave', quest: 'Objeto de misión', coin: 'Moneda', gold: 'Oro', container: 'Saco de oro', weapon: 'Arma', shield: 'Escudo', tool: 'Herramienta' };
 
@@ -44,6 +45,42 @@ export function ItemCard({ loc, mode, onClear, compact = false, stacked = false 
   // Comparación con lo que llevas puesto en esa ranura (no si es lo que ya llevas)
   const cmp = loc.kind === 'grid' ? compareWithEquipped(st, s.profile?.equipment) : null;
   const wornSpecials = cmp?.worn && (def.slot === 'mainHand' || def.slot === 'offHand') ? itemSpecials(getItem(cmp.worn.itemId)) : [];
+  const resName = (k: string) => (k === 'maxMp' && who ? CLASSES[who.classId].resourceName : STAT_LABELS[k as keyof typeof STAT_LABELS]);
+  const buyer = (mode === 'lobby' || mode === 'merchant') && loc.kind === 'grid' && s.profile && !isCoins(st) && sellable(st.itemId) ? (() => { const w = whoBuys(s.profile!, st.itemId); const a = s.activeVendor;
+    if (mode === 'merchant' && a) return (
+      <div className="text-[14px]" data-testid="item-card-buyer">
+        {st.locked ? <span className="text-stone-300">🔒 Protegido: no se vende.</span>
+          : loc.container === 'shared' ? <span style={{ color: '#e0a060' }}>Lo del Compartido no se vende: pásalo antes a tu almacén.</span>
+          : w === a ? <span className="text-heal">✓ {BUYER_NAME[a]} lo compra · {vendorSellPrice(a, st.itemId, st)} oro{st.qty > 1 ? ' c/u' : ''}</span>
+          : <span style={{ color: '#e0a060' }}>✗ {BUYER_NAME[a]} no lo compra. Lo compra <b style={{ color: VENDORS[w].color }}>{BUYER_NAME[w]}</b> · {PLACE[w]}.</span>}
+      </div>);
+    return <div className="text-[14px] text-parchment" data-testid="item-card-buyer">Lo compra <b style={{ color: VENDORS[w].color }}>{BUYER_NAME[w]}</b> · {PLACE[w]}{st.locked ? ' · 🔒 protegido' : ''}</div>; })() : null;
+  // 03/12: ficha en columna = la misma que la tienda (ItemSheet.tsx): icono grande, una fila por atributo con ▲/▼
+  if (stacked) return (
+    <div className="flex flex-col gap-3 w-full" data-testid="item-card">
+      <SheetHead itemId={st.itemId} color={r.color} qty={st.qty} big={compact ? 64 : 96} name={stackName(st, def)}
+        sub={<>{r.name} · {def.slot ? SLOT_LABELS[def.slot] : CATEGORY[def.category] ?? def.category}{def.levelReq && def.slot ? <span className={tooHigh ? 'text-danger' : ''}> · Nv {def.levelReq}</span> : ''}{st.quality !== undefined ? ` · calidad ${QUALITIES[st.quality].name.toLowerCase()}` : ''}{st.uses !== undefined || def.uses !== undefined ? ` · usos ${st.uses ?? def.uses}/${def.uses}` : ''}
+          {def.uses === undefined && maxDurability(st) > 0 ? <span className="block" style={{ color: WEAR_COLOR[wearLevel(st)] }} data-testid="item-card-dur">{isBroken(st) ? 'ROTA: sin estadísticas ni especiales' : `Durabilidad ${durability(st)}/${maxDurability(st)}`}</span> : null}</>} />
+      <SheetStats small={compact} rows={stats ? STAT_KEYS.filter((k) => stats[k]).map((k) => ({ key: k, label: resName(k), value: stats[k]!, diff: cmp?.diffs.find(([x]) => x === k)?.[1] ?? 0 })) : []}
+        note={cmp ? <span data-testid="item-card-compare">{cmp.wornName ? `Frente a lo que llevas: ${cmp.wornName}` : 'Ranura vacía'}{cmp.diffs.length === 0 ? ' · igual' : ''}</span> : undefined} />
+      {(def.slot === 'mainHand' || specials.length > 0 || st.affixes?.length || st.runes?.some(Boolean) || capacityOf(st) > 0) && (
+        <div className="flex flex-col gap-1 text-[15px] leading-snug">
+          {def.slot === 'mainHand' && <div className="text-stone-300">Ataque: {basicAttackOf(def).name}</div>}
+          {specials.length > 0 && <div className={def.slot === 'offHand' ? 'text-frost' : 'text-[#c79bff]'} data-testid="item-card-skills">Especiales{isTwoHanded(def) ? ' (a dos manos)' : ''}: {specials.map((g) => getSkill(g).name).join(', ')}</div>}
+          {specials.length > 0 && Object.keys(specialMods(st, def, specials)).length > 0 && <div className="text-[#c79bff]" data-testid="item-card-mods">{Object.entries(specialMods(st, def, specials)).map(([id, m]) => `${getSkill(id).name}${m.cooldown ? ` ${m.cooldown} recarga` : ''}${m.power ? ` +${Math.round(m.power * 100)} %` : ''}`).join(', ')}</div>}
+          {wornSpecials.length > 0 && specials.length > 0 && wornSpecials.join() !== specials.join() && <div className="text-stone-400">Ahora llevas: {wornSpecials.map((g) => getSkill(g).name).join(', ')}</div>}
+          {st.affixes?.length ? <div className="text-gold" data-testid="item-card-affixes">{st.affixes.map((a) => AFFIXES[a]?.description).filter(Boolean).join(' ')}</div> : null}
+          {st.runes?.some(Boolean) ? <div className="text-[#b58cff]" data-testid="item-card-runes">Runas: {st.runes.filter((x): x is string => !!x).map((x) => getItem(x).name).join(', ')}</div> : null}
+          {capacityOf(st) > 0 && <div className="text-gold" data-testid="card-gold">Lleva {st.gold ?? 0}/{capacityOf(st)} monedas.</div>}
+        </div>
+      )}
+      {def.description && <p className="font-body text-stone-300 leading-snug" style={{ fontSize: compact ? 15 : 17 }}>{def.description}</p>}
+      {def.use?.kind === 'need' && <FoodLine itemId={def.id} className="text-[14px]" />}
+      {(wrongClass || tooHigh) && <div className="text-[15px] text-danger">{wrongClass ? `No es para tu clase: solo ${def.classes!.map((k) => CLASSES[k].name).join(', ')}.` : `Necesitas nivel ${def.levelReq} (tienes ${who!.level}).`}</div>}
+      {buyer}
+      <div className="mt-auto pt-1"><ItemActions loc={loc} mode={mode} onClear={onClear} buttonsOnly /></div>
+    </div>
+  );
   return (
     <div className={stacked ? "flex flex-col gap-2 items-start" : "flex gap-3 items-start"} data-testid="item-card">
       <div className="slot shrink-0" style={{ borderColor: r.color + 'aa' }}><ItemIcon itemId={st.itemId} />{st.qty > 1 && <span className="qty">{st.qty}</span>}</div>

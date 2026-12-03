@@ -144,7 +144,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
     <StashPanel cols={stashCols} ptitle={!phone} onSlot={setStSlot} sel={sel} onSelect={onSelect} onEmpty={onEmpty}
       onQuick={(l, st) => { if (getItem(st.itemId).use?.kind === 'need') actions.eat(l); else actions.quickMove(l, 'backpack'); clear(); }} onAlt={(l) => { actions.quickMove(l, 'backpack'); clear(); }} />
   );
-  const card = <ItemCard loc={sel} mode={MODE} onClear={clear} compact={phone} stacked={(phone && view !== 'status') || (layout === 'tablet' && view === 'gear')} />;
+  const card = <ItemCard loc={sel} mode={MODE} onClear={clear} compact={phone} stacked={(phone && view !== 'status') || (!phone && view === 'gear')} />;
   const status = <StatusView withNeeds={phone} />;
   const [src, setSrc] = useState<'backpack' | 'stash'>('backpack');
   const [phoneStat, setPhoneStat] = useState<'body' | 'attrs' | 'wounds'>('body');
@@ -157,7 +157,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
   });
   // 02/12: la mochila de Estado usa el mismo tamaño de casilla que el almacén (el medido, o el que tendría), centrada como él
   // las casillas de la mochila (6 columnas) llenan el mismo ancho que las 8 del almacén
-  const bagSlot = stSlot ?? (rightW ? Math.max(36, Math.min(80, Math.floor((rightW - 84) / 8))) : 56);
+  const bagSlot = stSlot ?? (rightW ? Math.max(36, Math.min(layout === "desktop" ? 80 : 60, Math.floor((rightW - (touchy ? 76 : 84)) / 8))) : 56);
   const bagCell = Math.floor((bagSlot * 8 + 28 - 20) / 6);
   const drag = useDrag();
   // Soltar una cura sobre el cuerpo (escritorio): sale de la casilla de origen, sea mochila o almacén
@@ -416,7 +416,6 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
           {/* 02/12: la carga va debajo del bolsillo */}
           <div data-testid="backpack-foot" className="mt-auto"><CarryBar className={`${touchy ? 'mt-1' : 'mt-2'} carry-fit`} /></div>
         </div>
-        {sel && layout !== 'tablet' && <div className="panel p-3 mt-3 shrink-0" data-testid="item-card-wrap">{card}</div>}
       </div>
       </div>
     </Panel>
@@ -425,8 +424,8 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
     <div className="h-full flex flex-col" data-testid="screen-stash" style={padX}>
     {deskSeg}
     <div className="flex-1 min-h-0 grid" style={{ ...slotVar, gridTemplateColumns: `minmax(0,1fr) minmax(${eqSlot * 6 + 90}px,1fr) minmax(calc(var(--slot) * 8 + 72px),1fr)`, gap: 'var(--gap)' }}>
-      {sel && layout === 'tablet' ? (
-        <Panel className="min-h-0" bodyClassName="overflow-y-auto scroll-thin" testId="item-sheet">
+      {sel ? ( /* 03/12: también en escritorio la ficha ocupa la columna izquierda, como en la tienda */
+        <Panel title="Ficha" className="min-h-0" bodyClassName="overflow-y-auto scroll-thin flex flex-col" testId="item-sheet">
           <div className="relative"><button className="btn icon-btn absolute right-0 top-0" onClick={clear} aria-label="Cerrar la ficha">✕</button>{card}</div>
         </Panel>
       ) : (

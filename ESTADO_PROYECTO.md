@@ -115,6 +115,8 @@
 - **Tráileres antiguos:** se borraron de `public/`, pero siguen en el historial de git.
 
 ## Últimos cambios
+- 03/12: los 8 mercaderes como Nira: sin columna de mochila ni de materiales en ninguna pestaña (enfermería, reparar, seguro, contratos, desguace…); en móvil, sin cajón salvo en Vender y pestañas sin partir palabras.
+- 03/12: ficha de objeto común (`ui/ItemSheet.tsx`: SheetHead + SheetStats con ▲/▼) en tienda, crafteo, Alijo (escritorio: ocupa la columna izquierda) y venta. Estación: mejora arriba y niveles en una línea («Nv 2 · Lotes ×10 · 10 % fino»), sin «Tus materiales» también en móvil; recetas y ficha a medias; botón «Al almacén».
 - 03/12: estación del mercader sin columna «Tus materiales» (ni cajón en móvil): las demás columnas ganan ancho; lo necesario sale en «Necesitas».
 - 03/12: Mercader sin recuadro «Pendiente» (reconstruir, mejorar, recoger, entregar); el aviso queda solo como punto en la pestaña.
 - 02/12 (g89): revisión de coherencia en escritorio, tableta y móvil (Jugar, Habilidades, Alijo, Estado, Tienda, Vender y estación). Móvil › Vender ya usa el selector de iconos, Vaciar/Ordenar con icono, sin contador y los mismos filtros cortos con papelera. Móvil › Estado: el nombre de Vesper ya no queda debajo de «Curar» (se acorta). Sin botones táctiles de menos de 44 px.

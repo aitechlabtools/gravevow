@@ -1078,3 +1078,5 @@ bienvenida explica ficha, arrastrar y doble clic (antes iba en la barra). Captur
 
 - 03/12: quitado el recuadro «Pendiente» del mercader (vendor-pending); basta el punto de la pestaña.
 - 03/12: quitada la columna «Tus materiales» de la estación del mercader.
+- 03/12: ficha común ItemSheet (tienda, crafteo, Alijo, venta); estación simplificada (mejora + niveles en una línea).
+- 03/12: todos los mercaderes sin columna lateral (como Nira); pestañas de móvil a 13 px sin partir palabras.

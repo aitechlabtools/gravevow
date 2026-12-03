@@ -8,7 +8,8 @@ import { canSleepForPrep, cotGold, missingFor, nextCost, ownedQty, refugeOf, upg
 import { Card, usePixelScale } from './kit';
 import { useLayout } from '../../config/ui';
 import { STAT_LABELS } from '../../core/data/classes';
-import { SLOT_LABELS } from './inventory';
+import { SLOT_LABELS, compareWithEquipped } from './inventory';
+import { SheetHead, SheetStats } from './ItemSheet';
 import { stationArtUrl, STATION_ART_W, STATION_ART_H } from './stationArt';
 import { MATERIAL_SOURCES, STATION_FX } from '../../config/stations';
 import { VENDORS, type VendorId } from '../../core/data/vendors';
@@ -184,6 +185,16 @@ function StationPresent({ id }: { id: ModuleId }) {
 /** Ancho mínimo del panel de estación para enseñar niveles y mejora en columna propia (280) + recetas (200) + ficha legible (~480). */
 const STATION_WIDE_MIN = 1000;
 
+/** Lo que aporta un nivel, en pocas palabras (03/12): «Lotes ×10 · 10 % fino», «Runas»… */
+function levelGist(effect: string): string {
+  const out: string[] = [];
+  const lot = /lotes de (?:hasta )?(\d+)/i.exec(effect); if (lot) out.push(`Lotes ×${lot[1]}`);
+  const fine = /(\d+) % de acabado fino/.exec(effect); if (fine) out.push(`${fine[1]} % fino`);
+  if (/runas/i.test(effect)) out.push('Runas');
+  const rend = /rinde un (\d+) %/.exec(effect); if (rend) out.push(`+${rend[1]} % desguace`);
+  return out.length ? out.join(' · ') : effect;
+}
+
 /** Detalle de una estación: reconstruirla o mejorarla, con los tres niveles, el coste y el retrato del encargado. */
 export function StationDetail({ id, onGo, children }: { id: ModuleId; onUse?: (id: ModuleId) => void; onGo?: GoTo; children?: React.ReactNode }) {
   const profile = useGame((s) => s.profile)!;
@@ -207,8 +218,16 @@ export function StationDetail({ id, onGo, children }: { id: ModuleId; onUse?: (i
     return () => ro.disconnect();
   }, [boxW > 0 && boxW < STATION_WIDE_MIN, locked]);
   const narrow = boxW > 0 && boxW < STATION_WIDE_MIN;
-  const [open, setOpen] = useState(Math.min(3, lvl + 1));
   const [showSide, setShowSide] = useState(false);
+  const levelRows = (
+          <div className="flex flex-col">
+            {[1, 2, 3].map((k) => (
+              <div key={k} className={`flex items-center gap-2 px-2 py-1.5 text-[14px] border-b border-[#2a2730] ${k === lvl ? 'text-gold' : k < lvl ? 'text-stone-300' : 'text-stone-500'}`} data-testid={`station-level-${id}-${k}`} title={m.levels[k].effect}>
+                <b className="font-display w-12 shrink-0">Nv {k}</b><span className="flex-1 min-w-0 truncate">{levelGist(m.levels[k].effect)}</span>{k <= lvl && <span className="text-heal">✓</span>}
+              </div>
+            ))}
+          </div>
+  );
   const cost = next ? (
             <div className="panel p-3 flex flex-col gap-2" data-testid={`station-cost-${id}`}>
               <div className="font-display text-gold text-[13px] tracking-[0.1em] uppercase">{locked ? 'Para reconstruirla' : `Mejora · nivel ${lvl + 1}`}</div>
@@ -227,43 +246,21 @@ export function StationDetail({ id, onGo, children }: { id: ModuleId; onUse?: (i
         <span className="font-display text-parchment text-[14px] flex-1">{m.name} · Nivel {lvl}/3</span>
         <span className={`text-[13px] font-display ${block ? 'text-stone-300' : 'text-gold'}`}>{next ? 'Niveles y mejora' : 'Niveles'} {showSide ? '▴' : '▾'}</span>
       </button>
-      {showSide && <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 'var(--gap)' }}>
-        <div className="flex flex-col gap-2">{[1, 2, 3].map((k) => {
-            const isOpen = k === open;
-            return (
-              <button key={k} type="button" aria-expanded={isOpen} onClick={() => { sfx('click'); setOpen(isOpen ? 0 : k); }}
-                className={`text-left border px-3 py-2 bg-[#19171f] text-[13px] leading-snug ${k === lvl ? 'border-gold' : 'border-stone-700'}`} style={{ minHeight: 44 }} data-testid={`station-level-${id}-${k}`}>
-                <span className="flex items-center gap-2"><b className="font-display text-gold text-[13px] flex-1">Nivel {k} · {m.levels[k].name}{k <= lvl ? ' ✓' : ''}</b><span className="text-stone-400 text-[12px]">{isOpen ? '▴' : '▾'}</span></span>
-                {isOpen && <span className="block text-stone-300 mt-1">{m.levels[k].effect}</span>}
-              </button>
-            );
-          })}</div>
+      {showSide && <div className="grid items-start" style={{ gridTemplateColumns: '1fr 1fr', gap: 'var(--gap)' }}>
         {cost}
+        {levelRows}
       </div>}
       <div className="min-w-0 min-h-0" style={{ height: (tablet || (narrow && !phone)) && !showSide ? 'calc(100vh - 190px)' : undefined }}>{children}</div>
     </div>
   );
   if (!locked) return (
-    <div ref={boxRef} className="grid w-full" style={{ gridTemplateColumns: phone ? '190px minmax(0,1fr)' : tablet ? '230px minmax(0,1fr)' : '280px minmax(0,1fr)', gap: 'var(--gap)', height: !phone && !tablet ? 'calc(100vh - 128px)' : undefined }} data-testid={`station-detail-${id}`} data-detail-built="">
+    <div ref={boxRef} className="grid w-full" style={{ gridTemplateColumns: phone ? '190px minmax(0,1fr)' : tablet ? '230px minmax(0,1fr)' : '320px minmax(0,1fr)', gap: 'var(--gap)', height: !phone && !tablet ? 'calc(100vh - 128px)' : undefined }} data-testid={`station-detail-${id}`} data-detail-built="">
       <div className="flex flex-col min-w-0 min-h-0" style={{ gap: 'var(--gap)' }}>
         <div className="flex flex-col" style={{ gap: 'var(--gap)' }}>
           <StationPresent id={id} />
-          <div className="flex flex-col gap-2 min-w-0">
-            <div className="flex flex-col gap-2">
-              {[1, 2, 3].map((k) => {
-                const isOpen = true;
-                return (
-                  <div key={k}
-                    className={`text-left border px-3 py-2 bg-[#19171f] text-[13px] leading-snug ${k === lvl ? 'border-gold' : 'border-stone-700'}`} data-testid={`station-level-${id}-${k}`}>
-                    <span className="flex items-center gap-2"><b className="font-display text-gold text-[13px] flex-1">Nivel {k} · {m.levels[k].name}{k <= lvl ? ' ✓' : ''}</b></span>
-                    {isOpen && <span className="block text-stone-300 mt-1">{m.levels[k].effect}</span>}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <div data-testid={`station-upgrade-${id}`}>{cost}</div>
+          {levelRows /* 03/12: cada nivel en una línea, solo lo que aporta */}
         </div>
-        <div className="mt-auto" data-testid={`station-upgrade-${id}`}>{cost}</div>
       </div>
       <div className="min-w-0 min-h-0 h-full">{children}</div>
     </div>
@@ -427,9 +424,6 @@ export function CraftPanel({ station, onBack, extra }: { station: CraftStation; 
     return () => ro.disconnect();
   }, []);
   const craftLayout = screenLayout === 'desktop' && craftW > 0 && craftW < 900 ? 'tablet' : screenLayout;
-  const bigIcon = craftLayout === 'phone' ? 64 : craftLayout === 'tablet' ? (screenLayout === 'desktop' && craftW < 640 ? 96 : 128) : 192;
-  const statLbl = craftLayout === 'phone' ? 12 : 14;
-  const statVal = craftLayout === 'desktop' ? 24 : craftLayout === 'tablet' ? 20 : 15;
   const all = useMemo(() => stationRecipes(station).sort((a, b) => a.level - b.level || getItem(a.result).value - getItem(b.result).value), [station]);
   const [onlyCan, setOnlyCan] = useState(false);
   const [sel, setSel] = useState<string>(all[0]?.id ?? '');
@@ -443,6 +437,7 @@ export function CraftPanel({ station, onBack, extra }: { station: CraftStation; 
   const n = Math.max(1, Math.min(batchLimit(profile, station), qty));
   const block = r ? (lock ?? craftBlock(profile, r.id, n, fine)) : 'Nada que hacer.';
   const def = r ? getItem(r.result) : null;
+  const craftCmp = def?.slot ? compareWithEquipped({ uid: '__craft', itemId: def.id, qty: 1 }, profile.equipment) : null;
   const pick = (id: string) => { setSel(id); setQty(1); setFine(false); sfx('click'); };
   // Primera vez en la estación: su encargado la explica (data/tutorials.ts, «station.<id>»)
   useEffect(() => { if (lvl >= 1) actions.tutorialEvent(`station:${station}`); }, [station, lvl >= 1]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -452,7 +447,7 @@ export function CraftPanel({ station, onBack, extra }: { station: CraftStation; 
         {extra}
         {onBack && <button className="btn text-xs" style={BTN} onClick={onBack} data-testid="craft-back">◂ Volver</button>}
       </div>}
-      <div className={`grid gap-2 ${craftLayout !== 'phone' ? 'flex-1 min-h-0' : ''}`} style={{ gridTemplateColumns: 'minmax(200px, 34%) minmax(0, 1fr)' }}>
+      <div className={`grid gap-2 ${craftLayout !== 'phone' ? 'flex-1 min-h-0' : ''}`} style={{ gridTemplateColumns: craftLayout === 'phone' ? 'minmax(200px, 34%) minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, 1fr)' }}>
         <div className="panel p-2 overflow-y-auto scroll-thin" style={{ maxHeight: craftLayout !== 'phone' ? undefined : 'min(74vh, 860px)' }}>
           <button type="button" role="checkbox" aria-checked={onlyCan} className="w-full flex items-center gap-2 text-left text-[13px] text-stone-300 px-1 mb-1" style={{ minHeight: 44 }} onClick={() => { sfx('click'); setOnlyCan(!onlyCan); }} data-testid="craft-only-can">
             <span className={`inline-flex items-center justify-center w-5 h-5 border ${onlyCan ? 'border-gold bg-gold text-black' : 'border-stone-500'}`}>{onlyCan ? '✓' : ''}</span>Solo las que puedo hacer
@@ -485,23 +480,13 @@ export function CraftPanel({ station, onBack, extra }: { station: CraftStation; 
         </div>
         {r && def && (
           <div className="panel p-3 flex flex-col gap-2 min-w-0" data-testid="craft-detail">
-            <div className="flex items-start gap-3">
-              <div className="slot shrink-0 flex items-center justify-center" style={{ borderColor: RARITY_INFO[def.rarity].color + 'aa', width: bigIcon + 24, height: bigIcon + 24 }}><ItemIcon itemId={def.id} size={bigIcon} /></div>
-              <div className="min-w-0 self-center">
-                <div className="font-display text-parchment leading-tight" style={{ fontSize: craftLayout === 'desktop' ? 28 : craftLayout === 'tablet' ? (screenLayout === 'desktop' && craftW < 640 ? 20 : 22) : 17 }}>{def.name}{r.qty > 1 ? ` ×${r.qty}` : ''}</div>
-                <div style={{ color: RARITY_INFO[def.rarity].color, fontSize: craftLayout === 'phone' ? 12 : 16 }}>{RARITY_INFO[def.rarity].name} · receta de nivel {r.level}</div>
-                {fineChance(profile, r, fine) > 0 && <div className="text-[12px] text-stone-400">Acabado fino: {Math.round(fineChance(profile, r, fine) * 100)} % de salir con una rareza más.</div>}
-              </div>
-            </div>
-            {(def.stats || def.slot) && (
-              <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${craftLayout === 'phone' ? 3 : 4}, minmax(0,1fr))` }} data-testid="craft-stats">
-                {def.slot && <div className="border border-stone-700 bg-[#19171f] px-3 py-2"><div className="text-stone-400" style={{ fontSize: statLbl }}>Hueco</div><div className="font-display text-parchment" style={{ fontSize: statVal }}>{SLOT_LABELS[def.slot]}{def.hands === 2 ? ' · 2 manos' : ''}</div></div>}
-                {def.levelReq ? <div className="border border-stone-700 bg-[#19171f] px-3 py-2"><div className="text-stone-400" style={{ fontSize: statLbl }}>Nivel</div><div className="font-display text-parchment" style={{ fontSize: statVal }}>{def.levelReq}</div></div> : null}
-                {Object.entries(def.stats ?? {}).map(([k, v]) => (
-                  <div key={k} className="border border-stone-700 bg-[#19171f] px-3 py-2"><div className="text-stone-400" style={{ fontSize: statLbl }}>{STAT_LABELS[k as keyof typeof STAT_LABELS]}</div><div className={`font-display ${(v as number) >= 0 ? 'text-heal' : 'text-blood'}`} style={{ fontSize: statVal }}>{(v as number) > 0 ? '+' : ''}{v as number}</div></div>
-                ))}
-              </div>
-            )}
+            {/* 03/12: la misma ficha que la tienda (ItemSheet.tsx) */}
+            <SheetHead itemId={def.id} color={RARITY_INFO[def.rarity].color} big={craftLayout === 'phone' ? 64 : 96}
+              name={<>{def.name}{r.qty > 1 ? ` ×${r.qty}` : ''}</>}
+              sub={<>{RARITY_INFO[def.rarity].name}{def.slot ? ` · ${SLOT_LABELS[def.slot]}${def.hands === 2 ? ' (2 manos)' : ''}` : ''}{def.levelReq && def.slot ? ` · Nv ${def.levelReq}` : ''}</>} />
+            <SheetStats small={craftLayout === 'phone'} rows={Object.entries(def.stats ?? {}).map(([k, v]) => ({ key: k, label: STAT_LABELS[k as keyof typeof STAT_LABELS] ?? k, value: v as number, diff: craftCmp?.diffs.find(([x]) => x === k)?.[1] ?? 0 }))}
+              note={craftCmp?.wornName && craftCmp.diffs.length > 0 ? `Frente a lo que llevas: ${craftCmp.wornName}` : undefined} />
+            {fineChance(profile, r, fine) > 0 && <div className="text-[13px] text-stone-400 text-center">Acabado fino: {Math.round(fineChance(profile, r, fine) * 100)} % de salir con una rareza más.</div>}
             <div className="mt-auto flex flex-col gap-2">
             <div className="font-display text-[13px] text-stone-300">Necesitas</div>
             <div className="flex flex-col gap-1">
@@ -527,15 +512,17 @@ export function CraftPanel({ station, onBack, extra }: { station: CraftStation; 
             </div>
             {r.fine && <label className="flex items-center gap-2 text-sm" style={BTN}><input type="checkbox" className="w-5 h-5" checked={fine} onChange={(e) => setFine(e.target.checked)} data-testid="craft-fine" />Añadir {getItem(r.fine).name.toLowerCase()} (más acabado fino)</label>}
             </div>
-            <div className="flex flex-wrap items-center gap-2 border-t border-stone-800 pt-2">
-              <div className="flex items-center border border-stone-700">
+            <div className="flex flex-col gap-2 border-t border-stone-800 pt-2">
+              <div className="flex items-center border border-stone-700 self-stretch [&>b]:flex-1">
                 <button className="btn w-11 shrink-0" style={BTN} onClick={() => setQty(Math.max(1, n - 1))} disabled={n <= 1} aria-label="Menos">−</button>
                 <b className="w-11 text-center" data-testid="craft-qty">{n}</b>
                 <button className="btn w-11 shrink-0" style={BTN} onClick={() => setQty(n + 1)} disabled={n >= batchLimit(profile, station)} aria-label="Más" data-testid="craft-more">+</button>
                 <button className="btn text-xs" style={BTN} onClick={() => setQty(Math.max(1, max))} disabled={max < 1}>Máx.</button>
               </div>
+              <div className="grid grid-cols-2 gap-2">
               <button className="btn" style={BTN} disabled={!!block} onClick={() => actions.craft(r.id, n, fine, 'backpack')} data-testid="craft-to-backpack">A la mochila</button>
-              <button className="btn btn-gold" style={BTN} disabled={!!block} onClick={() => actions.craft(r.id, n, fine, 'stash')} data-testid="craft-go">Craftear al almacén</button>
+              <button className="btn btn-gold" style={BTN} disabled={!!block} onClick={() => actions.craft(r.id, n, fine, 'stash')} data-testid="craft-go">Al almacén</button>
+              </div>
             </div>
             {block && <div className="text-xs text-[#d0905a]" data-testid="craft-block">{block}</div>}
           </div>

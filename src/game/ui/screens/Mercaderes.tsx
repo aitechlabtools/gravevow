@@ -202,9 +202,8 @@ function StationTab({ id, onGo, extraTop }: { id: ModuleId; onGo: (v: VendorId, 
     <div className="flex flex-col gap-2" data-testid="station-panel">{lvl < 1 && <span hidden data-testid={`craft-locked-${id}`} />}
       {extraTop}
       <StationDetail id={id} onGo={onGo}>
-        <div className={`grid ${stLayout !== 'phone' ? 'h-full' : 'items-start'}`} style={{ gridTemplateColumns: stLayout !== 'phone' ? 'minmax(0,1fr)' : 'minmax(0,1fr) minmax(150px,24%)', gap: 'var(--gap)' }}>
+        <div className={`grid ${stLayout !== 'phone' ? 'h-full' : 'items-start'}`} style={{ gridTemplateColumns: 'minmax(0,1fr)', gap: 'var(--gap)' }}>
           <CraftPanel station={id} extra={runeBtn} />
-          {stLayout === 'phone' && <div className="min-h-0 flex flex-col" style={{ maxHeight: 'min(72vh, 620px)' }}><Panel title="Tus materiales" className="min-h-0" bodyClassName="overflow-y-auto scroll-thin flex flex-col"><Materials /></Panel></div>}
         </div>
       </StationDetail>
       {id === 'kitchen' && <div className="panel p-3 mt-2"><Dishes /></div>}
@@ -298,7 +297,7 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
   const pad = { padding: '0 max(var(--pad), env(safe-area-inset-right)) var(--pad) max(var(--pad), env(safe-area-inset-left))', gap: 'var(--gap)' } as const;
 
   // Móvil: el cajón lateral solo para vender y para fabricar; la mochila se mira en el Alijo
-  const drawer = view === 'scrap' || view === 'sell';
+  const drawer = view === 'sell';
   if (phone) {
     return (
       <div className="h-full flex flex-col relative min-h-0" style={{ ...pad, paddingRight: drawer ? 'calc(max(var(--pad), env(safe-area-inset-right)) + 40px)' : 'max(var(--pad), env(safe-area-inset-right))' }} data-testid="vendor-interior">
@@ -324,7 +323,7 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
     );
   }
   const sideW = layout === 'tablet' ? 260 : 320;
-  const noSide = view === 'sell' || view === 'station'; // 03/12: la estación sin columna «Tus materiales» (ya salen en «Necesitas»)
+  const noSide = true; // 03/12: como en Nira, ningún mercader lleva columna de mochila ni de materiales: todo el ancho para su pestaña
   return (
     <div className="h-full grid" style={{ ...pad, gridTemplateColumns: noSide ? `${layout === 'tablet' ? 220 : 300}px minmax(0,1fr)` : `${layout === 'tablet' ? 220 : 300}px minmax(0,1fr) ${sideW}px` }} data-testid="vendor-interior">
       {left}

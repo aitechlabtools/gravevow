@@ -10,6 +10,7 @@ import { Bar, ItemIcon, compareWithEquipped } from './inventory';
 import { STAT_LABELS } from '../../core/data/classes';
 import { iconUrl } from '../../shared/art';
 import { lockIcon } from './uiIcons';
+import { SheetHead, SheetStats } from './ItemSheet';
 
 export function RepBar({ rep }: { rep: number }) {
   const r = rankOf(rep);
@@ -87,25 +88,9 @@ export function ShopCard({ vid, itemId }: { vid: VendorId; itemId: string | null
   const col = RARITY_INFO[d.rarity].color;
   return (
     <div className="flex-1 flex flex-col gap-3 min-h-0" data-testid="shop-card">
-      <div className="flex flex-col items-center text-center gap-2 pt-1">
-        <span className="slot shrink-0 grid place-items-center" style={{ width: 112, height: 112, borderColor: col + 'aa' }}><ItemIcon itemId={itemId} size={96} /></span>
-        <span className="font-display text-[22px] leading-tight" style={{ color: col }}>{d.name}</span>
-        <span className="text-[16px] text-stone-400">{RARITY_INFO[d.rarity].name}{d.slot && d.levelReq ? <> · <span className={low ? 'text-danger' : ''}>Nv {d.levelReq}</span></> : ''}</span>
-      </div>
-      {d.stats && (
-        <div className="flex flex-col border-y border-[#2a2730] py-1.5" data-testid="shop-card-stats">
-          {Object.entries(d.stats).map(([k, val]) => {
-            const dv = diff(k);
-            return (
-              <div key={k} className="flex justify-between items-baseline py-1.5 text-[18px]">
-                <span className="text-stone-300">{STAT_LABELS[k as keyof typeof STAT_LABELS] ?? k}</span>
-                <span><b className={val! >= 0 ? 'text-heal' : 'text-danger'}>{val! > 0 ? '+' : ''}{val}</b>{cmp && dv !== 0 && <span className={`ml-2 text-[15px] ${dv > 0 ? 'text-heal' : 'text-danger'}`}>({dv > 0 ? '▲' : '▼'} {Math.abs(dv)})</span>}</span>
-              </div>
-            );
-          })}
-          {cmp?.wornName && cmp.diffs.length > 0 && <div className="text-[12px] text-stone-500 pt-1">Frente a lo que llevas: {cmp.wornName}</div>}
-        </div>
-      )}
+      <SheetHead itemId={itemId} color={col} name={d.name} sub={<>{RARITY_INFO[d.rarity].name}{d.slot && d.levelReq ? <> · <span className={low ? 'text-danger' : ''}>Nv {d.levelReq}</span></> : ''}</>} />
+      <SheetStats rows={Object.entries(d.stats ?? {}).map(([k, val]) => ({ key: k, label: STAT_LABELS[k as keyof typeof STAT_LABELS] ?? k, value: val!, diff: cmp ? diff(k) : 0 }))}
+        note={cmp?.wornName && cmp.diffs.length > 0 ? `Frente a lo que llevas: ${cmp.wornName}` : undefined} />
       {d.description && <p className="font-body text-[17px] text-stone-300 leading-snug">{d.description}</p>}
       {!usable && <div className="text-[16px] text-danger">No es para tu clase: no podrás equiparlo.</div>}
       {low && <div className="text-[16px] text-danger">Necesitas nivel {d.levelReq}.</div>}

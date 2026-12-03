@@ -2112,3 +2112,6 @@ div.hb-acard{cursor:default}
 /* 02/12 (móvil): el nombre de Vesper no se mete debajo de «Curar» */
 .estado-phone .estado-vesper .estado-cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;letter-spacing:.06em}
 .estado-vesper .estado-cure{flex-shrink:0}
+/* 03/12: móvil, pestañas del mercader sin partir palabras («Laboratorio») */
+.vtabs-col:not(.vtabs-icons) button{padding:0 8px;gap:8px}
+.vtabs-col:not(.vtabs-icons) .vtab-lbl{font-size:13px;overflow-wrap:normal;word-break:keep-all;hyphens:none}
