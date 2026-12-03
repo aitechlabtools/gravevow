@@ -1075,3 +1075,6 @@ bienvenida explica ficha, arrastrar y doble clic (antes iba en la barra). Captur
 
 ## 02/12 · g89 · Revisión de coherencia
 - Capturas de 7 pantallas en 3 dispositivos y búsqueda de botones táctiles < 44 px (ninguno). Arreglado: Vender en móvil (IconSeg, iconos, `tools` común) y nombre de Vesper en móvil.
+
+- 03/12: quitado el recuadro «Pendiente» del mercader (vendor-pending); basta el punto de la pestaña.
+- 03/12: quitada la columna «Tus materiales» de la estación del mercader.

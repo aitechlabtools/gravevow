@@ -115,6 +115,8 @@
 - **Tráileres antiguos:** se borraron de `public/`, pero siguen en el historial de git.
 
 ## Últimos cambios
+- 03/12: estación del mercader sin columna «Tus materiales» (ni cajón en móvil): las demás columnas ganan ancho; lo necesario sale en «Necesitas».
+- 03/12: Mercader sin recuadro «Pendiente» (reconstruir, mejorar, recoger, entregar); el aviso queda solo como punto en la pestaña.
 - 02/12 (g89): revisión de coherencia en escritorio, tableta y móvil (Jugar, Habilidades, Alijo, Estado, Tienda, Vender y estación). Móvil › Vender ya usa el selector de iconos, Vaciar/Ordenar con icono, sin contador y los mismos filtros cortos con papelera. Móvil › Estado: el nombre de Vesper ya no queda debajo de «Curar» (se acorta). Sin botones táctiles de menos de 44 px.
 - 02/12 (g87): mercader: fuera el aviso de encargos (las misiones se miran solo en Misiones; el tutorial de Nira señala la pestaña Misiones). Estación en ruinas sin columna lateral (los materiales ya salen en los requisitos). Ficha de tienda con atributos, rareza y descripción más grandes. `scripts/misiones-check.cjs` aún toca `vendor-quests-link`.
 - 02/12 (g86): Vender con el mismo manejo en todos los dispositivos: tocar/clic elige el objeto; se marca arrastrándolo a «A vender» o tocando después la zona de venta; doble clic/toque abre la ficha (ItemCard de venta, con Proteger y Vender) en el cajón lateral `SheetDrawer`. Fuera la ficha incrustada bajo la lista. Clic derecho/Alt sigue vendiendo al momento.

@@ -212,7 +212,7 @@ function StationTab({ id, onGo, extraTop }: { id: ModuleId; onGo: (v: VendorId, 
   );
 }
 
-function VendorInterior({ vendor, initial, onBack, onGo, onQuests }: { vendor: VendorId; initial: VendorView; onBack: () => void; onGo: (v: VendorId, x: VendorView) => void; onQuests?: (v: VendorId) => void }) {
+function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; initial: VendorView; onBack: () => void; onGo: (v: VendorId, x: VendorView) => void; onQuests?: (v: VendorId) => void }) {
   const profile = useGame((s) => s.profile)!;
   const layout = useLayout();
   const phone = layout === 'phone';
@@ -272,16 +272,7 @@ function VendorInterior({ vendor, initial, onBack, onGo, onQuests }: { vendor: V
     </div>
   );
   const backBtn = <button type="button" className="btn vback" onClick={onBack} data-testid="vendor-back">◂ Bastión</button>;
-  // En la propia pestaña de la estación no se repite: la acción ya está junto a sus requisitos (18/11)
-  const pendBox = pend && !(view === 'station' && pend.kind !== 'quest') && !(view === 'insure' && pend.kind === 'reforge') && (
-    <div className="panel p-3 text-left" data-testid="vendor-pending">
-      <div className="text-[13px] uppercase tracking-[0.12em] text-stone-400">Pendiente</div>
-      <div className="text-[15px] text-parchment mt-1">{pend.kind === 'reforge' ? 'Te ha reforjado piezas que perdiste' : pend.kind === 'quest' ? (ready === 1 ? 'Una misión lista para entregar' : `${ready} misiones listas para entregar`) : pend.kind === 'rebuild' ? `${MODULES[st!].name}: ya puedes reconstruirla` : `${MODULES[st!].name}: mejora disponible`}</div>
-      <button className="btn btn-gold w-full mt-2 font-display tracking-[0.1em] uppercase text-xs" style={{ minHeight: 44 }} onClick={() => { if (pend.kind === 'quest') { sfx('click'); onQuests?.(vendor); } else go(pend.kind === 'reforge' ? 'insure' : 'station'); }} data-testid="vendor-pending-go">
-        {pend.kind === 'reforge' ? 'Recoger' : pend.kind === 'quest' ? 'Entregar' : pend.kind === 'rebuild' ? 'Reconstruir' : '▲ Mejorar'}
-      </button>
-    </div>
-  );
+  // 03/12: sin recuadro «Pendiente»; basta el punto de la pestaña
   const left = (
     <div className="min-h-0 flex flex-col overflow-y-auto scroll-thin" style={{ gap: 'var(--gap)' }} data-testid="vendor-panel">
       <div className="panel vtile vcard shrink-0" style={{ height: layout === 'tablet' ? 300 : 'clamp(220px, 36vh, 380px)', cursor: 'default' }}>
@@ -297,7 +288,6 @@ function VendorInterior({ vendor, initial, onBack, onGo, onQuests }: { vendor: V
         <span className="vtile-rep"><RepBar rep={rep} />{discount > 0 && <span className="block text-[13px] text-heal mt-0.5">{Math.round(discount * 100)} % de descuento</span>}</span>
       </div>
       {tabBar}
-      {pendBox}
       {/* 02/12: volver, como un botón compacto al pie */}
       <button type="button" className="btn vback-compact flex-1" onClick={onBack} data-testid="vendor-back"><PixelIcon rows={BASTION_SKYLINE} size={24} color="currentColor" /><span>{layout === "tablet" ? "Bastión" : "Volver al Bastión"}</span></button>
     </div>
@@ -308,7 +298,7 @@ function VendorInterior({ vendor, initial, onBack, onGo, onQuests }: { vendor: V
   const pad = { padding: '0 max(var(--pad), env(safe-area-inset-right)) var(--pad) max(var(--pad), env(safe-area-inset-left))', gap: 'var(--gap)' } as const;
 
   // Móvil: el cajón lateral solo para vender y para fabricar; la mochila se mira en el Alijo
-  const drawer = (crafting || view === 'sell') && !(view === 'station' && st && refugeOf(profile)[st] < 1);
+  const drawer = view === 'scrap' || view === 'sell';
   if (phone) {
     return (
       <div className="h-full flex flex-col relative min-h-0" style={{ ...pad, paddingRight: drawer ? 'calc(max(var(--pad), env(safe-area-inset-right)) + 40px)' : 'max(var(--pad), env(safe-area-inset-right))' }} data-testid="vendor-interior">
@@ -334,7 +324,7 @@ function VendorInterior({ vendor, initial, onBack, onGo, onQuests }: { vendor: V
     );
   }
   const sideW = layout === 'tablet' ? 260 : 320;
-  const noSide = view === 'sell' || (view === 'station' && !!st && refugeOf(profile)[st] < 1);
+  const noSide = view === 'sell' || view === 'station'; // 03/12: la estación sin columna «Tus materiales» (ya salen en «Necesitas»)
   return (
     <div className="h-full grid" style={{ ...pad, gridTemplateColumns: noSide ? `${layout === 'tablet' ? 220 : 300}px minmax(0,1fr)` : `${layout === 'tablet' ? 220 : 300}px minmax(0,1fr) ${sideW}px` }} data-testid="vendor-interior">
       {left}
