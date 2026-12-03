@@ -1,3 +1,4 @@
+import { InlineLock } from '../inventory';
 import { capacityOf, isCoins } from '../../../core/gold';
 import { BUYER_NAME, PLACE, sellable, whoBuys } from '../../../core/sellRoutes';
 import { vendorSellPrice } from '../../../core/economy';
@@ -22,7 +23,7 @@ import { SheetHead, SheetStats } from '../ItemSheet';
 
 const CATEGORY: Record<string, string> = { potion: 'Consumible', material: 'Material', relic: 'Reliquia', jewel: 'Joya', key: 'Llave', quest: 'Objeto de misión', coin: 'Moneda', gold: 'Oro', container: 'Saco de oro', weapon: 'Arma', shield: 'Escudo', tool: 'Herramienta' };
 
-export function ItemCard({ loc, mode, onClear, compact = false, stacked = false }: { loc: Loc | null; mode: InvMode; onClear: () => void; compact?: boolean; stacked?: boolean }) {
+export function ItemCard({ loc, mode, onClear, compact = false, stacked = false, onBasket, inBasket }: { loc: Loc | null; mode: InvMode; onClear: () => void; compact?: boolean; stacked?: boolean; onBasket?: () => void; inBasket?: boolean }) {
   const s = useGame((x) => x);
   const touch = useIsTouch();
   const c = containersFor(s);
@@ -49,15 +50,15 @@ export function ItemCard({ loc, mode, onClear, compact = false, stacked = false 
   const buyer = (mode === 'lobby' || mode === 'merchant') && loc.kind === 'grid' && s.profile && !isCoins(st) && sellable(st.itemId) ? (() => { const w = whoBuys(s.profile!, st.itemId); const a = s.activeVendor;
     if (mode === 'merchant' && a) return (
       <div className="text-[14px]" data-testid="item-card-buyer">
-        {st.locked ? <span className="text-stone-300">🔒 Protegido: no se vende.</span>
+        {st.locked ? <span className="text-stone-300"><InlineLock />Protegido: no se vende.</span>
           : loc.container === 'shared' ? <span style={{ color: '#e0a060' }}>Lo del Compartido no se vende: pásalo antes a tu almacén.</span>
           : w === a ? <span className="text-heal">✓ {BUYER_NAME[a]} lo compra · {vendorSellPrice(a, st.itemId, st)} oro{st.qty > 1 ? ' c/u' : ''}</span>
           : <span style={{ color: '#e0a060' }}>✗ {BUYER_NAME[a]} no lo compra. Lo compra <b style={{ color: VENDORS[w].color }}>{BUYER_NAME[w]}</b> · {PLACE[w]}.</span>}
       </div>);
-    return <div className="text-[14px] text-parchment" data-testid="item-card-buyer">Lo compra <b style={{ color: VENDORS[w].color }}>{BUYER_NAME[w]}</b> · {PLACE[w]}{st.locked ? ' · 🔒 protegido' : ''}</div>; })() : null;
+    return <div className="text-[14px] text-parchment" data-testid="item-card-buyer">Lo compra <b style={{ color: VENDORS[w].color }}>{BUYER_NAME[w]}</b> · {PLACE[w]}{st.locked ? ' · <InlineLock />protegido' : ''}</div>; })() : null;
   // 03/12: ficha en columna = la misma que la tienda (ItemSheet.tsx): icono grande, una fila por atributo con ▲/▼
   if (stacked) return (
-    <div className="flex flex-col gap-3 w-full" data-testid="item-card">
+    <div className="flex flex-col gap-3 w-full flex-1" data-testid="item-card">
       <SheetHead itemId={st.itemId} color={r.color} qty={st.qty} big={compact ? 64 : 96} name={stackName(st, def)}
         sub={<>{r.name} · {def.slot ? SLOT_LABELS[def.slot] : CATEGORY[def.category] ?? def.category}{def.levelReq && def.slot ? <span className={tooHigh ? 'text-danger' : ''}> · Nv {def.levelReq}</span> : ''}{st.quality !== undefined ? ` · calidad ${QUALITIES[st.quality].name.toLowerCase()}` : ''}{st.uses !== undefined || def.uses !== undefined ? ` · usos ${st.uses ?? def.uses}/${def.uses}` : ''}
           {def.uses === undefined && maxDurability(st) > 0 ? <span className="block" style={{ color: WEAR_COLOR[wearLevel(st)] }} data-testid="item-card-dur">{isBroken(st) ? 'ROTA: sin estadísticas ni especiales' : `Durabilidad ${durability(st)}/${maxDurability(st)}`}</span> : null}</>} />
@@ -78,7 +79,7 @@ export function ItemCard({ loc, mode, onClear, compact = false, stacked = false 
       {def.use?.kind === 'need' && <FoodLine itemId={def.id} className="text-[14px]" />}
       {(wrongClass || tooHigh) && <div className="text-[15px] text-danger">{wrongClass ? `No es para tu clase: solo ${def.classes!.map((k) => CLASSES[k].name).join(', ')}.` : `Necesitas nivel ${def.levelReq} (tienes ${who!.level}).`}</div>}
       {buyer}
-      <div className="mt-auto pt-1"><ItemActions loc={loc} mode={mode} onClear={onClear} buttonsOnly /></div>
+      <div className="mt-auto pt-1 w-full"><ItemActions loc={loc} mode={mode} onClear={onClear} buttonsOnly bar onBasket={onBasket} inBasket={inBasket} /></div>
     </div>
   );
   return (
@@ -123,12 +124,12 @@ export function ItemCard({ loc, mode, onClear, compact = false, stacked = false 
         {(mode === 'lobby' || mode === 'merchant') && loc.kind === 'grid' && s.profile && !isCoins(st) && sellable(st.itemId) && (() => { const w = whoBuys(s.profile, st.itemId); const a = s.activeVendor;
           if (mode === 'merchant' && a) return (
             <div className="text-[13px] mt-1" data-testid="item-card-buyer">
-              {st.locked ? <span className="text-stone-300">🔒 Protegido: no se vende.</span>
+              {st.locked ? <span className="text-stone-300"><InlineLock />Protegido: no se vende.</span>
                 : loc.container === 'shared' ? <span style={{ color: '#e0a060' }}>Lo del Compartido no se vende: pásalo antes a tu almacén.</span>
                 : w === a ? <span className="text-heal">✓ {BUYER_NAME[a]} compra este objeto · {vendorSellPrice(a, st.itemId, st)} oro{st.qty > 1 ? ' c/u' : ''}</span>
                 : <span style={{ color: '#e0a060' }}>✗ {BUYER_NAME[a]} no lo compra. Lo compra <b style={{ color: VENDORS[w].color }}>{BUYER_NAME[w]}</b> · {PLACE[w]}.</span>}
             </div>);
-          return <div className="text-[13px] mt-1 text-parchment" data-testid="item-card-buyer">Lo compra <b style={{ color: VENDORS[w].color }}>{BUYER_NAME[w]}</b> · {PLACE[w]}{st.locked ? ' · 🔒 protegido' : ''}</div>; })()}
+          return <div className="text-[13px] mt-1 text-parchment" data-testid="item-card-buyer">Lo compra <b style={{ color: VENDORS[w].color }}>{BUYER_NAME[w]}</b> · {PLACE[w]}{st.locked ? ' · <InlineLock />protegido' : ''}</div>; })()}
         <div className="mt-2"><ItemActions loc={loc} mode={mode} onClear={onClear} buttonsOnly /></div>
       </div>
     </div>

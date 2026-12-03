@@ -163,7 +163,7 @@ export function HoldButton({ label, onDone, testId, ms = 1000 }: { label: string
 }
 
 /** Destruir en el taller de Orik: se marcan objetos (mochila, almacén y página compartida) y, en los montones, cuántos. */
-function DestroyPanel() {
+export function DestroyPanel() {
   const profile = useGame((s) => s.profile)!;
   const [marks, setMarks] = useState<Record<string, number>>({});
   const [confirm, setConfirm] = useState(false);

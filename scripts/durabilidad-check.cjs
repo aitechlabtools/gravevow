@@ -22,18 +22,20 @@ const [,, url = 'http://localhost:5173/play/', out = 'durabilidad', dev] = proce
   });
   await breakGear();
   // 1) Yunque de Brand
-  await tap('[data-testid=tab-merchants]'); await tap('[data-testid=vendor-nira]'); await tap('[data-testid=vendor-view-repair]');
+  // 03/12: Reparar va como Vender; «Marcar todo» incluye lo que llevas puesto
+  await tap('[data-testid=tab-merchants]'); await tap('[data-testid=vendor-brand]'); await tap('[data-testid=vendor-view-repair]');
   await p.waitForSelector('[data-testid=repair]');
-  const jobs = await p.$$('[data-testid^=repair-eq-]');
+  await tap('[data-testid=mark-all]');
+  const jobs = await p.$$('[data-testid=work-row]');
   if (jobs.length < 1) fail('el yunque no lista lo dañado');
-  const btn = await (await p.$('[data-testid=repair-all]')).boundingBox();
-  if (btn.height < 44) fail('botón Reparar todo menor de 44 px: ' + btn.height);
+  const btn = await (await p.$('[data-testid=repair-go]')).boundingBox();
+  if (btn.height < 44) fail('botón Reparar menor de 44 px: ' + btn.height);
   await p.screenshot({ path: out + '-1.png' });
   const gold0 = await G(() => window.__GRAVEVOW__.getState().profile.gold);
-  await tap('[data-testid=repair-all]'); await p.waitForTimeout(200);
+  await tap('[data-testid=repair-go]'); await p.waitForTimeout(200);
   const after = await G(() => { const pr = window.__GRAVEVOW__.getState().profile; return { gold: pr.gold, dur: pr.equipment.mainHand.dur ?? null }; });
   if (after.dur !== null || after.gold >= gold0) fail('Brand no reparó o no cobró: ' + JSON.stringify(after));
-  if (await p.$('[data-testid^=repair-eq-]')) fail('quedan piezas sin reparar');
+  if (await p.$('[data-testid=work-row]')) fail('quedan piezas sin reparar');
   // 2) Arma rota en la mazmorra: sin especiales, pero con ataque básico
   await breakGear();
   await tap('[data-testid=vendor-back]'); await tap('[data-testid=tab-play]'); await tap('[data-testid=btn-enter-dungeon]'); await p.waitForTimeout(1200);

@@ -1,8 +1,9 @@
+import { InlineLock } from './inventory';
 // Bloque 2: estaciones del Bastión (partes en ruinas que se reconstruyen; tarjeta con encargado, coste y beneficio), el menú de crafteo común de todas las
 // estaciones con recetas (fase 3: sin minijuegos) y la vista de runas. Todo se decide tocando; objetivos de 44 px.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { actions, useGame } from '../state/store';
-import { MODULES, type ModuleId } from '../../core/data/refuge';
+import { MODULES, MODULE_ORDER, type ModuleId } from '../../core/data/refuge';
 import { needsOf } from '../../core/needs';
 import { canSleepForPrep, cotGold, missingFor, nextCost, ownedQty, refugeOf, upgradeBlock } from '../../core/refuge';
 import { Card, usePixelScale } from './kit';
@@ -22,6 +23,7 @@ import { stackName, stackRarity } from '../../core/data/rarity';
 import { isCover } from '../../core/inventory';
 import { ItemIcon } from './inventory';
 import { sfx } from '../audio';
+import { Modal } from './common';
 import type { ItemStack } from '../../core/types';
 import type { VendorView } from './VendorsTab';
 
@@ -184,6 +186,8 @@ function StationPresent({ id }: { id: ModuleId }) {
 
 /** Ancho mínimo del panel de estación para enseñar niveles y mejora en columna propia (280) + recetas (200) + ficha legible (~480). */
 const STATION_WIDE_MIN = 1000;
+/** 03/12: estaciones con la estructura nueva (franja arriba, imagen de la estación en la columna del mercader): todas menos el Catre, que tiene su panel. */
+export const STRIP = new Set<ModuleId>(MODULE_ORDER);
 
 /** Lo que aporta un nivel, en pocas palabras (03/12): «Lotes ×10 · 10 % fino», «Runas»… */
 function levelGist(effect: string): string {
@@ -233,12 +237,33 @@ export function StationDetail({ id, onGo, children }: { id: ModuleId; onUse?: (i
               <div className="font-display text-gold text-[13px] tracking-[0.1em] uppercase">{locked ? 'Para reconstruirla' : `Mejora · nivel ${lvl + 1}`}</div>
               <CostLines id={id} onGo={onGo} hints={locked || id === 'cot'} />
               <button className={`btn font-display tracking-[0.12em] uppercase ${block ? '' : 'btn-gold'}`} style={{ minHeight: 'max(44px, var(--btn-h))' }} disabled={!!block}
-                onClick={() => { sfx('click'); actions.upgradeModule(id); }} data-testid={`upgrade-${id}`}>
+                onClick={() => { sfx('click'); actions.upgradeModule(id); setShowSide(false); }} data-testid={`upgrade-${id}`}>
                 {locked ? 'Reconstruir' : `▲ Mejorar · nivel ${lvl + 1}`}
               </button>
-              {!block && <div className="text-[13px] text-[#7fbf6a]" data-testid={`upgrade-ok-${id}`}>Tienes todo lo que hace falta.</div>}
             </div>
           ) : <div className="panel p-3 text-[13px] text-gold" data-testid={`upgrade-max-${id}`}>Nivel 3/3 · está al máximo.</div>;
+  // 03/12 (prueba en la Curtiduría): franja arriba con nivel y «Mejorar»; recetas y ficha a todo el ancho
+  if (!locked && STRIP.has(id)) return (
+    <div className="flex flex-col w-full h-full min-h-0" style={{ gap: 'var(--gap)', height: !phone ? 'calc(100vh - 128px)' : undefined }} data-testid={`station-detail-${id}`} data-detail-built="">
+      <div className={`panel flex items-center gap-3 px-3 shrink-0 ${phone ? 'py-1' : 'py-2'}`} data-testid={`station-strip-${id}`}>
+        <div className="flex flex-col gap-1 min-w-0">
+          <span className="font-display text-gold text-[15px] tracking-[0.08em] uppercase truncate" data-testid={`module-level-${id}`}>{m.name} · Nv {lvl}/3</span>
+          {!phone && <div style={{ width: 150 }}><LevelMarks lvl={lvl} /></div>}
+        </div>
+        <span className="flex-1" />
+        {next ? <button className={`btn font-display ${block ? '' : 'btn-gold'}`} style={{ minHeight: 44 }} onClick={() => { sfx('click'); setShowSide(true); }} data-testid={`station-upgrade-${id}`}>↑ Mejorar a nivel {lvl + 1}</button>
+          : <span className="text-[13px] text-gold font-display" data-testid={`upgrade-max-${id}`}>Nivel máximo</span>}
+      </div>
+      <div className="min-w-0 min-h-0 flex-1">{children}</div>
+      {showSide && <Modal onClose={() => setShowSide(false)} testId={`station-upgrade-modal-${id}`}>
+        <div className="flex flex-col gap-3">
+          {cost}
+          {levelRows}
+          <button className="btn" style={{ minHeight: 44 }} onClick={() => setShowSide(false)}>Cerrar</button>
+        </div>
+      </Modal>}
+    </div>
+  );
   if (!locked && (phone || tablet || narrow)) return (
     <div ref={boxRef} className="flex flex-col w-full" style={{ gap: 'var(--gap)' }} data-testid={`station-detail-${id}`} data-detail-built="">
       <button type="button" className="btn flex items-center gap-3 text-left" style={{ minHeight: 44 }} aria-expanded={showSide} onClick={() => { sfx('click'); setShowSide(!showSide); }} data-testid={`station-upgrade-${id}`}>
@@ -288,12 +313,11 @@ function RuinPanel({ id, onGo, block, children }: { id: ModuleId; onGo?: GoTo; b
   return (
     <div className="flex flex-col w-full ruin mx-auto" style={{ gap: phone ? 8 : 14, maxWidth: 980, height: phone ? '100%' : 'calc(100vh - 128px)' }} data-testid={`station-detail-${id}`}>
       <h3 className="font-display text-gold uppercase tracking-[0.08em] text-center" style={{ fontSize: phone ? 16 : 20 }} data-testid={`module-${id}`}>{m.name}</h3>
-      <div className="text-center text-[12px] uppercase tracking-[0.1em] text-[#d0905a] -mt-2" data-testid={`module-level-${id}`}>En ruinas</div>
+      <span hidden data-testid={`module-level-${id}`}>En ruinas</span>
       {phone ? (
         <div className="flex flex-1 min-h-0" style={{ gap: 10 }}>
         <div ref={artRef} className="ruin-art" style={phone ? { width: '38%', flex: 'none' } : { flex: 1, minHeight: 140 }}><img src={stationArtUrl(id, true)} className="pixelated" alt="En ruinas" draggable={false} style={{ width: STATION_ART_W * scale, height: STATION_ART_H * scale }} /></div>
           <div className="flex-1 min-w-0 flex flex-col justify-center" style={{ gap: 8 }}>
-      <div className="ruin-cap text-center">Materiales necesarios</div>
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${reqs.length}, minmax(0,1fr))` }} data-testid={`station-cost-${id}`}>
         {reqs.map((r) => {
           const ok = r.have >= r.need;
@@ -311,13 +335,11 @@ function RuinPanel({ id, onGo, block, children }: { id: ModuleId; onGo?: GoTo; b
       <div className="flex flex-col gap-1">
         <button className={`btn font-display tracking-[0.12em] uppercase ${block ? '' : 'btn-gold'}`} style={{ minHeight: 'max(44px, var(--btn-h))' }} disabled={!!block}
           onClick={() => { sfx('click'); actions.upgradeModule(id); }} data-testid={`upgrade-${id}`}>Reconstruir</button>
-        {!block && <div className="text-[12px] text-center" style={{ color: OK }} data-testid={`upgrade-ok-${id}`}>Tienes todo lo que hace falta.</div>}
       </div>
           </div>
         </div>
       ) : (<>
       <div ref={artRef} className="ruin-art" style={phone ? { width: '38%', flex: 'none' } : { flex: 1, minHeight: 140 }}><img src={stationArtUrl(id, true)} className="pixelated" alt="En ruinas" draggable={false} style={{ width: STATION_ART_W * scale, height: STATION_ART_H * scale }} /></div>
-      <div className="ruin-cap text-center">Materiales necesarios</div>
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${reqs.length}, minmax(0,1fr))` }} data-testid={`station-cost-${id}`}>
         {reqs.map((r) => {
           const ok = r.have >= r.need;
@@ -335,7 +357,6 @@ function RuinPanel({ id, onGo, block, children }: { id: ModuleId; onGo?: GoTo; b
       <div className="flex flex-col gap-1">
         <button className={`btn font-display tracking-[0.12em] uppercase ${block ? '' : 'btn-gold'}`} style={{ minHeight: 'max(44px, var(--btn-h))' }} disabled={!!block}
           onClick={() => { sfx('click'); actions.upgradeModule(id); }} data-testid={`upgrade-${id}`}>Reconstruir</button>
-        {!block && <div className="text-[12px] text-center" style={{ color: OK }} data-testid={`upgrade-ok-${id}`}>Tienes todo lo que hace falta.</div>}
       </div>
       </>)}
       {children}
@@ -360,39 +381,37 @@ export function CotPanel({ extra }: { extra?: React.ReactNode }) {
   const prep = canSleepForPrep(profile);
   const price = cotGold(profile);
   const phone = useLayout() === 'phone';
+  // 03/12: misma estructura que las estaciones de fabricar: la franja (nivel y mejora) la pone StationDetail
+  const recover = lvl >= 2 ? `100 % · −${lvl === 2 ? 10 : 15} % al bajar` : '100 %';
   return (
-    <div className="flex flex-col gap-3" data-testid="cot-panel">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-display text-parchment tracking-[0.08em] text-[17px]">{MODULES.cot.levels[lvl].name} · Nivel {lvl}/3</span>
-        <span className="ml-auto" />{extra}
+    <div className="grid gap-3 h-full min-h-0" style={{ gridTemplateColumns: phone ? 'minmax(0,1fr) minmax(0,1fr)' : 'minmax(0,1fr) minmax(0,1fr)' }} data-testid="cot-panel">
+      {extra && <div className="hidden">{extra}</div>}
+      <div className="panel p-3 flex flex-col gap-2 min-h-0">
+        <div className="text-[13px] uppercase tracking-[0.12em] text-stone-300">Descanso</div>
+        <div className="font-display text-[34px] leading-none" style={{ color: '#9fb4ff' }} data-testid="cot-rest">{rest}<span className="text-[15px] text-stone-400"> / 100</span></div>
+        <div className="h-3 border border-black bg-[#0d0c11]"><i className="block h-full" style={{ width: `${rest}%`, background: '#7aa2ff' }} /></div>
+        <div className="text-[14px]" style={{ color: rest >= 100 ? '#7fbf6a' : '#d0b070' }}>● {rest >= 100 ? 'Descanso completo' : rest >= 50 ? 'Algo de cansancio' : 'Agotamiento'}</div>
+        <div className="flex flex-col text-[14px] border-t border-[#2a2730] pt-2 gap-1">
+          <div className="flex justify-between"><span className="text-stone-300">Recuperación</span><span className="text-parchment">{recover}</span></div>
+          <div className="flex justify-between"><span className="text-stone-300">Precio por noche</span><span className="text-gold">{price} oro</span></div>
+        </div>
+        <span className="flex-1" />
+        <button className="btn btn-gold font-display tracking-[0.12em] uppercase" style={{ minHeight: 48 }} disabled={(rest >= 100 && !prep) || profile.gold < price} onClick={() => { actions.sleepCot(); sfx('click'); }} data-testid="btn-cot">
+          Dormir · {price} oro
+        </button>
+        {profile.gold < price && <div className="text-[13px] text-[#d0905a]" data-testid="cot-no-gold">Te faltan {price - profile.gold} de oro. Grizk no fía.</div>}
       </div>
-      <div className="grid gap-3" style={{ gridTemplateColumns: phone ? '1fr' : 'minmax(0,1fr) minmax(0,1fr)' }}>
-        <div className="panel p-3 flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <img src={stationArtUrl('cot', false, refugeOf(profile).cot)} className="pixelated shrink-0" alt="" draggable={false} style={{ width: STATION_ART_W * (phone ? 2 : 4), height: STATION_ART_H * (phone ? 2 : 4) }} />
+      <div className="panel p-3 flex flex-col gap-2 min-h-0 overflow-y-auto scroll-thin" data-testid="cot-levels">
+        <div className="font-display text-gold text-[13px] tracking-[0.1em] uppercase">Progresión del Catre</div>
+        {[1, 2, 3].map((k) => (
+          <div key={k} className={`border p-2 flex items-center gap-3 ${k === lvl ? 'border-gold bg-[#201a10]' : 'border-stone-700 bg-[#19171f]'} ${k > lvl ? 'opacity-70' : ''}`} data-testid={`cot-level-${k}`}>
+            <span className="w-9 h-9 shrink-0 border border-stone-600 flex items-center justify-center font-display text-parchment">{k}</span>
             <div className="flex-1 min-w-0">
-              <div className="text-[13px] uppercase tracking-[0.12em] text-stone-400">Descanso</div>
-              <div className="font-display text-[34px] leading-none" style={{ color: '#9fb4ff' }} data-testid="cot-rest">{rest}<span className="text-[15px] text-stone-400"> / 100</span></div>
-              <div className="h-3 mt-2 border border-black bg-[#0d0c11]"><i className="block h-full" style={{ width: `${rest}%`, background: '#7aa2ff' }} /></div>
+              <div className="flex items-baseline gap-2"><b className={`font-display text-[14px] flex-1 truncate ${k === lvl ? 'text-gold' : 'text-parchment'}`}>{MODULES.cot.levels[k].name}{k <= lvl ? ' ✓' : ''}</b><span className="text-gold text-[13px] shrink-0">{STATION_FX.cotGold[k]} oro</span></div>
+              {!phone && <div className="text-[13px] text-stone-400 truncate">{k === 1 ? 'Recuperación completa' : `−${k === 2 ? 10 : 15} % de Descanso en la siguiente incursión`}</div>}
             </div>
           </div>
-          <button className="btn btn-gold font-display tracking-[0.12em] uppercase" style={{ minHeight: 56 }} disabled={(rest >= 100 && !prep) || profile.gold < price} onClick={() => { actions.sleepCot(); sfx('click'); }} data-testid="btn-cot">
-            {prep ? `Dormir · ${price} oro · bajarás descansado` : `Dormir · ${price} oro`}
-          </button>
-          {profile.gold < price && <div className="text-[14px] text-[#d0905a]" data-testid="cot-no-gold">Te faltan {price - profile.gold} de oro. Grizk no fía.</div>}
-          {!phone && <div className="text-[14px] text-stone-400">{MODULES.cot.levels[lvl].effect}</div>}
-        </div>
-        {!phone && (
-          <div className="flex flex-col gap-2" data-testid="cot-levels">
-            <div className="font-display text-gold text-[14px] tracking-[0.1em] uppercase">Niveles del Catre</div>
-            {[1, 2, 3].map((k) => (
-              <div key={k} className={`border p-2 bg-[#19171f] ${k === lvl ? 'border-gold' : 'border-stone-700 opacity-80'}`}>
-                <div className="flex items-center gap-2"><b className="font-display text-[14px] text-parchment flex-1">Nv {k} · {MODULES.cot.levels[k].name}{k <= lvl ? ' ✓' : ''}</b><span className="text-gold text-[14px]">{STATION_FX.cotGold[k]} oro</span></div>
-                <div className="text-[14px] text-stone-300">{MODULES.cot.levels[k].effect}</div>
-              </div>
-            ))}
-          </div>
-        )}
+        ))}
       </div>
     </div>
   );
@@ -430,7 +449,13 @@ export function CraftPanel({ station, onBack, extra }: { station: CraftStation; 
   const [qty, setQty] = useState(1);
   const [fine, setFine] = useState(false);
   const lvl = stationLevel(profile, station);
-  const shown = all.filter((r) => !onlyCan || (!recipeLock(profile, r) && maxCraftable(profile, r) > 0));
+  const v2 = STRIP.has(station as ModuleId);
+  const [q, setQ] = useState('');
+  const [grp, setGrp] = useState('all');
+  const [rr, setRr] = useState('all');
+  const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const shown = all.filter((r) => (!onlyCan || (!recipeLock(profile, r) && maxCraftable(profile, r) > 0))
+    && (!q || norm(getItem(r.result).name).includes(norm(q))) && (grp === 'all' || groupOf(r) === grp) && (rr === 'all' || getItem(r.result).rarity === rr));
   const r = all.find((x) => x.id === sel) ?? all[0];
   const lock = r ? recipeLock(profile, r) : null;
   const max = r ? maxCraftable(profile, r, fine) : 0;
@@ -449,9 +474,22 @@ export function CraftPanel({ station, onBack, extra }: { station: CraftStation; 
       </div>}
       <div className={`grid gap-2 ${craftLayout !== 'phone' ? 'flex-1 min-h-0' : ''}`} style={{ gridTemplateColumns: craftLayout === 'phone' ? 'minmax(200px, 34%) minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, 1fr)' }}>
         <div className="panel p-2 overflow-y-auto scroll-thin" style={{ maxHeight: craftLayout !== 'phone' ? undefined : 'min(74vh, 860px)' }}>
-          <button type="button" role="checkbox" aria-checked={onlyCan} className="w-full flex items-center gap-2 text-left text-[13px] text-stone-300 px-1 mb-1" style={{ minHeight: 44 }} onClick={() => { sfx('click'); setOnlyCan(!onlyCan); }} data-testid="craft-only-can">
+          {v2 ? (
+            <div className="flex flex-col gap-1.5 mb-2" data-testid="craft-tools">
+              {craftLayout !== 'phone' && <input className="btn text-sm text-left !justify-start !pl-2" style={{ minHeight: 44 }} placeholder="Buscar receta…" value={q} onChange={(e) => setQ(e.target.value)} data-testid="craft-search" aria-label="Buscar receta" />}
+              <div className="flex gap-1.5">
+                <select className="btn text-sm flex-1 min-w-0 !pl-2 !pr-3" style={{ minHeight: 44 }} value={grp} onChange={(e) => setGrp(e.target.value)} data-testid="craft-filter-kind" aria-label="Filtrar por tipo">
+                  <option value="all">Tipo</option>{GROUPS.filter((g) => all.some((x) => groupOf(x) === g.id)).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                </select>
+                <select className="btn text-sm flex-1 min-w-0 !pl-2 !pr-3" style={{ minHeight: 44 }} value={rr} onChange={(e) => setRr(e.target.value)} data-testid="craft-filter-rarity" aria-label="Filtrar por rareza">
+                  <option value="all">Rareza</option>{(['common', 'uncommon', 'rare', 'epic', 'legendary'] as const).map((k) => <option key={k} value={k}>{RARITY_INFO[k].name}</option>)}
+                </select>
+                <button className={`btn icon-btn shrink-0 ${onlyCan ? 'btn-gold' : ''}`} style={{ width: 44, minWidth: 44, minHeight: 44, padding: 0 }} aria-pressed={onlyCan} onClick={() => { sfx('click'); setOnlyCan(!onlyCan); }} data-testid="craft-only-can" aria-label="Solo las que puedo hacer" title="Solo las que puedo hacer">✓</button>
+              </div>
+            </div>
+          ) : <button type="button" role="checkbox" aria-checked={onlyCan} className="w-full flex items-center gap-2 text-left text-[13px] text-stone-300 px-1 mb-1" style={{ minHeight: 44 }} onClick={() => { sfx('click'); setOnlyCan(!onlyCan); }} data-testid="craft-only-can">
             <span className={`inline-flex items-center justify-center w-5 h-5 border ${onlyCan ? 'border-gold bg-gold text-black' : 'border-stone-500'}`}>{onlyCan ? '✓' : ''}</span>Solo las que puedo hacer
-          </button>
+          </button>}
           {GROUPS.map((g) => {
             const rs = shown.filter((x) => groupOf(x) === g.id);
             if (!rs.length) return null;
@@ -467,7 +505,7 @@ export function CraftPanel({ station, onBack, extra }: { station: CraftStation; 
                       <button key={x.id} className={`flex items-center gap-2 px-2 text-left border ${x.id === r?.id ? 'border-parchment bg-stone-800' : 'border-stone-800 bg-black/30'} ${lk ? 'opacity-55' : ''}`} style={BTN} onClick={() => pick(x.id)} data-testid={`recipe-${x.id}`}>
                         <ItemIcon itemId={x.result} size={22} />
                         <span className="text-sm leading-tight min-w-0 break-words" style={{ color: RARITY_INFO[it.rarity].color }}>{it.name}</span>
-                        {lk ? <span className="ml-auto text-[12px] text-stone-400 whitespace-nowrap">🔒 {lk.includes('plano') ? 'Plano' : `Nv ${x.level}`}</span>
+                        {lk ? <span className="ml-auto text-[12px] text-stone-400 whitespace-nowrap"><InlineLock />{lk.includes('plano') ? 'Plano' : `Nv ${x.level}`}</span>
                           : <span className="ml-auto w-2.5 h-2.5 rounded-full shrink-0" style={{ background: can ? OK : '#3a3530' }} />}
                       </button>
                     );
@@ -484,16 +522,23 @@ export function CraftPanel({ station, onBack, extra }: { station: CraftStation; 
             <SheetHead itemId={def.id} color={RARITY_INFO[def.rarity].color} big={craftLayout === 'phone' ? 64 : 96}
               name={<>{def.name}{r.qty > 1 ? ` ×${r.qty}` : ''}</>}
               sub={<>{RARITY_INFO[def.rarity].name}{def.slot ? ` · ${SLOT_LABELS[def.slot]}${def.hands === 2 ? ' (2 manos)' : ''}` : ''}{def.levelReq && def.slot ? ` · Nv ${def.levelReq}` : ''}</>} />
-            <SheetStats small={craftLayout === 'phone'} rows={Object.entries(def.stats ?? {}).map(([k, v]) => ({ key: k, label: STAT_LABELS[k as keyof typeof STAT_LABELS] ?? k, value: v as number, diff: craftCmp?.diffs.find(([x]) => x === k)?.[1] ?? 0 }))}
+            <SheetStats small={craftLayout === 'phone'} cols={v2 && craftLayout !== 'phone' ? 2 : 1} rows={Object.entries(def.stats ?? {}).map(([k, v]) => ({ key: k, label: STAT_LABELS[k as keyof typeof STAT_LABELS] ?? k, value: v as number, diff: craftCmp?.diffs.find(([x]) => x === k)?.[1] ?? 0 }))}
               note={craftCmp?.wornName && craftCmp.diffs.length > 0 ? `Frente a lo que llevas: ${craftCmp.wornName}` : undefined} />
             {fineChance(profile, r, fine) > 0 && <div className="text-[13px] text-stone-400 text-center">Acabado fino: {Math.round(fineChance(profile, r, fine) * 100)} % de salir con una rareza más.</div>}
             <div className="mt-auto flex flex-col gap-2">
-            <div className="font-display text-[13px] text-stone-300">Necesitas</div>
+            <div className="font-display text-[13px] text-stone-300">{v2 ? 'Materiales' : 'Necesitas'}</div>
             <div className="flex flex-col gap-1">
               {needs(r, n, fine).map((m) => {
                 const have = ownedQty(profile, m.itemId);
                 const sub = recipeFor(m.itemId);
                 const src = MATERIAL_SOURCES[m.itemId];
+                if (v2) return (
+                  <div key={m.itemId} className="flex items-center gap-2 text-sm border-b border-[#2a2730] px-1" style={{ minHeight: 44 }} data-testid={`craft-need-${m.itemId}`} title={have < m.qty && (sub || src) ? (sub ? `Se hace en ${MODULES[sub.station as ModuleId].name} (nivel ${sub.level})` : src!.text) : undefined}>
+                    <ItemIcon itemId={m.itemId} size={22} /><span className="truncate flex-1">{getItem(m.itemId).name}</span>
+                    <span className="font-semibold whitespace-nowrap" style={{ color: have >= m.qty ? OK : BAD }}>{have}/{m.qty}</span>
+                    {sub && sub.station === station && have < m.qty ? <button className="btn icon-btn shrink-0" style={{ width: 44, minWidth: 44, minHeight: 44, padding: 0 }} onClick={() => pick(sub.id)} aria-label="Ir a su receta" title="Ir a su receta" data-testid={`craft-go-recipe-${m.itemId}`}>↗</button> : <span className="w-11 shrink-0" />}
+                  </div>
+                );
                 return (
                   <div key={m.itemId} className="border bg-black/30 px-2 py-1 flex flex-col gap-1" style={{ borderColor: have >= m.qty ? '#3a3530' : BAD }}>
                     <div className="flex items-center gap-2 text-sm" style={BTN}>
@@ -512,6 +557,7 @@ export function CraftPanel({ station, onBack, extra }: { station: CraftStation; 
             </div>
             {r.fine && <label className="flex items-center gap-2 text-sm" style={BTN}><input type="checkbox" className="w-5 h-5" checked={fine} onChange={(e) => setFine(e.target.checked)} data-testid="craft-fine" />Añadir {getItem(r.fine).name.toLowerCase()} (más acabado fino)</label>}
             </div>
+            {v2 && block && <div className="text-[13px] text-center px-2 py-2 bg-[#2a1c0e] text-[#e0a060]" data-testid="craft-block"><InlineLock />{block}</div>}
             <div className="flex flex-col gap-2 border-t border-stone-800 pt-2">
               <div className="flex items-center border border-stone-700 self-stretch [&>b]:flex-1">
                 <button className="btn w-11 shrink-0" style={BTN} onClick={() => setQty(Math.max(1, n - 1))} disabled={n <= 1} aria-label="Menos">−</button>
@@ -519,12 +565,9 @@ export function CraftPanel({ station, onBack, extra }: { station: CraftStation; 
                 <button className="btn w-11 shrink-0" style={BTN} onClick={() => setQty(n + 1)} disabled={n >= batchLimit(profile, station)} aria-label="Más" data-testid="craft-more">+</button>
                 <button className="btn text-xs" style={BTN} onClick={() => setQty(Math.max(1, max))} disabled={max < 1}>Máx.</button>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-              <button className="btn" style={BTN} disabled={!!block} onClick={() => actions.craft(r.id, n, fine, 'backpack')} data-testid="craft-to-backpack">A la mochila</button>
-              <button className="btn btn-gold" style={BTN} disabled={!!block} onClick={() => actions.craft(r.id, n, fine, 'stash')} data-testid="craft-go">Al almacén</button>
-              </div>
+              <button className={`btn font-display uppercase tracking-[0.1em] ${block ? '' : 'btn-gold'}`} style={{ minHeight: 48 }} disabled={!!block} onClick={() => actions.craft(r.id, n, fine, 'backpack')} data-testid="craft-go">Fabricar</button>
             </div>
-            {block && <div className="text-xs text-[#d0905a]" data-testid="craft-block">{block}</div>}
+            {!v2 && block && <div className="text-xs text-[#d0905a]" data-testid="craft-block">{block}</div>}
           </div>
         )}
       </div>

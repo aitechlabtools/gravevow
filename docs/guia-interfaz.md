@@ -356,3 +356,5 @@ Todo a la vista, sin pestañas (`screens/Personaje.tsx`). Escritorio 22/44/34 y 
 ## Arte de estaciones y retratos de mercader
 - Panel de la estación: `stationArtUrl(id, enRuinas, nivel)` dibuja el nivel actual (1–3). Tarjetas pequeñas del mercader (40 × 52 en escritorio, 20 × 26 en móvil): `stationIconUrl(id, enRuinas)`, un solo objeto grande que no cambia con el nivel (el nivel ya lo dice el texto).
 - Retratos: los detalles de oficio van de cintura para arriba, porque la tarjeta del Bastión recorta a cabeza y pecho.
+
+- `act-basket`: «Añadir a la cesta» en la ficha de Vender (03/12).

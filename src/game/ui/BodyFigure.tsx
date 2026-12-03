@@ -1,3 +1,4 @@
+import { InlineLock } from './inventory';
 // Anatomía en pantalla (Fase 4): silueta de siete regiones y panel de heridas con sus tratamientos.
 // El color siempre va con símbolo o texto: un brazo rojo, uno roto y uno inutilizado se distinguen.
 import { ANATOMY, BODY_COLOR, REGION_NAME, REGION_SHORT, VITAL_REGIONS, WOUND_FIXES, WOUND_TEXT, type Region, type WoundKind } from '../../config/anatomy';
@@ -297,8 +298,8 @@ export function BodyPanel({ body, backpack, onTreat, onHeal, surgery, note, comb
                     <ItemIcon itemId={TREATMENT_ITEM[t]} size={16} /> {TREATMENT_NAME[t]}: no llevas · lo vende Hermana Vesper
                   </p>
                 ))}
-                {k === 'operated' && <p className="wound-lock" data-testid={`wound-lock-${sel}`}>🔒 Solo en el Bastión: Hermana Vesper</p>}
-                {k === 'disabled' && canTreat && !fixes.length && <p className="wound-lock" data-testid={`wound-lock-${sel}`}>🔒 Solo en el Bastión: Hermana Vesper</p>}
+                {k === 'operated' && <p className="wound-lock" data-testid={`wound-lock-${sel}`}><InlineLock />Solo en el Bastión: Hermana Vesper</p>}
+                {k === 'disabled' && canTreat && !fixes.length && <p className="wound-lock" data-testid={`wound-lock-${sel}`}><InlineLock />Solo en el Bastión: Hermana Vesper</p>}
                 {k === 'hurt' && potion && (
                   <div className="wound-opt">
                     <span className="wound-slot"><ItemIcon itemId={potion} size={22} /></span>

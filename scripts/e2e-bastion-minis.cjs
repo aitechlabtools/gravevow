@@ -69,7 +69,7 @@ const DEVICE = process.argv[4];
 
   // Primera venta: marcar materiales y vender
   await tap('[data-testid=vendor-view-sell]');
-  await tap('[data-testid=mark-materials]');
+  await tap('[data-testid=mark-all]');
   await tap('[data-testid=btn-sell-marked]');
   if (await page.$('[data-testid=btn-confirm-sell]')) await tap('[data-testid=btn-confirm-sell]');
   await walk('bastion.first-sale');
@@ -93,7 +93,7 @@ const DEVICE = process.argv[4];
   await page.waitForSelector('[data-testid=craft-kitchen]');
   const jerky0 = await count('jerky');
   await walk('station.kitchen');
-  ok((await count('jerky')) === jerky0 + 1, 'en el mini tutorial se craftea de verdad (cecina al almacén)');
+  ok((await count('jerky')) === jerky0 + 1, 'en el mini tutorial se craftea de verdad (cecina a la mochila)');
 
   // Subida a nivel 2 con los mini tutoriales desactivados: el aviso sale igual
   await G(() => window.__GRAVEVOW__.actions.setMinisDisabled(true));
@@ -104,9 +104,7 @@ const DEVICE = process.argv[4];
   await G(() => window.__GRAVEVOW__.actions.setMinisDisabled(false));
 
   // Intendencia › Estado
-  await tap('[data-testid=tab-stash]');
-  const seg = await page.$('[data-testid=seg-status]'); // «Heridas» (antes «Estado»)
-  if (touch) await seg.tap(); else await seg.click();
+  await tap('[data-testid=tab-estado]'); // 03/12: Estado es pestaña propia
   await walk('tab.intendencia');
 
   // Copia de seguridad (desde Ajustes)

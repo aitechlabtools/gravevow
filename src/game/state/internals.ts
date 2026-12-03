@@ -301,6 +301,8 @@ export function holdsToasts(m: Modal): boolean {
 
 export function toast(text: string, kind: Toast['kind'] = 'info', icon?: string) {
   if (kind !== 'danger' && holdsToasts(state.modal)) { setTimeout(() => toast(text, kind, icon), 400); return; }
+  // 03/12: el mismo aviso no se apila; si ya se ve, no se repite
+  if (state.toasts.some((t) => t.text === g(text))) return;
   const id = ++toastId;
   set((s) => ({ toasts: [...s.toasts.slice(-4), { id, text: g(text), kind, icon }] }));
   // Si mientras se ve se abre una conversación o un reparto, se esconde y no caduca hasta que se cierre

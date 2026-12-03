@@ -55,8 +55,8 @@ const [,, url = 'http://localhost:5173/play/', out = 'taller', dev] = process.ar
   await p.waitForSelector('[data-testid=vendor-eldrin]'); await tap('[data-testid=vendor-eldrin]');
   await tap('[data-testid=vendor-view-station]'); await p.waitForSelector('[data-testid=craft-alchemy]');
   const mana0 = await count('mana_potion');
-  await tap('[data-testid=recipe-c_mana_potion]'); await small('[data-testid=craft-to-backpack]', 'A la mochila');
-  await tap('[data-testid=craft-to-backpack]'); await p.waitForTimeout(150);
+  await tap('[data-testid=recipe-c_mana_potion]'); await small('[data-testid=craft-go]', 'Fabricar');
+  await tap('[data-testid=craft-go]'); await p.waitForTimeout(150);
   if ((await count('mana_potion')) !== mana0 + 1) fail('la mesa no dio la poción');
   await p.screenshot({ path: out + '-mesa.png' });
   await tap('[data-testid=vendor-back]');

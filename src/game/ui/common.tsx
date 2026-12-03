@@ -90,7 +90,7 @@ export function Toasts() {
 }
 
 /** Panel con las acciones disponibles para el objeto seleccionado. */
-export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false }: { loc: Loc | null; mode: InvMode; onClear: () => void; lootId?: string; buttonsOnly?: boolean }) {
+export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false, bar = false, onBasket, inBasket = false }: { loc: Loc | null; mode: InvMode; onClear: () => void; lootId?: string; buttonsOnly?: boolean; /** 03/12: botones abajo, en rejilla de dos y de 44 px */ bar?: boolean; /** 03/12 (Vender): «Añadir a la cesta» en vez de vender al momento */ onBasket?: () => void; inBasket?: boolean }) {
   const s = useGame((x) => x);
   const touch = useIsTouch();
   const [picker, setPicker] = useState<'withdraw' | 'split' | 'stack' | null>(null);
@@ -102,8 +102,8 @@ export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false }:
   const def = getItem(st.itemId);
   const inGrid = loc.kind === 'grid';
   const btns: ReactNode[] = [];
-  const b = (label: string, fn: () => void, cls = '', testId?: string) => (
-    <button key={label} className={`btn text-sm ${cls}`} onClick={fn} data-testid={testId}>{label}</button>
+  const b = (label: string, fn: () => void, cls = '', testId?: string, off = false) => (
+    <button key={label} className={`btn text-sm ${cls}`} style={bar ? { minHeight: 44 } : undefined} disabled={off} onClick={fn} data-testid={testId}>{label}</button>
   );
   if (def.slot && inGrid && loc.container !== 'loot') btns.push(b('Equipar', () => { actions.quickEquip(loc); onClear(); }, 'btn-gold', 'act-equip'));
   if (loc.kind === 'equip') btns.push(b('Quitar', () => { actions.unequip(loc); onClear(); }, '', 'act-unequip'));
@@ -129,8 +129,9 @@ export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false }:
   if (mode === 'merchant' && inGrid && !unsellable && !st.locked && (loc.container === 'backpack' || loc.container === 'stash')) {
     const vend = s.activeVendor ?? 'nira';
     if (!buysThis(vend, def.id, s.profile!)) btns.push(<span key="nobuy" className="text-xs text-stone-400 self-center" data-testid="nobuy-hint">{wrongBuyerText(VENDORS[vend].name, s.profile!, def.id)}</span>);
+    else if (onBasket) btns.push(b(inBasket ? 'En la cesta' : 'Añadir a la cesta', onBasket, 'btn-gold', 'act-basket', inBasket));
     else btns.push(b(`Vender (${vendorSellPrice(vend, def.id, st)})`, () => { actions.sell(loc.container as 'backpack' | 'stash', loc.index); if (st.qty <= 1) onClear(); }, 'btn-gold', 'act-sell'));
-    if (st.qty > 1 && buysThis(vend, def.id, s.profile!)) btns.push(b(`Vender todas (${vendorSellPrice(vend, def.id, st) * st.qty})`, () => { actions.sell(loc.container as 'backpack' | 'stash', loc.index, true); onClear(); }));
+    if (!onBasket && st.qty > 1 && buysThis(vend, def.id, s.profile!)) btns.push(b(`Vender todas (${vendorSellPrice(vend, def.id, st) * st.qty})`, () => { actions.sell(loc.container as 'backpack' | 'stash', loc.index, true); onClear(); }));
   }
   if ((mode === 'lobby' || mode === 'dungeon') && inGrid && loc.container === 'backpack' && canPocket(st.itemId)) btns.push(b('Bolsillo seguro', () => { actions.quickMove(loc, 'pocket'); onClear(); }, '', 'act-pocket'));
   if (inGrid && loc.container === 'pocket') btns.push(b('A la mochila', () => { actions.quickMove(loc, 'backpack'); onClear(); }, '', 'act-unpocket'));
@@ -146,6 +147,7 @@ export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false }:
         from={<span className="font-body text-lg">Monedas de oro · <b className="text-gold">{st.qty}</b></span>}
         confirm={(n) => `Separar ${n}`} note="Las que separes irán a la casilla libre más cercana."
         onConfirm={(n) => actions.splitGold(loc, n)} />);
+  if (buttonsOnly && bar) return <div className="grid grid-cols-2 gap-2 w-full [&>button:only-child]:col-span-2 [&>span]:col-span-2" data-testid="item-actions">{btns}{pickerModal}</div>;
   if (buttonsOnly) return <div className="flex gap-2 flex-wrap" data-testid="item-actions">{btns}{pickerModal}</div>;
   return (
     <div className="flex items-center gap-3 flex-wrap">

@@ -1,3 +1,4 @@
+import { InlineLock } from '../inventory';
 // Pantalla «Jugar» (opción D): héroe grande en el centro bajo un haz de luz, tarjeta de zona arriba a la izquierda,
 // panel de expedición con «Descender» abajo a la izquierda y nivel + accesos rápidos abajo a la derecha.
 import { useEffect, useState } from 'react';
@@ -247,7 +248,7 @@ function SubzoneRow({ sub, on, onPick }: { sub: SubzoneDef; on: boolean; onPick:
           {l ? <span className="text-blood"> · {l.replace(/^Necesitas /, 'necesitas ').replace(/\.$/, '')}</span> : easy ? <span className="text-ember"> · demasiado fácil</span> : null}
         </span>
       </span>
-      {l ? <span aria-label="Cerrada" className="text-blood shrink-0">🔒</span> : on ? <span className="text-gold shrink-0" aria-hidden>◆</span> : null}
+      {l ? <span aria-label="Cerrada" className="text-blood shrink-0"><InlineLock /></span> : on ? <span className="text-gold shrink-0" aria-hidden>◆</span> : null}
     </button>
   );
 }

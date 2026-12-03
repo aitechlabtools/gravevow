@@ -129,7 +129,7 @@ export function ItemTooltip({ stack, equipment, mode }: { stack: ItemStack; equi
       </div>
       {mode === 'merchant' && activeV && buyerNow && (
         <div className="mt-2 pt-2 border-t border-stone-600 text-[13px]" data-testid="tooltip-sells">
-          {stack.locked ? <span className="text-stone-300">🔒 Protegido: no se vende.</span>
+          {stack.locked ? <span className="text-stone-300"><InlineLock /> Protegido: no se vende.</span>
             : buyerNow === activeV ? <span className="text-heal">✓ {BUYER_NAME[activeV]} compra este objeto</span>
             : <span style={{ color: '#e0a060' }}>✗ {BUYER_NAME[activeV]} no lo compra. Lo compra {BUYER_NAME[buyerNow]} · {PLACE[buyerNow]}.</span>}
           <div className="text-stone-400 mt-0.5">Clic: marcar · Doble clic: vender</div>
@@ -471,7 +471,9 @@ export function BagLockedCells({ used }: { used: number }) {
   </div>;
 }
 
+/** 03/12: candado pixelado en línea con el texto (sustituye al emoji). */
+export function InlineLock() { return <span className="inline-block align-[-2px] mr-1" style={{ lineHeight: 0 }}><LockGlyph /></span>; }
 export function LockGlyph({ scale = 2 }: { scale?: number } = {}) {
   const R = ['..###..', '.#...#.', '.#...#.', '#######', '###.###', '###.###', '#######', '#######'];
-  return <svg width={7 * scale} height={8 * scale} viewBox="0 0 7 8" shape-rendering="crispEdges" aria-hidden>{R.flatMap((r, y) => [...r].map((c, x) => c === '#' ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#e8b33a" /> : null))}</svg>;
+  return <svg width={7 * scale} height={8 * scale} viewBox="0 0 7 8" shapeRendering="crispEdges" aria-hidden>{R.flatMap((r, y) => [...r].map((c, x) => c === '#' ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#e8b33a" /> : null))}</svg>;
 }

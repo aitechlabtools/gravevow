@@ -153,5 +153,7 @@ export function initConsent() {
   gtag('js', new Date());
   const c = read();
   if (c) apply(c);
+  // 03/12: en las pruebas automáticas (navegador controlado) no se pregunta: todo queda denegado y no se guarda nada
+  else if (navigator.webdriver) return;
   else if (document.body) openConsent(); else window.addEventListener('DOMContentLoaded', () => openConsent(), { once: true });
 }

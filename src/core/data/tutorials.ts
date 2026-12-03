@@ -250,7 +250,7 @@ function VENDOR_MINIS(): MiniTutorial[] {
     ]),
     v('vesper', [
       { text: 'Vendas, pociones y remedios. Lo justo para volver de una pieza.', target: 'vendor-view-shop' },
-      { text: 'Si vuelves rot{o|a}, en la **Enfermería** te recompongo. Cobro, claro. La fe no da de comer.', target: 'vendor-view-infirmary' },
+      { text: 'Si vuelves rot{o|a}, cúrate en **Estado**: allí ves cada herida y lo que cuesta. Cobro, claro. La fe no da de comer.', target: 'tab-estado' },
       { text: 'Hierbas, pociones y vendas que no uses, **véndemelas** a mí.', target: 'vendor-view-sell' },
     ]),
     v('garth', [
@@ -312,8 +312,8 @@ function STATION_MINIS(): MiniTutorial[] {
     steps: [
       { text: what[st], target: `craft-${st}` },
       { text: 'Te he dejado los materiales justos para la primera. **Elige la receta** señalada: en verde lo que tienes.', touch: 'Te he dejado los materiales justos para la primera. **Toca la receta** señalada: en verde lo que tienes.', target: `recipe-${STATION_FIRST_RECIPE[st]}`, action: 'click' },
-      { text: 'Ahora haz clic en **Al almacén**.', touch: 'Ahora toca **Al almacén**.', target: 'craft-go', action: 'click' },
-      { text: `${after[st]} Para seguir reconstruyéndola, aquí tienes lo que pide la **mejora** y su botón.`, touch: `${after[st]} Para seguir reconstruyéndola, toca **Niveles y mejora**: ahí está lo que pide y su botón.`, target: `station-upgrade-${st}` },
+      { text: 'Ahora haz clic en **Fabricar**: va a tu mochila.', touch: 'Ahora toca **Fabricar**: va a tu mochila.', target: 'craft-go', action: 'click' },
+      { text: `${after[st]} Para seguir reconstruyéndola, aquí tienes lo que pide la **mejora** y su botón.`, touch: `${after[st]} Para seguir reconstruyéndola, toca **Mejorar**: ahí está lo que pide y su botón.`, target: `station-upgrade-${st}` },
     ],
   }));
 }

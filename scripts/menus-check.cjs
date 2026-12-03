@@ -22,7 +22,7 @@ const VIEWS = [
   { name: 'jugar', tab: 'play' },
   { name: 'jugar-mapa', tab: 'play', steps: ['btn-zone-map'], close: true },
   { name: 'personaje', tab: 'character' },
-  { name: 'personaje-ficha', tab: 'character', steps: ['arc-basic'] },
+  { name: 'personaje-ficha', tab: 'character', steps: ['arc-basic'], optional: true }, // 03/12: en móvil la pestaña enseña la lista, sin diagrama
   { name: 'personaje-atributos', tab: 'character', steps: ['seg-attrs'], optional: true },
   { name: 'alijo', tab: 'stash' },
   { name: 'alijo-almacen', tab: 'stash', steps: ['seg-storage'], optional: true },

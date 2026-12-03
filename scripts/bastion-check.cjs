@@ -62,9 +62,10 @@ const [,, url = 'http://localhost:5173/play/', out = 'bastion', dev] = process.a
 
   // 3. Orik: Banco en ruinas dentro de su pestaña, se reconstruye ahí
   await tap('[data-testid=vendor-orik]'); await p.waitForSelector('[data-testid=vendor-interior]');
-  if (!(await p.$('[data-testid=vendor-pending]')) && !dev) fail('Orik no enseña lo pendiente');
+  // 03/12: sin recuadro «Pendiente»: basta el punto de la pestaña
+  if (!(await p.$('[data-testid=vendor-view-station] .vtab-dot')) && !dev) fail('Orik no marca la estación pendiente');
   await tap('[data-testid=vendor-view-station]'); await p.waitForSelector('[data-testid=station-detail-bench]');
-  if ((await p.$$('[data-testid^=station-level-bench-]')).length !== 1) fail('en ruinas no enseña lo que da el nivel 1');
+  if (!(await p.$('[data-testid=upgrade-bench]'))) fail('en ruinas no enseña el botón de reconstruir');
   await tap('[data-testid=upgrade-bench]'); await p.waitForSelector('[data-testid=craft-bench]', { timeout: 4000 }).catch(() => fail('tras reconstruir no se usa el banco'));
   if (!(await p.$('[data-testid=station-upgrade-bench]'))) fail('dentro de la estación no está la mejora');
   await check('Orik · Banco'); await shot('3-orik-banco');

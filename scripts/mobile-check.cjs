@@ -54,6 +54,8 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await p.evaluate(() => window.__GRAVEVOW__.actions.closeModal());
   // Combate: un toque ejecuta (mantener pulsado para la ficha se prueba en touch-check.cjs)
   await p.evaluate(() => window.__GRAVEVOW__.actions.startCombat('pve', 'e_bat_m', 'bat'));
+  // 03/12: el héroe de nivel 1 podía morir mientras la prueba espera; se le deja la vida alta para que la prueba mida la interfaz
+  await p.evaluate(() => { const c = window.__GRAVEVOW__.getState().combat?.state.combatants.find((x) => x.side === 'A'); if (c) { c.hp = 9999; c.maxHp = Math.max(c.maxHp, 9999); } const e = window.__GRAVEVOW__.getState().combat?.state.combatants.find((x) => x.side !== 'A'); if (e) { e.hp = 3; e.atk = 0; } });
   for (let k = 0; k < 40 && !(await p.$('[data-testid=act-attack]:not([disabled])')); k++) await p.waitForTimeout(150);
   await p.waitForTimeout(300);
   await shot('8-combate');

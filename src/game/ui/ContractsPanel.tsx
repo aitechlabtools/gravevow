@@ -1,3 +1,4 @@
+import { InlineLock } from './inventory';
 // Contratos de Grizk: rejilla de bustos por zona y ficha del elegido (duración, actitud y contratar).
 // Rediseño visual del 22/11 (maqueta en mockups/contratos). Estilos: bloque «Contratos de Grizk» de game.css.
 import { useEffect, useRef, useState } from 'react';
@@ -8,6 +9,7 @@ import { CONTRACT_OPTIONS } from '../../config/contracts';
 import { getSkill } from '../../core/data/skills';
 import { getZone } from '../../core/data/zones';
 import { MonsterSprite } from './common';
+import { sfx } from '../audio';
 import { iconUrl, monsterUrl } from '../../shared/art';
 import { useLayout } from '../../config/ui';
 import { REP_RANKS } from '../../config/reputation';
@@ -48,6 +50,7 @@ export function ContractsPanel() {
   const phone = layout === 'phone';
   const [sel, setSel] = useState<string>(profile.contract?.mercId ?? 'bram');
   const [exps, setExps] = useState(3);
+  const [open, setOpen] = useState(false);
   const [stance, setStance] = useState<MercStance>(profile.contract?.stance ?? 'aggressive');
   const m = getMerc(sel);
   const st = mercBaseStats(m);
@@ -58,11 +61,13 @@ export function ContractsPanel() {
   // En ordenador, los bustos se ajustan al hueco de la página: si es estrecha, ficha compacta como en tableta
   const [box, sz] = useBoxSize();
   const narrow = layout === 'desktop' && sz.w > 0 && sz.w < 1000;
-  const k = phone ? 3 : layout === 'tablet' || narrow ? 4 : sz.h >= 740 ? 8 : 6;
-  const kb = phone ? 4 : layout === 'tablet' ? 6 : narrow ? (sz.h >= 740 ? 14 : sz.h >= 700 ? 9 : 6) : sz.h >= 740 ? 21 : sz.h >= 680 ? 16 : 11;
-  const compact = layout !== 'desktop' || narrow;
-  return (
-    <div ref={box} className={`ct ${narrow ? 'ct-narrow' : ''}`} data-testid="contracts">
+  // rejilla 3 × 3: el busto llena la casilla (alto de la casilla menos nombre y lugar), a escala entera
+  const k = Math.max(2, Math.min(10, Math.floor(((sz.h - 24) / 3 - (phone ? 52 : 70)) / 14)));
+  const kb = phone ? 4 : layout === 'tablet' ? 7 : narrow ? (sz.h >= 740 ? 9 : 7) : sz.h >= 740 ? 12 : sz.h >= 680 ? 10 : 8;
+  const compact = phone; // 03/12: con la ficha a media página hay sitio para historia y habilidades
+  // 03/12: dos vistas. 1) Rejilla 3 × 3 de bustos (como los mercaderes del Bastión). 2) Ficha del elegido en dos columnas.
+  if (!open) return (
+    <div ref={box} className="flex flex-col gap-2 h-full min-h-0" data-testid="contracts">
       {contract && (
         <div className="ct-active" data-testid="contract-active">
           <MonsterSprite sprite={getMerc(contract.mercId).sprite} scale={2} />
@@ -76,29 +81,45 @@ export function ContractsPanel() {
         </div>
       )}
 
-      <div className="ct-main">
-        <div className="ct-list" data-testid="merc-list">
-          {ZONES.map((z) => (
-            <div key={z} className="ct-zone">
-              {!phone && <div className="ct-lbl">{getZone(z).name}</div>}
-              <div className="ct-row">
-                {MERC_ORDER.map(getMerc).filter((d) => d.zone === z).map((d) => {
-                  const known = isUnlocked(profile, d);
-                  const locked = known && !!hireBlock(profile, d) && !d.captive;
-                  return (
-                    <button key={d.id} onClick={() => setSel(d.id)} data-testid={`merc-${d.id}`} className={`ct-card ${sel === d.id ? 'ct-sel' : ''}`} title={known ? d.name : 'Desconocido'}>
-                      {locked && <span className="ct-rank" title={`Necesitas el rango «${REP_RANKS[d.rank].name}» con Grizk`}>🔒{compact ? "" : ` ${REP_RANKS[d.rank].name}`}</span>}
-                      <Bust sprite={d.sprite} scale={k} dark={!known} dim={locked} />
-                      <span className={`ct-name ${known ? '' : 'ct-unknown'}`}>{known ? d.name.split(' ')[0] : '¿?'}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+      <div className="grid flex-1 min-h-0" style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gridAutoRows: 'minmax(0,1fr)', gap: 'var(--gap)' }} data-testid="merc-list">
+        {ZONES.flatMap((z) => MERC_ORDER.map(getMerc).filter((d) => d.zone === z)).map((d) => {
+          const known = isUnlocked(profile, d);
+          const locked = known && !!hireBlock(profile, d) && !d.captive;
+          const hired = contract?.mercId === d.id;
+          return (
+            <button key={d.id} type="button" className={`panel vtile text-left ${hired ? 'ct-hired' : ''}`} onClick={() => { sfx('click'); setSel(d.id); setOpen(true); }} data-testid={`merc-${d.id}`} title={known ? d.name : 'Desconocido'}>
+              <span className="vtile-name font-display">{known ? d.name.split(' ')[0] : '¿?'}</span>
+              <span className="vtile-port" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Bust sprite={d.sprite} scale={k} dark={!known} dim={locked} />
+                {locked && <span className="ct-rank" title={`Necesitas el rango «${REP_RANKS[d.rank].name}» con Grizk`}><InlineLock />{phone ? '' : REP_RANKS[d.rank].name}</span>}
+              </span>
+              <span className="vtile-info justify-center pb-2"><span className="text-gold uppercase tracking-[0.12em] text-[12px] truncate">{hired ? 'Contratado' : getZone(d.zone).name}</span></span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+  return (
+    <div ref={box} className="flex flex-col gap-2 h-full min-h-0 ct" data-testid="contracts">
+      <div className="flex items-center gap-2 shrink-0">
+        <button type="button" className="btn font-display tracking-[0.1em] uppercase" style={{ minHeight: 44 }} onClick={() => { sfx('click'); setOpen(false); }} data-testid="merc-back">◂ Mercenarios</button>
+      </div>
+      {contract && (
+        <div className="ct-active" data-testid="contract-active">
+          <MonsterSprite sprite={getMerc(contract.mercId).sprite} scale={2} />
+          <b className="ct-active-name">{getMerc(contract.mercId).name}</b>
+          <span className="ct-active-left">{contract.left} {contract.left === 1 ? 'expedición' : 'expediciones'}</span>
+          <span className="flex-1" />
+          {(['aggressive', 'cautious'] as const).map((s) => (
+            <button key={s} className={`btn ${contract.stance === s ? 'btn-gold' : ''}`} onClick={() => actions.setMercStance(s)} title={STANCE_DESC[s]} data-testid={`contract-stance-${s}`}>{STANCE_NAME[s]}</button>
           ))}
+          <button className="btn btn-danger" onClick={() => actions.dismissMerc()} data-testid="contract-dismiss">Rescindir</button>
         </div>
+      )}
 
-        <div className="ct-detail" data-testid="merc-detail">
+      <div className="grid flex-1 min-h-0" style={{ gridTemplateColumns: phone ? 'minmax(0,1fr) minmax(0,1fr)' : 'minmax(0,2fr) minmax(0,3fr)', gap: 'var(--gap)' }} data-testid="merc-detail">
+        <div className="ct-detail">
           <div className="ct-head">
             <Bust sprite={m.sprite} scale={kb} dark={!unlocked} />
             <div className="ct-info">
@@ -111,24 +132,28 @@ export function ContractsPanel() {
           {unlocked && (
             <div className="ct-stats">
               {STAT_ICONS.map(([icon, label, key]) => (
-                <span key={key} className="ct-stat" title={label} aria-label={`${label} ${st[key]}`}><img src={iconUrl(icon, layout === 'desktop' ? 3 : 2)} className="pixelated" alt="" />{st[key]}</span>
+                <span key={key} className="ct-stat ct-stat-row" title={label} aria-label={`${label} ${st[key]}`}>{!phone && <small className="ct-stat-lbl">{label}</small>}<span className="ct-stat-val"><img src={iconUrl(icon, layout === 'desktop' ? 2 : 2)} className="pixelated" alt="" />{st[key]}</span></span>
               ))}
             </div>
           )}
+        </div>
+        <div className="ct-detail">
+          {!phone && <div className="font-display text-gold uppercase tracking-[0.1em] text-[15px]">Contratar mercenario</div>}
+          {!phone && unlocked && m.hire && <p className="ct-quote" data-testid="merc-quote">«{m.hire}»</p>}
           <div className="ct-buy">
             {!block && (
               <>
-                {!phone && <div className="ct-lbl">Expediciones</div>}
+                {!phone && <div className="ct-lbl ct-cap">Duración del contrato</div>}
                 <div className="ct-lens">
                   {CONTRACT_OPTIONS.map((o) => (
                     <button key={o.expeditions} className={`btn ct-len ${exps === o.expeditions ? 'btn-gold' : ''}`} onClick={() => setExps(o.expeditions)} data-testid={`contract-len-${o.expeditions}`}>
-                      <b>{o.expeditions}</b>
+                      <b>{o.expeditions} {phone ? 'exp.' : o.expeditions === 1 ? 'expedición' : 'expediciones'}</b>
                       <span><img src={iconUrl('coin', 1)} className="pixelated" alt="" />{contractPrice(profile, m.id, o.expeditions)}{o.mult < 1 && <i className="ct-disc">−{Math.round((1 - o.mult) * 100)} %</i>}</span>
                       
                     </button>
                   ))}
                 </div>
-                {!phone && <div className="ct-lbl">En combate</div>}
+                {!phone && <div className="ct-lbl ct-cap">Comportamiento en combate</div>}
                 <div className="ct-stances">
                   {(['aggressive', 'cautious'] as const).map((s) => (
                     <button key={s} className={`btn ${stance === s ? 'btn-gold' : ''}`} onClick={() => setStance(s)} title={STANCE_DESC[s]} data-testid={`hire-stance-${s}`}>{s === 'aggressive' ? '⚔' : '⛨'} {STANCE_NAME[s]}</button>
@@ -136,11 +161,12 @@ export function ContractsPanel() {
                 </div>
               </>
             )}
+            {!block && !phone && <div className="flex justify-between items-baseline border-t border-[#2a2730] pt-2 text-[14px]"><span className="text-stone-400">{exps} {exps === 1 ? 'expedición' : 'expediciones'} · {STANCE_NAME[stance]}</span><span className="font-display text-gold text-[18px]">{price} oro</span></div>}
             {block ? (
-              <div className="btn ct-cta ct-off" data-testid="merc-block">🔒 {block}</div>
+              <div className="btn ct-cta ct-off" data-testid="merc-block"><InlineLock />{block}</div>
             ) : (
               <button className="btn btn-gold ct-cta" disabled={!!contract || profile.gold < price} onClick={() => actions.hireMerc(m.id, exps, stance)} data-testid="merc-hire">
-                {contract ? 'Ya tienes un contrato en vigor' : profile.gold < price ? `Te faltan ${price - profile.gold} de oro · Contratar ${price}` : `Contratar · ${price} oro${profile.mercDiscounts.includes(m.id) ? ' (mitad por rescatarlo)' : ''}`}
+                {contract ? 'Ya tienes un contrato en vigor' : profile.gold < price ? `Te faltan ${price - profile.gold} de oro` : `Contratar · ${price} oro${profile.mercDiscounts.includes(m.id) ? ' (mitad por rescatarlo)' : ''}`}
               </button>
             )}
           </div>

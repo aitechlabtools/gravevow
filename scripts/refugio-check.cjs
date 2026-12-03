@@ -40,15 +40,17 @@ const [,, url = 'http://localhost:5173/play/', out = 'refugio', dev] = process.a
   await tap('[data-testid=upgrade-kitchen]'); await p.waitForSelector('[data-testid=craft-kitchen]');
   await back();
   // Catre de Grizk: mejora, qué falta y dónde conseguirlo
-  await open('grizk'); await tap('[data-testid=upgrade-open-cot]'); await p.waitForSelector('[data-testid=station-detail-cot]');
+  await open('grizk'); await p.waitForSelector('[data-testid=station-detail-cot]'); await tap('[data-testid=station-upgrade-cot]'); // 03/12: «Mejorar» en la franja abre coste y niveles
   await small('[data-testid=upgrade-cot]', 'Mejorar el catre');
   await wide('Detalle');
   await p.screenshot({ path: out + '-detalle.png' });
   await tap('[data-testid=upgrade-cot]'); await p.waitForTimeout(150);
+  await tap('[data-testid=station-upgrade-cot]'); // la ventana se cierra al mejorar: se reabre para ver el nivel 3
+  if (!(await p.$('[data-testid^=source-cot-]'))) fail('no dice dónde conseguir lo que falta');
+  await p.keyboard.press('Escape'); await p.evaluate(() => [...document.querySelectorAll('[data-testid^=station-upgrade-modal-] button')].pop()?.click());
   const ref = await G(() => window.__GRAVEVOW__.getState().profile.refuge);
   if (!ref || ref.kitchen !== 1 || ref.cot !== 2) fail('no se mejoraron cocina y catre: ' + JSON.stringify(ref));
-  if (!(await p.$('[data-testid^=source-cot-]'))) fail('no dice dónde conseguir lo que falta');
-  await tap('[data-testid=detail-back]'); await back();
+  await back();
   // Forja ya construida: se usa en la pestaña de Brand
   await G(() => { const g = window.__GRAVEVOW__, pr = g.getState().profile; g.setState({ profile: { ...pr, refuge: { ...pr.refuge, forge: 1, alchemy: 3 } } }); });
   await open('brand'); await p.waitForSelector('[data-testid=craft-forge]');
@@ -94,14 +96,15 @@ const [,, url = 'http://localhost:5173/play/', out = 'refugio', dev] = process.a
   if (await p.$('[data-testid=vendor-view-stations]')) fail('los mercaderes no deben tener «Encargos del Refugio»');
   await tap('[data-testid=vendor-view-scrap]'); await p.waitForSelector('[data-testid=scrap]');
   const scrap0 = await count('scrap_metal');
-  if (!(await p.$('[data-testid^=scrap-stash-]'))) fail('no hay nada que desguazar');
+  await tap('[data-testid=seg-stash]'); await tap('[data-testid=mark-all]'); // 03/12: el desguace va como Vender
+  if (!(await p.$('[data-testid=work-row]'))) fail('no hay nada que desguazar');
   await wide('Desguace');
   await p.screenshot({ path: out + '-desguace.png' });
   // El escudo del Bastión (raro) pide confirmación (el detalle está en desguace-check)
   const shieldRow = await G(() => { const pr = window.__GRAVEVOW__.getState().profile; const i = pr.stash.findIndex((x) => x && x.itemId === 'bastion_shield'); return 'stash-' + i; });
-  await tap(`[data-testid=scrap-${shieldRow}]`); await tap('[data-testid=scrap-go]'); await p.waitForTimeout(100);
-  if ((await count('bastion_shield')) !== 1) fail('lo valioso se desguazó sin confirmar');
-  await tap('[data-testid=scrap-go]'); await p.waitForTimeout(150);
+  void shieldRow; await tap('[data-testid=scrap-go]'); await p.waitForTimeout(100);
+  if ((await count('bastion_shield')) !== 1) fail('se desguazó sin confirmar');
+  await tap('[data-testid=btn-confirm-scrap]'); await p.waitForTimeout(150);
   if ((await count('bastion_shield')) !== 0) fail('la confirmación no desguazó');
   if (!((await count('scrap_metal')) > scrap0)) fail('el desguace no dio chatarra');
   await tap('[data-testid=vendor-back]');

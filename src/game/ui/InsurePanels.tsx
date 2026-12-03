@@ -1,3 +1,4 @@
+import { InlineLock } from './inventory';
 // Seguro de equipo por bajada (24/11): sello, ventana de «Descender» y pestaña «Seguro» de Brand, Valerius y Eldrin.
 // Misma pieza en los dos sitios: la cuadrícula de ranuras (dos filas de cuatro) y el recibo con precios y botones.
 import { useEffect, useState } from 'react';
@@ -31,7 +32,7 @@ function SlotCell({ s, on, onToggle }: { s: SlotInsure; on: boolean; onToggle: (
         onClick={() => { if (s.locked) { toast(title, 'info'); return; } sfx('click'); onToggle(); }} data-testid={`insure-${s.slot}`}>
         {has ? <ItemIcon itemId={s.item!.itemId} size={36} /> : <span className="ins-empty" aria-hidden>—</span>}
         {has && !s.locked && <span className="ins-cost">{s.cost}</span>}
-        {has && s.locked && <span className="ins-lock" aria-hidden>🔒</span>}
+        {has && s.locked && <span className="ins-lock" aria-hidden><InlineLock /></span>}
         {on && <span className="insm-tick" aria-hidden>✓</span>}
       </button>
       <span className={`ins-lbl ${on ? 'on' : ''}`}>{SLOT_LABEL[s.slot]}</span>
@@ -108,7 +109,7 @@ function PieceCard({ s, on, onToggle }: { s: SlotInsure; on: boolean; onToggle: 
       </span>
       <span className="ins-card-act">
         <span className="ins-card-cost">{s.locked ? '' : `${s.cost} ●`}</span>
-        {s.locked ? <span className="ins-card-lock">🔒 Reconstruye la estación</span>
+        {s.locked ? <span className="ins-card-lock"><InlineLock />Reconstruye la estación</span>
           : <button type="button" className={`btn ${on ? 'btn-gold' : ''} ins-card-btn`} aria-pressed={on} onClick={() => { sfx('click'); onToggle(); }} data-testid={`insure-${s.slot}`}>{on ? 'Asegurada' : 'Asegurar'}</button>}
       </span>
     </div>

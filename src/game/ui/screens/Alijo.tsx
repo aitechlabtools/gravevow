@@ -643,7 +643,7 @@ export function SheetDrawer({ open, onClose, children }: { open: boolean; onClos
     <>
       {open && <div className="ui-drawer-shade" onClick={onClose} />}
       <div className={`ui-drawer right ${open ? 'open' : ''}`} aria-hidden={!open} data-testid="item-sheet">
-        <div className="h-full overflow-y-auto scroll-thin relative p-3 panel"><button className="btn icon-btn absolute right-2 top-2" onClick={onClose} aria-label="Cerrar la ficha">✕</button><div className="pr-12">{children}</div></div>
+        <div className="h-full overflow-y-auto scroll-thin relative p-3 panel flex flex-col"><button className="btn icon-btn absolute right-2 top-2" onClick={onClose} aria-label="Cerrar la ficha">✕</button><div className="flex-1 flex flex-col [&>*]:flex-1 [&>*]:flex [&>*]:flex-col">{children}</div></div>
       </div>
     </>
   );

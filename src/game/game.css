@@ -2115,3 +2115,34 @@ div.hb-acard{cursor:default}
 /* 03/12: móvil, pestañas del mercader sin partir palabras («Laboratorio») */
 .vtabs-col:not(.vtabs-icons) button{padding:0 8px;gap:8px}
 .vtabs-col:not(.vtabs-icons) .vtab-lbl{font-size:13px;overflow-wrap:normal;word-break:keep-all;hyphens:none}
+
+/* 03/12: −/+ de la cesta a 44 px */
+[data-testid=sell-sale-panel] .sale-row .qbtn,[data-testid=sale-zone] .sale-row .qbtn{min-width:44px;height:44px}
+[data-testid=sell-sale-panel] .sale-row .qin,[data-testid=sale-zone] .sale-row .qin{height:44px}
+
+/* 03/12: Contratos con la estructura propuesta (etiquetas en mayúsculas, stats con nombre, duración en texto) */
+.ct-cap{text-transform:uppercase;letter-spacing:.1em;font-size:13px;color:#a8a194}
+.ct-lbl{text-transform:uppercase;letter-spacing:.1em;font-size:13px}
+.ct-stat{flex-direction:column;gap:2px;height:auto;min-height:56px;padding:6px 4px}
+.ct-stat-lbl{font:400 13px var(--font-body, inherit);color:#a8a194}
+.ct-stat-val{display:flex;align-items:center;gap:8px;font:600 22px var(--font-pixel)}
+.ct-len b{font:600 17px var(--font-pixel)}
+.ct-len span{font-size:14px;color:#e8b33a}
+.ct-len.btn-gold span{color:inherit}
+@media (max-height: 560px){ .ct-stat{min-height:40px;padding:2px} .ct-stat-val{font-size:16px} .ct-len b{font-size:14px} }
+@media (max-width: 1100px) and (min-height: 561px){ .ct-head{flex-direction:row} .ct-stats{grid-template-columns:repeat(4,1fr)} }
+
+/* 03/12: Contratos en dos vistas: rejilla 3 × 3 de bustos y ficha a dos columnas */
+[data-testid=merc-detail] .ct-head{flex-direction:column;align-items:center;text-align:center}
+[data-testid=merc-detail] .ct-skills{justify-content:center}
+[data-testid=merc-detail] .ct-stats{grid-template-columns:repeat(2,1fr)}
+[data-testid=merc-list] .vtile-port .ct-rank{position:absolute;top:6px;right:6px}
+.ct-hired{border-color:var(--color-gold)!important}
+.is-phone [data-testid=merc-detail] .ct-head{flex-direction:row;text-align:left}
+[data-testid=merc-list] .vtile-port .ct-rank{left:auto;transform:none;width:auto}
+
+/* 03/12: ficha del mercenario (propuesta): stats en filas y frase al ofrecerse */
+.ct-stat-row{flex-direction:row;justify-content:space-between;padding:0 12px;min-height:48px}
+.ct-stat-row .ct-stat-val{font-size:18px}
+.ct-quote{border:1px solid #3a3530;background:#141218;padding:10px 12px;font-style:italic;color:#d6d1c4;font-size:15px;line-height:1.4}
+.ct-cta{text-transform:uppercase;letter-spacing:.06em}

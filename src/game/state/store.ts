@@ -34,7 +34,7 @@ import { potionAmount, resourcePotionAmount } from '../../config/progression';
 import { makeUid, randomSeed } from '../../core/rng';
 import { vendorUnlocked } from '../../core/vendors';
 import { STATION_FX } from '../../config/stations';
-import { craft as craftItems, getRecipe, learnBlueprints, settlePendingJobs, storeCrafted } from '../../core/crafting';
+import { craft as craftItems, getRecipe, learnBlueprints, settlePendingJobs, storeCrafted, fitsBackpack } from '../../core/crafting';
 import { applyRune, type RuneLoc } from '../../core/runes';
 import { canSleepForPrep, cotGold, cotPrepCut, giveItems, refugeOf, receptionDiscard, receptionSell, receptionWithdraw, RECEPTION_NOTE, upgradeModule } from '../../core/refuge';
 import { destroyItems, receptionSalvage, salvage, type DestroyRef, type SalvageRef } from '../../core/salvage';
@@ -742,6 +742,8 @@ export const actions = {
     const r = craftItems(p, recipeId, n, fine, randomSeed());
     if (!r.ok) return invError(r.error);
     const placed = storeCrafted(r.crafted.profile, r.crafted.made, dest);
+    // 03/12: fabricar va siempre a la mochila; si no cabe, no se fabrica y se avisa
+    if (dest === 'backpack' && !fitsBackpack(r.crafted.profile, r.crafted.made)) return invError('No tienes sitio en la mochila.');
     set({ profile: placed.profile });
     sfx('equip');
     const def = getItem(getRecipe(recipeId).result);

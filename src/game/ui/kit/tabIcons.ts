@@ -72,3 +72,5 @@ export const BAG_ICON: string[] = ['....XXXX....', '...X....X...', '...X....X...
 export const SWORD_ICON: string[] = ['..........XX', '.........XXX', '........XXX.', '.......XXX..', '......XXX...', '.X...XXX....', '.XX.XXX.....', '..XXXX......', '..XXX.......', '.XX.XX......', 'XX...X......', 'X...........'];
 /** Limpiar: papelera. */
 export const TRASH_ICON: string[] = ['....XXXX....', '.XXXXXXXXXX.', '............', '..XXXXXXXX..', '..X.X..X.X..', '..X.X..X.X..', '..X.X..X.X..', '..X.X..X.X..', '..X.X..X.X..', '..X.X..X.X..', '..XXXXXXXX..', '............'];
+// 03/12: iconos de la barra de Vender (marcar todo, comunes, ordenar por precio, solo vendibles)
+export const MARK_ALL_ICON: string[] = ['............', 'XXXXX.XXXXX.', 'X...X.X...X.', 'X.X.X.X.X.X.', 'XX..X.XX..X.', 'XXXXX.XXXXX.', '............', 'XXXXX.XXXXX.', 'X...X.X...X.', 'X.X.X.X.X.X.', 'XX..X.XX..X.', 'XXXXX.XXXXX.'];

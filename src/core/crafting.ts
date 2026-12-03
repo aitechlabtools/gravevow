@@ -152,6 +152,12 @@ export function fitsInBackpack(p: Profile, made: ItemStack[]): boolean {
 }
 
 /** Coloca lo fabricado donde elige el jugador. Lo que no cabe pasa al almacén y, si tampoco, a la recepción. */
+/** 03/12: ¿cabe todo lo fabricado en la mochila? (fabricar ya no se desborda al almacén) */
+export function fitsBackpack(p: Profile, made: ItemStack[]): boolean {
+  let backpack = p.backpack;
+  for (const s of made) { const a = addToGrid(backpack, s, LAYOUTS.backpack); if (a.leftover) return false; backpack = a.grid; }
+  return true;
+}
 export function storeCrafted(p: Profile, made: ItemStack[], dest: 'backpack' | 'stash'): { profile: Profile; toReception: boolean } {
   let { backpack, stash } = p;
   const reception = [...(p.reception ?? [])];

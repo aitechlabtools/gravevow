@@ -13,7 +13,7 @@ import { useEffect, useRef, useState, type ReactNode, useCallback } from 'react'
 import { actions, toast, useGame } from '../../state/store';
 import { PLACES, VENDORS, type VendorId } from '../../../core/data/vendors';
 import { prepText, refugeOf, upgradeBlock } from '../../../core/refuge';
-import { CotPanel, CraftPanel, RunePanel, StationDetail, UpgradeButton } from '../StationPanels';
+import { CotPanel, CraftPanel, RunePanel, StationDetail, UpgradeButton, StationArt, STRIP } from '../StationPanels';
 import { MODULES, MODULE_ORDER, type ModuleId } from '../../../core/data/refuge';
 import { stationIconUrl } from '../stationArt';
 import { REP_RANKS, rankOf } from '../../../config/reputation';
@@ -35,10 +35,10 @@ import { stackRarity } from '../../../core/data/rarity';
 import { RARITY_INFO } from '../../../core/data/items';
 import type { ItemStack, Profile } from '../../../core/types';
 import { RepBar, ShopStock, ShopCard, VendorQuests, type VendorTarget, type VendorView, PriceTag } from '../VendorsTab';
-import { RepairPanel } from '../RepairPanel';
+import { ScrapCart, RepairCart, workBlock, equippedRepairKeys, type WorkAct } from '../WorkCarts';
 import { InfirmaryPanel } from '../InfirmaryPanel';
 import { ContractsPanel } from '../ContractsPanel';
-import { Dishes, ScrapPanel } from '../RefugePanels';
+import { Dishes, DestroyPanel } from '../RefugePanels';
 import { ReceptionSection } from '../WorkshopPanels';
 import { ItemCard } from './ItemCard';
 import { SheetDrawer } from './Alijo';
@@ -47,7 +47,7 @@ import { useLayout } from '../../../config/ui';
 import { sfx } from '../../audio';
 import { TutDot } from '../MiniTutorial';
 import { PixelIcon } from '../../../shared/community';
-import { VENDOR_TAB_ICONS, BASTION_SKYLINE, TAB_ICONS, BAG_ICON, SORT_ICON, EMPTY_ICON, TRASH_ICON } from '../kit/tabIcons';
+import { VENDOR_TAB_ICONS, BASTION_SKYLINE, TAB_ICONS, BAG_ICON, SORT_ICON, EMPTY_ICON, TRASH_ICON, MARK_ALL_ICON } from '../kit/tabIcons';
 /** Compartido: dos cofres. */
 const SHARED_ICON = ['............', 'XXXXX..XXXXX', 'X...X..X...X', 'XXXXX..XXXXX', 'X.X.X..X.X.X', 'XXXXX..XXXXX', '............', '...XXXXXX...', '...X....X...', '...XXXXXX...', '...X.XX.X...', '...XXXXXX...'];
 
@@ -67,7 +67,7 @@ function servicesOf(id: VendorId, p?: Profile): VendorView[] {
   if (VENDORS[id].stock.length) v.push('shop');
   if (VENDORS[id].buysItems) v.push('sell');
   if (id === 'grizk') v.push('contracts');
-  if (id === 'vesper') v.push('infirmary');
+  // 03/12: sin pestaña Enfermería en Vesper: las heridas se curan en Estado
   if (id === 'brand') v.push('repair'); // Reparar solo con Brand (24/11: antes también en Nira y Orik)
   if (id === 'orik') v.push('scrap');
   if (STATION_OF[id]) v.push('station');
@@ -194,7 +194,7 @@ function StationTab({ id, onGo, extraTop }: { id: ModuleId; onGo: (v: VendorId, 
     );
   }
   const up = <UpgradeButton id={id} onOpen={() => setDetail(true)} />;
-  if (id === 'cot') return <div data-testid="station-panel"><CotPanel extra={up} /></div>;
+  if (id === 'cot') return <div data-testid="station-panel"><StationDetail id={id} onGo={onGo}><CotPanel /></StationDetail></div>;
   if (id === 'alchemy' && runes) return <div data-testid="station-panel"><RunePanel onBack={() => setRunes(false)} extra={up} /></div>;
   const runeBtn = id === 'alchemy' && lvl >= 3
     ? <button className="btn btn-gold text-xs font-display" style={{ minHeight: 44 }} onClick={() => { setRunes(true); sfx('click'); }} data-testid="runic-runes">Grabar runas</button> : null;
@@ -232,7 +232,17 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
   const discount = REP_RANKS[rankOf(rep)].discount;
   const go = (x: VendorView) => { setView(x); setSel(null); setMarks([]); sfx('click'); };
   // Quién compra al vender (Grizk solo joyas y tesoros, y paga mejor)
-  useEffect(() => { actions.setActiveVendor(vendor); return () => actions.setActiveVendor(null); }, [vendor]);
+  // 03/12: el comprador solo cuenta en Vender (en Desguace y Reparar no se atenúa lo que no compra)
+  useEffect(() => { actions.setActiveVendor(view === 'sell' ? vendor : null); return () => actions.setActiveVendor(null); }, [vendor, view]);
+  // Tocar la cesta de Desguace o Reparar con un objeto elegido lo marca (como en Vender)
+  const dropProps = { 'data-drop': SELL_DROP, onClick: () => {
+    if (!sel || sel.kind !== 'grid' || (view !== 'scrap' && view !== 'repair')) return;
+    const k = markKey(sel); const c = sel.container;
+    const g = c === 'backpack' || c === 'stash' ? profile[c][sel.index] : null;
+    if (!k || !g) return;
+    const why = workBlock(view, g, c); if (why) { sfx('error'); toast(why, 'info'); return; }
+    sfx('click'); if (!marks.includes(k)) setMarks([...marks, k]); setSel(null);
+  } };
   const label = (x: VendorView) => (x === 'station' && st ? MODULES[st].name : VIEW_LABEL[x]);
   const ready = readyQuestCount(profile, vendor);
   const pend = pendingOf(profile, vendor);
@@ -243,11 +253,10 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
       : view === 'quests' ? <VendorQuests vendor={vendor} />
         : view === 'station' && st ? <StationTab id={st} onGo={onGo} />
           : view === 'insure' ? <InsureTab vendor={vendor} />
-          : view === 'repair' ? <RepairPanel />
+          : view === 'repair' || view === 'scrap' ? <SellGrids key={view} act={view} sel={sel} setSel={setSel} marks={marks} setMarks={setMarks} vendor={vendor} sale={view === 'scrap' ? <ScrapCart marks={marks} setMarks={setMarks} small={phone} dropProps={dropProps} /> : <RepairCart marks={marks} setMarks={setMarks} small={phone} dropProps={dropProps} />} />
             : view === 'infirmary' ? <InfirmaryPanel />
               : view === 'contracts' ? <ContractsPanel />
-                : view === 'scrap' ? <ScrapPanel />
-                  : <SellGrids sel={sel} setSel={setSel} marks={marks} setMarks={setMarks} vendor={vendor} onOpen={(l) => setCardLoc(l)} sale={phone ? undefined : <SalePanel vendor={vendor} marks={marks} setMarks={setMarks} onSold={() => setSel(null)} sel={sel} setSel={setSel} />} />;
+                  : <SellGrids sel={sel} setSel={setSel} marks={marks} setMarks={setMarks} vendor={vendor} onOpen={(l) => setCardLoc(l)} sale={<SalePanel vendor={vendor} marks={marks} setMarks={setMarks} onSold={() => setSel(null)} sel={sel} setSel={setSel} />} />;
   const crafting = (view === 'station' && st !== 'cot' && !(st && refugeOf(profile)[st] < 1)) || view === 'scrap'; // 02/12: en ruinas, los materiales ya salen en los requisitos
   const side: ReactNode = view === 'sell'
     ? <Panel className="min-h-0 h-full" bodyClassName="flex flex-col min-h-0" testId="sale-panel">
@@ -270,20 +279,22 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
       ))}
     </div>
   );
+  // 03/12 (prueba): en la estación, la imagen de la estación sustituye al busto del mercader
+  const swap = view === 'station' && !!st && STRIP.has(st) && refugeOf(profile)[st] >= 1;
   const backBtn = <button type="button" className="btn vback" onClick={onBack} data-testid="vendor-back">◂ Bastión</button>;
   // 03/12: sin recuadro «Pendiente»; basta el punto de la pestaña
   const left = (
     <div className="min-h-0 flex flex-col overflow-y-auto scroll-thin" style={{ gap: 'var(--gap)' }} data-testid="vendor-panel">
       <div className="panel vtile vcard shrink-0" style={{ height: layout === 'tablet' ? 300 : 'clamp(220px, 36vh, 380px)', cursor: 'default' }}>
-        <span className="vtile-name font-display" data-testid="vendor-name">{v.name}</span>
-        <span className="vtile-port"><Bust sprite={v.sprite} /></span>
-        <span className="vtile-info">
+        <span className="vtile-name font-display" data-testid="vendor-name">{swap ? MODULES[st!].name : v.name}</span>
+        <span className="vtile-port">{swap ? <span className="flex items-center justify-center w-full h-full" data-testid="vendor-station-art"><StationArt id={st!} scale={layout === 'desktop' ? 5 : 4} /></span> : <Bust sprite={v.sprite} />}</span>
+        {swap ? <span className="vtile-info"><span className="min-w-0 w-full flex flex-col gap-1"><span className="block text-gold uppercase tracking-[0.12em] text-[13px]">{v.name}</span></span></span> : <span className="vtile-info">
           {st && <img src={stationIconUrl(st, refugeOf(profile)[st] < 1)} className="pixelated shrink-0" alt="" draggable={false} style={{ width: 40, height: 52 }} />}
           <span className="min-w-0">
             <span className="block text-gold uppercase tracking-[0.12em] text-[13px] truncate">{PLACES[v.place].name}</span>
             <span className="block text-[14px] text-stone-300 leading-snug">{st ? `${MODULES[st].name} · ${refugeOf(profile)[st] < 1 ? 'En ruinas' : `Nv ${refugeOf(profile)[st]}/3`}` : v.role}</span>
           </span>
-        </span>
+        </span>}
         <span className="vtile-rep"><RepBar rep={rep} />{discount > 0 && <span className="block text-[13px] text-heal mt-0.5">{Math.round(discount * 100)} % de descuento</span>}</span>
       </div>
       {tabBar}
@@ -292,12 +303,12 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
     </div>
   );
   // 02/12: en Vender (escritorio y tableta) la venta y la mochila/almacén van en dos paneles separados
-  const main = view === 'sell' && !phone ? <div className="min-h-0 flex-1 flex flex-col" data-testid={`vendor-main-${view}`}>{center}</div>
+  const main = (view === 'sell' || view === 'scrap' || view === 'repair') && !phone ? <div className="min-h-0 flex-1 flex flex-col" data-testid={`vendor-main-${view}`}>{center}</div>
     : <Panel className="min-h-0 flex-1" bodyClassName={`overflow-y-auto scroll-thin ${view === 'sell' ? 'flex flex-col' : ''}`} testId={`vendor-main-${view}`}>{center}</Panel>;
   const pad = { padding: '0 max(var(--pad), env(safe-area-inset-right)) var(--pad) max(var(--pad), env(safe-area-inset-left))', gap: 'var(--gap)' } as const;
 
   // Móvil: el cajón lateral solo para vender y para fabricar; la mochila se mira en el Alijo
-  const drawer = view === 'sell';
+  const drawer = false; // 03/12: en móvil, Vender también va en dos columnas (cesta | mochila y almacén)
   if (phone) {
     return (
       <div className="h-full flex flex-col relative min-h-0" style={{ ...pad, paddingRight: drawer ? 'calc(max(var(--pad), env(safe-area-inset-right)) + 40px)' : 'max(var(--pad), env(safe-area-inset-right))' }} data-testid="vendor-interior">
@@ -317,7 +328,7 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
             </div>
           </div>
         )}
-        <SheetDrawer open={view === 'sell' && !!cardLoc} onClose={() => setCardLoc(null)}>{cardLoc && <div data-testid="sale-inspect"><ItemCard loc={cardLoc} mode="merchant" onClear={() => setCardLoc(null)} compact={phone} stacked /></div>}</SheetDrawer>
+        <SheetDrawer open={view === 'sell' && !!cardLoc} onClose={() => setCardLoc(null)}>{cardLoc && <div data-testid="sale-inspect"><ItemCard loc={cardLoc} mode="merchant" onClear={() => setCardLoc(null)} compact={phone} stacked inBasket={!!markKey(cardLoc) && marks.includes(markKey(cardLoc)!)} onBasket={() => { const k = markKey(cardLoc); if (!k) return; sfx('click'); setMarks((m) => m.includes(k) ? m : [...m, k]); setCardLoc(null); }} /></div>}</SheetDrawer>
         {drawer && <Drawer label={crafting ? 'Materiales' : view === 'sell' ? (marks.length ? `Vender (${marks.length})` : 'A vender') : 'Mochila'} side="right" testId="vendor-side">{side}</Drawer>}
       </div>
     );
@@ -329,7 +340,7 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
       {left}
       <div className="min-h-0 flex flex-col" style={{ gap: 'var(--gap)' }}>{side_tabs ? null : <div className="flex items-center gap-2 shrink-0">{backBtn}{tabBar}</div>}{main}</div>
       {!noSide && <div className="min-h-0">{side}</div>}
-      <SheetDrawer open={view === 'sell' && !!cardLoc} onClose={() => setCardLoc(null)}>{cardLoc && <div data-testid="sale-inspect"><ItemCard loc={cardLoc} mode="merchant" onClear={() => setCardLoc(null)} compact={phone} stacked /></div>}</SheetDrawer>
+      <SheetDrawer open={view === 'sell' && !!cardLoc} onClose={() => setCardLoc(null)}>{cardLoc && <div data-testid="sale-inspect"><ItemCard loc={cardLoc} mode="merchant" onClear={() => setCardLoc(null)} compact={phone} stacked inBasket={!!markKey(cardLoc) && marks.includes(markKey(cardLoc)!)} onBasket={() => { const k = markKey(cardLoc); if (!k) return; sfx('click'); setMarks((m) => m.includes(k) ? m : [...m, k]); setCardLoc(null); }} /></div>}</SheetDrawer>
     </div>
   );
 }
@@ -358,23 +369,24 @@ function sellBlock(p: Profile, vendor: VendorId, st: ItemStack, container: strin
   return null;
 }
 
-function SellGrids({ sel, setSel, marks, setMarks, vendor, sale, onOpen }: { sel: Loc | null; setSel: (l: Loc | null) => void; marks: string[]; setMarks: (m: string[] | ((m: string[]) => string[])) => void; vendor: VendorId; /** 02/12 (escritorio y tableta): zona de venta a la izquierda; mochila y almacén a la derecha como en Estado. */ sale?: ReactNode; /** 02/12: doble clic o doble toque abre la ficha en el cajón lateral. */ onOpen?: (l: Loc) => void }) {
+function SellGrids({ act = 'sell', sel, setSel, marks, setMarks, vendor, sale, onOpen }: { /** 03/12: misma pantalla para vender, desguazar y reparar */ act?: WorkAct; sel: Loc | null; setSel: (l: Loc | null) => void; marks: string[]; setMarks: (m: string[] | ((m: string[]) => string[])) => void; vendor: VendorId; /** 02/12 (escritorio y tableta): zona de venta a la izquierda; mochila y almacén a la derecha como en Estado. */ sale?: ReactNode; /** 02/12: doble clic o doble toque abre la ficha en el cajón lateral. */ onOpen?: (l: Loc) => void }) {
   const profile = useGame((s) => s.profile)!;
   const stashPage = useGame((s) => s.stashPage);
   const layout = useLayout();
   const touchy = useIsTouch();
   const [tab, setTab] = useState<SellTab>('backpack');
-  const [onlySell, setOnlySell] = useState(false);
+  const [destroy, setDestroy] = useState(false);
+  const blockOf = (st: ItemStack, container: string) => (act === 'sell' ? sellBlock(profile, vendor, st, container) : workBlock(act, st, container));
   const [rar, setRar] = useState<string>('all');
   const [kind, setKind] = useState<Kind>('all');
-  const pass = (st: ItemStack) => (rar === 'all' || stackRarity(st, getItem(st.itemId)) === rar) && (kind === 'all' || kindOf(st.itemId) === kind)
-    && (!onlySell || !sellBlock(profile, vendor, st, 'stash'));
-  const filtering = onlySell || rar !== 'all' || kind !== 'all';
+  const pass = (st: ItemStack) => (rar === 'all' || stackRarity(st, getItem(st.itemId)) === rar) && (kind === 'all' || kindOf(st.itemId) === kind);
+  const filtering = rar !== 'all' || kind !== 'all';
   const quick = (l: Loc) => {
     if (l.kind !== 'grid') return;
     const g = l.container === 'backpack' || l.container === 'stash' || l.container === 'shared' ? (l.container === 'shared' ? profile.shared : profile[l.container])?.[l.index] : null;
-    const why = g && sellBlock(profile, vendor, g, l.container);
+    const why = g && blockOf(g, l.container);
     if (why) { sfx('error'); toast(why, 'info'); return; }
+    if (act !== 'sell') { const k = markKey(l); if (k) { sfx('click'); setMarks((m) => (m.includes(k) ? m : [...m, k])); } return; }
     if (l.container === 'backpack' || l.container === 'stash') { actions.sell(l.container, l.index, true); setMarks((m) => m.filter((k) => k !== markKey(l))); }
   };
   // 02/12: tocar o hacer clic solo elige el objeto; se marca arrastrándolo a «A vender» o tocando después la zona de venta
@@ -385,11 +397,11 @@ function SellGrids({ sel, setSel, marks, setMarks, vendor, sale, onOpen }: { sel
     const h = (e: Event) => { const l = (e as CustomEvent<Loc>).detail; setSel(l);
       if (l.kind !== 'grid') return;
       const g = l.container === 'shared' ? profile.shared?.[l.index] : l.container === 'backpack' || l.container === 'stash' ? profile[l.container][l.index] : null;
-      const why = g && sellBlock(profile, vendor, g, l.container);
+      const why = g && blockOf(g, l.container);
       if (why) { sfx('error'); toast(why, 'info'); return; }
       const k = markKey(l); if (k) setMarks((m) => (m.includes(k) ? m : [...m, k])); };
     window.addEventListener('cr-drop-sell', h); return () => window.removeEventListener('cr-drop-sell', h);
-  }, [setMarks, setSel, profile, vendor]);
+  }, [setMarks, setSel, profile, vendor, act]); // eslint-disable-line react-hooks/exhaustive-deps
   const isMarked = (l: Loc) => { const k = markKey(l); return !!k && marks.includes(k); };
   // Selección rápida: solo lo de la pestaña abierta (en el almacén, la página abierta) y lo que pasa el filtro
   const scopeIdx = (): { container: 'backpack' | 'stash'; idx: number[] } | null => {
@@ -397,11 +409,16 @@ function SellGrids({ sel, setSel, marks, setMarks, vendor, sale, onOpen }: { sel
     if (tab === 'stash' && stashPage !== 'shared') { const s = pageStart(stashPage); return { container: 'stash', idx: pageSlice(profile.stash, stashPage).map((_, i) => s + i) }; }
     return null;
   };
+  const keysFor = (pred: (st: ItemStack) => boolean) => {
+    const sc = scopeIdx(); if (!sc) return [];
+    return sc.idx.filter((i) => { const st = profile[sc.container][i]; return !!st && !isCover(st) && !blockOf(st, sc.container) && pass(st) && pred(st); }).map((i) => `${sc.container}:${i}`);
+  };
+  // 03/12: marcar solo añade; para quitar marcas está la papelera
   const pick = (pred: (st: ItemStack) => boolean) => {
-    const sc = scopeIdx(); if (!sc) return;
-    const ks = sc.idx.filter((i) => { const st = profile[sc.container][i]; return !!st && !isCover(st) && !sellBlock(profile, vendor, st, sc.container) && pass(st) && pred(st); }).map((i) => `${sc.container}:${i}`);
-    sfx('click'); setMarks((m) => [...new Set([...m, ...ks])]);
-    if (!ks.length) toast('No hay nada que marcar aquí.', 'info');
+    // en Reparar, «Marcar todo» suma también lo que llevas puesto
+    const ks = [...keysFor(pred), ...(act === 'repair' ? equippedRepairKeys(profile) : [])]; sfx('click');
+    if (!ks.length) { toast('No hay nada que marcar aquí.', 'info'); return; }
+    setMarks((m) => [...new Set([...m, ...ks])]);
   };
   const scope = tab === 'backpack' ? 'mochila' : 'esta página';
   const goTab = (t: SellTab) => { sfx('click'); setTab(t); if (t === 'shared') actions.setStashPage('shared'); else if (t === 'stash' && stashPage === 'shared') actions.setStashPage(0); };
@@ -411,30 +428,43 @@ function SellGrids({ sel, setSel, marks, setMarks, vendor, sale, onOpen }: { sel
   const [colW, setColW] = useState(0);
   useEffect(() => { const el = colRef.current; if (!el || typeof ResizeObserver === 'undefined') return; const ro = new ResizeObserver(([e]) => setColW(e.contentRect.width)); ro.observe(el); return () => ro.disconnect(); });
   const bagUsed = profile.backpack.some((x) => !!x && !isCover(x));
+  const ib = { width: 44, minWidth: 44, minHeight: 44, padding: 0 };
+  // 03/12: en táctil, mantener pulsado un icono muestra su nombre (y no lo activa)
+  const holdT = useRef<number | null>(null); const held = useRef(false);
+  const hold = (label: string) => ({
+    onPointerDown: (e: React.PointerEvent) => { if (e.pointerType === 'mouse') return; held.current = false; holdT.current = window.setTimeout(() => { held.current = true; toast(label, 'info'); }, 450); },
+    onPointerUp: () => { if (holdT.current) window.clearTimeout(holdT.current); },
+    onPointerLeave: () => { if (holdT.current) window.clearTimeout(holdT.current); },
+    onClickCapture: (e: React.MouseEvent) => { if (held.current) { held.current = false; e.stopPropagation(); e.preventDefault(); } },
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+  });
   // 02/12: filtros y selección rápida con textos cortos; Limpiar como icono de papelera
+  const destroyModal = destroy && <Modal wide onClose={() => setDestroy(false)} testId="destroy-modal"><DestroyPanel /><button className="btn mt-3" style={{ minHeight: 44 }} onClick={() => setDestroy(false)}>Cerrar</button></Modal>;
   const tools = (
-    <div className="flex flex-wrap items-center shrink-0 sell-tools" style={{ gap: 6 }} data-testid="sell-tools">
-      <button className={`btn text-sm ${onlySell ? 'btn-gold' : ''}`} style={{ minHeight: H }} aria-pressed={onlySell} onClick={() => { sfx('click'); setOnlySell(!onlySell); }} data-testid="filter-sellable" title="Solo lo que este mercader compra">Vendibles</button>
-      <select className="btn text-sm" style={{ minHeight: H }} value={rar} onChange={(e) => setRar(e.target.value)} data-testid="filter-rarity" aria-label="Filtrar por rareza">
+    <div className="flex flex-wrap items-center shrink-0 sell-tools" style={{ gap: 6 }} data-testid="sell-tools">{destroyModal}
+      <div className="flex flex-1" style={{ gap: 6, minWidth: 120 }}>
+            <select className="btn text-sm flex-1 min-w-0 !pl-2 !pr-3" style={{ minHeight: H, minWidth: 0 }} value={rar} onChange={(e) => setRar(e.target.value)} data-testid="filter-rarity" aria-label="Filtrar por rareza">
         <option value="all">Rareza</option>{RAR_ORDER.map((r) => <option key={r} value={r}>{RARITY_INFO[r].name}</option>)}
       </select>
-      <select className="btn text-sm" style={{ minHeight: H }} value={kind} onChange={(e) => setKind(e.target.value as Kind)} data-testid="filter-kind" aria-label="Filtrar por tipo">
+      <select className="btn text-sm flex-1 min-w-0 !pl-2 !pr-3" style={{ minHeight: H, minWidth: 0 }} value={kind} onChange={(e) => setKind(e.target.value as Kind)} data-testid="filter-kind" aria-label="Filtrar por tipo">
         {(Object.keys(KIND_LABEL) as Kind[]).map((k) => <option key={k} value={k}>{k === 'all' ? 'Tipo' : KIND_LABEL[k]}</option>)}
       </select>
-      <span className="flex-1" />
+      </div>
+      <div className="flex shrink-0 ml-auto" style={{ gap: 6 }}>
       {tab !== 'shared' && <>
-        <button className="btn text-sm" style={{ minHeight: H }} onClick={() => pick(() => true)} data-testid="mark-all" title={`Marca todo lo que compra ${VENDORS[vendor].name} (${scope})`}>Marcar todo</button>
-        <button className="btn text-sm" style={{ minHeight: H }} onClick={() => pick((st) => stackRarity(st, getItem(st.itemId)) === 'common')} data-testid="mark-common" title={`Marca lo común (${scope})`}>Comunes</button>
+        <button className="btn icon-btn shrink-0" style={ib} onClick={() => pick(() => true)} data-testid="mark-all" {...hold('Marcar todo')} aria-label="Marcar todo" title={`Marcar todo lo que compra ${VENDORS[vendor].name} (${scope})`}><PixelIcon rows={MARK_ALL_ICON} size={20} color="currentColor" /></button>
       </>}
-      <button className="btn icon-btn shrink-0" style={{ width: H, minWidth: H, minHeight: H, padding: 0 }} disabled={!marks.length} onClick={() => { sfx('click'); setMarks([]); }} data-testid="mark-none" aria-label="Limpiar" title="Limpiar: quita todas las marcas"><PixelIcon rows={TRASH_ICON} size={18} color="currentColor" /></button>
+      {act === 'scrap' && <button className="btn shrink-0 text-sm" style={{ minHeight: 44 }} onClick={() => { sfx('click'); setDestroy(true); }} data-testid="orik-mode-destroy" title="Destruir: quita para siempre lo que estorba">Destruir</button>}
+      <button className="btn icon-btn shrink-0" style={ib} disabled={!marks.length} onClick={() => { sfx('click'); setMarks([]); }} data-testid="mark-none" {...hold('Limpiar la cesta')} aria-label="Limpiar" title="Limpiar: quita todas las marcas"><PixelIcon rows={TRASH_ICON} size={18} color="currentColor" /></button>
     </div>
+</div>
   );
   if (sale) {
     // 02/12: dos columnas. Izquierda: filtros, selección rápida y zona «A vender». Derecha: el selector de Estado (iconos) y la cuadrícula.
     // como en Estado: el almacén manda (su casilla medida o estimada) y la mochila ocupa el mismo ancho que sus 8 columnas
-    const stS = stSlot ?? (colW ? Math.max(36, Math.min(80, Math.floor((colW - (touchy ? 76 : 84)) / 8))) : 52);
+    const stS = stSlot ?? (colW ? Math.max(24, Math.min(80, Math.floor((colW - (touchy ? 76 : 84)) / 8))) : 52);
     const blockW = stS * 8 + 28;
-    const bagSlot = Math.floor((blockW - 20) / 6);
+    const bagSlot = Math.min(Math.floor((blockW - 20) / 6), colW ? Math.floor((colW - 26) / 6) : 999);
     return (
       <SellFilter.Provider value={filtering ? pass : null}>
         <div className="grid min-h-0 flex-1" style={{ gridTemplateColumns: layout === 'desktop' ? 'minmax(0,1fr) minmax(0,620px)' : 'minmax(0,1fr) minmax(0,1fr)', gap: 'var(--gap)' }} data-testid="sell-grids">
@@ -447,17 +477,17 @@ function SellGrids({ sel, setSel, marks, setMarks, vendor, sale, onOpen }: { sel
           <Panel className="min-h-0" bodyClassName="flex flex-col min-h-0" testId="sell-items-panel">
           <div ref={colRef} className="flex flex-col min-h-0 flex-1 sell-center" style={{ gap: 8 }}>
             <div className="flex items-center gap-1.5 shrink-0" style={{ width: blockW, maxWidth: '100%', margin: '0 auto' }} data-testid="sell-tabs">
-              <IconSeg options={[{ id: 'backpack' as SellTab, label: 'Mochila', icon: BAG_ICON }, { id: 'stash' as SellTab, label: 'Almacén', icon: TAB_ICONS.stash }, ...(profile.shared ? [{ id: 'shared' as SellTab, label: 'Compartido', icon: SHARED_ICON }] : [])]} value={tab} onChange={goTab} testId="sell-src" />
+              <IconSeg options={[{ id: 'backpack' as SellTab, label: 'Mochila', icon: BAG_ICON }, { id: 'stash' as SellTab, label: 'Almacén', icon: TAB_ICONS.stash }, ...(profile.shared && act === 'sell' ? [{ id: 'shared' as SellTab, label: 'Compartido', icon: SHARED_ICON }] : [])]} value={tab} onChange={goTab} testId="sell-src" />
               <span className="flex-1" />
               {tab === 'backpack' && <button className="btn icon-btn shrink-0" style={{ width: 44, minWidth: 44, minHeight: 44, padding: 0 }} onClick={() => { sfx('click'); actions.emptyBackpack(); }} disabled={!bagUsed} data-testid="sell-empty-backpack" aria-label="Vaciar la mochila" title="Vaciar: pasa todo lo de la mochila al almacén"><PixelIcon rows={EMPTY_ICON} size={24} color="currentColor" /></button>}
               {tab !== 'shared' && <button className="btn icon-btn shrink-0" style={{ width: 44, minWidth: 44, minHeight: 44, padding: 0 }} onClick={() => { const k = tab === 'backpack' ? 'backpack' : 'stash'; sfx('click'); actions.groupGold(k); actions.sortContainer(k); }} data-testid="sell-sort" aria-label="Ordenar" title="Ordenar: agrupa el oro en sus saquitos y ordena"><PixelIcon rows={SORT_ICON} size={24} color="currentColor" /></button>}
             </div>
             <div className="flex-1 min-h-0 flex flex-col">
               {tab === 'backpack'
-                ? <div className="overflow-y-auto scroll-thin" style={{ width: blockW + 6, maxWidth: '100%', margin: '0 auto', transform: 'translateX(-3px)', ['--slot' as string]: `${bagSlot}px`, ['--slot-big' as string]: `${bagSlot}px` }}><GridView grid={profile.backpack} container="backpack" cols={6} equipment={profile.equipment} mode="merchant" selected={sel} onSelect={toggle} onQuick={open} onAlt={quick} marked={isMarked} /><BagLockedCells used={profile.backpack.length} /></div>
+                ? <div className="overflow-y-auto overflow-x-hidden scroll-thin" style={{ width: blockW + 6, maxWidth: '100%', margin: '0 auto', transform: 'translateX(-3px)', ['--slot' as string]: `${bagSlot}px`, ['--slot-big' as string]: `${bagSlot}px` }}><GridView grid={profile.backpack} container="backpack" cols={6} equipment={profile.equipment} mode="merchant" selected={sel} onSelect={toggle} onQuick={open} onAlt={quick} marked={isMarked} /><BagLockedCells used={profile.backpack.length} /></div>
                 : <StashPanel cols={8} mode="merchant" sel={sel} onSelect={toggle} onQuick={open} onAlt={quick} testId="sell-stash" marked={isMarked} hideShared={tab === 'stash'} onlyShared={tab === 'shared'} bare sortBelow noSort onSlot={setStSlot} />}
             </div>
-            <p className="font-body text-[13px] text-stone-400 shrink-0 leading-snug">{touchy ? 'Toca un objeto y luego «A vender», o arrástralo. Doble toque: ficha.' : 'Arrastra a «A vender» (o clic y luego la zona) · Doble clic: ficha.'}{tab === 'shared' ? ' Lo del Compartido no se vende: pásalo antes a tu almacén.' : ''}</p>
+            {tab === 'shared' && <p className="font-body text-[13px] text-stone-400 shrink-0 leading-snug">Lo del Compartido no se vende: pásalo antes a tu almacén.</p>}
           </div>
           </Panel>
         </div>
@@ -469,7 +499,7 @@ function SellGrids({ sel, setSel, marks, setMarks, vendor, sale, onOpen }: { sel
       <div className="flex flex-col min-h-0 flex-1 sell-center" style={{ gap: 8 }} data-testid="sell-grids">
         {/* 02/12 (móvil): el mismo selector de iconos y los mismos botones que en escritorio y tableta */}
         <div className="flex items-center gap-1.5 shrink-0" data-testid="sell-tabs">
-          <IconSeg options={[{ id: 'backpack' as SellTab, label: 'Mochila', icon: BAG_ICON }, { id: 'stash' as SellTab, label: 'Almacén', icon: TAB_ICONS.stash }, ...(profile.shared ? [{ id: 'shared' as SellTab, label: 'Compartido', icon: SHARED_ICON }] : [])]} value={tab} onChange={goTab} testId="sell-src" />
+          <IconSeg options={[{ id: 'backpack' as SellTab, label: 'Mochila', icon: BAG_ICON }, { id: 'stash' as SellTab, label: 'Almacén', icon: TAB_ICONS.stash }, ...(profile.shared && act === 'sell' ? [{ id: 'shared' as SellTab, label: 'Compartido', icon: SHARED_ICON }] : [])]} value={tab} onChange={goTab} testId="sell-src" />
           <span className="flex-1" />
           {tab === 'backpack' && <button className="btn icon-btn shrink-0" style={{ width: 44, minWidth: 44, minHeight: 44, padding: 0 }} onClick={() => { sfx('click'); actions.emptyBackpack(); }} disabled={!bagUsed} data-testid="sell-empty-backpack" aria-label="Vaciar la mochila" title="Vaciar: pasa todo lo de la mochila al almacén"><PixelIcon rows={EMPTY_ICON} size={24} color="currentColor" /></button>}
           {tab !== 'shared' && <button className="btn icon-btn shrink-0" style={{ width: 44, minWidth: 44, minHeight: 44, padding: 0 }} onClick={() => { const k = tab === 'backpack' ? 'backpack' : 'stash'; sfx('click'); actions.groupGold(k); actions.sortContainer(k); }} data-testid="sell-sort" aria-label="Ordenar" title="Ordenar"><PixelIcon rows={SORT_ICON} size={24} color="currentColor" /></button>}
@@ -483,7 +513,7 @@ function SellGrids({ sel, setSel, marks, setMarks, vendor, sale, onOpen }: { sel
           )}
           {tab !== 'backpack' && <StashPanel cols={8} mode="merchant" sel={sel} onSelect={toggle} onQuick={open} onAlt={quick} testId="sell-stash" marked={isMarked} hideShared={tab === 'stash'} onlyShared={tab === 'shared'} fill />}
         </div>
-        <p className="font-body text-[13px] text-stone-400 shrink-0 leading-snug">{touchy ? 'Toca un objeto y luego «A vender», o arrástralo. Doble toque: ficha.' : 'Arrastra a «A vender» (o clic y luego la zona) · Doble clic: ficha.'}{tab === 'shared' ? ' Lo del Compartido no se vende: pásalo antes a tu almacén.' : ''}</p>
+        {tab === 'shared' && <p className="font-body text-[13px] text-stone-400 shrink-0 leading-snug">Lo del Compartido no se vende: pásalo antes a tu almacén.</p>}
       </div>
     </SellFilter.Provider>
   );
@@ -494,20 +524,18 @@ function SalePanel({ vendor, marks, setMarks, onSold, sel, setSel }: { vendor: V
   const profile = useGame((s) => s.profile)!;
   const buyback = useGame((s) => s.buyback);
   const [confirm, setConfirm] = useState(false);
-  const [byPrice, setByPrice] = useState(false);
   const [qty, setQty] = useState<Record<string, number>>({});
   const [pop, setPop] = useState<{ n: number; k: number } | null>(null);
   const small = useLayout() === 'phone';
   const drag = useDrag();
   const over = !!drag && !drag.back && drag.over === SELL_DROP;
-  let rows = marks.map((k) => {
+  const rows = marks.map((k) => {
     const [container, i] = k.split(':') as ['backpack' | 'stash', string];
     const st = profile[container][Number(i)];
     if (!st || isCover(st) || sellBlock(profile, vendor, st, container)) return null;
     const n = Math.max(1, Math.min(st.qty, qty[k] ?? st.qty));
     return { k, container, index: Number(i), st, n, unit: vendorSellPrice(vendor, st.itemId, st), price: vendorSellPrice(vendor, st.itemId, st) * n };
   }).filter((x): x is NonNullable<typeof x> => !!x);
-  if (byPrice) rows = [...rows].sort((a, b) => b.price - a.price);
   const total = rows.reduce((t, r) => t + r.price, 0);
   const risky = rows.filter((r) => ['epic', 'legendary'].includes(stackRarity(r.st, getItem(r.st.itemId))) || isUpgrade(r.st, profile.equipment, profile.character));
   const setN = (k: string, max: number, v: number) => setQty((q) => ({ ...q, [k]: Math.max(1, Math.min(max, Math.floor(v) || 1)) }));
@@ -517,12 +545,10 @@ function SalePanel({ vendor, marks, setMarks, onSold, sel, setSel }: { vendor: V
     if (got > 0) setPop({ n: got, k: Date.now() });
   };
   useEffect(() => { if (!pop) return; const t = window.setTimeout(() => setPop(null), 900); return () => window.clearTimeout(t); }, [pop]);
-  const label = rows.length ? `Vender · ${total} oro` : 'Nada marcado';
   return (
     <div className="flex flex-col min-h-0 h-full" data-testid="sale-zone">
       <div className={`flex items-center justify-between gap-2 shrink-0 ${small || rows.length > 1 ? 'mb-2' : ''}`}>
-        <span className={small ? 'font-display text-gold tracking-[0.1em] uppercase text-[15px]' : 'sr-only'} data-testid="sale-title">A vender{rows.length ? ` · ${rows.length}` : ''}</span>
-        {rows.length > 1 && <button className="btn text-xs" style={{ minHeight: 36 }} aria-pressed={byPrice} onClick={() => { sfx('click'); setByPrice(!byPrice); }} data-testid="sale-sort">{byPrice ? '✓ ' : ''}Por precio</button>}
+        <span className="sr-only" data-testid="sale-title">A vender{rows.length ? ` · ${rows.length}` : ''}</span>
       </div>
       <div className={`sell-drop border-2 border-dashed border-stone-700 p-2 min-h-[64px] flex-1 overflow-y-auto scroll-thin ${over ? 'drag-over' : ''}`} style={{ flexBasis: 0 }} data-drop={SELL_DROP} onClick={() => {
         // 02/12: con un objeto elegido, tocar la zona de venta lo marca (como mover en el resto del juego)
@@ -544,9 +570,8 @@ function SalePanel({ vendor, marks, setMarks, onSold, sel, setSel }: { vendor: V
               {r.st.qty > 1 && (
                 <span className={`flex items-center shrink-0 ${small ? 'w-full justify-end order-last' : ''}`} data-testid="sale-qty">
                   <button className="qbtn" onClick={() => setN(r.k, r.st.qty, r.n - 1)} aria-label="Una menos" disabled={r.n <= 1}>−</button>
-                  <input className="qin" type="number" min={1} max={r.st.qty} value={r.n} onChange={(e) => setN(r.k, r.st.qty, Number(e.target.value))} aria-label="Unidades" data-testid="sale-qty-input" />
+                  <span className="qin inline-flex items-center justify-center" aria-label="Unidades" data-testid="sale-qty-input">{r.n}</span>
                   <button className="qbtn" onClick={() => setN(r.k, r.st.qty, r.n + 1)} aria-label="Una más" disabled={r.n >= r.st.qty}>+</button>
-                  <button className="qbtn w" onClick={() => setN(r.k, r.st.qty, r.n === r.st.qty ? 1 : r.st.qty)} title={r.n === r.st.qty ? 'Vender solo una' : 'Vender todas'} data-testid="sale-qty-all">{r.n === r.st.qty ? '1' : `×${r.st.qty}`}</button>
                 </span>
               )}
               <span className="shrink-0" style={{ minWidth: 44, textAlign: 'right' }}><PriceTag value={r.price} /></span>
@@ -567,22 +592,21 @@ function SalePanel({ vendor, marks, setMarks, onSold, sel, setSel }: { vendor: V
       </div>
       <div className={`sale-foot shrink-0 border-t border-stone-700 relative ${small ? 'mt-1 pt-1' : 'mt-2 pt-2'}`} data-testid="sale-foot">
         {small ? (
-          <div className="flex justify-between items-baseline text-[13px] text-stone-300"><span>Oro {profile.gold} → <b className="text-gold" data-testid="sale-after">{profile.gold + total}</b></span><span className="font-display text-gold text-[16px]" data-testid="sale-total">+{total} oro</span></div>
+          <div className="flex justify-end items-baseline"><span className="sr-only" data-testid="sale-after">{profile.gold + total}</span><span className="font-display text-gold text-[16px]" data-testid="sale-total">+{total} oro</span></div>
         ) : (
           <div className="flex items-end justify-end gap-3">
             <span className="sr-only" data-testid="sale-after">{profile.gold + total}</span>
             <div className="text-right"><div className="text-[12px] uppercase tracking-[0.12em] text-stone-400">Total</div><div className="font-display text-gold text-[22px] leading-none" data-testid="sale-total">+{total} oro</div></div>
           </div>
         )}
-        <button className={`btn btn-gold w-full font-display uppercase tracking-[0.08em] ${small ? 'mt-1' : 'mt-2'}`} style={{ minHeight: small ? 44 : 48 }} disabled={!rows.length} onClick={() => (risky.length ? setConfirm(true) : doSell())} data-testid="btn-sell-marked">{label}</button>
+        <button className={`btn ${rows.length ? 'btn-gold' : ''} w-full font-display uppercase tracking-[0.08em] ${small ? 'mt-1' : 'mt-2'}`} style={{ minHeight: small ? 44 : 48 }} disabled={!rows.length} onClick={() => setConfirm(true)} data-testid="btn-sell-marked">Vender</button>
         {pop && <span key={pop.k} className="sale-pop" aria-live="polite" data-testid="sale-pop">+{pop.n} oro</span>}
       </div>
       {confirm && (
         <Modal onClose={() => setConfirm(false)} testId="confirm-sell">
-          <h2 className="panel-title text-lg mb-2">¿Vender también esto?</h2>
-          <p className="font-body text-lg">Entre lo marcado hay {risky.length === 1 ? 'algo épico, legendario o mejor que lo que llevas' : `${risky.length} objetos épicos, legendarios o mejores que lo que llevas`}: {risky.slice(0, 4).map((r) => getItem(r.st.itemId).name).join(', ')}{risky.length > 4 ? '…' : ''}.</p>
-          <p className="text-sm text-stone-400 mt-1">Si te equivocas, podrás recomprarlo al mismo precio mientras sigas con este mercader.</p>
-          <div className="flex gap-2 mt-4"><button className="btn btn-gold" style={{ minHeight: 44 }} onClick={doSell} data-testid="btn-confirm-sell">Vender {rows.length} · {total} oro</button>
+          <h2 className="panel-title text-lg mb-2">¿Vender por <span className="text-gold">{total} oro</span>?</h2>
+          {risky.length > 0 && <p className="font-body text-lg" style={{ color: '#e0a060' }}>Incluye valiosos: {risky.slice(0, 3).map((r) => getItem(r.st.itemId).name).join(', ')}{risky.length > 3 ? '…' : ''}.</p>}
+          <div className="grid grid-cols-2 gap-2 mt-4"><button className="btn btn-gold" style={{ minHeight: 44 }} onClick={doSell} data-testid="btn-confirm-sell">Vender</button>
             <button className="btn" style={{ minHeight: 44 }} onClick={() => setConfirm(false)}>Cancelar</button></div>
         </Modal>
       )}
