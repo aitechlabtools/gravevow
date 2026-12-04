@@ -77,7 +77,7 @@ export function Jugar({ onNavigate }: { onNavigate: (t: QuickTarget) => void }) 
       {insuring && <InsureModal onGo={go} onClose={() => setInsuring(false)} />}
       {/* Haz de luz y héroe en el centro; si hay un mercenario contratado, aparece a su lado */}
       <div className="beam" />
-      <div className="absolute left-1/2 -translate-x-1/2 flex items-end" style={{ bottom: phone ? '8%' : '9%', gap: merc ? mercGap : 0 }} data-testid="play-heroes">
+      <div className="absolute left-1/2 -translate-x-1/2 flex items-end" style={{ bottom: phone ? '11%' : '14%', gap: merc ? mercGap : 0 }} data-testid="play-heroes">
         <Figure label={<><span className="text-gold mr-2">Nv {ch.level}</span>{ch.name}</>} scale={heroScale} phone={phone}>
           <PlayerSprite scale={heroScale} />
         </Figure>

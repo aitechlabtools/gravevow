@@ -39,8 +39,7 @@ const DEVICE = process.argv[4];
   await tap('[data-testid=merc-lysa]');
   console.log('Lysa bloqueada:', await page.$eval('[data-testid=merc-block]', (e) => e.textContent));
   await tap('[data-testid=merc-back]'); await tap('[data-testid=merc-bram]'); // 03/12: rejilla y ficha en vistas separadas
-  await tap('[data-testid=contract-len-3]');
-  await tap('[data-testid=hire-stance-cautious]');
+  await tap('[data-testid=contract-plus]'); await tap('[data-testid=contract-minus]');
   await page.screenshot({ path: `${OUT}/contracts.png` });
   await tap('[data-testid=merc-hire]');
   await page.waitForSelector('[data-testid=contract-active]');

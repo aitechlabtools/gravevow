@@ -1,10 +1,12 @@
 // Contratos de mercenarios con Garra Roja. Precio = precio por expedición × expediciones × multiplicador.
 export interface ContractOption { expeditions: number; mult: number }
 
-/** 1, 3 o 5 expediciones: cuanto más largo, más barato sale cada salida. */
+/** De 1 a 5 expediciones: cuanto más largo, más barato sale cada salida. */
 export const CONTRACT_OPTIONS: ContractOption[] = [
   { expeditions: 1, mult: 1 },
+  { expeditions: 2, mult: 0.92 },
   { expeditions: 3, mult: 0.85 },
+  { expeditions: 4, mult: 0.78 },
   { expeditions: 5, mult: 0.7 },
 ];
 

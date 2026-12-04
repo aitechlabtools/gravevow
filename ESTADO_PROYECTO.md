@@ -115,6 +115,8 @@
 - **Tráileres antiguos:** se borraron de `public/`, pero siguen en el historial de git.
 
 ## Últimos cambios
+- 04/12 · Lobby: héroe y mercenario más arriba, con margen abajo (14 % en PC y tableta, 11 % en móvil).
+- 04/12 · Contratos: duración con − n + (1–5, con 2 = −8 % y 4 = −22 %), sin selector de comportamiento (siempre prudente), contrato en vigor dentro de la ficha con «Rescindir»; quitada la franja superior.
 - 04/12 · Lobby: el mercenario contratado camina como el héroe, se ve más atrás (más pequeño y elevado) y los pedestales ya no se pisan.
 - 04/12 · Contratos pulido: sin radios ni «Precio base», sin precio en el resumen, habilidades como chips, títulos más legibles, personaje centrado.
 - 04/12 · Contratos: columna de contratación con atributos, habilidades, opciones con radio y resumen; el mercenario camina en el escenario como el héroe del lobby.
