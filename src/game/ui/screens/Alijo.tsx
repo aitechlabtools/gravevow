@@ -2,6 +2,7 @@
 // Vista «Estado»: heridas y necesidades con la mochila al lado; curarte con tus objetos sin pagar a Vesper.
 // Mover objetos: arrastrar (ordenador), o tocar un objeto (se abre su ficha) y después tocar una casilla libre.
 // En móvil no caben las tres columnas: segmentos «Equipo», «Almacén» y «Estado».
+import { heldRot } from '../pointerDrag';
 import { className, g } from '../../../core/gender';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { actions, useGame } from '../../state/store';
@@ -98,7 +99,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
   const [deskSheet, setDeskSheet] = useState<Loc | null>(null);
   useClearOnDrop(useCallback(() => setDeskSheet(null), []));
   useHotkey('r', () => { if (sel && sel.kind === 'grid') actions.rotate(sel); }, deskMode && !deskSheet && !!sel && sel.kind === 'grid' && sel.container !== 'pocket');
-  useEffect(() => { if (!deskMode || !deskSheet) return; const h = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); setDeskSheet(null); } }; window.addEventListener('keydown', h, true); return () => window.removeEventListener('keydown', h, true); }, [deskMode, deskSheet]);
+  useEffect(() => { if (!deskMode || !deskSheet) return; const h = (e: KeyboardEvent) => { if (e.key === 'Escape' && !heldRot()) { e.stopImmediatePropagation(); e.preventDefault(); setDeskSheet(null); } }; window.addEventListener('keydown', h, true); return () => window.removeEventListener('keydown', h, true); }, [deskMode, deskSheet]);
   const openDesk = (l: Loc) => { setSel(l); setDeskSheet(l); sfx('click'); };
   const equipOrUse = (l: Loc, st: ItemStack, other: 'stash' | 'backpack') => { const d = getItem(st.itemId); if (d.slot) actions.quickEquip(l); else if (d.use?.kind === 'need') actions.eat(l); else actions.quickMove(l, other); clear(); };
   const altFor = (other: 'stash' | 'backpack') => (l: Loc, st: ItemStack) => { if (deskMode && lastAltVia() === 'context') equipOrUse(l, st, other); else { actions.quickMove(l, other); clear(); } };

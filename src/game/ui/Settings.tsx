@@ -2,6 +2,7 @@
 // Escritorio y tableta: lista de secciones a la izquierda y contenido a la derecha. Móvil horizontal: columna de
 // iconos a la izquierda y el nombre de la sección en la cabecera (se gasta ancho, que sobra, y no alto).
 // El pie con «Cerrar» y «Salir al título» queda siempre fijo. Los cambios se guardan en la cuenta, no en el personaje.
+import { heldRot } from './pointerDrag';
 import { useEffect, useState, type ReactNode } from 'react';
 import { actions, useGame } from '../state/store';
 import { sfx } from '../audio';
@@ -49,7 +50,7 @@ export function SettingsModal({ onClose, onExit, initialTab, guideOnly = false }
   };
   // Esc cierra el panel (por encima de cualquier otra tecla de la pantalla de debajo)
   useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); onClose(); } };
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape' && !heldRot()) { e.preventDefault(); e.stopImmediatePropagation(); onClose(); } };
     window.addEventListener('keydown', h, true);
     return () => window.removeEventListener('keydown', h, true);
   }, [onClose]);

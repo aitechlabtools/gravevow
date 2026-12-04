@@ -11,7 +11,8 @@ import { STASH_PAGE_SIZE } from '../../config/stash';
 import { addCharacter, applyProfile, composeProfile, currentCharacterId, emptySave, MAX_CHARACTERS, removeCharacter, type SaveData } from '../../core/save';
 import { abandonInterruptedExpedition } from '../../core/expedition';
 import { carryBlock } from '../../core/carry';
-import { addManyToGrid, addToGrid, anchorIndex, rotateAt, splitStack, countItem, emptyGrid, lootGrid, fitLoot, addToLoot, isMulti, LAYOUTS, removeItem, sortGrid, transfer, isCover, quickEquip, quickMove, type ContainerId, type Loc, stackAt, clearAt } from '../../core/inventory';
+import { heldRot, cancelHeld, holdRotated } from '../ui/pointerDrag';
+import { addManyToGrid, addToGrid, anchorIndex, rotateAt, moveRotated, ROTATE_HAND, splitStack, countItem, emptyGrid, lootGrid, fitLoot, addToLoot, isMulti, LAYOUTS, removeItem, sortGrid, transfer, isCover, quickEquip, quickMove, type ContainerId, type Loc, stackAt, clearAt } from '../../core/inventory';
 import { buy, sell } from '../../core/economy';
 import { addToPage, buySharedPage, buyStashPage, joinPages, pageCount, pageSlice as pageSliceOf, sortPage, splitPages, type StashPage } from '../../core/stashPages';
 import { equipBag } from '../../core/bag';
@@ -307,10 +308,23 @@ export const actions = {
   rotate(loc: Loc, lootId?: string) {
     const c = containersFor(state, lootId);
     if (!c) return;
+    if (heldRot()) return cancelHeld();
     const r = rotateAt(c, loc);
+    if (!r.ok && r.error === ROTATE_HAND) { const a = stackAt(c, loc); if (a) { holdRotated(loc, a, lootId, (to, lid) => actions.dropRotated(loc, to, lid ?? lootId)); sfx('click'); } return; }
     if (!r.ok) return invError(r.error);
     if (!applyContainers(r.containers, lootId)) return;
     sfx('click');
+  },
+
+  /** Suelta el objeto girado «en la mano» en `to`. Devuelve si se pudo. */
+  dropRotated(from: Loc, to: Loc, lootId?: string): boolean {
+    const c = containersFor(state, lootId);
+    if (!c) return false;
+    const r = moveRotated(c, from, to);
+    if (!r.ok) { invError(r.error); return false; }
+    if (!applyContainers(r.containers, lootId)) return false;
+    sfx('pickup');
+    return true;
   },
 
   unequip(slot: Loc) {

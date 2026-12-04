@@ -115,6 +115,7 @@
 - **Tráileres antiguos:** se borraron de `public/`, pero siguen en el historial de git.
 
 ## Últimos cambios
+- 04/12 (g180): Girar sin hueco: si girado no cabe en su sitio, va al hueco libre más cercano del mismo contenedor; si no cabe en ninguno, queda girado «en la mano» (sigue al puntero, vista previa verde/rojo) y se suelta con clic o toque en un hueco válido. Esc, clic derecho o R lo devuelven. Fuera el aviso «No hay sitio para girarlo ahí». (core/inventory rotateAt + moveRotated, pointerDrag holdRotated, tests rotate-hand y carry).
 - 04/12 (g179): Bolsillo sin la palabra: solo el candado pegado a sus casillas (alineadas a la derecha, con la mochila). El nombre queda para lectores de pantalla y en el texto al pasar el ratón.
 - 04/12 (g178): «Bolsillo» un poco más grande (17 px; 14 en móvil), con candado a escala 3 y centrado con sus casillas, igual en Alijo, Estado y mazmorra.
 - 04/12 (g177): Botones de la ficha: con un número impar, el principal (p. ej. «Equipar») va abajo a todo el ancho y los demás, de dos en dos, encima.

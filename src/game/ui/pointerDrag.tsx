@@ -12,7 +12,7 @@
 import { useSyncExternalStore, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { actions, getState, containersFor } from '../state/store';
-import type { Loc } from '../../core/inventory';
+import { stackSize, type Loc } from '../../core/inventory';
 import type { ItemStack } from '../../core/types';
 import { ItemIcon } from './inventory';
 
@@ -43,6 +43,8 @@ export interface DragState {
   split?: boolean;
   /** Al soltar fuera: el icono vuelve a su sitio. */
   back?: { x: number; y: number };
+  /** 04/12: objeto girado «en la mano» (no cabía girado): se suelta con un clic o toque en un hueco válido. */
+  held?: boolean;
 }
 
 const HOLD_MS = 170;      // dedo: tiempo quieto antes de poder arrastrar
@@ -56,7 +58,8 @@ let state: DragState | null = null;
 /** Posición en vivo del icono: se mueve directamente en el DOM (cada cuadro) sin volver a pintar React. */
 const live = { x: 0, y: 0 };
 let ghostEl: HTMLDivElement | null = null;
-const placeGhost = () => { if (ghostEl && state && !state.back) ghostEl.style.transform = `translate3d(${live.x}px, ${live.y}px, 0) translate(-50%, -50%) rotate(-6deg)`; };
+const tilt = () => (state?.held ? 'rotate(90deg)' : 'rotate(-6deg)');
+const placeGhost = () => { if (ghostEl && state && !state.back) ghostEl.style.transform = `translate3d(${live.x}px, ${live.y}px, 0) translate(-50%, -50%) ${tilt()}`; };
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 const set = (s: DragState | null) => { state = s; emit(); };
@@ -244,6 +247,55 @@ export function startPointerDrag(e: React.PointerEvent, from: Loc, itemId: strin
   }
 }
 
+// ── Girar «en la mano» (04/12) ──
+let heldOff: (() => void) | null = null;
+export function heldRot(): boolean { return !!state?.held; }
+export function cancelHeld() { heldOff?.(); }
+let lastXY = { x: innerWidth / 2, y: innerHeight / 2 };
+if (typeof window !== 'undefined') window.addEventListener('pointermove', (e) => { lastXY = { x: e.clientX, y: e.clientY }; }, { passive: true });
+/** Deja el objeto girado pegado al puntero. Un clic/toque en un hueco válido lo suelta; Esc, clic derecho o R lo devuelven a su sitio. */
+export function holdRotated(from: Loc, s: ItemStack, lootId: string | undefined, onDrop: (to: Loc, lootId?: string) => boolean) {
+  if (state) return;
+  let overEl: HTMLElement | null = null;
+  const at = (x: number, y: number) => {
+    live.x = x; live.y = y;
+    const t = targetAt(x, y);
+    if (t?.el !== overEl) { overEl?.classList.remove('drag-over'); overEl = t?.el ?? null; overEl?.classList.add('drag-over'); }
+    if (state && state.over !== (t?.raw ?? null)) set({ ...state, over: t?.raw ?? null });
+    placeGhost();
+  };
+  const move = (e: PointerEvent) => at(e.clientX, e.clientY);
+  const down = (e: PointerEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    if (e.button === 2) return off();
+    at(e.clientX, e.clientY);
+    const raw = targetAt(e.clientX, e.clientY)?.raw;
+    const t = raw ? (JSON.parse(raw) as DropTarget) : null;
+    if (t?.type === 'loc' && onDrop(t.loc, t.lootId)) { suppressClickUntil = performance.now() + 350; off(); }
+  };
+  const swallow = (e: Event) => { e.preventDefault(); e.stopPropagation(); };
+  const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { swallow(e); off(); } };
+  function off() {
+    overEl?.classList.remove('drag-over');
+    window.removeEventListener('pointermove', move, true);
+    window.removeEventListener('pointerdown', down, true);
+    window.removeEventListener('click', swallow, true);
+    window.removeEventListener('contextmenu', swallow, true);
+    window.removeEventListener('keydown', key, true);
+    heldOff = null;
+    suppressClickUntil = performance.now() + 350;
+    set(null);
+  }
+  heldOff = off;
+  window.addEventListener('pointermove', move, true);
+  window.addEventListener('pointerdown', down, true);
+  window.addEventListener('click', swallow, true);
+  window.addEventListener('contextmenu', swallow, true);
+  window.addEventListener('keydown', key, true);
+  live.x = lastXY.x; live.y = lastXY.y;
+  set({ from, lootId, itemId: s.itemId, size: stackSize({ ...s, rot: !s.rot }), uid: s.uid, x: live.x, y: live.y, touch: false, over: null, held: true });
+}
+
 /** Icono que sigue al puntero mientras se arrastra (se monta una vez, en App). */
 export function DragLayer() {
   const d = useDrag();
@@ -255,7 +307,7 @@ export function DragLayer() {
   const pos = d.back ?? live;
   return createPortal(
     <div ref={(el) => { ghost.current = el; ghostEl = el; }} className={`drag-ghost ${d.back ? 'is-back' : ''}`}
-      style={{ left: 0, top: 0, transform: `translate3d(${pos.x}px, ${pos.y}px, 0) translate(-50%, -50%) rotate(-6deg)` }} aria-hidden data-testid="drag-ghost">
+      style={{ left: 0, top: 0, transform: `translate3d(${pos.x}px, ${pos.y}px, 0) translate(-50%, -50%) ${d.held ? 'rotate(90deg)' : 'rotate(-6deg)'}` }} aria-hidden data-testid="drag-ghost">
       <ItemIcon itemId={d.itemId} size={d.touch ? 56 : 48} />
     </div>,
     document.body,

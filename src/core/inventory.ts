@@ -387,10 +387,45 @@ export function rotateAt(c: Containers, loc: Loc): TransferResult {
   if (!L || !canRotate(s.itemId)) return { ok: false, error: 'Este objeto no se puede girar.' };
   const t = turned(s);
   const f = stackSize(t);
-  if (!canPlace(g0, L, a, f.w, f.h, s.uid)) return { ok: false, error: 'No hay sitio para girarlo ahí.' };
   const n = cloneContainers(c);
-  removeAt(n[loc.container], a);
-  placeAt(n[loc.container], L, a, t);
+  const g = n[loc.container];
+  removeAt(g, a);
+  // 04/12: si girado no cabe en su sitio, va al hueco libre más cercano del mismo contenedor (y de la misma página)
+  let best = canPlace(g, L, a, f.w, f.h) ? a : -1;
+  if (best < 0) {
+    const r0 = Math.floor(a / L.cols), c0 = a % L.cols;
+    const pg = (i: number) => (L.blockRows ? Math.floor(Math.floor(i / L.cols) / L.blockRows) : 0);
+    let bd = Infinity;
+    for (let i = 0; i < g.length; i++) {
+      if (pg(i) !== pg(a) || !canPlace(g, L, i, f.w, f.h)) continue;
+      const d = Math.abs(Math.floor(i / L.cols) - r0) + Math.abs((i % L.cols) - c0);
+      if (d < bd) { bd = d; best = i; }
+    }
+  }
+  if (best < 0) return { ok: false, error: ROTATE_HAND };
+  placeAt(g, L, best, t);
+  return { ok: true, containers: n };
+}
+
+/** Sin hueco para girarlo: el objeto queda girado «en la mano» hasta soltarlo en un sitio válido. */
+export const ROTATE_HAND = 'Gíralo en la mano: suéltalo donde quepa.';
+
+/** Suelta en `to` el objeto de `from` girado 90° (el que estaba «en la mano»). */
+export function moveRotated(c: Containers, from0: Loc, to0: Loc): TransferResult {
+  if (from0.kind !== 'grid' || to0.kind !== 'grid') return { ok: false, error: 'Solo cabe en la mochila o el almacén.' };
+  const L = LAYOUTS[to0.container];
+  if (!L || to0.container === 'loot' || to0.container === 'pocket') return { ok: false, error: 'Ahí no se puede soltar.' };
+  const a = anchorIndex(c[from0.container], from0.index);
+  const s = a >= 0 ? c[from0.container][a] : null;
+  if (!s || isCover(s)) return { ok: false, error: 'No hay nada que mover.' };
+  const n = cloneContainers(c);
+  removeAt(n[from0.container], a);
+  const t = turned(s), f = stackSize(t);
+  const g = n[to0.container];
+  // Como al arrastrar: la casilla bajo el puntero es la esquina superior izquierda del objeto
+  const at = to0.index;
+  if (!canPlace(g, L, at, f.w, f.h)) return { ok: false, error: 'No cabe ahí.' };
+  placeAt(g, L, at, t);
   return { ok: true, containers: n };
 }
 

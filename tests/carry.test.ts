@@ -50,19 +50,20 @@ describe('Girar (A17)', () => {
     expect(r.containers.backpack[1]).toBeNull();
   });
 
-  it('si choca con un borde u otro objeto, no cambia nada', () => {
+  it('si choca, va al hueco libre más cercano (04/12) sin tocar el original', () => {
     let g = addToGrid(emptyGrid(24), st('iron_sword', 'sw'), LAYOUTS.backpack).grid;
     g[6] = st('health_potion', 'p');
     const c = cont({ backpack: g });
     const r = rotateAt(c, { kind: 'grid', container: 'backpack', index: 0 });
-    expect(r.ok).toBe(false);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.containers.backpack.some((x) => x?.uid === 'sw' && x.rot)).toBe(true);
     expect(c.backpack[0]?.uid).toBe('sw');
     expect(c.backpack[0]?.rot).toBeUndefined();
     // Borde de abajo: una espada en la última fila no cabe de pie
     g = emptyGrid(24); g = addToGrid(g, st('iron_sword', 'b'), LAYOUTS.backpack).grid;
     const moved = transfer(cont({ backpack: g }), { kind: 'grid', container: 'backpack', index: 0 }, { kind: 'grid', container: 'backpack', index: 18 }, ctx);
     expect(moved.ok).toBe(true);
-    if (moved.ok) expect(rotateAt(moved.containers, { kind: 'grid', container: 'backpack', index: 18 }).ok).toBe(false);
+    if (moved.ok) expect(rotateAt(moved.containers, { kind: 'grid', container: 'backpack', index: 18 }).ok).toBe(true);
   });
 });
 
