@@ -42,8 +42,14 @@ export function PlayerSprite(props: { scale?: number; animate?: boolean; pose?: 
   return <HeroSprite classId={profile.character.classId} appearance={profile.character.appearance} equipment={expEquipment ?? profile.equipment} skin={wornSkin(profile)} {...props} />;
 }
 
-export function MonsterSprite({ sprite, scale = 6, pose = 'idle', className = '' }: { sprite: string; scale?: number; pose?: 'idle' | 'attack' | 'hurt'; className?: string }) {
-  return <img src={monsterUrl(sprite, scale, pose)} className={`pixelated ${className}`} alt="" draggable={false} />;
+export function MonsterSprite({ sprite, scale = 6, pose = 'idle', animate = false, className = '' }: { sprite: string; scale?: number; pose?: 'idle' | 'attack' | 'hurt'; animate?: boolean; className?: string }) {
+  const [f, setF] = useState(0);
+  useEffect(() => {
+    if (!animate) return;
+    const t = setInterval(() => setF((x) => (x + 1) % 4), 220);
+    return () => clearInterval(t);
+  }, [animate]);
+  return <img src={monsterUrl(sprite, scale, pose, animate ? f : 0)} className={`pixelated ${className}`} alt="" draggable={false} />;
 }
 
 export function GoldAmount({ value, className = '' }: { value: number; className?: string }) {

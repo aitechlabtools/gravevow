@@ -1410,11 +1410,11 @@ export function allyBackUrl(sprite: string, scale = 4, pose: 'idle' | 'attack' |
   return cachedUrl(`allyback:${sprite}:${pose}`, () => drawHumanoidBack(spec, pose), scale);
 }
 
-export function monsterUrl(sprite: string, scale = 4, pose: 'idle' | 'attack' | 'hurt' = 'idle'): string {
+export function monsterUrl(sprite: string, scale = 4, pose: 'idle' | 'attack' | 'hurt' = 'idle', frame = 0): string {
   if (FLYER_SPECS[sprite]) return cachedUrl(`fly:${sprite}:${pose}`, () => drawBat(pose === 'attack' ? 0 : 1, pose === 'hurt', sprite), scale);
   if (BEAST_SPECS[sprite]) return cachedUrl(`beast:${sprite}:${pose}`, () => drawBeast(sprite, pose === 'attack' ? 1 : 0, pose === 'hurt'), scale);
   const spec = MONSTER_SPECS[sprite] ?? MONSTER_SPECS.skeleton;
-  return cachedUrl(`mon:${sprite}:${pose}`, () => drawHumanoid(spec, 0, pose), scale);
+  return cachedUrl(`mon:${sprite}:${pose}${frame ? ':' + frame : ''}`, () => drawHumanoid(spec, frame, pose), scale);
 }
 
 // ── Baldosas por subzona ───────────────────────────────────────────────

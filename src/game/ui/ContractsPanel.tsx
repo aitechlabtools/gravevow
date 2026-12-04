@@ -60,10 +60,9 @@ export function ContractsPanel() {
   const price = contractPrice(profile, m.id, exps);
   // En ordenador, los bustos se ajustan al hueco de la página: si es estrecha, ficha compacta como en tableta
   const [box, sz] = useBoxSize();
-  const narrow = layout === 'desktop' && sz.w > 0 && sz.w < 1000;
   // rejilla 3 × 3: el busto llena la casilla (alto de la casilla menos nombre y lugar), a escala entera
   const k = Math.max(2, Math.min(10, Math.floor(((sz.h - 24) / 3 - (phone ? 52 : 70)) / 14)));
-  const kb = phone ? 4 : layout === 'tablet' ? 7 : narrow ? (sz.h >= 740 ? 9 : 7) : sz.h >= 740 ? 12 : sz.h >= 680 ? 10 : 8;
+  const ks = phone ? 4 : Math.max(6, Math.min(24, Math.floor(Math.min((sz.h - 190) / 28, (sz.w * 0.4 - 40) / 22)))); // 04/12: el personaje llena el escenario
   const compact = phone; // 03/12: con la ficha a media página hay sitio para historia y habilidades
   // 03/12: dos vistas. 1) Rejilla 3 × 3 de bustos (como los mercaderes del Bastión). 2) Ficha del elegido en dos columnas.
   if (!open) return (
@@ -118,50 +117,52 @@ export function ContractsPanel() {
         </div>
       )}
 
-      <div className="grid flex-1 min-h-0" style={{ gridTemplateColumns: phone ? 'minmax(0,1fr) minmax(0,1fr)' : 'minmax(0,2fr) minmax(0,3fr)', gap: 'var(--gap)' }} data-testid="merc-detail">
-        <div className="ct-detail">
-          <div className="ct-head">
-            <Bust sprite={m.sprite} scale={kb} dark={!unlocked} />
-            <div className="ct-info">
-              <h2 className="ct-title">{unlocked ? m.name : 'Prisionero desconocido'}</h2>
-              <div className="ct-sub">{m.title} · {getZone(m.zone).name}</div>
-              {!compact && <p className="ct-blurb">{unlocked ? m.blurb : `Grizk ha oído que alguien sigue encadenado en ${getZone(m.zone).name}. Rompe sus cadenas y extraed con vida.`}</p>}
-              {unlocked && !compact && <div className="ct-skills">{m.skills.map((id) => { const sk = getSkill(id); return <span key={id} className="ct-chip" title={sk.description}>{sk.name}</span>; })}</div>}
-            </div>
+      <div className="grid flex-1 min-h-0" style={{ gridTemplateColumns: phone ? 'minmax(0,1fr)' : 'minmax(0,2fr) minmax(0,3fr)', gap: 'var(--gap)' }} data-testid="merc-detail">
+        {!phone && <div className="ct-detail ct-stage" data-testid="merc-stage">
+          <div className="ct-stage-name">{unlocked ? m.name : 'Prisionero desconocido'}</div>
+          <div className="ct-stage-floor">
+            <div className="pedestal" style={{ width: 22 * ks, height: 5 * ks, bottom: -2.5 * ks }} />
+            <div className="relative" style={unlocked ? undefined : { filter: 'brightness(0)' }}><MonsterSprite sprite={m.sprite} scale={ks} animate={unlocked} /></div>
           </div>
-          {unlocked && (
-            <div className="ct-stats">
-              {STAT_ICONS.map(([icon, label, key]) => (
-                <span key={key} className="ct-stat ct-stat-row" title={label} aria-label={`${label} ${st[key]}`}>{!phone && <small className="ct-stat-lbl">{label}</small>}<span className="ct-stat-val"><img src={iconUrl(icon, layout === 'desktop' ? 2 : 2)} className="pixelated" alt="" />{st[key]}</span></span>
-              ))}
-            </div>
-          )}
-        </div>
+        </div>}
         <div className="ct-detail">
           {!phone && <div className="font-display text-gold uppercase tracking-[0.1em] text-[15px]">Contratar mercenario</div>}
-          {!phone && unlocked && m.hire && <p className="ct-quote" data-testid="merc-quote">«{m.hire}»</p>}
+          <div className="ct-sub">{phone && unlocked ? `${m.name} · ` : ''}{m.title} · {getZone(m.zone).name}</div>
+          {unlocked ? <>
+            {m.hire && <p className="ct-quote" data-testid="merc-quote">«{m.hire}»</p>}
+            {!phone && <div className="ct-lbl ct-cap ct-opt">Atributos</div>}
+            <div className="ct-stats ct-stats4">
+              {STAT_ICONS.map(([icon, label, key]) => (
+                <span key={key} className="ct-stat" title={label} aria-label={`${label} ${st[key]}`}><span className="ct-stat-val"><img src={iconUrl(icon, 2)} className="pixelated" alt="" />{st[key]}</span></span>
+              ))}
+            </div>
+            {!compact && <><div className="ct-lbl ct-cap ct-opt">Habilidades</div>
+            <div className="ct-skills2">{m.skills.map((id) => { const sk = getSkill(id); return <span key={id} className="ct-chip" title={sk.description}>{sk.name}</span>; })}</div></>}
+          </> : <p className="ct-blurb">Grizk ha oído que alguien sigue encadenado en {getZone(m.zone).name}. Rompe sus cadenas y extraed con vida.</p>}
           <div className="ct-buy">
             {!block && (
               <>
+                <div className="ct-sep" />
                 {!phone && <div className="ct-lbl ct-cap">Duración del contrato</div>}
                 <div className="ct-lens">
                   {CONTRACT_OPTIONS.map((o) => (
-                    <button key={o.expeditions} className={`btn ct-len ${exps === o.expeditions ? 'btn-gold' : ''}`} onClick={() => setExps(o.expeditions)} data-testid={`contract-len-${o.expeditions}`}>
+                    <button key={o.expeditions} className={`btn ct-len ${exps === o.expeditions ? 'ct-sel' : ''}`} onClick={() => setExps(o.expeditions)} data-testid={`contract-len-${o.expeditions}`}>
                       <b>{o.expeditions} {phone ? 'exp.' : o.expeditions === 1 ? 'expedición' : 'expediciones'}</b>
-                      <span><img src={iconUrl('coin', 1)} className="pixelated" alt="" />{contractPrice(profile, m.id, o.expeditions)}{o.mult < 1 && <i className="ct-disc">−{Math.round((1 - o.mult) * 100)} %</i>}</span>
-                      
+                      <span><img src={iconUrl('coin', 1)} className="pixelated" alt="" />{contractPrice(profile, m.id, o.expeditions)}</span>
+                      {!phone && o.mult < 1 && <small className="ct-disc">−{Math.round((1 - o.mult) * 100)} %</small>}
                     </button>
                   ))}
                 </div>
                 {!phone && <div className="ct-lbl ct-cap">Comportamiento en combate</div>}
                 <div className="ct-stances">
                   {(['aggressive', 'cautious'] as const).map((s) => (
-                    <button key={s} className={`btn ${stance === s ? 'btn-gold' : ''}`} onClick={() => setStance(s)} title={STANCE_DESC[s]} data-testid={`hire-stance-${s}`}>{s === 'aggressive' ? '⚔' : '⛨'} {STANCE_NAME[s]}</button>
+                    <button key={s} className={`btn ${stance === s ? 'ct-sel' : ''}`} onClick={() => setStance(s)} title={STANCE_DESC[s]} data-testid={`hire-stance-${s}`}>{s === 'aggressive' ? '⚔' : '⛨'} {STANCE_NAME[s]}</button>
                   ))}
                 </div>
+                <div className="ct-sep" />
               </>
             )}
-            {!block && !phone && <div className="flex justify-between items-baseline border-t border-[#2a2730] pt-2 text-[14px]"><span className="text-stone-400">{exps} {exps === 1 ? 'expedición' : 'expediciones'} · {STANCE_NAME[stance]}</span><span className="font-display text-gold text-[18px]">{price} oro</span></div>}
+            {!block && !phone && <div className="ct-sum flex justify-between items-center text-[14px]"><span><span className="ct-lbl ct-cap block">Resumen del contrato</span><span className="text-stone-300">{exps} {exps === 1 ? 'expedición' : 'expediciones'} · {STANCE_NAME[stance]}</span></span></div>}
             {block ? (
               <div className="btn ct-cta ct-off" data-testid="merc-block"><InlineLock />{block}</div>
             ) : (

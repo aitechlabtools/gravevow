@@ -52,7 +52,9 @@ export function Jugar({ onNavigate }: { onNavigate: (t: QuickTarget) => void }) 
   const merc = profile.contract ? getMerc(profile.contract.mercId) : null;
   const pins = pinnedQuests(profile);
   // El mercenario, un poco más pequeño y detrás: el protagonista eres tú (escala entera)
-  const mercScale = Math.max(2, heroScale - Math.max(1, Math.round(heroScale / 4)));
+  const mercScale = Math.max(2, heroScale - Math.max(1, Math.round(heroScale / 3)));
+  // 04/12: más atrás (más pequeño y más arriba) y separado para que los dos pedestales no se pisen
+  const mercGap = 2 * (heroScale + mercScale) + heroScale;
 
   // Seguro por bajada: si hay algo que asegurar (y no lo has desactivado), antes de bajar se pregunta
   const [insuring, setInsuring] = useState(false);
@@ -75,13 +77,13 @@ export function Jugar({ onNavigate }: { onNavigate: (t: QuickTarget) => void }) 
       {insuring && <InsureModal onGo={go} onClose={() => setInsuring(false)} />}
       {/* Haz de luz y héroe en el centro; si hay un mercenario contratado, aparece a su lado */}
       <div className="beam" />
-      <div className="absolute left-1/2 -translate-x-1/2 flex items-end" style={{ bottom: phone ? '8%' : '9%', gap: merc ? heroScale * 2 : 0 }} data-testid="play-heroes">
+      <div className="absolute left-1/2 -translate-x-1/2 flex items-end" style={{ bottom: phone ? '8%' : '9%', gap: merc ? mercGap : 0 }} data-testid="play-heroes">
         <Figure label={<><span className="text-gold mr-2">Nv {ch.level}</span>{ch.name}</>} scale={heroScale} phone={phone}>
           <PlayerSprite scale={heroScale} />
         </Figure>
         {merc && (
-          <Figure label={<span className="text-heal">{merc.name}</span>} scale={mercScale} phone={phone} testId="play-merc">
-            <MonsterSprite sprite={merc.sprite} scale={mercScale} className="-scale-x-100" />
+          <Figure label={<span className="text-heal">{merc.name}</span>} scale={mercScale} phone={phone} testId="play-merc" lift={4 * mercScale}>
+            <MonsterSprite sprite={merc.sprite} scale={mercScale} animate className="-scale-x-100" />
           </Figure>
         )}
       </div>
@@ -165,9 +167,9 @@ function useHeroScale(min: number, withMerc: boolean, phone: boolean): number {
   return s;
 }
 
-function Figure({ label, scale, phone, children, testId }: { label: React.ReactNode; scale: number; phone: boolean; children: React.ReactNode; testId?: string }) {
+function Figure({ label, scale, phone, children, testId, lift = 0 }: { label: React.ReactNode; scale: number; phone: boolean; children: React.ReactNode; testId?: string; lift?: number }) {
   return (
-    <div className="flex flex-col items-center" data-testid={testId}>
+    <div className="flex flex-col items-center" data-testid={testId} style={lift ? { marginBottom: lift } : undefined}>
       <div className="font-display text-parchment mb-1 whitespace-nowrap" style={{ fontSize: phone ? 13 : 18 }}>{label}</div>
       <div className="relative flex justify-center">
         <div className="pedestal" style={{ width: 24 * scale, height: 6 * scale, bottom: -3 * scale }} />

@@ -2146,3 +2146,37 @@ div.hb-acard{cursor:default}
 .ct-stat-row .ct-stat-val{font-size:18px}
 .ct-quote{border:1px solid #3a3530;background:#141218;padding:10px 12px;font-style:italic;color:#d6d1c4;font-size:15px;line-height:1.4}
 .ct-cta{text-transform:uppercase;letter-spacing:.06em}
+/* 04/12: ficha del mercenario — escenario con el personaje de cuerpo entero a la izquierda, toda la info a la derecha */
+.ct-stage{position:relative;align-items:center;justify-content:flex-end;overflow:hidden;background:radial-gradient(ellipse at 50% 85%,#2a2117 0%,#16151b 60%)}
+.ct-stage-name{position:absolute;top:20px;left:12px;right:12px;text-align:center;font-family:var(--font-display,serif);font-size:24px;color:#e8b33a}
+.ct-stage-floor{position:relative;display:flex;justify-content:center;margin-bottom:6%}
+[data-testid=merc-detail] .ct-stats4{grid-template-columns:repeat(4,1fr)}
+.ct-stats4 .ct-stat{justify-content:center}
+.is-phone .ct-stage-name{font-size:13px;top:6px}
+.is-phone [data-testid=merc-detail] .ct-stats4{grid-template-columns:repeat(2,1fr)}
+/* 04/12: bustos de la cuadrícula sin recuadro, como los mercaderes del Bastión */
+[data-testid=merc-list] .ct-bust,.vtile .ct-bust{border:0!important;background:transparent!important;box-shadow:none!important}
+/* 04/12: columna de contratación con atributos, habilidades, opciones con radio y resumen */
+.ct-skills2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.ct-skills2 .ct-chip{text-align:center;padding:8px}
+.ct-sep{border-top:1px solid #2a2730}
+.ct-len{flex-direction:column;gap:2px;height:auto!important;padding:8px 4px}
+.ct-len small.ct-disc{font-size:13px;color:#a8a2b0;font-style:normal}
+.ct-sel{background:#34323a!important;border-color:#d8d2c4!important;color:#f3ecdc!important}
+.ct-radio{display:inline-block;width:10px;height:10px;border-radius:50%;background:#4a4752;flex:none}
+.ct-sel .ct-radio{background:#e8b33a;box-shadow:0 0 0 2px #16151b,0 0 0 3px #e8b33a}
+.ct-stances .btn{gap:8px}
+[data-testid=merc-detail] .ct-detail{gap:12px}
+[data-testid=merc-detail] .ct-buy{gap:10px}
+[data-testid=merc-detail] .ct-stat{height:44px}
+[data-testid=merc-detail] .ct-quote{margin:0}
+@media (max-height: 800px){ [data-testid=merc-detail] .ct-opt,[data-testid=merc-detail] .ct-sep{display:none} [data-testid=merc-detail] .ct-detail{gap:8px} [data-testid=merc-detail] .ct-len{padding:4px} [data-testid=merc-detail] .ct-skills2 .ct-chip{padding:4px} }
+@media (max-height: 800px){ [data-testid=merc-detail] .ct-sum{display:none!important} }
+/* 04/12 pulido: habilidades como chips, títulos más legibles, personaje centrado */
+.ct-skills2{display:flex;flex-wrap:wrap;gap:8px}
+.ct-skills2 .ct-chip{padding:6px 16px;min-width:0}
+[data-testid=merc-detail] .ct-cap{font-size:13px;color:#cfc8b8;letter-spacing:.12em}
+.ct-stage{justify-content:center}
+.ct-stage-floor{margin:48px 0 0}
+.ct-len{min-height:64px;justify-content:center}
+@media (max-height: 800px){ [data-testid=merc-detail] .ct-skills2 .ct-chip{padding:4px 14px} }
