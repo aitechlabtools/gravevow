@@ -1104,3 +1104,20 @@ bienvenida explica ficha, arrastrar y doble clic (antes iba en la barra). Captur
 - 04/12 · Lobby: el mercenario contratado camina como el héroe, se ve más atrás (más pequeño y elevado) y los pedestales ya no se pisan.
 - 04/12 · Contratos: duración con − n + (1–5, con 2 = −8 % y 4 = −22 %), sin selector de comportamiento (siempre prudente), contrato en vigor dentro de la ficha con «Rescindir»; quitada la franja superior.
 - 04/12 · Lobby: héroe y mercenario más arriba, con margen abajo (14 % en PC y tableta, 11 % en móvil).
+- 04/12 · Contratos: botón «Contratar» sin el oro (ya se ve junto a la duración); cada habilidad con su explicación al lado.
+- 04/12 · Contratos: habilidades en 2 tarjetas con icono, nombre y descripción.
+- 04/12 · Contratos: botón «◂ Mercenarios» abajo y a todo el ancho.
+- 04/12 · Contratos: «Mercenarios» y «Volver al Bastión» divididos en la columna izquierda (icono al lado del texto); en móvil la ficha también va en 2 columnas (escenario | ficha).
+- 04/12 · Móvil (mercaderes): «Bastión» ocupa el hueco inferior con icono y texto; en la ficha del mercenario, «Mercenarios» y «Bastión» como dos iconos; habilidades visibles y subtítulo bajo el nombre.
+- 04/12 · Móvil (contratos): el descuento vuelve, debajo del precio.
+- 04/12 · Móvil (contratos): «3 exp.» abreviado; precio y descuento en una sola línea.
+- 04/12 · Contratos: sin título ni subtítulo en la columna derecha (oficio y zona bajo el nombre), frase de oferta más grande y también en móvil; en móvil las habilidades solo con icono y nombre.
+- 04/12 · Contratos (escritorio): atributos con icono grande y número debajo.
+- 04/12 · Contratos: al abrir la ficha de un mercenario la pestaña «Contratos» se desmarca y al pulsarla vuelves a la cuadrícula; quitado el botón «Mercenarios».
+- 04/12 · Contratos: cuadrícula sin la zona (La Mazmorra, La Cripta…) bajo cada busto; solo «Contratado» si lo está.
+- 04/12 · Contratos (escritorio): frase más grande y habilidades con icono arriba y texto abajo ocupando el hueco.
+- 04/12 · Contratos: en la cuadrícula el busto se apoya en una línea justo debajo (sin texto de zona).
+- 04/12 · Contratos (escritorio): habilidades más grandes (icono, nombre, descripción) y todo centrado.
+- 04/12 · Contratos: bustos de la cuadrícula más grandes (hasta escala 16 en escritorio).
+- 04/12 · Contratos: bustos más grandes; precio y descuento más grandes en escritorio (descuento en verde).
+- 04/12 · Contratos: cuadrícula sin franja inferior; el busto apoya en el borde de abajo de la tarjeta.

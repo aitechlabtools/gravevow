@@ -2189,3 +2189,53 @@ div.hb-acard{cursor:default}
 .ct-hiredrow{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 14px;border:1px solid #3d6b4a;background:#15201a;font-size:15px}
 .ct-hiredrow .btn{min-height:44px}
 .is-phone .ct-dur-n{min-width:90px;font-size:15px}
+/* 04/12: habilidades con su explicación */
+.ct-skills2{display:flex;flex-direction:column;gap:8px}
+.ct-skill-row{display:grid;grid-template-columns:160px 1fr;gap:12px;align-items:center}
+.ct-skill-row .ct-chip{text-align:center}
+.ct-skill-desc{font-size:14px;color:#cfc8b8;line-height:1.35}
+@media (max-width: 1100px){ .ct-skill-row{grid-template-columns:130px 1fr} .ct-skill-desc{font-size:13px} }
+/* 04/12: habilidades en 2 tarjetas: icono + nombre arriba, descripción debajo */
+.ct-skills2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ct-skill-card{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;column-gap:10px;row-gap:6px;padding:10px 12px;background:#1a1722;border:1px solid #4a3a6a;align-items:center}
+.ct-skill-ic{grid-row:1;display:flex}
+.ct-skill-name{color:#c9a6ff;font-size:16px}
+.ct-skill-card .ct-skill-desc{grid-column:1 / -1;align-self:start}
+@media (max-height: 800px){ .ct-skill-card{padding:6px 10px;row-gap:2px} }
+.vback-row{flex-direction:row!important;gap:12px}
+.vback-row svg{width:32px!important;height:32px!important}
+.is-phone .ct-stage-name{font-size:14px;top:8px}
+.is-phone .ct-stage-floor{margin-top:24px}
+.ct-phone .ct-dur{gap:6px} .ct-phone .ct-step{width:44px;height:44px} .ct-phone .ct-dur-n{min-width:0;font-size:14px;flex:1} .ct-phone .ct-dur-n + .ct-step + .flex-1{display:none} .ct-phone .ct-detail{padding:8px}
+.ct-phone .ct-skill-card{padding:6px 8px;grid-template-rows:auto} .ct-phone .ct-skill-card .ct-skill-desc{display:none} .ct-phone .ct-skill-name{font-size:13px} .ct-phone .ct-skills2{gap:6px}
+.ct-phone .ct-skill-card .ct-skill-desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:1.3}
+.ct-phone .ct-stat{height:34px!important;font-size:15px} .ct-phone .ct-detail{gap:6px!important} .ct-phone .ct-sub{font-size:13px} .ct-phone .ct-cta{min-height:44px!important}
+.ct-phone .ct-dur-price{font-size:16px} .ct-phone .ct-dur-price .ct-disc{margin-left:4px;font-size:12px}
+[data-testid=merc-detail] .ct-quote{font-size:19px;line-height:1.4;padding:14px 16px} .ct-phone [data-testid=merc-detail] .ct-quote{font-size:13px;padding:6px 8px;line-height:1.3}
+.ct-phone .ct-skill-card .ct-skill-desc{display:none!important} .ct-phone .ct-skill-card{row-gap:0}
+/* 04/12: en escritorio, atributos con icono grande y el número debajo */
+[data-testid=merc-detail] .ct-stats-big .ct-stat{height:auto!important;padding:14px 6px}
+.ct-stats-big .ct-stat-val{flex-direction:column;gap:8px;font-size:22px}
+.vback-row{min-height:44px} @media (max-height:500px){ .vback-row svg{width:24px!important;height:24px!important} .vback-row{gap:8px;font-size:12px!important} }
+/* 04/12: escritorio — frase grande, habilidades con icono arriba y texto abajo, ocupando el hueco */
+.ct-desk [data-testid=merc-detail] .ct-quote{font-size:22px;padding:18px 20px}
+.ct-desk .ct-skills2{flex:1 1 auto;min-height:0}
+.ct-desk .ct-skill-card{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:16px}
+.ct-desk .ct-skill-name{font-size:19px}
+.ct-desk .ct-skill-card .ct-skill-desc{font-size:15px;max-width:30ch}
+.ct-desk .ct-stats-big .ct-stat-val{font-size:24px}
+@media (min-height: 800px){ .ct-desk [data-testid=merc-detail] .ct-stats-big .ct-stat{padding:22px 6px} }
+/* 04/12: busto apoyado en una línea justo debajo, sin texto de zona */
+.ct-port{border-bottom:2px solid #2e2b35;margin-bottom:10px}
+.ct-desk .ct-skill-card > *{align-self:center!important;text-align:center;margin:0 auto}
+.ct-desk .ct-skill-card{gap:12px}
+.ct-desk .ct-skill-name{font-size:22px}
+.ct-desk .ct-skill-card .ct-skill-desc{font-size:17px;line-height:1.4;max-width:32ch}
+@media (max-height: 800px){ .ct-desk .ct-skill-name{font-size:18px} .ct-desk .ct-skill-card .ct-skill-desc{font-size:15px} }
+.ct-phone .ct-port{margin-bottom:4px}
+.ct-desk .ct-dur-price{font-size:30px;gap:10px} .ct-desk .ct-dur-price .ct-disc{font-size:20px;color:#7fc98a;margin-left:12px}
+.ct-desk .ct-dur-price{font-size:32px!important} .ct-desk .ct-dur-price .ct-disc{font-size:22px!important}
+/* 04/12: sin franja inferior; el busto toca el borde de abajo */
+[data-testid=merc-list] .ct-port{border-bottom:0!important;margin-bottom:0!important;flex:1 1 auto}
+[data-testid=merc-list] .vtile{padding-bottom:0!important}
+[data-testid=merc-list] .vtile .vtile-port{border-bottom:0!important}

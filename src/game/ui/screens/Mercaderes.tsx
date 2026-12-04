@@ -230,7 +230,8 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
   const st = STATION_OF[vendor];
   const rep = profile.reputation[vendor] ?? 0;
   const discount = REP_RANKS[rankOf(rep)].discount;
-  const go = (x: VendorView) => { setView(x); setSel(null); setMarks([]); sfx('click'); };
+  const [mercOpen, setMercOpen] = useState(false); // 04/12: ficha abierta → la pestaña Contratos se desmarca y al pulsarla vuelve a la cuadrícula
+  const go = (x: VendorView) => { setView(x); setSel(null); setMarks([]); setMercOpen(false); sfx('click'); };
   // Quién compra al vender (Grizk solo joyas y tesoros, y paga mejor)
   // 03/12: el comprador solo cuenta en Vender (en Desguace y Reparar no se atenúa lo que no compra)
   useEffect(() => { actions.setActiveVendor(view === 'sell' ? vendor : null); return () => actions.setActiveVendor(null); }, [vendor, view]);
@@ -255,7 +256,7 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
           : view === 'insure' ? <InsureTab vendor={vendor} />
           : view === 'repair' || view === 'scrap' ? <SellGrids key={view} act={view} sel={sel} setSel={setSel} marks={marks} setMarks={setMarks} vendor={vendor} sale={view === 'scrap' ? <ScrapCart marks={marks} setMarks={setMarks} small={phone} dropProps={dropProps} /> : <RepairCart marks={marks} setMarks={setMarks} small={phone} dropProps={dropProps} />} />
             : view === 'infirmary' ? <InfirmaryPanel />
-              : view === 'contracts' ? <ContractsPanel />
+              : view === 'contracts' ? <ContractsPanel open={mercOpen} setOpen={setMercOpen} />
                   : <SellGrids sel={sel} setSel={setSel} marks={marks} setMarks={setMarks} vendor={vendor} onOpen={(l) => setCardLoc(l)} sale={<SalePanel vendor={vendor} marks={marks} setMarks={setMarks} onSold={() => setSel(null)} sel={sel} setSel={setSel} />} />;
   const crafting = (view === 'station' && st !== 'cot' && !(st && refugeOf(profile)[st] < 1)) || view === 'scrap'; // 02/12: en ruinas, los materiales ya salen en los requisitos
   const side: ReactNode = view === 'sell'
@@ -271,12 +272,12 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
 
   const tabBar = (
     <div className={`vtabs-col ${phone ? '' : 'vtabs-icons'}`} role="tablist" aria-orientation={side_tabs ? 'vertical' : 'horizontal'} data-testid="vendor-tabs">
-      {tabs.map((x) => (
-        <button key={x} type="button" role="tab" aria-selected={view === x} className={view === x ? 'on' : ''} onClick={() => go(x)} data-testid={`vendor-view-${x}`} title={label(x)} aria-label={label(x)}>
-          <PixelIcon rows={VENDOR_TAB_ICONS[x]} size={24} color={view === x ? '#1a1206' : 'currentColor'} /><span className="vtab-lbl">{label(x)}</span>{x === 'quests' && ready > 0 && <span className="vtab-dot" aria-label="Misión lista">●</span>}
+      {tabs.map((x) => { const on = view === x && !(x === 'contracts' && mercOpen); return (
+        <button key={x} type="button" role="tab" aria-selected={on} className={on ? 'on' : ''} onClick={() => go(x)} data-testid={`vendor-view-${x}`} title={label(x)} aria-label={label(x)}>
+          <PixelIcon rows={VENDOR_TAB_ICONS[x]} size={24} color={on ? '#1a1206' : 'currentColor'} /><span className="vtab-lbl">{label(x)}</span>{x === 'quests' && ready > 0 && <span className="vtab-dot" aria-label="Misión lista">●</span>}
           {x === 'insure' && pend?.kind === 'reforge' && <span className="vtab-dot gold" aria-label={pend.text}>●</span>}{x === 'station' && pend && pend.kind !== 'quest' && pend.kind !== 'reforge' && <span className={`vtab-dot ${pend.kind === 'upgrade' ? 'gold' : ''}`} aria-label={pend.text}>{pend.kind === 'upgrade' ? '▲' : '●'}</span>}
         </button>
-      ))}
+      ); })}
     </div>
   );
   // 03/12 (prueba): en la estación, la imagen de la estación sustituye al busto del mercader
@@ -314,9 +315,9 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
       <div className="h-full flex flex-col relative min-h-0" style={{ ...pad, paddingRight: drawer ? 'calc(max(var(--pad), env(safe-area-inset-right)) + 40px)' : 'max(var(--pad), env(safe-area-inset-right))' }} data-testid="vendor-interior">
         <div className="flex-1 min-h-0 grid" style={{ gridTemplateColumns: '150px minmax(0,1fr)', gap: 'var(--gap)' }}>
           <div className="min-h-0 flex flex-col overflow-y-auto scroll-thin" style={{ gap: 6 }} data-testid="vendor-panel">
-            <div className="flex items-center gap-2 px-1"><MonsterSprite sprite={v.sprite} scale={1} /><span className="font-display text-parchment text-[15px] leading-tight min-w-0" data-testid="vendor-name">{v.name}</span></div>
+            {<div className="flex items-center gap-2 px-1"><MonsterSprite sprite={v.sprite} scale={1} /><span className="font-display text-parchment text-[15px] leading-tight min-w-0" data-testid="vendor-name">{v.name}</span></div>}
             {tabBar}
-            <div className="mt-1">{backBtn}</div>
+            {<button type="button" className="btn vback-compact flex-1" style={{ minHeight: 48 }} onClick={onBack} data-testid="vendor-back"><PixelIcon rows={BASTION_SKYLINE} size={24} color="currentColor" /><span>Bastión</span></button>}
           </div>
           {main}
         </div>
