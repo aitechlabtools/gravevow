@@ -1,6 +1,8 @@
 import { InlineLock } from '../inventory';
+import { PixelIcon } from '../../../shared/community';
+import { VENDOR_TAB_ICONS } from '../kit/tabIcons';
 import { capacityOf, isCoins } from '../../../core/gold';
-import { BUYER_NAME, PLACE, sellable, whoBuys } from '../../../core/sellRoutes';
+import { BUYER_NAME, sellable, whoBuys } from '../../../core/sellRoutes';
 import { vendorSellPrice } from '../../../core/economy';
 import { VENDORS } from '../../../core/data/vendors';
 import { durability, isBroken, maxDurability, wearLevel } from '../../../core/durability';
@@ -48,14 +50,8 @@ export function ItemCard({ loc, mode, onClear, compact = false, stacked = false,
   const wornSpecials = cmp?.worn && (def.slot === 'mainHand' || def.slot === 'offHand') ? itemSpecials(getItem(cmp.worn.itemId)) : [];
   const resName = (k: string) => (k === 'maxMp' && who ? CLASSES[who.classId].resourceName : STAT_LABELS[k as keyof typeof STAT_LABELS]);
   const buyer = (mode === 'lobby' || mode === 'merchant') && loc.kind === 'grid' && s.profile && !isCoins(st) && sellable(st.itemId) ? (() => { const w = whoBuys(s.profile!, st.itemId); const a = s.activeVendor;
-    if (mode === 'merchant' && a) return (
-      <div className="text-[14px]" data-testid="item-card-buyer">
-        {st.locked ? <span className="text-stone-300"><InlineLock />Protegido: no se vende.</span>
-          : loc.container === 'shared' ? <span style={{ color: '#e0a060' }}>Lo del Compartido no se vende: pásalo antes a tu almacén.</span>
-          : w === a ? <span className="text-heal">✓ {BUYER_NAME[a]} lo compra · {vendorSellPrice(a, st.itemId, st)} oro{st.qty > 1 ? ' c/u' : ''}</span>
-          : <span style={{ color: '#e0a060' }}>✗ {BUYER_NAME[a]} no lo compra. Lo compra <b style={{ color: VENDORS[w].color }}>{BUYER_NAME[w]}</b> · {PLACE[w]}.</span>}
-      </div>);
-    return <div className="text-[14px] text-parchment" data-testid="item-card-buyer">Lo compra <b style={{ color: VENDORS[w].color }}>{BUYER_NAME[w]}</b> · {PLACE[w]}{st.locked ? ' · <InlineLock />protegido' : ''}</div>; })() : null;
+    if (mode === 'merchant' && a && loc.container === 'shared') return <div className="text-[14px]" data-testid="item-card-buyer"><span style={{ color: '#e0a060' }}>Lo del Compartido no se vende: pásalo antes a tu almacén.</span></div>;
+    return <div className="text-[14px] text-parchment" data-testid="item-card-buyer"><span className="inline-flex items-center gap-2"><PixelIcon rows={VENDOR_TAB_ICONS.shop} size={16} color={VENDORS[w].color} /><b style={{ color: VENDORS[w].color }}>{BUYER_NAME[w]}</b>{mode === 'merchant' && a === w && !st.locked ? <span className="text-gold ml-1">· {vendorSellPrice(w, st.itemId, st)} oro{st.qty > 1 ? ' c/u' : ''}</span> : null}</span>{st.locked ? <span className="flex items-center gap-2 mt-1 text-stone-300"><InlineLock />Protegido</span> : null}</div>; })() : null;
   // 03/12: ficha en columna = la misma que la tienda (ItemSheet.tsx): icono grande, una fila por atributo con ▲/▼
   if (stacked) return (
     <div className="flex flex-col gap-3 w-full flex-1" data-testid="item-card">
@@ -63,7 +59,7 @@ export function ItemCard({ loc, mode, onClear, compact = false, stacked = false,
         sub={<>{r.name} · {def.slot ? SLOT_LABELS[def.slot] : CATEGORY[def.category] ?? def.category}{def.levelReq && def.slot ? <span className={tooHigh ? 'text-danger' : ''}> · Nv {def.levelReq}</span> : ''}{st.quality !== undefined ? ` · calidad ${QUALITIES[st.quality].name.toLowerCase()}` : ''}{st.uses !== undefined || def.uses !== undefined ? ` · usos ${st.uses ?? def.uses}/${def.uses}` : ''}
           {def.uses === undefined && maxDurability(st) > 0 ? <span className="block" style={{ color: WEAR_COLOR[wearLevel(st)] }} data-testid="item-card-dur">{isBroken(st) ? 'ROTA: sin estadísticas ni especiales' : `Durabilidad ${durability(st)}/${maxDurability(st)}`}</span> : null}</>} />
       <SheetStats small={compact} rows={stats ? STAT_KEYS.filter((k) => stats[k]).map((k) => ({ key: k, label: resName(k), value: stats[k]!, diff: cmp?.diffs.find(([x]) => x === k)?.[1] ?? 0 })) : []}
-        note={cmp ? <span data-testid="item-card-compare">{cmp.wornName ? `Frente a lo que llevas: ${cmp.wornName}` : 'Ranura vacía'}{cmp.diffs.length === 0 ? ' · igual' : ''}</span> : undefined} />
+        note={cmp ? <span data-testid="item-card-compare">{cmp.diffs.length === 0 ? 'Igual que lo que llevas' : ''}</span> : undefined} />
       {(def.slot === 'mainHand' || specials.length > 0 || st.affixes?.length || st.runes?.some(Boolean) || capacityOf(st) > 0) && (
         <div className="flex flex-col gap-1 text-[15px] leading-snug">
           {def.slot === 'mainHand' && <div className="text-stone-300">Ataque: {basicAttackOf(def).name}</div>}
@@ -75,7 +71,6 @@ export function ItemCard({ loc, mode, onClear, compact = false, stacked = false,
           {capacityOf(st) > 0 && <div className="text-gold" data-testid="card-gold">Lleva {st.gold ?? 0}/{capacityOf(st)} monedas.</div>}
         </div>
       )}
-      {def.description && <p className="font-body text-stone-300 leading-snug" style={{ fontSize: compact ? 15 : 17 }}>{def.description}</p>}
       {def.use?.kind === 'need' && <FoodLine itemId={def.id} className="text-[14px]" />}
       {(wrongClass || tooHigh) && <div className="text-[15px] text-danger">{wrongClass ? `No es para tu clase: solo ${def.classes!.map((k) => CLASSES[k].name).join(', ')}.` : `Necesitas nivel ${def.levelReq} (tienes ${who!.level}).`}</div>}
       {buyer}
@@ -122,16 +117,11 @@ export function ItemCard({ loc, mode, onClear, compact = false, stacked = false,
         )}
         {(wrongClass || tooHigh) && <div className="text-xs text-blood mt-0.5">{wrongClass ? `Solo para: ${def.classes!.map((k) => CLASSES[k].name).join(', ')}` : `Requiere nivel ${def.levelReq} (tienes ${who!.level})`}</div>}
         {(mode === 'lobby' || mode === 'merchant') && loc.kind === 'grid' && s.profile && !isCoins(st) && sellable(st.itemId) && (() => { const w = whoBuys(s.profile, st.itemId); const a = s.activeVendor;
-          if (mode === 'merchant' && a) return (
-            <div className="text-[13px] mt-1" data-testid="item-card-buyer">
-              {st.locked ? <span className="text-stone-300"><InlineLock />Protegido: no se vende.</span>
-                : loc.container === 'shared' ? <span style={{ color: '#e0a060' }}>Lo del Compartido no se vende: pásalo antes a tu almacén.</span>
-                : w === a ? <span className="text-heal">✓ {BUYER_NAME[a]} compra este objeto · {vendorSellPrice(a, st.itemId, st)} oro{st.qty > 1 ? ' c/u' : ''}</span>
-                : <span style={{ color: '#e0a060' }}>✗ {BUYER_NAME[a]} no lo compra. Lo compra <b style={{ color: VENDORS[w].color }}>{BUYER_NAME[w]}</b> · {PLACE[w]}.</span>}
-            </div>);
-          return <div className="text-[13px] mt-1 text-parchment" data-testid="item-card-buyer">Lo compra <b style={{ color: VENDORS[w].color }}>{BUYER_NAME[w]}</b> · {PLACE[w]}{st.locked ? ' · <InlineLock />protegido' : ''}</div>; })()}
+          if (mode === 'merchant' && a && loc.container === 'shared') return <div className="text-[13px] mt-1" data-testid="item-card-buyer"><span style={{ color: '#e0a060' }}>Lo del Compartido no se vende: pásalo antes a tu almacén.</span></div>;
+          return <div className="text-[13px] mt-1 text-parchment" data-testid="item-card-buyer"><span className="inline-flex items-center gap-2"><PixelIcon rows={VENDOR_TAB_ICONS.shop} size={16} color={VENDORS[w].color} /><b style={{ color: VENDORS[w].color }}>{BUYER_NAME[w]}</b>{mode === 'merchant' && a === w && !st.locked ? <span className="text-gold ml-1">· {vendorSellPrice(w, st.itemId, st)} oro{st.qty > 1 ? ' c/u' : ''}</span> : null}</span>{st.locked ? <span className="flex items-center gap-2 mt-1 text-stone-300"><InlineLock />Protegido</span> : null}</div>; })()}
         <div className="mt-2"><ItemActions loc={loc} mode={mode} onClear={onClear} buttonsOnly /></div>
       </div>
     </div>
   );
 }
+

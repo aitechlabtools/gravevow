@@ -42,7 +42,7 @@ import { addBleed, regionCap } from '../../core/anatomy';
 import { withBody } from './medicalActions';
 import { receptionBlock } from '../../core/refuge';
 
-import { payInsurance } from '../../core/insurance';
+import { buyInsurance, consumeInsurance } from '../../core/insurance';
 import type { EquipSlot } from '../../core/types';
 export const expeditionActions = {
 
@@ -72,10 +72,10 @@ export const expeditionActions = {
     const dungeon = first ? CRYPTS_OF_UMBRAVEL : generateDungeon(seed, { zone: zoneId, subzone: sub.id, captive, wanderer: !!enc.who });
     // Seguro por bajada: se cobra al bajar y cubre solo esta incursión
     let insured: string[] = [];
-    if (insure && !first) {
-      const paid = payInsurance(p, insure);
-      if (!paid.ok) return invError(paid.error);
-      p = paid.profile; insured = paid.uids;
+    // 04/12: se paga al momento en Valerius (o en «Asegurar y bajar»); aquí solo se gasta lo pagado que llevas puesto
+    if (!first) {
+      if (insure?.length) { const paid = buyInsurance(p, insure); if (!paid.ok) return invError(paid.error); p = paid.profile; }
+      const used = consumeInsurance(p); p = used.profile; insured = used.uids;
     }
     const started = startExpedition(p, Date.now());
     const kael = { ...p.kael, missStreak: first || sub.zone !== 'mazmorra' ? p.kael.missStreak : enc.kaelStreak };

@@ -42,7 +42,6 @@ const st = (p) => p.evaluate(() => { const s = window.__GRAVEVOW__.getState(); r
     // 1 · Ordenador: Aldric con 7777 de oro. Recordatorio en el menú, exportar archivo y código.
     const pc = await page(b, { viewport: { width: 1920, height: 1080 } });
     await newHero(pc, 'Aldric', 7777);
-    if (!(await pc.$('[data-testid=backup-reminder]'))) fail('ordenador: falta el recordatorio de copia en el menú');
     await pc.act('btn-backup');
     await pc.screenshot({ path: `${OUT}/escritorio-copia.png` });
     const [dl] = await Promise.all([pc.waitForEvent('download'), pc.act('btn-export-file')]);

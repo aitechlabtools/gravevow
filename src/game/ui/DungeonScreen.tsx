@@ -1,3 +1,4 @@
+import { DeskSheet } from './DeskSheet';
 import { NeedsDots, NeedsStrip, nextText } from './NeedsBars';
 import { BodyMap, StatusNeeds } from './EstadoParts';
 import { usefulOn } from './BodyFigure';
@@ -36,7 +37,7 @@ import { FullscreenButton } from './FullscreenButton';
 import { HudIcon } from './hudIcons';
 import { TOUCH_CFG, safe, useTouchSize } from '../../config/touch';
 import { getMerc } from '../../core/data/mercenaries';
-import { mercBaseStats, STANCE_DESC, STANCE_NAME } from '../../core/mercenaries';
+import { mercBaseStats } from '../../core/mercenaries';
 import { getWanderer } from '../../core/data/wanderers';
 import { monsterUrl } from '../../shared/art';
 import { TutorialGuide } from './TutorialGuide';
@@ -124,6 +125,7 @@ export function DungeonScreen() {
       <div ref={host} className="absolute inset-0" data-testid="game-canvas" />
       <div className="vignette" />
       <Hud />
+      <DeskSheet />
       {touch && <TouchControls />}
       {modal?.type === 'loot' && <LootModal />}
       {modal?.type === 'rival' && <RivalModal />}
@@ -240,7 +242,7 @@ function Companions({ width }: { width: string }) {
               <span className="w-9 h-9 bg-black/40 border border-stone-700 overflow-hidden flex items-end justify-center shrink-0"><MonsterSprite sprite={m.sprite} scale={2} /></span>
               <span className="min-w-0">
                 <span className="text-xs text-heal block truncate">Aliado · {m.name}</span>
-                <span className="text-[12px] text-stone-400">⛨ {merc.rescued ? 'Rescatado' : 'Contrato de Grizk'} · {STANCE_NAME[merc.stance]}</span>
+                <span className="text-[12px] text-stone-400">⛨ {merc.rescued ? 'Rescatado' : 'Contrato de Grizk'}</span>
               </span>
             </div>
             <Bar value={merc.hp} max={mercBaseStats(m).maxHp} color="#5fd19a" />
@@ -713,10 +715,7 @@ function MercModal() {
   return (
     <TalkPanel sprite={m.sprite} name={m.name} testId="merc-modal" onClose={() => actions.closeModal()} closeTestId="merc-close"
       side={<span className="talk-tag text-heal">{ms.rescued ? 'Rescatado' : `Contrato · ${contract?.left ?? 0}`} · ♥ {ms.hp}/{mercBaseStats(m).maxHp} · {ms.potions} pociones</span>}
-      line={STANCE_DESC[ms.stance]}>
-      <TalkActs>{(['aggressive', 'cautious'] as const).map((st) => (
-        <button key={st} className={`btn ${ms.stance === st ? 'btn-gold' : ''}`} onClick={() => actions.setMercStance(st)} data-testid={`merc-stance-${st}`}>{STANCE_NAME[st]}</button>
-      ))}</TalkActs>
+      line={m.hire ?? 'Aquí estoy. Tú abres camino.'}>{null}
     </TalkPanel>
   );
 }
@@ -996,7 +995,7 @@ function InvBagColumn({ sel, setSel, onOpen, onSelect, onEmpty, lootId, onQuickB
       </div>)}
       {!colPocket && <div className={`${phone ? 'mt-2' : 'mt-3'} flex items-center gap-3`} data-testid="pocket-row">
         <GridView grid={exp.pocket} container="pocket" cols={3} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={onSelect ?? setSel} onEmpty={onEmpty} onQuick={(l) => (onOpen ? onOpen(l) : actions.quickMove(l, 'backpack'))} />
-        <span className="pocket-lock text-gold flex items-center gap-2" title="Bolsillo seguro: no se pierde al morir" aria-label="Bolsillo seguro"><LockGlyph /><span className="font-display text-sm tracking-wider">Bolsillo</span></span>
+        <span className="pocket-lock text-gold flex items-center gap-2" title="Bolsillo seguro: no se pierde al morir" aria-label="Bolsillo seguro"><LockGlyph scale={3} /><span className="al-box-t pocket-word" style={{ margin: 0 }}>Bolsillo</span></span>
       </div>}
       {!tutorial && <CarryBar className={phone ? 'mt-2 carry-fit' : 'mt-3'} />}
     </div>

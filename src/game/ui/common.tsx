@@ -101,7 +101,7 @@ export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false, b
   const touch = useIsTouch();
   const [picker, setPicker] = useState<'withdraw' | 'split' | 'stack' | null>(null);
   useHotkey('r', () => { if (loc && loc.kind === 'grid') actions.rotate(loc); }, !!loc && loc.kind === 'grid' && loc.container !== 'loot' && loc.container !== 'pocket');
-  if (!loc) return <div className="text-stone-400 text-sm italic font-body">{touch ? 'Toca un objeto para ver sus acciones.' : 'Selecciona un objeto para ver sus acciones. Doble clic: acción rápida · Clic derecho: mover · Arrastra para colocar.'}</div>;
+  if (!loc) return <div className="text-stone-400 text-sm italic font-body">{touch ? 'Toca un objeto para ver sus acciones.' : 'Doble clic: usar o equipar · Clic derecho: ficha · Arrastra para colocar.'}</div>;
   const c = containersFor(s, lootId);
   const st = c ? stackAt(c, loc) : null;
   if (!st) return <div className="text-stone-400 text-sm italic font-body">Selecciona un objeto.</div>;
@@ -153,6 +153,10 @@ export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false, b
         from={<span className="font-body text-lg">Monedas de oro · <b className="text-gold">{st.qty}</b></span>}
         confirm={(n) => `Separar ${n}`} note="Las que separes irán a la casilla libre más cercana."
         onConfirm={(n) => actions.splitGold(loc, n)} />);
+  // 04/12: en escritorio, en los mercaderes la ficha lleva un solo botón: el de la pestaña (vender / añadir a la cesta). En el Alijo y en táctil, todos.
+  if (mode === 'merchant' && !touch) { const keep = btns.filter((x) => { const k = (x as { props?: { ['data-testid']?: string } })?.props?.['data-testid']; return k === 'act-basket' || k === 'act-sell' || k === 'nobuy-hint' || (x as { key?: string })?.key === 'nosell' || (x as { key?: string })?.key === 'nobuy'; }); btns.length = 0; btns.push(...keep); }
+  // 04/12: con un número impar de botones, el principal (el primero) va abajo a todo el ancho y el resto, de dos en dos, encima
+  if (bar && btns.length > 1 && btns.length % 2 === 1) { const main = btns.shift()!; btns.push(<div key="main-wide" className="col-span-2 grid [&>button]:w-full">{main}</div>); }
   if (buttonsOnly && bar) return <div className="grid grid-cols-2 gap-2 w-full [&>button:only-child]:col-span-2 [&>span]:col-span-2" data-testid="item-actions">{btns}{pickerModal}</div>;
   if (buttonsOnly) return <div className="flex gap-2 flex-wrap" data-testid="item-actions">{btns}{pickerModal}</div>;
   return (

@@ -20,7 +20,8 @@ import { cachedUrl, drawFloorTs, iconUrl, monsterUrl, TILESETS } from '../../sha
 import { useLayout } from '../../config/ui';
 import { sfx } from '../audio';
 import { Px, useFitScale } from './QuestNotes';
-import { bookIcon, crownIcon, floorShadow, lockIcon, skullIcon } from './uiIcons';
+import { bookIcon, crownIcon, floorShadow, skullIcon } from './uiIcons';
+import { LockGlyph } from './inventory';
 
 const STAT_NAMES: [keyof import('../../core/types').Stats, string][] = [['maxHp', 'Vida'], ['atk', 'Ataque'], ['def', 'Defensa'], ['mag', 'Magia'], ['res', 'Resistencia'], ['spd', 'Velocidad'], ['crit', 'Crítico'], ['eva', 'Evasión']];
 /** Color plano del borde según lo que sabes (colores del juego): piedra, bronce = oro apagado, plata y oro. */
@@ -113,7 +114,7 @@ function Locked({ need, kills, what }: { need: number; kills: number; what: stri
   const n = Math.max(1, need - kills);
   return (
     <div className="bsec locked" data-testid="beast-locked">
-      <div className="bsec-t"><Px src={lockIcon(2)} />{what}</div>
+      <div className="bsec-t"><LockGlyph />{what}</div>
       <div className="font-body text-[16px] text-stone-400">Derrótala {n === 1 ? 'una vez más' : `${n} veces más`}</div>
     </div>
   );

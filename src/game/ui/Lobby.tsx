@@ -23,6 +23,7 @@ import type { VendorTarget } from './VendorsTab';
 import { PillBar, type PillTab } from './kit';
 import { useLayout } from '../../config/ui';
 import { ClassUnlockNotice } from './ClassSkills';
+import { DeskSheet } from './DeskSheet';
 
 export type LobbyTab = 'play' | 'character' | 'stash' | 'estado' | 'merchants' | 'quests' | 'bestiary' | 'shop';
 
@@ -79,10 +80,16 @@ export function Lobby() {
         <button className={`flex items-center shrink-0 text-left ${layout === 'phone' ? 'gap-1.5' : 'gap-2'}`} style={{ minHeight: 44, minWidth: 44 }} data-testid="nav-chip"
           onClick={() => { sfx('click'); setSwitcher(!switcher); }} aria-label="Cambiar de personaje" aria-expanded={switcher}>
           <div className={`${layout === 'phone' ? 'w-8 h-8' : 'w-10 h-10'} flex items-end justify-center overflow-hidden bg-[#0d0c11] border-2 ${switcher ? 'border-gold' : 'border-stone-700'}`}><PlayerSprite scale={layout === 'phone' ? 1 : 2} animate={false} /></div>
-          <div className={`nav-chip-txt min-w-0 ${layout === 'phone' ? 'w-[74px]' : 'w-28'} leading-tight`}>
-            <div className={`font-display truncate ${layout === 'phone' ? 'text-xs' : 'text-sm'}`}><span data-testid="hero-name">{ch.name}</span> <span className="text-gold">▾</span></div>
-            <div className="text-[12px] text-stone-300 truncate">{layout === 'phone' ? 'Nv' : `${className(ch.classId, ch.appearance.sex)} · Nv`} <span data-testid="hero-level">{ch.level}</span></div>
+          <div className={`nav-chip-txt min-w-0 ${layout === 'phone' ? 'w-[96px]' : 'w-28'} leading-tight`}>
+            {layout === 'phone' ? <>
+              {/* 04/12: en el móvil, nombre y nivel en una línea y la barra de experiencia más gruesa debajo */}
+              <div className="flex items-baseline gap-1.5 min-w-0"><span className="font-display text-xs truncate" data-testid="hero-name">{ch.name}</span><span className="text-[12px] text-gold shrink-0">Nv <span data-testid="hero-level">{ch.level}</span></span></div>
+              <div className="h-2 bg-stone-800 mt-1 border border-stone-700"><div className="h-full bg-arcane" style={{ width: `${xpPct}%` }} /></div>
+            </> : <>
+            <div className="font-display truncate text-sm"><span data-testid="hero-name">{ch.name}</span> <span className="text-gold">▾</span></div>
+            <div className="text-[12px] text-stone-300 truncate">{`${className(ch.classId, ch.appearance.sex)} · Nv`} <span data-testid="hero-level">{ch.level}</span></div>
             <div className="h-1 bg-stone-800 mt-1"><div className="h-full bg-arcane" style={{ width: `${xpPct}%` }} /></div>
+            </>}
           </div>
         </button>
         </div>
@@ -101,7 +108,7 @@ export function Lobby() {
 
       <main className="flex-1 min-h-0 relative">
         <div key={tab} className="fade-in h-full">
-          {tab === 'play' && <Jugar onNavigate={(t) => { if (t === 'contracts') setVendorTarget({ vendor: 'grizk', view: 'contracts' }); go(t === 'contracts' ? 'merchants' : t); }} />}
+          {tab === 'play' && <Jugar onNavigate={(t) => { if (t === 'contracts') setVendorTarget({ vendor: 'grizk', view: 'contracts' }); if (t === 'insure') setVendorTarget({ vendor: 'valerius', view: 'insure' }); go(t === 'contracts' || t === 'insure' ? 'merchants' : t); }} />}
           {tab === 'character' && <Personaje onStash={() => go('stash')} />}
           {tab === 'stash' && <Alijo onShop={() => go('shop')} />}
           {tab === 'estado' && <Alijo section="status" onShop={() => go('shop')} />}
@@ -113,7 +120,8 @@ export function Lobby() {
       </main>
       {switcher && <CharacterSwitcher onClose={() => setSwitcher(false)} />}
       {settings && <SettingsModal onClose={() => setSettings(false)} onExit={() => actions.goto('title')} guideOnly={settings === 'guide'} />}
-      {profile.tutorialSeen.lobby && <ClassUnlockNotice />}
+      <DeskSheet />
+      {profile.tutorialSeen.lobby && <ClassUnlockNotice onOpen={() => go('character')} />}
     </div>
   );
 }

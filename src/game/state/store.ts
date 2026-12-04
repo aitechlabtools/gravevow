@@ -57,7 +57,7 @@ import { healBody } from '../../core/anatomy';
 import { applyContainers, loadNow, containersFor, dev, equipCtx, getSave, getState, initial, invError, kept, recordFound, refreshRoster, requestPersist, saveNow, set, ss, state, toast } from './internals';
 import type { Bag, GameState, Screen } from './internals';
 
-import { collectReforged } from '../../core/insurance';
+import { buyInsurance, collectReforged, refundInsurance } from '../../core/insurance';
 import type { EquipSlot } from '../../core/types';
 export type { Screen, RosterEntry, Toast, CombatKind, CombatSession, LootSession, Modal, Bag, DungeonHud, TutorialRun, GameState } from './internals';
 export { getState, subscribe, useGame, getSave, getActiveCharacterId, toast, containersFor, holdsToasts, tutorialFrozen, dev, tutorialDoneOnDevice } from './internals';
@@ -1088,6 +1088,21 @@ export const actions = {
   setInsurePlan(slots: EquipSlot[]) {
     const p = state.profile;
     if (p) set({ profile: { ...p, insurePlan: slots } });
+  },
+  /** 04/12: compra o devuelve el seguro de unas ranuras al momento. */
+  insureNow(slots: EquipSlot[], on: boolean) {
+    const p = state.profile; if (!p) return;
+    const r = on ? buyInsurance(p, slots) : refundInsurance(p, slots.map((sl) => p.equipment[sl]?.uid).filter((x): x is string => !!x));
+    if (!r.ok) { toast(r.error, 'danger'); return; }
+    set({ profile: r.profile }); void saveNow();
+  },
+  setClassAsk(on: boolean) {
+    const p = state.profile;
+    if (p) set({ profile: { ...p, classAsk: on } });
+  },
+  setHealAsk(on: boolean) {
+    const p = state.profile;
+    if (p) set({ profile: { ...p, healAsk: on } });
   },
   setInsureAsk(on: boolean) {
     const p = state.profile;

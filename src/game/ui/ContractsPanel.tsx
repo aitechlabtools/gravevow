@@ -1,5 +1,5 @@
 import { InlineLock } from './inventory';
-// Contratos de Grizk: rejilla de bustos por zona y ficha del elegido (duración, actitud y contratar).
+// Contratos de Grizk: rejilla de bustos por zona y ficha del elegido (duración y contratar).
 // Rediseño visual del 22/11 (maqueta en mockups/contratos). Estilos: bloque «Contratos de Grizk» de game.css.
 import { useEffect, useRef, useState } from 'react';
 import { actions, useGame } from '../state/store';

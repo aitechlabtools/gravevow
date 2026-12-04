@@ -313,7 +313,7 @@ function SkillsPanel({ k, focus, onFocus, earned, tab, onTab, fixed }: { k: Retu
   );
   return (
     <div className="flex flex-col flex-1 min-h-0" data-testid="class-path">
-      {!fixed && <div className="mb-2 shrink-0"><IconSeg options={[{ id: 'atk', label: 'Ataques', icon: SWORD_ICON }, { id: 'class', label: 'Habilidad de clase', icon: TAB_ICONS.character }]} value={tab} onChange={onTab} testId="skills-tab" /></div>}
+      {!fixed && <div className="mb-2 shrink-0 flex items-center gap-3"><IconSeg options={[{ id: 'atk', label: 'Ataques', icon: SWORD_ICON }, { id: 'class', label: 'Habilidad de clase', icon: TAB_ICONS.character }]} value={tab} onChange={onTab} testId="skills-tab" />{canUnlock && <span className="hb-note ok hb-unlock-tag" data-testid="class-note">Desbloqueo disponible</span>}</div>}
       {tab === 'atk' ? (
         <div className="flex-1 min-h-0 overflow-y-auto scroll-thin pr-1">
           {hand(k.right.label, C.weapon, k.right.items)}
@@ -321,8 +321,7 @@ function SkillsPanel({ k, focus, onFocus, earned, tab, onTab, fixed }: { k: Retu
         </div>
       ) : (
         <div className="flex-1 min-h-0 flex flex-col gap-2 overflow-y-auto scroll-thin pr-1" data-testid="class-list">
-          {canUnlock ? <p className="hb-note ok" data-testid="class-note">¡Puedes desbloquear una habilidad! Elige cuál.</p>
- : null}
+          {fixed && canUnlock && <p className="hb-note ok hb-unlock-tag self-start !ml-0" data-testid="class-note">Desbloqueo disponible</p>}
           {cls.classSkills.map((id) => {
             const sk = getSkill(id); const own = unlocked.includes(id); const eq = id === equipped;
             return (

@@ -5,7 +5,7 @@ import { durability, isBroken, maxDurability, wearLevel } from '../../core/durab
 import { WEAR_COLOR } from '../../config/durability';
 import { AFFIXES, stackName, stackRarity, stackStats } from '../../core/data/rarity';
 import { QUALITIES } from '../../core/data/forge';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { foodGain } from './NeedsBars';
 import { needsOf } from '../../core/needs';
 import { FOOD } from '../../config/food';
@@ -23,6 +23,7 @@ import { BUYER_NAME, PLACE, sellable, whoBuys } from '../../core/sellRoutes';
 import { VENDORS } from '../../core/data/vendors';
 import { iconUrl } from '../../shared/art';
 import { actions, useGame } from '../state/store';
+import { useLayout } from '../../config/ui';
 import { getSkill } from '../../core/data/skills';
 
 export const SLOT_LABELS: Record<EquipSlot, string> = {
@@ -219,8 +220,37 @@ function useItemHint(itemId: string | undefined): boolean {
 let lastPointer = 'mouse';
 if (typeof window !== 'undefined') window.addEventListener('pointerdown', (e) => { lastPointer = e.pointerType; }, true);
 
+/** 04/12 (escritorio con ratón): clic derecho abre la ficha grande por la derecha; la muestra <DeskSheet /> (Lobby y mazmorra). */
+export type DeskSheetReq = { loc: Loc; mode: InvMode; lootId?: string } | null;
+export const openDeskSheet = (r: DeskSheetReq) => window.dispatchEvent(new CustomEvent('gv:desk-sheet', { detail: r }));
+/** Doble clic en escritorio: usar, comer o equipar; en una ranura de equipo, quitar. */
+function deskUse(loc: Loc, stack: ItemStack) {
+  if (loc.kind === 'equip') return actions.unequip(loc);
+  const d = getItem(stack.itemId);
+  if (d.slot) return actions.quickEquip(loc);
+  if (d.use) return actions.useItem(loc);
+}
+
+/** 04/12: ventanita al pasar el ratón: a la derecha de la casilla si cabe; si no, a la izquierda. En vertical, sin salirse de la pantalla. */
+function TipBox({ at, children }: { at: DOMRect; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    const w = el.offsetWidth, h = el.offsetHeight, M = 8, W = window.innerWidth, H = window.innerHeight;
+    const left = at.right + M + w <= W - M ? at.right + M : at.left - M - w >= M ? at.left - M - w : Math.max(M, Math.min(W - w - M, at.left));
+    const top = Math.max(M, Math.min(H - h - M, at.top));
+    setPos({ left, top });
+  }, [at]);
+  return <div ref={ref} className="fixed z-[100] pointer-events-none" style={{ left: pos?.left ?? -9999, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}>{children}</div>;
+}
+
+/** 04/12: de dónde vino la última acción alternativa (Shift + clic mueve; clic derecho, en el Alijo de escritorio, equipa o usa). */
+let altVia: 'shift' | 'context' = 'shift';
+export const lastAltVia = () => altVia;
+
 export function ItemSlot({ stack, loc, lootId, equipment, mode, selected, placeholderIcon, label, onSelect, onQuick, onAlt, onEmpty, big, cell, movingItemId, marked, fit }: SlotProps) {
-  const [tip, setTip] = useState<{ x: number; y: number } | null>(null);
+  const [tip, setTip] = useState<DOMRect | null>(null);
   const rarity = stack ? RARITY_INFO[stackRarity(stack, getItem(stack.itemId))] : null;
   const who = useGame((s) => s.profile?.character);
   const sdef = stack ? getItem(stack.itemId) : null;
@@ -239,7 +269,11 @@ export function ItemSlot({ stack, loc, lootId, equipment, mode, selected, placeh
   const filtered = !!stack && !!filt && shelf && !filt(stack);
   // Seguro por bajada: sello en lo asegurado (solo mientras dura la bajada)
   const insured = useGame((s) => s.expedition?.insured);
-  const sealScale = typeof window !== 'undefined' && window.innerWidth >= 1600 ? 2 : 1;
+  // 04/12: en el Bastión, el sello también marca las piezas puestas con el seguro ya pagado
+  const paidIns = useGame((s) => !s.expedition && !!stack && !!s.profile?.insuredPaid?.some((x) => x.uid === stack.uid));
+  const layoutNow = useLayout();
+  const deskMouse = layoutNow === 'desktop' && lastPointer !== 'touch';
+  const sealScale = layoutNow === 'phone' ? 1 : 2; // 04/12: iconos de esquina (14 px; 7 en móvil)
   const dropRaw = JSON.stringify({ type: 'loc', loc, lootId });
   const drag = useDrag();
   const over = !!drag && !drag.back && drag.over === dropRaw;
@@ -252,7 +286,7 @@ export function ItemSlot({ stack, loc, lootId, equipment, mode, selected, placeh
     <div
       data-testid={testId}
       data-item={stack?.itemId ?? ''}
-      className={`slot ${big ? 'slot-big' : ''} ${over ? 'drag-over' : ''} ${selected && !dragging ? 'selected' : ''} ${dragging ? 'is-lifted' : ''} ${marked ? 'is-marked' : ''} ${fits === true ? 'drop-ok' : fits === false ? 'drop-dim' : ''} ${fit ? 'fit-' + fit : ''} ${hinted ? 'slot-hint' : ''} ${noBuy ? 'slot-nobuy' : ''} ${filtered ? 'slot-filtered' : ''}`}
+      className={`slot ${big ? 'slot-big' : ''} ${over ? 'drag-over' : ''} ${selected && !dragging ? 'selected' : ''} ${dragging ? 'is-lifted' : ''} ${marked ? 'is-marked' : ''} ${fits === true ? 'drop-ok' : fits === false ? 'drop-dim' : ''} ${fit ? 'fit-' + fit : ''} ${hinted ? 'slot-hint' : ''} ${noBuy ? 'slot-nobuy' : ''} ${filtered ? 'slot-filtered' : ''} ${stack && (insured?.includes(stack.uid) || paidIns) ? 'slot-ins' : ''}`}
       style={{
         ...(rarity ? { borderColor: rarity.color + 'aa', boxShadow: `inset 0 0 0 1px #07060a, inset 0 0 14px ${rarity.color}33` } : {}),
         ...(cell ? { gridColumn: `${cell.col} / span ${cell.w}`, gridRow: `${cell.row} / span ${cell.h}` } : {}),
@@ -260,18 +294,29 @@ export function ItemSlot({ stack, loc, lootId, equipment, mode, selected, placeh
       }}
       data-drop={dropRaw}
       onPointerDown={(e) => { if (stack) { setTip(null); startPointerDrag(e, loc, stack.itemId, lootId, stackSize(stack), stack.uid); } }}
-      onClick={(e) => { if (dragJustEnded()) return; if (stack && e.shiftKey && onAlt) { onAlt(loc, stack); return; } if (stack) onSelect?.(loc); else onEmpty?.(loc); }}
-      onDoubleClick={() => stack && !dragJustEnded() && onQuick?.(loc, stack)}
+      onClick={(e) => {
+        if (dragJustEnded()) return;
+        // 04/12: Ctrl + clic protege o desprotege (mochila, almacén y compartido, en el Bastión)
+        if (stack && (e.ctrlKey || e.metaKey) && mode !== 'dungeon' && loc.kind === 'grid' && (loc.container === 'backpack' || loc.container === 'stash' || loc.container === 'shared')) { actions.toggleLock(loc); return; }
+        if (stack && e.shiftKey && onAlt) { altVia = 'shift'; onAlt(loc, stack); return; }
+        if (stack) onSelect?.(loc); else onEmpty?.(loc);
+      }}
+      onDoubleClick={() => {
+        if (!stack || dragJustEnded()) return;
+        if (deskMouse && !(loc.kind === 'grid' && loc.container === 'loot') && mode !== 'merchant') { setTip(null); deskUse(loc, stack); return; }
+        onQuick?.(loc, stack);
+      }}
       onContextMenu={(e) => {
         e.preventDefault();
         // En táctil, mantener pulsado es para arrastrar: no hace la acción del clic derecho
-        if (stack && lastPointer !== 'touch') onAlt?.(loc, stack);
+        if (stack && deskMouse) { setTip(null); openDeskSheet({ loc, mode: mode ?? 'lobby', lootId }); return; }
+        if (stack && lastPointer !== 'touch') { altVia = 'context'; onAlt?.(loc, stack); }
       }}
       onPointerEnter={(e) => {
         // Solo con ratón: en táctil la ficha del objeto sustituye a esta ventanita
         if (!stack || e.pointerType !== 'mouse') return;
         const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-        setTip({ x: r.right + 8, y: r.top });
+        setTip(r);
       }}
       onPointerLeave={() => setTip(null)}
       title={!stack && label ? label : undefined}
@@ -280,9 +325,9 @@ export function ItemSlot({ stack, loc, lootId, equipment, mode, selected, placeh
         ? <img src={iconUrl(stack.qty <= 3 ? 'coins1' : stack.qty <= 7 ? 'coins2' : 'coins3', 3)} width={36} height={36} alt="Monedas de oro" className="pixelated" draggable={false} />
         : <ItemIcon itemId={stack.itemId} size={cell && Math.min(cell.w, cell.h) > 1 ? 84 : big ? 48 : 36} />) : placeholderIcon ? <img src={iconUrl(placeholderIcon, 3)} width={30} height={30} className="pixelated opacity-15" alt="" draggable={false} /> : null}
       {stack && stack.qty > 1 && <span className="qty">{stack.qty}</span>}
-      {stack && insured?.includes(stack.uid) && <span className="slot-seal"><Seal scale={sealScale} /></span>}
+      {stack && (insured?.includes(stack.uid) || paidIns) && <span className="slot-seal" data-testid="slot-seal" title="Asegurada" aria-label="Asegurada"><InsGlyph scale={sealScale} /></span>}
       {stack && (() => { const w = wearLevel(stack); return w === 'ok' ? null : <span className="slot-wear" data-testid="slot-wear" data-wear={w} style={{ background: WEAR_COLOR[w], width: w === 'broken' ? '100%' : `${Math.max(8, Math.round((durability(stack) / maxDurability(stack)) * 100))}%` }} title={w === 'broken' ? 'Rota' : 'Desgastada'} />; })()}
-      {stack && stack.locked && <span className="slot-lock" title="Protegido: no se vende ni se desguaza" aria-label="Protegido" data-testid="slot-lock"><LockGlyph /></span>}
+      {stack && stack.locked && <span className="slot-lock" title="Protegido: no se vende ni se desguaza" aria-label="Protegido" data-testid="slot-lock"><LockGlyph scale={sealScale} color="#e8e2d4" /></span>}
       {marked && <span className="mark-coin" aria-label="Marcado para vender" data-testid="slot-marked" />}
       {stack && capacityOf(stack) > 0 && <span className="qty" data-testid="slot-gold" style={{ color: stack.gold ? '#f2c75a' : '#a8a29e', fontSize: cell && cell.w > 1 ? 13 : 12 }}>{stack.gold ?? 0}/{capacityOf(stack)}</span>}
       {stack && loc.kind === 'grid' && !tooHigh && !wrongClass && upgrade && <span className="slot-up" title="Mejor que lo que llevas puesto" data-testid="slot-upgrade">▲</span>}
@@ -292,9 +337,7 @@ export function ItemSlot({ stack, loc, lootId, equipment, mode, selected, placeh
         </span>
       )}
       {tip && stack && !drag && createPortal(
-        <div className="fixed z-[100] pointer-events-none" style={{ left: Math.min(tip.x, window.innerWidth - 270), top: Math.min(tip.y, window.innerHeight - 280) }}>
-          <ItemTooltip stack={stack} equipment={equipment} mode={mode} />
-        </div>,
+        <TipBox at={tip}><ItemTooltip stack={stack} equipment={equipment} mode={mode} /></TipBox>,
         document.body,
       )}
     </div>
@@ -473,7 +516,13 @@ export function BagLockedCells({ used }: { used: number }) {
 
 /** 03/12: candado pixelado en línea con el texto (sustituye al emoji). */
 export function InlineLock() { return <span className="inline-block align-[-2px] mr-1" style={{ lineHeight: 0 }}><LockGlyph /></span>; }
-export function LockGlyph({ scale = 2 }: { scale?: number } = {}) {
+export function LockGlyph({ scale = 2, color = '#e8b33a' }: { scale?: number; color?: string } = {}) {
   const R = ['..###..', '.#...#.', '.#...#.', '#######', '###.###', '###.###', '#######', '#######'];
-  return <svg width={7 * scale} height={8 * scale} viewBox="0 0 7 8" shapeRendering="crispEdges" aria-hidden>{R.flatMap((r, y) => [...r].map((c, x) => c === '#' ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#e8b33a" /> : null))}</svg>;
+  return <svg width={7 * scale} height={8 * scale} viewBox="0 0 7 8" shapeRendering="crispEdges" aria-hidden>{R.flatMap((r, y) => [...r].map((c, x) => c === '#' ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={color} /> : null))}</svg>;
+}
+/** 04/12: escudo verde con marca: pieza asegurada (esquina superior izquierda de la casilla). */
+export function InsGlyph({ scale = 2 }: { scale?: number } = {}) {
+  // 04/12: escudo verde liso (pieza asegurada)
+  const R = ['#######', '#ggggg#', '#ggggg#', '#ggggg#', '.#ggg#.', '..###..', '...#...'];
+  return <svg width={7 * scale} height={7 * scale} viewBox="0 0 7 7" shapeRendering="crispEdges" aria-hidden>{R.flatMap((r, y) => [...r].map((c, x) => c === '.' ? null : <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={c === '#' ? '#3f8f4a' : '#7fd07f'} />))}</svg>;
 }

@@ -12,7 +12,7 @@ import { STAT_LABELS } from '../../core/data/classes';
 import { SLOT_LABELS, compareWithEquipped } from './inventory';
 import { SheetHead, SheetStats } from './ItemSheet';
 import { stationArtUrl, STATION_ART_W, STATION_ART_H } from './stationArt';
-import { MATERIAL_SOURCES, STATION_FX } from '../../config/stations';
+import { MATERIAL_SOURCES } from '../../config/stations';
 import { VENDORS, type VendorId } from '../../core/data/vendors';
 import { getItem, RARITY_INFO } from '../../core/data/items';
 import { craftBlock, fineChance, maxCraftable, needs, recipeLock, stationLevel, stationRecipes, batchLimit, recipeFor } from '../../core/crafting';
@@ -24,6 +24,7 @@ import { isCover } from '../../core/inventory';
 import { ItemIcon } from './inventory';
 import { sfx } from '../audio';
 import { Modal } from './common';
+import { iconUrl } from '../../shared/art';
 import type { ItemStack } from '../../core/types';
 import type { VendorView } from './VendorsTab';
 
@@ -93,7 +94,7 @@ export function StationCard({ id, onGo, onEnter }: { id: ModuleId; onGo?: GoTo; 
           <div className="text-sm"><span className="text-stone-400">{locked ? 'Reconstrucción' : `Nivel ${lvl + 1}`}: </span><span className="text-parchment">{next.name}.</span> <span className="text-stone-300">{next.effect}</span></div>
           <CostLines id={id} onGo={onGo} hints={locked || id === 'cot'} />
           <button className="btn btn-gold" style={BTN} disabled={!!block} onClick={() => actions.upgradeModule(id)} data-testid={`upgrade-${id}`}>
-            {locked ? 'Reconstruir' : `Mejorar · nivel ${lvl + 1}`}
+            {locked ? 'Reconstruir' : '▲ Mejorar'}
           </button>
         </div>
       ) : <div className="text-xs text-gold mt-auto" data-testid={`upgrade-max-${id}`}>Nivel 3/3 · está al máximo.</div>}
@@ -124,7 +125,7 @@ export function LevelMarks({ lvl, testId }: { lvl: number; testId?: string }) {
 }
 
 /** Arte de la estación dentro del arco: en ruinas (marcador con cascotes) si no está reconstruida; «▲ Mejora» o «!» si hay algo que hacer. */
-export function StationArt({ id, scale }: { id: ModuleId; scale: number }) {
+export function StationArt({ id, scale, badge = true }: { id: ModuleId; scale: number; /** 04/12: sin la etiqueta encima (va en la fila de abajo) */ badge?: boolean }) {
   const profile = useGame((s) => s.profile)!;
   const lvl = refugeOf(profile)[id];
   const ready = !upgradeBlock(profile, id);
@@ -134,7 +135,7 @@ export function StationArt({ id, scale }: { id: ModuleId; scale: number }) {
       <div className="pb-2 pt-4">
         <img src={stationArtUrl(id, locked, lvl)} className="pixelated" alt={locked ? 'En ruinas' : ''} draggable={false} style={{ width: STATION_ART_W * scale, height: STATION_ART_H * scale }} />
       </div>
-      {!locked && ready && <span className="st-up" data-testid={`upgrade-ready-${id}`}>▲ Mejora</span>}
+      {badge && !locked && ready && <span className="st-up" data-testid={`upgrade-ready-${id}`}>▲ Mejora</span>}
       {locked && ready && <span className="st-dot" aria-label="Ya puedes reconstruirla" data-testid={`ask-ready-${id}`}>!</span>}
     </>
   );
@@ -238,7 +239,7 @@ export function StationDetail({ id, onGo, children }: { id: ModuleId; onUse?: (i
               <CostLines id={id} onGo={onGo} hints={locked || id === 'cot'} />
               <button className={`btn font-display tracking-[0.12em] uppercase ${block ? '' : 'btn-gold'}`} style={{ minHeight: 'max(44px, var(--btn-h))' }} disabled={!!block}
                 onClick={() => { sfx('click'); actions.upgradeModule(id); setShowSide(false); }} data-testid={`upgrade-${id}`}>
-                {locked ? 'Reconstruir' : `▲ Mejorar · nivel ${lvl + 1}`}
+                {locked ? 'Reconstruir' : '▲ Mejorar'}
               </button>
             </div>
           ) : <div className="panel p-3 text-[13px] text-gold" data-testid={`upgrade-max-${id}`}>Nivel 3/3 · está al máximo.</div>;
@@ -251,15 +252,35 @@ export function StationDetail({ id, onGo, children }: { id: ModuleId; onUse?: (i
           {!phone && <div style={{ width: 150 }}><LevelMarks lvl={lvl} /></div>}
         </div>
         <span className="flex-1" />
-        {next ? <button className={`btn font-display ${block ? '' : 'btn-gold'}`} style={{ minHeight: 44 }} onClick={() => { sfx('click'); setShowSide(true); }} data-testid={`station-upgrade-${id}`}>↑ Mejorar a nivel {lvl + 1}</button>
+        {next ? <button className={`btn ${block ? '' : 'btn-gold'}`} style={{ minHeight: 44 }} onClick={() => { sfx('click'); setShowSide(true); }} data-testid={`station-upgrade-${id}`}>▲ Mejorar</button>
           : <span className="text-[13px] text-gold font-display" data-testid={`upgrade-max-${id}`}>Nivel máximo</span>}
       </div>
       <div className="min-w-0 min-h-0 flex-1">{children}</div>
-      {showSide && <Modal onClose={() => setShowSide(false)} testId={`station-upgrade-modal-${id}`}>
-        <div className="flex flex-col gap-3">
-          {cost}
-          {levelRows}
-          <button className="btn" style={{ minHeight: 44 }} onClick={() => setShowSide(false)}>Cerrar</button>
+      {showSide && <Modal wide={m.levels.slice(1).some((l) => levelGist(l.effect).length > 22)} onClose={() => setShowSide(false)} testId={`station-upgrade-modal-${id}`}>
+        {/* 04/12: niveles a la izquierda, requisitos a la derecha, Cerrar | Mejorar abajo */}
+        <div className="upm">
+          <h2 className="upm-title font-display">{next ? `Mejorar a nivel ${lvl + 1}` : 'Nivel máximo'}</h2>
+          <div className="upm-cols" style={{ ['--n' as string]: Math.max(3, (nextCost(profile, id)?.items.length ?? 0) + ((nextCost(profile, id)?.gold ?? 0) > 0 ? 1 : 0)) }}>
+            <section>
+              <span className="upm-cap">Niveles</span>
+              {[1, 2, 3].map((k) => (
+                <div key={k} className={`upm-row ${k <= lvl ? 'done' : k === lvl + 1 ? 'next' : 'lock'}`} data-testid={`station-level-${id}-${k}`} title={m.levels[k].effect}>
+                  <b className="font-display shrink-0">Nv {k}</b><span className="flex-1 min-w-0 leading-snug py-1.5">{levelGist(m.levels[k].effect)}</span>
+                  <span className="upm-mark">{k <= lvl ? '✓' : k === lvl + 1 ? '▲' : <InlineLock />}</span>
+                </div>
+              ))}
+            </section>
+            {next && <section data-testid={`station-cost-${id}`}>
+              <span className="upm-cap">Requisitos</span>
+              {(nextCost(profile, id)?.items ?? []).map((it) => { const have = ownedQty(profile, it.itemId); return (
+                <div key={it.itemId} className="upm-row"><ItemIcon itemId={it.itemId} size={22} /><span className="flex-1 min-w-0 truncate">{getItem(it.itemId).name}</span><b style={{ color: have >= it.qty ? OK : BAD }}>{have}/{it.qty}</b></div>); })}
+              {(nextCost(profile, id)?.gold ?? 0) > 0 && <div className="upm-row"><img src={iconUrl('coin', 2)} width={22} height={22} className="pixelated" alt="" /><span className="flex-1">Oro</span><b style={{ color: profile.gold >= nextCost(profile, id)!.gold ? OK : BAD }}>{nextCost(profile, id)!.gold}</b></div>}
+            </section>}
+          </div>
+          <div className="upm-foot">
+            <button className="btn" style={{ minHeight: 52 }} onClick={() => setShowSide(false)} data-testid={`upgrade-close-${id}`}>Cerrar</button>
+            {next && <button className={`btn ${block ? '' : 'btn-gold'}`} style={{ minHeight: 52 }} disabled={!!block} onClick={() => { sfx('click'); actions.upgradeModule(id); setShowSide(false); }} data-testid={`upgrade-${id}`}>▲ Mejorar</button>}
+          </div>
         </div>
       </Modal>}
     </div>
@@ -370,7 +391,7 @@ export function UpgradeButton({ id, onOpen }: { id: ModuleId; onOpen: (id: Modul
   const lvl = refugeOf(profile)[id];
   if (lvl < 1 || lvl >= 3) return <span className="text-[12px] text-gold" data-testid={`upgrade-max-${id}`}>Nivel 3/3 · máximo</span>;
   const ready = !upgradeBlock(profile, id);
-  return <button className={`btn text-xs font-display tracking-[0.08em] ${ready ? 'btn-gold' : ''}`} style={BTN} onClick={() => { sfx('click'); onOpen(id); }} data-testid={`upgrade-open-${id}`}>▲ Mejorar</button>;
+  return <button className={`btn ${ready ? 'btn-gold' : ''}`} style={BTN} onClick={() => { sfx('click'); onOpen(id); }} data-testid={`upgrade-open-${id}`}>▲ Mejorar</button>;
 }
 
 /** El Catre de Grizk (hostal de mercenarios): tu Descanso, «Dormir · N oro» y los tres niveles con su precio. */
@@ -384,34 +405,27 @@ export function CotPanel({ extra }: { extra?: React.ReactNode }) {
   // 03/12: misma estructura que las estaciones de fabricar: la franja (nivel y mejora) la pone StationDetail
   const recover = lvl >= 2 ? `100 % · −${lvl === 2 ? 10 : 15} % al bajar` : '100 %';
   return (
-    <div className="grid gap-3 h-full min-h-0" style={{ gridTemplateColumns: phone ? 'minmax(0,1fr) minmax(0,1fr)' : 'minmax(0,1fr) minmax(0,1fr)' }} data-testid="cot-panel">
+    // 04/12: una columna: catre y su nombre, barra de Descanso, recuperación y precio, y Dormir
+    <div className={`panel p-3 h-full min-h-0 ${phone ? 'cot-phone' : 'flex flex-col gap-3 overflow-y-auto scroll-thin'}`} data-testid="cot-panel">
       {extra && <div className="hidden">{extra}</div>}
-      <div className="panel p-3 flex flex-col gap-2 min-h-0">
-        <div className="text-[13px] uppercase tracking-[0.12em] text-stone-300">Descanso</div>
-        <div className="font-display text-[34px] leading-none" style={{ color: '#9fb4ff' }} data-testid="cot-rest">{rest}<span className="text-[15px] text-stone-400"> / 100</span></div>
-        <div className="h-3 border border-black bg-[#0d0c11]"><i className="block h-full" style={{ width: `${rest}%`, background: '#7aa2ff' }} /></div>
-        <div className="text-[14px]" style={{ color: rest >= 100 ? '#7fbf6a' : '#d0b070' }}>● {rest >= 100 ? 'Descanso completo' : rest >= 50 ? 'Algo de cansancio' : 'Agotamiento'}</div>
-        <div className="flex flex-col text-[14px] border-t border-[#2a2730] pt-2 gap-1">
-          <div className="flex justify-between"><span className="text-stone-300">Recuperación</span><span className="text-parchment">{recover}</span></div>
-          <div className="flex justify-between"><span className="text-stone-300">Precio por noche</span><span className="text-gold">{price} oro</span></div>
-        </div>
-        <span className="flex-1" />
-        <button className="btn btn-gold font-display tracking-[0.12em] uppercase" style={{ minHeight: 48 }} disabled={(rest >= 100 && !prep) || profile.gold < price} onClick={() => { actions.sleepCot(); sfx('click'); }} data-testid="btn-cot">
-          Dormir · {price} oro
-        </button>
-        {profile.gold < price && <div className="text-[13px] text-[#d0905a]" data-testid="cot-no-gold">Te faltan {price - profile.gold} de oro. Grizk no fía.</div>}
+      <div className="cot-hero" data-testid="cot-levels">
+        <span hidden data-testid={`cot-level-${lvl}`}>{MODULES.cot.levels[lvl].name}</span>
       </div>
-      <div className="panel p-3 flex flex-col gap-2 min-h-0 overflow-y-auto scroll-thin" data-testid="cot-levels">
-        <div className="font-display text-gold text-[13px] tracking-[0.1em] uppercase">Progresión del Catre</div>
-        {[1, 2, 3].map((k) => (
-          <div key={k} className={`border p-2 flex items-center gap-3 ${k === lvl ? 'border-gold bg-[#201a10]' : 'border-stone-700 bg-[#19171f]'} ${k > lvl ? 'opacity-70' : ''}`} data-testid={`cot-level-${k}`}>
-            <span className="w-9 h-9 shrink-0 border border-stone-600 flex items-center justify-center font-display text-parchment">{k}</span>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-baseline gap-2"><b className={`font-display text-[14px] flex-1 truncate ${k === lvl ? 'text-gold' : 'text-parchment'}`}>{MODULES.cot.levels[k].name}{k <= lvl ? ' ✓' : ''}</b><span className="text-gold text-[13px] shrink-0">{STATION_FX.cotGold[k]} oro</span></div>
-              {!phone && <div className="text-[13px] text-stone-400 truncate">{k === 1 ? 'Recuperación completa' : `−${k === 2 ? 10 : 15} % de Descanso en la siguiente incursión`}</div>}
-            </div>
-          </div>
-        ))}
+      <div className={phone ? 'cot-side' : 'cot-side cot-side-d'}>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-baseline justify-between"><span className="text-[13px] uppercase tracking-[0.12em] text-stone-300">Descanso</span>
+          <span className="font-display text-[26px] leading-none" style={{ color: '#9fb4ff' }} data-testid="cot-rest">{rest}<span className="text-[14px] text-stone-400"> / 100</span></span></div>
+        <div className="h-3 border border-black bg-[#0d0c11]"><i className="block h-full" style={{ width: `${rest}%`, background: '#7aa2ff' }} /></div>
+        <div className="text-[14px] text-center" style={{ color: rest >= 100 ? '#7fbf6a' : '#d0b070' }}>● {rest >= 100 ? 'Descanso completo' : rest >= 50 ? 'Algo de cansancio' : 'Agotamiento'}</div>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="cot-fig"><span style={{ color: '#9fb4ff' }} className="text-[20px]">☾</span><b style={{ color: '#9fb4ff' }}>{recover}</b><span>Recuperación</span></div>
+        <div className="cot-fig"><img src={iconUrl('coin', 2)} width={20} height={20} className="pixelated" alt="" /><b className="text-gold">{price} oro</b><span>Precio por noche</span></div>
+      </div>
+      <button className="btn btn-gold font-display tracking-[0.12em] uppercase shrink-0" style={{ minHeight: 52 }} disabled={(rest >= 100 && !prep) || profile.gold < price} onClick={() => { actions.sleepCot(); sfx('click'); }} data-testid="btn-cot">
+        Dormir
+      </button>
+      {profile.gold < price && <div className="text-[13px] text-[#d0905a] text-center" data-testid="cot-no-gold">Te faltan {price - profile.gold} de oro. Grizk no fía.</div>}
       </div>
     </div>
   );
@@ -473,7 +487,7 @@ export function CraftPanel({ station, onBack, extra }: { station: CraftStation; 
         {onBack && <button className="btn text-xs" style={BTN} onClick={onBack} data-testid="craft-back">◂ Volver</button>}
       </div>}
       <div className={`grid gap-2 ${craftLayout !== 'phone' ? 'flex-1 min-h-0' : ''}`} style={{ gridTemplateColumns: craftLayout === 'phone' ? 'minmax(200px, 34%) minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, 1fr)' }}>
-        <div className="panel p-2 overflow-y-auto scroll-thin" style={{ maxHeight: craftLayout !== 'phone' ? undefined : 'min(74vh, 860px)' }}>
+        <div className="panel p-2 overflow-y-auto scroll-thin" style={craftLayout === 'phone' ? { contain: 'size', minHeight: 200 } : undefined}>
           {v2 ? (
             <div className="flex flex-col gap-1.5 mb-2" data-testid="craft-tools">
               {craftLayout !== 'phone' && <input className="btn text-sm text-left !justify-start !pl-2" style={{ minHeight: 44 }} placeholder="Buscar receta…" value={q} onChange={(e) => setQ(e.target.value)} data-testid="craft-search" aria-label="Buscar receta" />}

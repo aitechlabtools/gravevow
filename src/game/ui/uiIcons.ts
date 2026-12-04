@@ -71,3 +71,7 @@ function shade(hex: string, k: number) {
 
 // Sombra en el suelo, en pixel art y de un color plano (#07060a, el contorno del juego)
 export const floorShadow = (s = 3) => draw(['...oooooooooo...', '.oooooooooooooo.', '.oooooooooooooo.', '...oooooooooo...'], { o: '#07060a' }, s);
+// Seleccionar todo (04/12): cuatro casillas; encendidas en dorado
+export const selectAllIcon = (on: boolean, s = 3) => draw([
+  'ccc.ccc', 'c.c.c.c', 'ccc.ccc', '.......', 'ccc.ccc', 'c.c.c.c', 'ccc.ccc',
+], { c: on ? '#07060a' : '#e8dcc0' }, s);

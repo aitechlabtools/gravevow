@@ -18,13 +18,13 @@ export function SheetHead({ itemId, color, name, sub, qty, big = 96 }: { itemId:
 }
 
 /** Una fila por atributo: nombre a la izquierda, valor y diferencia (▲/▼) a la derecha. */
-export function SheetStats({ rows, note, small = false, cols = 1 }: { rows: { key: string; label: string; value: number | string; diff?: number }[]; note?: ReactNode; small?: boolean; /** 03/12: dos columnas para ahorrar alto */ cols?: 1 | 2 }) {
+export function SheetStats({ rows, note, small = false, cols = 1 }: { rows: { key: string; label: string; value: number | string; diff?: number }[]; note?: ReactNode; small?: boolean; /** 03/12: dos columnas para ahorrar alto */ cols?: 1 | 2 | 3 }) {
   if (!rows.length) return null;
   return (
     <div className="flex flex-col border-y border-[#2a2730] py-1.5" data-testid="sheet-stats">
-      <div className={cols === 2 ? 'grid grid-cols-2 gap-x-6' : 'flex flex-col'}>
+      <div className={cols === 3 ? 'grid grid-cols-3 gap-x-5' : cols === 2 ? 'grid grid-cols-2 gap-x-6' : 'flex flex-col'}>
       {rows.map((r) => (
-        <div key={r.key} className="flex justify-between items-baseline py-1.5" style={{ fontSize: cols === 2 ? 15 : small ? 15 : 18 }}>
+        <div key={r.key} className="flex justify-between items-baseline py-1.5" style={{ fontSize: cols !== 1 ? 15 : small ? 15 : 18 }}>
           <span className="text-stone-300">{r.label}</span>
           <span>
             {typeof r.value === 'number' ? <b className={r.value >= 0 ? 'text-heal' : 'text-danger'}>{r.value > 0 ? '+' : ''}{r.value}</b> : <b className="text-parchment">{r.value}</b>}

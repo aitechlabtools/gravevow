@@ -106,7 +106,7 @@ export function CrearPersonaje() {
           ) : (
             <div data-testid="look-panel">
               {/* Género y, en la misma fila, Aleatorio (así cabe todo sin scroll en escritorio y tableta) */}
-              <Heads label="Género" names={SEXES.map((x) => x.name)} value={SEXES.findIndex((x) => x.id === ap.sex)} testId="look-sex"
+              <Heads label="Sexo" names={SEXES.map((x) => x.name)} value={SEXES.findIndex((x) => x.id === ap.sex)} testId="look-sex"
                 onChange={(i) => set('sex', SEXES[i].id as Sex)} make={(i) => heroUrl(cls, { ...ap, sex: SEXES[i].id, beard: 0 }, 3, 0, 'idle', NO_GEAR)}
                 extra={<button className="btn flex-1 flex items-center justify-center gap-2 px-2" style={{ minHeight: 'var(--touch)', minWidth: 'var(--touch)' }} onClick={random} data-testid="look-random" title="Aspecto al azar">
                   <DiceIcon /> Aleatorio

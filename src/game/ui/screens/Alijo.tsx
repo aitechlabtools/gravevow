@@ -15,10 +15,10 @@ import { ItemIcon } from '../inventory';
 import { dragJustEnded, useDrag, useClearOnDrop } from '../pointerDrag';
 
 const BAG_DROP = JSON.stringify({ type: 'bag' });
-import { Modal } from '../common';
+import { Modal, useHotkey } from '../common';
 import type { EquipSlot, ItemStack } from '../../../core/types';
 import { CarryBar } from '../CarryBar';
-import { ItemSlot, GridView, BagLockedCells, LockGlyph, SLOT_LABELS, highlightItems, compareWithEquipped, type InvMode } from '../inventory';
+import { ItemSlot, GridView, BagLockedCells, LockGlyph, SLOT_LABELS, highlightItems, compareWithEquipped, lastAltVia, type InvMode } from '../inventory';
 import { PlayerSprite } from '../common';
 import { Panel, Segmented, IconSeg, usePixelScale } from '../kit';
 import { BodyPanel, usefulOn } from '../BodyFigure';
@@ -93,6 +93,15 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
   const grids = { equipment: profile.equipment, mode: MODE, selected: sel, onSelect, onEmpty };
   // Vaciar la mochila: pide confirmación solo si hay algo raro o mejor
   const touchy = useIsTouch();
+  // 04/12 (solo escritorio con ratón): doble clic abre la ficha a la derecha; clic derecho equipa o usa; Shift + clic mueve; Ctrl + clic protege; R gira
+  const deskMode = layout === 'desktop' && !touchy;
+  const [deskSheet, setDeskSheet] = useState<Loc | null>(null);
+  useClearOnDrop(useCallback(() => setDeskSheet(null), []));
+  useHotkey('r', () => { if (sel && sel.kind === 'grid') actions.rotate(sel); }, deskMode && !deskSheet && !!sel && sel.kind === 'grid' && sel.container !== 'pocket');
+  useEffect(() => { if (!deskMode || !deskSheet) return; const h = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); setDeskSheet(null); } }; window.addEventListener('keydown', h, true); return () => window.removeEventListener('keydown', h, true); }, [deskMode, deskSheet]);
+  const openDesk = (l: Loc) => { setSel(l); setDeskSheet(l); sfx('click'); };
+  const equipOrUse = (l: Loc, st: ItemStack, other: 'stash' | 'backpack') => { const d = getItem(st.itemId); if (d.slot) actions.quickEquip(l); else if (d.use?.kind === 'need') actions.eat(l); else actions.quickMove(l, other); clear(); };
+  const altFor = (other: 'stash' | 'backpack') => (l: Loc, st: ItemStack) => { if (deskMode && lastAltVia() === 'context') equipOrUse(l, st, other); else { actions.quickMove(l, other); clear(); } };
   const [confirmEmpty, setConfirmEmpty] = useState(false);
   const bagItems = profile.backpack.filter((x): x is ItemStack => !!x && !isCover(x));
   const bagUsed = bagItems.length > 0;
@@ -111,7 +120,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
   const pickerModal = <>{picker && <SkinPicker onClose={() => setPicker(false)} onShop={onShop} />}{emptyModal}</>;
   const backpack = (
     <div data-testid="alijo-backpack" style={{ width: 'calc(var(--slot) * 6 + 26px)', maxWidth: '100%' }}>
-      <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={quickFromBag} onAlt={(l) => { actions.quickMove(l, 'stash'); clear(); }} /><BagLockedCells used={profile.backpack.length} />
+      <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={(l, st) => deskMode ? openDesk(l) : quickFromBag(l, st)} onAlt={altFor('stash')} /><BagLockedCells used={profile.backpack.length} />
     </div>
   );
   const pocket = (
@@ -142,8 +151,9 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
   });
   const storage = (
     <StashPanel cols={stashCols} ptitle={!phone} onSlot={setStSlot} sel={sel} onSelect={onSelect} onEmpty={onEmpty}
-      onQuick={(l, st) => { if (getItem(st.itemId).use?.kind === 'need') actions.eat(l); else actions.quickMove(l, 'backpack'); clear(); }} onAlt={(l) => { actions.quickMove(l, 'backpack'); clear(); }} />
+      onQuick={(l, st) => { if (deskMode) { openDesk(l); return; } if (getItem(st.itemId).use?.kind === 'need') actions.eat(l); else actions.quickMove(l, 'backpack'); clear(); }} onAlt={altFor('backpack')} />
   );
+  const deskDrawer = <SheetDrawer open={deskMode && !!deskSheet} onClose={() => setDeskSheet(null)}>{deskSheet && <ItemCard loc={deskSheet} mode={MODE} onClear={() => { setDeskSheet(null); clear(); }} stacked />}</SheetDrawer>;
   const card = <ItemCard loc={sel} mode={MODE} onClear={clear} compact={phone} stacked={(phone && view !== 'status') || (!phone && view === 'gear')} />;
   const status = <StatusView withNeeds={phone} />;
   const [src, setSrc] = useState<'backpack' | 'stash'>('backpack');
@@ -188,7 +198,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
         </div>
         <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={(l) => openSheet(l)} onAlt={(l) => { actions.quickMove(l, 'stash'); clear(); }} /><BagLockedCells used={profile.backpack.length} />
         <div className="al-box al-box-row al-pocket-flat mt-2" style={{ marginLeft: 6 }} data-testid="alijo-pocket">
-          <span className="pocket-lock pocket-label text-gold" title="Bolsillo seguro: no se pierde al morir" data-testid="pocket-gold"><LockGlyph scale={3} /><span className="al-box-t" style={{ margin: 0, fontSize: 14 }}>Bolsillo</span></span>
+          <span className="pocket-lock pocket-label text-gold" title="Bolsillo seguro: no se pierde al morir" data-testid="pocket-gold"><LockGlyph scale={3} /><span className="al-box-t pocket-word" style={{ margin: 0 }}>Bolsillo</span></span>
           <GridView grid={profile.pocket} container="pocket" cols={profile.pocket.length} {...grids} onQuick={(l) => openSheet(l)} />
         </div>
         <CarryBar className="mt-3 mb-3 carry-fit" />
@@ -259,7 +269,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
           </div>
           {src === 'backpack' ? (
             <div className="flex-1 min-h-0 overflow-y-auto scroll-thin flex flex-col items-start" data-testid="alijo-backpack" style={{ marginLeft: -6, ["--slot" as string]: "58px", ["--slot-big" as string]: "58px" }}>
-              <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={quickFromBag} onAlt={(l) => { actions.quickMove(l, 'stash'); clear(); }} /><BagLockedCells used={profile.backpack.length} />
+              <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={(l, st) => deskMode ? openDesk(l) : quickFromBag(l, st)} onAlt={altFor('stash')} /><BagLockedCells used={profile.backpack.length} />
               <CarryBar className="mt-1.5 carry-fit carry-center" />
             </div>
           ) : <div className="flex-1 min-h-0 flex"><StashPanel cols={stashCols} bare noSort sel={sel} onSelect={onSelect} onEmpty={onEmpty}
@@ -359,8 +369,9 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
             </div>
             <div ref={rightRef} className="w-full" />
             {src === 'backpack' ? <div className="mx-auto" style={{ width: bagSlot * 8 + 28, maxWidth: '100%', ['--slot' as string]: `${bagCell}px`, ['--slot-big' as string]: `${bagCell}px` }}><div style={{ marginLeft: -6 }}>{backpack}</div></div> : <StashPanel cols={stashCols} bare sortBelow noSort onSlot={setStSlot} sel={sel} onSelect={onSelect} onEmpty={onEmpty}
-              onQuick={(l, st) => { if (getItem(st.itemId).use?.kind === 'need') actions.eat(l); else actions.quickMove(l, 'backpack'); clear(); }} onAlt={(l) => { actions.quickMove(l, 'backpack'); clear(); }} />}
-            {sel && !pick && <div className="panel p-3 mt-3">{card}</div>}
+              onQuick={(l, st) => { if (deskMode) { openDesk(l); return; } if (getItem(st.itemId).use?.kind === 'need') actions.eat(l); else actions.quickMove(l, 'backpack'); clear(); }} onAlt={altFor('backpack')} />}
+            {sel && !pick && !deskMode && <div className="panel p-3 mt-3">{card}</div>}
+            {deskDrawer}
           </Panel>
         </div>
         {pickerModal}
@@ -405,11 +416,11 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
             </span>
           </div>
           <div className="dun-bag-scroll">
-            <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={quickFromBag} onAlt={(l) => { actions.quickMove(l, 'stash'); clear(); }} /><BagLockedCells used={profile.backpack.length} />
+            <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={(l, st) => deskMode ? openDesk(l) : quickFromBag(l, st)} onAlt={altFor('stash')} /><BagLockedCells used={profile.backpack.length} />
           </div>
           <div className={touchy ? 'mt-1' : 'mt-2'} style={{ marginLeft: 6 }}>
             <div className="al-box al-box-row al-pocket-flat" data-testid="alijo-pocket">
-              <span className="pocket-lock pocket-label text-gold" title="Bolsillo seguro: no se pierde al morir" data-testid="pocket-gold"><LockGlyph scale={3} /><span className="al-box-t" style={{ margin: 0, fontSize: 15 }}>Bolsillo</span></span>
+              <span className="pocket-lock pocket-label text-gold" title="Bolsillo seguro: no se pierde al morir" data-testid="pocket-gold"><LockGlyph scale={3} /><span className="al-box-t pocket-word" style={{ margin: 0 }}>Bolsillo</span></span>
               <GridView grid={profile.pocket} container="pocket" cols={profile.pocket.length} {...grids} onQuick={(l) => { actions.quickMove(l, 'backpack'); clear(); }} />
             </div>
           </div>
@@ -424,7 +435,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
     <div className="h-full flex flex-col" data-testid="screen-stash" style={padX}>
     {deskSeg}
     <div className="flex-1 min-h-0 grid" style={{ ...slotVar, gridTemplateColumns: `minmax(0,1fr) minmax(${eqSlot * 6 + 90}px,1fr) minmax(calc(var(--slot) * 8 + 72px),1fr)`, gap: 'var(--gap)' }}>
-      {sel ? ( /* 03/12: también en escritorio la ficha ocupa la columna izquierda, como en la tienda */
+      {sel && !deskMode ? ( /* 03/12: también en escritorio la ficha ocupa la columna izquierda, como en la tienda (04/12: con ratón, va a la derecha con doble clic) */
         <Panel title="Ficha" className="min-h-0" bodyClassName="overflow-y-auto scroll-thin flex flex-col" testId="item-sheet">
           <div className="relative"><button className="btn icon-btn absolute right-0 top-0" onClick={clear} aria-label="Cerrar la ficha">✕</button>{card}</div>
         </Panel>
@@ -436,6 +447,8 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
       )}
       {equipPanel}
       {storage}
+      {/* 04/12: la misma ficha que en los mercaderes: se despliega por la derecha */}
+      {deskDrawer}
       {pickerModal}
     </div>
     </div>

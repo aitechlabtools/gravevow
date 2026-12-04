@@ -17,14 +17,14 @@ import { useLayout } from '../../../config/ui';
 import { DISCORD_HINT, DISCORD_URL, DiscordIcon, EXTERNAL, HeartIcon, SUPPORT_HINT, SUPPORT_URL } from '../../../shared/community';
 import { sfx } from '../../audio';
 import { startMusic } from '../../music/director';
-import { InsureModal } from '../InsurePanels';
-import { canInsureAny } from '../../../core/insurance';
+import { DescendTalk, descendSteps } from '../DescendTalk';
+import { useCure } from '../CureOffer';
 import type { EquipSlot } from '../../../core/types';
 
 /** La subzona elegida se recuerda mientras dure la sesión (al cambiar de pestaña y volver). */
 let lastPick: SubzoneId | null = null;
 
-export type QuickTarget = 'quests' | 'merchants' | 'bestiary' | 'contracts';
+export type QuickTarget = 'quests' | 'merchants' | 'bestiary' | 'contracts' | 'insure';
 
 export function Jugar({ onNavigate }: { onNavigate: (t: QuickTarget) => void }) {
   const profile = useGame((s) => s.profile)!;
@@ -57,16 +57,18 @@ export function Jugar({ onNavigate }: { onNavigate: (t: QuickTarget) => void }) 
   const mercGap = 2 * (heroScale + mercScale) + heroScale;
 
   // Seguro por bajada: si hay algo que asegurar (y no lo has desactivado), antes de bajar se pregunta
-  const [insuring, setInsuring] = useState(false);
+  const cure = useCure();
+  const [insuring, setInsuring] = useState<ReturnType<typeof descendSteps> | null>(null);
   const go = (slots?: EquipSlot[]) => {
-    setInsuring(false);
+    setInsuring(null);
     sfx('portal');
     if (profile.settings.music) startMusic('dungeon');
     void actions.enterDungeon(firstTime ? 'mazmorra' : subId, slots);
   };
   const descend = () => {
     if (lock) return;
-    if (!firstTime && profile.insureAsk !== false && canInsureAny(profile)) { sfx('click'); setInsuring(true); return; }
+    const st = firstTime ? [] : descendSteps(profile, !!cure);
+    if (st.length) { sfx('click'); setInsuring(st); return; }
     go();
   };
 
@@ -74,7 +76,7 @@ export function Jugar({ onNavigate }: { onNavigate: (t: QuickTarget) => void }) 
 
   return (
     <div className="relative h-full overflow-hidden" data-testid="screen-play">
-      {insuring && <InsureModal onGo={go} onClose={() => setInsuring(false)} />}
+      {insuring && <DescendTalk steps={insuring} onGo={go} onClose={() => setInsuring(null)} onPick={() => { setInsuring(null); onNavigate('insure'); }} />}
       {/* Haz de luz y héroe en el centro; si hay un mercenario contratado, aparece a su lado */}
       <div className="beam" />
       <div className="absolute left-1/2 -translate-x-1/2 flex items-end" style={{ bottom: phone ? '11%' : '14%', gap: merc ? mercGap : 0 }} data-testid="play-heroes">

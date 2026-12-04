@@ -1121,3 +1121,22 @@ bienvenida explica ficha, arrastrar y doble clic (antes iba en la barra). Captur
 - 04/12 · Contratos: bustos de la cuadrícula más grandes (hasta escala 16 en escritorio).
 - 04/12 · Contratos: bustos más grandes; precio y descuento más grandes en escritorio (descuento en verde).
 - 04/12 · Contratos: cuadrícula sin franja inferior; el busto apoya en el borde de abajo de la tarjeta.
+
+- 04/12 g131: StationPanels, lista de recetas en móvil con contain:size para igualar altura con la ficha.
+- 04/12 g132: servicesOf inserta 'insure' en la posición 2 (tras Vender).
+- 04/12 g133: Mercaderes ya no pinta <Dishes /> en la cocina (el componente sigue en RefugePanels).
+- 04/12 g134: InsureTab nuevo (DOLL 3 columnas, insd-* en game.css); PieceCard eliminado; data-testid insure-cell-<slot>, insure-<slot> en el botón de la ficha.
+- 04/12 g135: InsureTab: insure-all asegura todo, nuevo insure-none quita todos; CSS insd-* reescrito (bloque g135).
+- 04/12 g136: CSS .insd-side .ins-how en rejilla 2×2.
+- 04/12 g137: insure-all alterna; insure-none eliminado; botón insure-<slot> movido a .insd-acts.
+- 04/12 g138: nuevo DescendTalk.tsx (descendSteps); Profile.healAsk + actions.setHealAsk; QuickTarget 'insure' abre Valerius→Seguro; InsureModal ya no se usa.
+- 04/12 g139: core/insurance buyInsurance/refundInsurance/consumeInsurance/unpaidSlots/isPaid; actions.insureNow; enterDungeon gasta consumeInsurance; InsureModal eliminado; tests/insurance-now.test.ts (+3).
+- 04/12 g140: SheetStats admite cols={3}.
+- 04/12 g141: mercForExpedition fuerza stance 'cautious'; MercModal sin TalkActs (usa m.hire como frase); e2e-merc sin el paso de cambiar actitud.
+- 04/12 g142: InsureTab muestra insd-next también en móvil; CSS g142.
+- 04/12 g144: .insd-head (escritorio); casillas min(128px, (100vh-400)/4); CSS g143.
+- 04/12 g145: InsureTab chk[]; testids insure-all (seleccionar todo), insure-buy, insure-drop; uiIcons.selectAllIcon.
+- 04/12 g151: ClassUnlockNotice({onOpen}); Profile.classAsk + actions.setClassAsk; testids btn-class-unlock-open, class-unlock-noask, class-ask.
+- 04/12 g158: tmpchk/sweep.cjs recorre 5 dispositivos (aviso de clase, Vesper/Valerius al bajar, Seguro, estación, mejora, Catre, Contratos, Bastión). CSS g158 para alto ≤400 px.
+- 04/12 g161: inventory.lastAltVia() distingue Shift+clic de clic derecho; Ctrl/Cmd+clic → toggleLock en ItemSlot; Alijo deskMode/deskSheet; Settings KEYS_STASH.
+- 04/12 g175: inventory.ItemSlot intercepta doble clic (deskUse) y clic derecho (openDeskSheet) si layout desktop y puntero ratón; nuevo DeskSheet.tsx montado en Lobby y DungeonScreen.

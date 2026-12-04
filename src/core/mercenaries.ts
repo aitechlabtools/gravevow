@@ -89,7 +89,7 @@ export function setStance(p: Profile, stance: MercStance): Profile {
 export function mercForExpedition(p: Profile): MercState | null {
   if (!p.contract) return null;
   const m = getMerc(p.contract.mercId);
-  return { id: m.id, hp: mercBaseStats(m).maxHp, potions: MERC_POTIONS, stance: p.contract.stance, rescued: false, alive: true };
+  return { id: m.id, hp: mercBaseStats(m).maxHp, potions: MERC_POTIONS, stance: 'cautious', rescued: false, alive: true };
 }
 
 /** Prisionero liberado: se une gratis por esta expedición. */

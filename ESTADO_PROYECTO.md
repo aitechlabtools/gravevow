@@ -115,6 +115,59 @@
 - **Tráileres antiguos:** se borraron de `public/`, pero siguen en el historial de git.
 
 ## Últimos cambios
+- 04/12 (g179): Bolsillo sin la palabra: solo el candado pegado a sus casillas (alineadas a la derecha, con la mochila). El nombre queda para lectores de pantalla y en el texto al pasar el ratón.
+- 04/12 (g178): «Bolsillo» un poco más grande (17 px; 14 en móvil), con candado a escala 3 y centrado con sus casillas, igual en Alijo, Estado y mazmorra.
+- 04/12 (g177): Botones de la ficha: con un número impar, el principal (p. ej. «Equipar») va abajo a todo el ancho y los demás, de dos en dos, encima.
+- 04/12 (g176): Ficha de objeto: la línea del comprador es igual en todas partes (icono de tienda + nombre en su color; en Vender, además el precio · N oro). Debajo, si está protegido, candado + «Protegido».
+- 04/12 (g175): Escritorio con ratón, en TODAS las casillas (Alijo, Estado, mercaderes, mazmorra): doble clic = usar, comer o equipar (en el equipo, quitar); clic derecho = ficha grande por la derecha (DeskSheet, se cierra con ✕, Esc o fuera); Shift + clic mueve; Ctrl + clic protege; R gira. Tablet y móvil sin cambios. Ajustes → Controles actualizado.
+- 04/12 (g174): Pestaña «Seguro»: icono = el mismo escudo liso (negro sobre dorado al estar activa, claro si no).
+- 04/12 (g173): Seguro de Valerius: las casillas aseguradas usan el mismo escudo verde arriba a la izquierda (sin sello dorado ni coste); el contador de arriba también.
+- 04/12 (g172): Ventanita al pasar el ratón por un objeto: se coloca según el sitio (a la derecha de la casilla; si no cabe, a la izquierda) y en vertical nunca se sale de la pantalla. Vale para todas las casillas del juego.
+- 04/12 (g171): Asegurada = fondo verde + escudo verde liso arriba a la izquierda, también en mochila y almacén (el seguro pagado va con la pieza aunque te la quites).
+- 04/12 (g170): Casillas según tu boceto: asegurada = fondo verde + escudo verde con marca arriba a la izquierda; protegida = candado claro arriba a la derecha; los dos sobre un cuadrito oscuro y a un 20 % del tamaño de la casilla. El rojo de «no puedes usarlo» manda sobre el verde.
+- 04/12 (g169): El marco dorado de la casilla elegida se dibuja por dentro: ya no se corta ningún lado contra el borde de un panel (equipo, mochila, almacén, en todos los dispositivos). Igual en las casillas del Seguro.
+- 04/12 (g168): Casillas: sello de asegurada en la esquina superior izquierda y candado en la superior derecha, mismo tamaño en equipo, mochila y almacén.
+- 04/12 (g167): Casillas: sello de asegurada abajo a la derecha (también en el Bastión si el seguro está pagado) y candado de protegido arriba a la derecha, ambos pequeños y con fondo oscuro; en el equipo el candado solo sale si la pieza también está protegida.
+- 04/12 (g166): Ficha de objeto: fuera la frase de ambientación y «Frente a lo que llevas: …» (las flechas ya comparan). Abajo, dos líneas: icono de tienda + quién lo compra (solo el nombre), y si está protegido, candado + «Protegido».
+- 04/12 (g165): Alijo en escritorio: el doble clic abre la misma ficha desplegable por la derecha que en los mercaderes (con todos sus botones); el almacén ya no desaparece.
+- 04/12 (g164): Tienda y Bestiario: el candado de colores pasa al icono plano dorado (el mismo del Bolsillo y del resto de la interfaz).
+- 04/12 (g163): Ficha en mercaderes (escritorio con ratón): un solo botón según la pestaña (Vender: «Añadir a la cesta»; Tienda: «Comprar»). En el Alijo y en táctil se mantienen todos los botones.
+- 04/12 (g162): Arreglado: en la Tienda (escritorio y tableta) volvía a faltar la ficha con «Comprar»; vuelve a la derecha y sale con el primer objeto elegido.
+- 04/12 (g161): Alijo en escritorio con ratón: doble clic abre la ficha a la derecha (en lugar del almacén; se cierra con ✕ o Esc), clic derecho equipa o usa, Shift + clic pasa entre almacén y mochila, Ctrl + clic protege, R gira. El clic simple ya no abre la ficha (la izquierda queda con el Aventurero y la comparación). Atajos en Ajustes → Controles. Arreglado el texto «<InlineLock />protegido» que salía literal en la ficha.
+- 04/12 (g160): Crear personaje: la etiqueta «Género» pasa a «Sexo» (era el único sitio de la interfaz).
+- 04/12 (g159): Menú principal: «Volver» como opción más del menú (mismo tamaño), sin el aviso «sin copia», Apoyar y Discord como botones con icono abajo a la derecha, aviso Alpha centrado abajo y el menú más abajo.
+- 04/12 (g158): Revisión general en PC, portátil 1366×768, iPad, iPhone 13 e iPhone SE: sin errores de consola ni scroll horizontal. Arreglado en móviles pequeños: casillas del Seguro a 44 px mínimo y dentro del panel, «Cómo funciona» sin desbordar, ficha compacta, ventana de mejora más compacta y botones Asegurar/Quitar sin partir línea.
+- 04/12 (g156): Cielo del Catre más variado: picos altos nevados a lo lejos, colinas y cordillera delante (sin castillo); paisaje ancho sin repetición visible. Botón «Dormir» sin precio (ya está en la tarjeta).
+- 04/12 (g155c): Móvil: en el retrato del mercader, la mejora disponible es solo un «▲» dorado en la esquina superior derecha (no tapa la imagen).
+- 04/12 (g155b): Catre: la imagen ocupa el hueco con un cielo nocturno pixel (estrellas, luna, montañas) y sin la cama; Descanso, tarjetas y Dormir bajan al fondo.
+- 04/12 (g155): Catre rehecho en una columna: imagen grande del catre con su nombre, barra de Descanso, dos tarjetas (Recuperación / Precio por noche) y «Dormir» abajo. La progresión de niveles queda en la ventana «▲ Mejorar». Móvil: imagen a la izquierda y el resto a la derecha.
+- 04/12 (g154): Todos los botones de mejorar estación usan el mismo: «▲ Mejorar» (sin nivel, mismo estilo).
+- 04/12 (g153b): Ventana de mejora: filas de niveles y requisitos con el mismo alto, alineadas una a una.
+- 04/12 (g153): Habilidades de clase: el aviso pasa a «Desbloqueo disponible», en la misma línea que las pestañas Ataques/Habilidad de clase (sin ocupar una fila).
+- 04/12 (g152): Ventana de mejora (todas las estaciones): la descripción de cada nivel se lee entera (salta de línea) y la ventana se ensancha si los textos son largos (p. ej. el Catre).
+- 04/12 (g151): Aviso de desbloqueo de clase simplificado: una línea, «Ver habilidades» (abre Habilidades → Habilidad de clase) | «Elegir más tarde», y «No volver a preguntar» (se reactiva en Ajustes → Avisos).
+- 04/12 (g150): Ventana de mejora de estación rehecha: «Mejorar a nivel N», niveles (hecho ✓ / siguiente dorado ▲ / bloqueado 🔒) a la izquierda, requisitos con icono y tengo/necesito a la derecha, Cerrar | ▲ Mejorar abajo; compacta en móvil. Columna del mercader (escritorio/tablet): «▲ Mejora» sale de la imagen y va a la fila de abajo, a la derecha. Ficha del seguro: líneas finas bajo la rareza y entre columnas de atributos.
+- 04/12 (g149): Mercader en móvil: en la pestaña de la estación, el retrato cambia a la imagen de la estación y su nombre (como ya hacía en escritorio y tablet).
+- 04/12 (g148): Mercader en móvil: arriba retrato con el nombre debajo ocupando el hueco libre (si hay muchas pestañas, queda solo el nombre); «Bastión» del mismo alto que las pestañas.
+- 04/12 (g147b): Bastión (escritorio/tablet): la etiqueta «▲ Mejora»/aviso va a la derecha de la fila de la estación, alineada con su nombre; en móvil sigue en el retrato.
+- 04/12 (g147): Barra superior en móvil: nombre y «Nv N» (dorado) en una línea y barra de experiencia más gruesa y con borde debajo.
+- 04/12 (g146b): Bastión: la etiqueta «▲ Mejora»/aviso de cada mercader pasa a la esquina superior izquierda del retrato.
+- 04/12 (g146): Seguro: ficha compacta (imagen a la izquierda centrada con el texto, una sola línea separadora) también en móvil; en móvil las casillas crecen para llenar la columna y los botones quedan abajo.
+- 04/12 (g145): Seguro con selección múltiple: tocar casillas las marca; icono «seleccionar todo» junto al «?» (se pulsa y despulsa); abajo «Asegurar · N ●» (solo las marcadas sin pagar) y «Quitar» (las marcadas pagadas). El candado de estación en ruinas pasa a la ficha.
+- 04/12 (g144b): Estaciones: el botón de mejora pone solo «Mejorar».
+- 04/12 (g144): Seguro escritorio: ficha con imagen a la izquierda y nombre/rareza/atributos a la derecha; lista compacta; casillas se ajustan al alto de pantalla; sin scroll. «Quitar seguro» sin monedas.
+- 04/12 (g142): Seguro en móvil según esquema: derecha con la pieza arriba (compacta), «Piezas aseguradas» con scroll en medio y «Pagado» fijo abajo.
+- 04/12 (g141): Fuera la actitud Agresivo/Prudente de toda la interfaz: sin botones en el diálogo del aliado, sin «· Agresivo» en el HUD ni en el registro de combate. El mercenario baja siempre prudente (la lógica de combate no cambia).
+- 04/12 (g140): Seguro: atributos de la ficha en 3 columnas; con «?» abierto, los 4 cuadros ocupan toda la columna derecha (se oculta el resumen). Textos de «Cómo funciona» al día con el pago al momento.
+- 04/12 (g139): Seguro pagado al momento y pegado a la pieza (Profile.insuredPaid uid+coste). Valerius cobra al asegurar y devuelve al quitar; al bajar se gasta lo pagado que llevas puesto, la pieza que te quitaste lo conserva. Valerius en «Descender» solo sale si llevas piezas sin pagar. Tutorial insure.first pasa a la pestaña Seguro.
+- 04/12 (g138): «Descender» ya no abre la ventana del seguro: te para Hermana Vesper si vas herido (Curarme · N ● / Bajar así, misma cura que en Estado) y luego Valerius si hay piezas sin asegurar (Asegurar y bajar · N ● / Elegir piezas → su pestaña Seguro / Bajar sin seguro). Cada uno con «No volver a preguntar»; se reactiva en Ajustes → Antes de bajar.
+- 04/12 (g137): Seguro: un único botón «Asegurar todo / Quitar todo» junto al «?»; el botón Asegurar/Quitar seguro de la pieza va bajo el muñeco; la columna derecha solo informa (ficha + próxima bajada + total).
+- 04/12 (g136): Seguro: «Cómo funciona» (botón ?) en 4 cuadros 2×2 que llenan la columna derecha. Móvil: sin sello y sin total mientras está abierto.
+- 04/12 (g135): Seguro pulido: casillas y sprites más grandes y centrados, «Asegurar todo»/«Quitar todos» bajo el muñeco, coste dentro del botón de la ficha, resumen con sprite y total destacado. Móvil: total en la ficha.
+- 04/12 (g134): Seguro de Valerius rehecho: muñeco de equipo (sello/candado/coste en cada casilla) + ficha de la pieza con Asegurar/Quitar + próxima bajada y total. «Cómo funciona» tras el botón ?. Móvil: 4×2 casillas y total abajo.
+- 04/12 (g133): Cocina: quitado el bloque «Comer antes de bajar».
+- 04/12 (g132): Valerius: Vender va antes que Seguro.
+- 04/12 (g131): Estaciones en móvil: la lista de recetas acaba a la misma altura que la ficha (bordes inferiores alineados).
 - 04/12 · Contratos: cuadrícula sin franja inferior; el busto apoya en el borde de abajo de la tarjeta.
 - 04/12 · Contratos: bustos más grandes; precio y descuento más grandes en escritorio (descuento en verde).
 - 04/12 · Contratos: bustos de la cuadrícula más grandes (hasta escala 16 en escritorio).

@@ -161,6 +161,10 @@ const KEYS_DUNGEON: [string, string][] = [
   ['WASD, flechas o clic', 'Moverte'], ['E o Espacio', 'Interactuar'], ['1 – 9', 'Elegir una opción al interactuar'],
   ['Q', 'Beber una poción'], ['I', 'Inventario'], ['R', 'Girar el objeto seleccionado'], ['F', 'Pantalla completa (en cualquier pantalla)'], ['Esc', 'Pausa, o cerrar la ventana abierta'],
 ];
+const KEYS_STASH: [string, string][] = [
+  ['Pasar el ratón', 'Ver los detalles del objeto'], ['Doble clic', 'Usar, comer o equipar (en el equipo, quitar)'], ['Clic derecho', 'Abrir la ficha del objeto (a la derecha)'],
+  ['Shift + clic', 'Pasar entre almacén y mochila'], ['Ctrl + clic', 'Proteger o quitar el candado'], ['R', 'Girar el objeto seleccionado'], ['Arrastrar', 'Mover objetos'],
+];
 const KEYS_COMBAT: [string, string][] = [
   ['1 – 6', 'Atacar, Especial, Habilidad, Guardia, Mochila y Huir'], ['1 – 4 (en un submenú)', 'Elegir'], ['Flechas y Enter', 'Moverte por las acciones y usar'],
   ['Tab', 'Cambiar de objetivo (en la Mochila, de página)'], ['Esc o Retroceso', 'Volver atrás'], ['Enter o Espacio', 'Cerrar el resultado'],
@@ -182,7 +186,7 @@ function KeyTable({ title, rows, testId }: { title: string; rows: [string, strin
 
 function ControlsSection() {
   const touch = useIsTouch();
-  const keys = [<KeyTable key="d" title="Teclado · mazmorra" rows={KEYS_DUNGEON} testId="keys-dungeon" />, <KeyTable key="c" title="Teclado · combate" rows={KEYS_COMBAT} testId="keys-combat" />];
+  const keys = [<KeyTable key="d" title="Teclado · mazmorra" rows={KEYS_DUNGEON} testId="keys-dungeon" />, <KeyTable key="c" title="Teclado · combate" rows={KEYS_COMBAT} testId="keys-combat" />, <KeyTable key="s" title="Ratón · objetos (Alijo, mercaderes y mazmorra)" rows={KEYS_STASH} testId="keys-stash" />];
   const touchT = <KeyTable key="t" title="Táctil" rows={GESTURES} testId="keys-touch" />;
   return <>{touch ? [touchT, ...keys] : [...keys, touchT]}</>;
 }
@@ -210,14 +214,24 @@ function GameSection({ onClose, guide }: { onClose: () => void; guide?: boolean 
           <p className="set-note">Ahí puedes crear o borrar personajes (hasta 4).</p>
         </Block>
       )}
-      {profile && (
-        <Block title="Seguro de equipo">
+      {profile && (<>
+        <Block title="Avisos">
           <label className="flex items-center gap-3 min-h-[44px] cursor-pointer">
-            <input type="checkbox" checked={profile.insureAsk !== false} onChange={(e) => { sfx('click'); actions.setInsureAsk(e.target.checked); }} className="accent-[#e8b33a] w-5 h-5" data-testid="insure-ask" />
-            <span>Preguntar si aseguro el equipo al pulsar «Descender»</span>
+            <input type="checkbox" checked={profile.classAsk !== false} onChange={(e) => { sfx('click'); actions.setClassAsk(e.target.checked); }} className="accent-[#e8b33a] w-5 h-5" data-testid="class-ask" />
+            <span>Avisar cuando haya una habilidad de clase nueva</span>
           </label>
         </Block>
-      )}
+        <Block title="Antes de bajar">
+          <label className="flex items-center gap-3 min-h-[44px] cursor-pointer">
+            <input type="checkbox" checked={profile.healAsk !== false} onChange={(e) => { sfx('click'); actions.setHealAsk(e.target.checked); }} className="accent-[#e8b33a] w-5 h-5" data-testid="heal-ask" />
+            <span>Hermana Vesper ofrece curarte si bajas herido</span>
+          </label>
+          <label className="flex items-center gap-3 min-h-[44px] cursor-pointer">
+            <input type="checkbox" checked={profile.insureAsk !== false} onChange={(e) => { sfx('click'); actions.setInsureAsk(e.target.checked); }} className="accent-[#e8b33a] w-5 h-5" data-testid="insure-ask" />
+            <span>Valerius ofrece asegurar tu equipo</span>
+          </label>
+        </Block>
+      </>)}
       {roster.length > 0 && <GuideBlock onClose={onClose} scrollTo={!!guide} />}
     </>
   );

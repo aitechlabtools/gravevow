@@ -310,8 +310,14 @@ export interface Profile {
   settings: Settings;
   /** Seguro por bajada (24/11): ranuras marcadas la última vez (la ventana de «Descender» sale con ellas). */
   insurePlan?: EquipSlot[];
+  /** 04/12: seguro ya pagado, pegado a la pieza (uid) con lo que costó. Se gasta al bajar con ella puesta; se devuelve si lo quitas antes. */
+  insuredPaid?: { uid: string; cost: number }[];
   /** Preguntar por el seguro al pulsar «Descender» (sin valor: sí). */
   insureAsk?: boolean;
+  /** 04/12: que Hermana Vesper ofrezca curarte al pulsar «Descender» si vas herido (sin valor: sí). */
+  healAsk?: boolean;
+  /** 04/12: avisar al ganar un desbloqueo de clase (sin valor: sí). */
+  classAsk?: boolean;
   /** Piezas reforjadas pendientes de recoger, cada una en su mercader. */
   reforged?: { vendor: import('./data/vendors').VendorId; item: ItemStack }[];
   createdAt: number;

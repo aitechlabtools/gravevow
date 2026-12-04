@@ -21,7 +21,7 @@ import { readyQuestCount } from '../../../core/quests';
 import { getItem } from '../../../core/data/items';
 import { owned } from '../../../core/forge';
 import type { Loc } from '../../../core/inventory';
-import { MonsterSprite, GoldAmount, Modal } from '../common';
+import { GoldAmount, Modal } from '../common';
 import { monsterUrl } from '../../../shared/art';
 import { GridView, ItemIcon, isUpgrade, SellFilter, BagLockedCells } from '../inventory';
 import { useDrag, useClearOnDrop } from '../pointerDrag';
@@ -38,7 +38,7 @@ import { RepBar, ShopStock, ShopCard, VendorQuests, type VendorTarget, type Vend
 import { ScrapCart, RepairCart, workBlock, equippedRepairKeys, type WorkAct } from '../WorkCarts';
 import { InfirmaryPanel } from '../InfirmaryPanel';
 import { ContractsPanel } from '../ContractsPanel';
-import { Dishes, DestroyPanel } from '../RefugePanels';
+import { DestroyPanel } from '../RefugePanels';
 import { ReceptionSection } from '../WorkshopPanels';
 import { ItemCard } from './ItemCard';
 import { SheetDrawer } from './Alijo';
@@ -71,7 +71,7 @@ function servicesOf(id: VendorId, p?: Profile): VendorView[] {
   if (id === 'brand') v.push('repair'); // Reparar solo con Brand (24/11: antes también en Nira y Orik)
   if (id === 'orik') v.push('scrap');
   if (STATION_OF[id]) v.push('station');
-  if (insure) v.splice(Math.min(1, v.length), 0, 'insure');
+  if (insure) v.splice(Math.min(2, v.length), 0, 'insure');
   return v;
 }
 
@@ -163,7 +163,7 @@ function VendorTile({ id, onTalk }: { id: VendorId; onTalk: (v: VendorId) => voi
       <span className="vtile-name font-display relative" data-testid={`vendor-card-${id}`}>{v.name}<TutDot testId={`vendor-card-${id}`} inset /></span>
       <span className="vtile-port">
         <Bust sprite={v.sprite} />
-        {pend && <span className={`vtile-pend ${pend.kind === 'upgrade' || pend.kind === 'reforge' ? 'gold' : ''}`} data-testid={`vendor-pending-${id}`}>{pend.kind === 'reforge' ? <span className="inline-flex items-center gap-1"><Seal scale={1} title={pend.text} />{phone ? '' : pend.text}</span> : <>{pend.kind === 'upgrade' ? (phone ? '▲' : pend.text) : <>{'●'}{phone ? '' : ` ${pend.text}`}</>}</>}</span>}
+        {pend && phone && <span className={`vtile-pend ${pend.kind === 'upgrade' || pend.kind === 'reforge' ? 'gold' : ''}`} data-testid={`vendor-pending-${id}`}>{pend.kind === 'reforge' ? <span className="inline-flex items-center gap-1"><Seal scale={1} title={pend.text} />{phone ? '' : pend.text}</span> : <>{pend.kind === 'upgrade' ? (phone ? '▲' : pend.text) : <>{'●'}{phone ? '' : ` ${pend.text}`}</>}</>}</span>}
       </span>
       <span className="vtile-info">
         {st && <img src={stationIconUrl(st, lvl < 1)} className="pixelated shrink-0" alt="" draggable={false} style={{ width: phone ? 20 : 40, height: phone ? 26 : 52 }} />}
@@ -171,6 +171,7 @@ function VendorTile({ id, onTalk }: { id: VendorId; onTalk: (v: VendorId) => voi
           <span className="block text-gold uppercase tracking-[0.12em] text-[13px] [@media(max-height:520px)]:text-[12px] truncate" data-testid={`vendor-place-${id}`}>{PLACES[v.place].name}</span>
           {!phone && st && <span className="block text-[14px] text-stone-300 truncate" data-testid={`vendor-station-${id}`}>{status}</span>}
         </span>
+        {pend && !phone && <span className={`vtile-pend in-info ${pend.kind === 'upgrade' || pend.kind === 'reforge' ? 'gold' : ''}`} data-testid={`vendor-pending-${id}`}>{pend.kind === 'reforge' ? <span className="inline-flex items-center gap-1"><Seal scale={1} title={pend.text} />{phone ? '' : pend.text}</span> : <>{pend.kind === 'upgrade' ? (phone ? '▲' : pend.text) : <>{'●'}{phone ? '' : ` ${pend.text}`}</>}</>}</span>}
       </span>
       <span className="vtile-rep"><RepBar rep={rep} /></span>
     </button>
@@ -206,7 +207,6 @@ function StationTab({ id, onGo, extraTop }: { id: ModuleId; onGo: (v: VendorId, 
           <CraftPanel station={id} extra={runeBtn} />
         </div>
       </StationDetail>
-      {id === 'kitchen' && <div className="panel p-3 mt-2"><Dishes /></div>}
     </div>
   );
 }
@@ -250,7 +250,7 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
   // 02/12: sin aviso de encargos dentro del mercader: las misiones se miran en la pestaña Misiones
 
   const center: ReactNode =
-    view === 'shop' ? <ShopStock vid={vendor} sel={shopSel} onSel={(id) => { setShopSel(id); if (phone) setShopOpen(true); sfx('click'); }} />
+    view === 'shop' ? <ShopStock vid={vendor} sel={shopSel ?? (phone ? null : VENDORS[vendor].stock[0]?.itemId ?? null)} onSel={(id) => { setShopSel(id); if (phone) setShopOpen(true); sfx('click'); }} />
       : view === 'quests' ? <VendorQuests vendor={vendor} />
         : view === 'station' && st ? <StationTab id={st} onGo={onGo} />
           : view === 'insure' ? <InsureTab vendor={vendor} />
@@ -265,7 +265,7 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
       </Panel>
     : view === 'shop'
       // 02/12: en la tienda solo la ficha, a todo el alto (la mochila se mira en el Alijo)
-      ? <Panel title="Ficha" className="min-h-0 h-full" bodyClassName="flex flex-col overflow-y-auto scroll-thin" testId="shop-card-panel"><ShopCard vid={vendor} itemId={shopSel} /></Panel>
+      ? <Panel title="Ficha" className="min-h-0 h-full" bodyClassName="flex flex-col overflow-y-auto scroll-thin" testId="shop-card-panel"><ShopCard vid={vendor} itemId={shopSel ?? VENDORS[vendor].stock[0]?.itemId ?? null} /></Panel>
     : crafting
       ? <Panel title="Tus materiales" className="min-h-0 h-full" bodyClassName="overflow-y-auto scroll-thin flex flex-col"><Materials /></Panel>
       : <Panel title="Tu mochila" className="min-h-0 h-full" bodyClassName="overflow-y-auto scroll-thin flex flex-col"><BagSummary /></Panel>;
@@ -288,13 +288,14 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
     <div className="min-h-0 flex flex-col overflow-y-auto scroll-thin" style={{ gap: 'var(--gap)' }} data-testid="vendor-panel">
       <div className="panel vtile vcard shrink-0" style={{ height: layout === 'tablet' ? 300 : 'clamp(220px, 36vh, 380px)', cursor: 'default' }}>
         <span className="vtile-name font-display" data-testid="vendor-name">{swap ? MODULES[st!].name : v.name}</span>
-        <span className="vtile-port">{swap ? <span className="flex items-center justify-center w-full h-full" data-testid="vendor-station-art"><StationArt id={st!} scale={layout === 'desktop' ? 5 : 4} /></span> : <Bust sprite={v.sprite} />}</span>
-        {swap ? <span className="vtile-info"><span className="min-w-0 w-full flex flex-col gap-1"><span className="block text-gold uppercase tracking-[0.12em] text-[13px]">{v.name}</span></span></span> : <span className="vtile-info">
+        <span className="vtile-port">{swap ? <span className="flex items-center justify-center w-full h-full" data-testid="vendor-station-art"><StationArt id={st!} scale={layout === 'desktop' ? 5 : 4} badge={false} /></span> : <Bust sprite={v.sprite} />}</span>
+        {swap ? <span className="vtile-info"><span className="min-w-0 w-full flex flex-col gap-1"><span className="block text-gold uppercase tracking-[0.12em] text-[13px]">{v.name}</span></span>{pend?.kind === 'upgrade' && <span className="vtile-pend in-info gold" data-testid="vendor-side-pend">▲ Mejora</span>}</span> : <span className="vtile-info">
           {st && <img src={stationIconUrl(st, refugeOf(profile)[st] < 1)} className="pixelated shrink-0" alt="" draggable={false} style={{ width: 40, height: 52 }} />}
           <span className="min-w-0">
             <span className="block text-gold uppercase tracking-[0.12em] text-[13px] truncate">{PLACES[v.place].name}</span>
             <span className="block text-[14px] text-stone-300 leading-snug">{st ? `${MODULES[st].name} · ${refugeOf(profile)[st] < 1 ? 'En ruinas' : `Nv ${refugeOf(profile)[st]}/3`}` : v.role}</span>
           </span>
+          {pend && pend.kind !== 'quest' && <span className={`vtile-pend in-info ${pend.kind === 'upgrade' || pend.kind === 'reforge' ? 'gold' : ''}`} data-testid="vendor-side-pend">{pend.kind === 'reforge' ? <Seal scale={1} title={pend.text} /> : pend.kind === 'upgrade' ? '▲ Mejora' : '●'}</span>}
         </span>}
         <span className="vtile-rep"><RepBar rep={rep} />{discount > 0 && <span className="block text-[13px] text-heal mt-0.5">{Math.round(discount * 100)} % de descuento</span>}</span>
       </div>
@@ -314,10 +315,14 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
     return (
       <div className="h-full flex flex-col relative min-h-0" style={{ ...pad, paddingRight: drawer ? 'calc(max(var(--pad), env(safe-area-inset-right)) + 40px)' : 'max(var(--pad), env(safe-area-inset-right))' }} data-testid="vendor-interior">
         <div className="flex-1 min-h-0 grid" style={{ gridTemplateColumns: '150px minmax(0,1fr)', gap: 'var(--gap)' }}>
-          <div className="min-h-0 flex flex-col overflow-y-auto scroll-thin" style={{ gap: 6 }} data-testid="vendor-panel">
-            {<div className="flex items-center gap-2 px-1"><MonsterSprite sprite={v.sprite} scale={1} /><span className="font-display text-parchment text-[15px] leading-tight min-w-0" data-testid="vendor-name">{v.name}</span></div>}
+          <div className="min-h-0 flex flex-col overflow-hidden" style={{ gap: 6 }} data-testid="vendor-panel">
+            {/* 04/12: retrato del mercader con su nombre debajo, ocupando el hueco; Bastión del mismo alto que las pestañas */}
+            <div className="panel flex-1 flex flex-col min-h-0 overflow-hidden" data-testid="vendor-head">
+              <div className="relative flex-1 min-h-0">{swap ? <span className="absolute inset-0 flex items-center justify-center overflow-hidden" data-testid="vendor-station-art"><StationArt id={st!} scale={2} badge={false} /></span> : <Bust sprite={v.sprite} />}{pend?.kind === 'upgrade' && <span className="vhead-up" aria-label="Mejora disponible" data-testid="vendor-head-up">▲</span>}</div>
+              <span className="font-display text-parchment text-[14px] leading-tight text-center px-1 py-1 border-t border-stone-800 truncate shrink-0" data-testid="vendor-name">{swap ? MODULES[st!].name : v.name}</span>
+            </div>
             {tabBar}
-            {<button type="button" className="btn vback-compact flex-1" style={{ minHeight: 48 }} onClick={onBack} data-testid="vendor-back"><PixelIcon rows={BASTION_SKYLINE} size={24} color="currentColor" /><span>Bastión</span></button>}
+            {<button type="button" className="btn vback-compact shrink-0" style={{ minHeight: 48 }} onClick={onBack} data-testid="vendor-back"><PixelIcon rows={BASTION_SKYLINE} size={24} color="currentColor" /><span>Bastión</span></button>}
           </div>
           {main}
         </div>
@@ -335,7 +340,7 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
     );
   }
   const sideW = layout === 'tablet' ? 260 : 320;
-  const noSide = true; // 03/12: como en Nira, ningún mercader lleva columna de mochila ni de materiales: todo el ancho para su pestaña
+  const noSide = view !== 'shop'; // 04/12: la tienda sí lleva su ficha a la derecha. 03/12: como en Nira, ningún mercader lleva columna de mochila ni de materiales: todo el ancho para su pestaña
   return (
     <div className="h-full grid" style={{ ...pad, gridTemplateColumns: noSide ? `${layout === 'tablet' ? 220 : 300}px minmax(0,1fr)` : `${layout === 'tablet' ? 220 : 300}px minmax(0,1fr) ${sideW}px` }} data-testid="vendor-interior">
       {left}

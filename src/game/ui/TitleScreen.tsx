@@ -43,7 +43,6 @@ export function TitleScreen() {
   const noticeTitle = useGame((s) => s.noticeTitle);
   const [settings, setSettings] = useState(false);
   const roster = useGame((s) => s.roster);
-  const backup = useGame((s) => s.backup);
   const start = () => {
     sfx('click');
     // En táctil, «Jugar» pone el juego a pantalla completa y en horizontal (Android). El botón ⛶ lo quita.
@@ -57,9 +56,11 @@ export function TitleScreen() {
   if (!profile) items.push({ id: 'btn-have-backup', label: 'Tengo una copia', go: () => { sfx('click'); void actions.openBackup('load'); } });
   if (roster.length > 0) {
     items.push({ id: 'btn-choose-char', label: 'Elegir personaje', go: () => { sfx('click'); void actions.openSelect(); } });
-    items.push({ id: 'btn-backup', go: () => { sfx('click'); void actions.openBackup(); }, label: <span className="gm-lbl">Copia de seguridad{backup?.remind && <span className="tm-remind" data-testid="backup-reminder">{backup.lastAt === null ? 'sin copia' : (backup.days ?? 0) >= 7 ? `hace ${backup.days} días` : `${backup.expeditionsSince} expediciones sin copia`}</span>}</span> });
+    items.push({ id: 'btn-backup', go: () => { sfx('click'); void actions.openBackup(); }, label: 'Copia de seguridad' });
   }
   items.push({ id: 'btn-settings', label: 'Ajustes', go: () => { sfx('click'); setSettings(true); } });
+  // 04/12: «Volver» a la web como una opción más del menú
+  items.push({ id: 'title-web', label: 'Volver', go: () => { sfx('click'); window.location.href = '../'; } });
   const [sel, setSel] = useState(0);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   useEffect(() => {
@@ -101,13 +102,12 @@ export function TitleScreen() {
               </li>
             ))}
           </ul>
-          <div className="gm-links" data-testid="title-community">
-            <a href={SUPPORT_URL} {...EXTERNAL} title={SUPPORT_HINT} aria-label={`${SUPPORT_HINT} (se abre en una pestaña nueva)`} onClick={() => sfx('click')} data-testid="title-kofi"><HeartIcon size={14} /> Apoyar</a>
-            <a href={DISCORD_URL} {...EXTERNAL} title={DISCORD_HINT} aria-label={`${DISCORD_HINT} (se abre en una pestaña nueva)`} onClick={() => sfx('click')} data-testid="title-discord"><DiscordIcon size={16} /> Discord</a>
-            <a href="../" data-testid="title-web">Volver a la web</a>
-          </div>
         </nav>
-        <p className="tm-foot">Alpha v0.1 · Tu progreso se guarda en este navegador: haz copias de seguridad.</p>
+      </div>
+      <p className="tm-foot">Alpha v0.1 · Tu progreso se guarda en este navegador: haz copias de seguridad.</p>
+      <div className="tm-social" data-testid="title-community">
+        <a href={SUPPORT_URL} {...EXTERNAL} title={SUPPORT_HINT} aria-label={`${SUPPORT_HINT} (se abre en una pestaña nueva)`} onClick={() => sfx('click')} data-testid="title-kofi"><HeartIcon size={22} /><span>Apoyar</span></a>
+        <a href={DISCORD_URL} {...EXTERNAL} title={DISCORD_HINT} aria-label={`${DISCORD_HINT} (se abre en una pestaña nueva)`} onClick={() => sfx('click')} data-testid="title-discord"><DiscordIcon size={24} /><span>Discord</span></a>
       </div>
       {notice && (
         <Modal onClose={() => actions.dismissNotice()}>

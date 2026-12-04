@@ -21,7 +21,7 @@ import { enemyCraftDrops, subzoneTier } from '../../core/craftDrops';
 import { makeRng, makeUid, randomSeed } from '../../core/rng';
 import { getWanderer } from '../../core/data/wanderers';
 import { bus } from './bus';
-import { mercBaseStats, mercCombatant, mercHpBack, STANCE_NAME } from '../../core/mercenaries';
+import { mercBaseStats, mercCombatant, mercHpBack } from '../../core/mercenaries';
 import { getMerc } from '../../core/data/mercenaries';
 import { sfx } from '../audio';
 import { noticeText, wearEquipment } from '../../core/durability';
@@ -95,7 +95,7 @@ export const combatActions = {
     if (kind === 'pve' && getEnemy(enemyId!).boss) combat.log.push(s.expedition.bosses?.[entityId ?? ''] ? `${getEnemy(enemyId!).name} aún lleva las heridas de vuestro último encuentro.` : 'Puedes retirarte con «Huir»: el jefe conservará sus heridas en esta incursión.');
     if (s.rival.disposition === 'allied' && kind === 'pve' && s.merc?.alive) combat.log.push(`${getWanderer(s.rival.who).name} se queda atrás: tu mercenario ocupa su sitio.`);
     else if (s.rival.disposition === 'allied' && kind === 'pve') combat.log.push(`${getWanderer(s.rival.who).name} combate a tu lado.`);
-    if (s.merc?.alive) combat.log.push(`${getMerc(s.merc.id).name} combate a tu lado (${STANCE_NAME[s.merc.stance].toLowerCase()}).`);
+    if (s.merc?.alive) combat.log.push(`${getMerc(s.merc.id).name} combate a tu lado.`);
     const entityIds = foesB.map((c) => c.id).filter((id) => id !== 'rival' && id !== 'enemy');
     set({ combat: { state: combat, kind, entityId, entityIds, title, rewards: null }, modal: null });
     bus.emit('cancel-channel');

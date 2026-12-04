@@ -3,14 +3,12 @@
 import { className } from '../../core/gender';
 import { useState } from 'react';
 import { actions, useGame } from '../state/store';
-import { CLASSES } from '../../core/data/classes';
 import { getSkill } from '../../core/data/skills';
 import { pendingUnlocks } from '../../core/classSkills';
-import { ActionIcon } from './combatActions';
 import { Modal } from './common';
 
 /** Aviso en el pueblo al ganar un desbloqueo: eliges cuál y te invita a equiparla para probarla. */
-export function ClassUnlockNotice() {
+export function ClassUnlockNotice({ onOpen }: { onOpen?: () => void } = {}) {
   const profile = useGame((s) => s.profile)!;
   const [closed, setClosed] = useState(false);
   const [just, setJust] = useState<string | null>(null);
@@ -33,24 +31,20 @@ export function ClassUnlockNotice() {
       </Modal>
     );
   }
-  const cls = CLASSES[profile.character.classId];
-  const options = cls.classSkills.filter((id) => !profile.classSkills.unlocked.includes(id));
+  // 04/12: aviso corto; se elige en Habilidades. «No volver a preguntar» se reactiva en Ajustes
+  if (profile.classAsk === false) return null;
   return (
     <Modal onClose={close} testId="class-unlock">
-      <h2 className="panel-title text-xl mb-1">Nuevo desbloqueo de clase</h2>
-      <p className="font-body text-stone-300 mb-3">Has llegado al nivel {profile.character.level}. Elige qué habilidad de {className(profile.character.classId, profile.character.appearance.sex).toLowerCase()} aprendes; las demás seguirán esperando a tus próximos desbloqueos.</p>
-      <div className="grid gap-2 max-h-[55vh] overflow-y-auto scroll-thin">
-        {options.map((id) => {
-          const sk = getSkill(id);
-          return (
-            <button key={id} className="text-left flex gap-3 items-start p-2 border-2 border-stone-700 hover:border-gold min-h-[44px]" onClick={() => { if (actions.unlockClassSkill(id)) setJust(id); }} data-testid={`pick-class-${id}`}>
-              <span className="grid place-items-center rotate-45 border-2 bg-[#0d0c11] shrink-0 mt-2 ml-1" style={{ width: 28, height: 28, borderColor: '#e8b33a99' }}><span className="-rotate-45"><ActionIcon fx={sk.fx} color="#e8b33a" size={15} /></span></span>
-              <span className="min-w-0"><span className="font-display text-parchment block">{sk.name} <span className="text-[11px] text-stone-400 font-body">· recarga {sk.cooldown}</span></span><span className="font-body text-[14px] text-stone-300 leading-snug">{sk.description}</span></span>
-            </button>
-          );
-        })}
+      <h2 className="panel-title text-xl mb-1">Nueva habilidad de clase</h2>
+      <p className="font-body text-stone-300 mb-3">Nivel {profile.character.level}: ya puedes aprender una habilidad de {className(profile.character.classId, profile.character.appearance.sex).toLowerCase()}.</p>
+      <div className="grid grid-cols-2 gap-2">
+        <button className="btn btn-gold" style={{ minHeight: 48 }} onClick={() => { close(); onOpen?.(); }} data-testid="btn-class-unlock-open">Ver habilidades</button>
+        <button className="btn" style={{ minHeight: 48 }} onClick={close} data-testid="btn-class-unlock-later">Elegir más tarde</button>
       </div>
-      <button className="btn mt-3" onClick={close} data-testid="btn-class-unlock-later">Elegir más tarde</button>
+      <label className="flex items-center gap-3 min-h-[44px] mt-2 cursor-pointer text-[14px] text-stone-400">
+        <input type="checkbox" checked={false} onChange={() => { actions.setClassAsk(false); close(); }} className="accent-[#e8b33a] w-5 h-5" data-testid="class-unlock-noask" />
+        <span>No volver a preguntar</span>
+      </label>
     </Modal>
   );
 }

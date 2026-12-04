@@ -9,7 +9,7 @@ import { VendorQuestNotes } from './QuestNotes';
 import { Bar, ItemIcon, compareWithEquipped } from './inventory';
 import { STAT_LABELS } from '../../core/data/classes';
 import { iconUrl } from '../../shared/art';
-import { lockIcon } from './uiIcons';
+import { LockGlyph } from './inventory';
 import { SheetHead, SheetStats } from './ItemSheet';
 
 export function RepBar({ rep }: { rep: number }) {
@@ -55,7 +55,7 @@ export function ShopStock({ vid, cols = 'shop-list', sel, onSel }: { vid: Vendor
               </span>
             </span>
             {locked
-              ? <span className="shop-lock" data-testid={`locked-${itemId}`} title={`Necesitas reputación «${REP_RANKS[need].name}»`}><img src={lockIcon(2)} className="pixelated" alt="" /> <span className="shop-rank">{REP_RANKS[need].name}</span></span>
+              ? <span className="shop-lock" data-testid={`locked-${itemId}`} title={`Necesitas reputación «${REP_RANKS[need].name}»`}><LockGlyph /> <span className="shop-rank">{REP_RANKS[need].name}</span></span>
               : <PriceTag value={price} short={profile.gold < price} />}
           </button>
         );
@@ -96,7 +96,7 @@ export function ShopCard({ vid, itemId }: { vid: VendorId; itemId: string | null
       {low && <div className="text-[16px] text-danger">Necesitas nivel {d.levelReq}.</div>}
       <div className="mt-auto pt-2">
         {locked
-          ? <div className="text-[14px] text-stone-300 flex items-center gap-2"><img src={lockIcon(2)} className="pixelated" alt="" />Hace falta el rango «{REP_RANKS[need].name}».</div>
+          ? <div className="text-[14px] text-stone-300 flex items-center gap-2"><LockGlyph />Hace falta el rango «{REP_RANKS[need].name}».</div>
           : <button className={`btn ${poor ? '' : 'btn-gold'} w-full font-display text-[16px]`} style={{ minHeight: 52 }} disabled={poor} onClick={() => actions.buy(itemId, vid)} data-testid={`buy-${itemId}`}>
               {poor ? `Te faltan ${price - profile.gold} de oro` : `Comprar · ${price} oro`}
             </button>}

@@ -8,7 +8,7 @@ import type { VendorId } from './data/vendors';
 import type { Equipment, EquipSlot, ItemStack, Profile } from './types';
 import { stationLevel } from './crafting';
 import { addToGrid, LAYOUTS } from './inventory';
-import { spendGold } from './wallet';
+import { earnGold, spendGold } from './wallet';
 
 import { reforgeLost, reforgerFor, type Reforged } from './insuranceLoss';
 export { reforgeLost, type Reforged };
@@ -80,4 +80,44 @@ export function collectReforged(p: Profile, vendor: VendorId, uid?: string): { p
   }
   const left = vendor === 'valerius' ? keep.length : 0;
   return { profile: { ...p, backpack, stash, reforged: keep }, taken, left };
+}
+
+// ── Pago al momento (04/12) ──────────────────────────────────────────────────────────
+// El seguro se compra en Valerius y queda pegado a la pieza (uid). Dura la próxima bajada en que la lleves puesta.
+// Si la quitas antes de bajar, se devuelve lo pagado. Si cambias de pieza, la nueva sale sin seguro y la vieja lo conserva.
+
+/** ¿Esta pieza tiene el seguro pagado? */
+export const isPaid = (p: Profile, uid: string | undefined): boolean => !!uid && !!p.insuredPaid?.some((x) => x.uid === uid);
+
+/** Ranuras puestas, válidas y aún sin pagar. */
+export function unpaidSlots(p: Profile): SlotInsure[] {
+  return insurableSlots(p).filter((s) => s.item && !s.locked && !isPaid(p, s.item.uid));
+}
+
+/** Paga el seguro de estas ranuras ahora (solo las válidas y no pagadas). */
+export function buyInsurance(p: Profile, slots: EquipSlot[]): { ok: true; profile: Profile; cost: number } | { ok: false; error: string } {
+  const list = unpaidSlots(p).filter((s) => slots.includes(s.slot));
+  const cost = list.reduce((n, s) => n + s.cost, 0);
+  if (!cost) return { ok: true, profile: p, cost: 0 };
+  const paid = spendGold(p, cost);
+  if (!paid.ok) return paid;
+  return { ok: true, profile: { ...paid.profile, insuredPaid: [...(p.insuredPaid ?? []), ...list.map((s) => ({ uid: s.item!.uid, cost: s.cost }))] }, cost };
+}
+
+/** Quita el seguro de estas piezas (uid) y devuelve lo que costaron. */
+export function refundInsurance(p: Profile, uids: string[]): { ok: true; profile: Profile; back: number } | { ok: false; error: string } {
+  const out = (p.insuredPaid ?? []).filter((x) => uids.includes(x.uid));
+  const back = out.reduce((n, x) => n + x.cost, 0);
+  const keep = (p.insuredPaid ?? []).filter((x) => !uids.includes(x.uid));
+  if (!back) return { ok: true, profile: { ...p, insuredPaid: keep }, back: 0 };
+  const r = earnGold(p, back);
+  if (!r.ok) return r;
+  return { ok: true, profile: { ...r.profile, insuredPaid: keep }, back };
+}
+
+/** Al bajar: lo pagado que llevas puesto (y su estación en pie) cubre esta bajada y se gasta; lo demás sigue guardado. */
+export function consumeInsurance(p: Profile): { profile: Profile; uids: string[] } {
+  const worn = insurableSlots(p).filter((s) => s.item && !s.locked && isPaid(p, s.item.uid)).map((s) => s.item!.uid);
+  if (!worn.length) return { profile: p, uids: [] };
+  return { profile: { ...p, insuredPaid: (p.insuredPaid ?? []).filter((x) => !worn.includes(x.uid)) }, uids: worn };
 }

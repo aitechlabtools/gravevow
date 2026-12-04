@@ -55,13 +55,6 @@ const DEVICE = process.argv[4];
   await page.waitForTimeout(600);
   s = await S();
   console.log('mercenario en la mazmorra:', s.merc?.id, s.merc?.stance);
-  // Cambiar actitud desde el HUD
-  await tap('[data-testid=hud-merc]');
-  await tap('[data-testid=merc-stance-aggressive]');
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(200);
-  if (await page.$('[data-testid=merc-modal]')) await page.click('[data-testid=merc-close]');
-  console.log('actitud ahora:', (await S()).merc.stance, '· contrato:', (await S()).contract.stance);
   // Ir hacia un enemigo y pelear
   const en = await page.evaluate(() => { const e = window.__GRAVEVOW__.scene().enemies.find((x) => !x.dead && !x.boss); return [e.x, e.y]; });
   await page.evaluate(([x, y]) => window.__GRAVEVOW__.scene().debugTeleport(Math.floor(x), Math.floor(y) + 1), en);
