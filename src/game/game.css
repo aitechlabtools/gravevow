@@ -2830,3 +2830,13 @@ div:has(> .ruin){display:flex;flex-direction:column;min-height:0}
 .stats-fill .alijo-stats [data-testid=stats]>button,.stats-fill .alijo-stats [data-testid=stats]>button *{font-size:17px!important}
 .estado-attrs>.hb-stat,.estado-attrs>.hb-stat>span:first-child,.estado-attrs>.hb-stat>span:first-child *{font-size:17px!important}
 .alijo-stats [data-testid=stats]>button,.alijo-stats [data-testid=stats]>button *{font-size:17px!important}
+/* 05/12 (g235): PC bajo (≤ 820 px de alto) — casillas de Habilidades en 5 columnas para que se vean todas sin desplazar */
+@media (min-width: 1200px) and (max-height: 819px) and (pointer: fine) {
+  .sk-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .sk-scroll .sk-grid{grid-auto-rows:minmax(96px,1fr)}
+  /* Equipo: las manos una al lado de la otra, cada una con tantas columnas como ataques */
+  .sk-scroll:has(> .sk-sec + .sk-sec){flex-direction:row;gap:10px}
+  .sk-scroll:has(> .sk-sec + .sk-sec) > .sk-sec{flex:var(--n,1) 1 0!important;min-width:0}
+  .sk-scroll:has(> .sk-sec + .sk-sec) .sk-grid{grid-template-columns:repeat(var(--n,1),minmax(0,1fr))}
+  .sk-scroll:has(> .sk-sec + .sk-sec) .sk-band{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}

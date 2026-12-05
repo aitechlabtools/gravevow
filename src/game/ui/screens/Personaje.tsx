@@ -119,7 +119,7 @@ export function Personaje(_: { onStash?: () => void }) {
   // 05/12: tableta en vertical — arriba Atributos | personaje; abajo las habilidades a todo el ancho
   if (layout === 'tablet' && window.innerHeight > window.innerWidth) {
     return (
-      <div className="h-full grid" style={{ ...pad, gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gridTemplateRows: 'minmax(0,40fr) minmax(0,60fr)' }} data-testid="screen-character">
+      <div className="h-full grid" style={{ ...pad, gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gridTemplateRows: 'minmax(0,48fr) minmax(0,52fr)' }} data-testid="screen-character">
         <Panel title="Atributos" className="min-h-0" bodyClassName="overflow-y-auto scroll-thin flex flex-col" testId="character-stats">{statPanel}</Panel>
         {hero}
         <Panel className="min-h-0" bodyClassName="flex flex-col min-h-0" testId="character-skills"><SkillsBoard k={k} focus={focus} onFocus={pickFocus} earned={earned} tab={tab} onTab={pickTab} part="tiles" sel={csel} /></Panel>
@@ -138,7 +138,7 @@ export function Personaje(_: { onStash?: () => void }) {
     );
   }
   return (
-    <div className="h-full grid" style={{ ...pad, gridTemplateColumns: 'minmax(0,22fr) minmax(0,44fr) minmax(0,34fr)' }} data-testid="screen-character">
+    <div className="h-full grid" style={{ ...pad, gridTemplateColumns: window.innerHeight < 820 ? 'minmax(0,21fr) minmax(0,35fr) minmax(0,44fr)' : 'minmax(0,22fr) minmax(0,44fr) minmax(0,34fr)' }} data-testid="screen-character">
       <Panel title="Atributos" className="min-h-0" bodyClassName="overflow-y-auto scroll-thin flex flex-col" testId="character-stats">{statPanel}</Panel>
       {hero}{skills}
     </div>
@@ -308,7 +308,7 @@ function SkillsBoard({ k, focus, onFocus, earned, tab, onTab, part = 'all', sel 
   const atkSel = all.find((a) => a.id === focus) ?? all[1] ?? all[0];
   const clsSel = csel ?? (focus && cls.classSkills.includes(focus) ? focus : null) ?? equipped ?? cls.classSkills[0];
   const hand = (label: string, color: string, items: Atk[], two?: boolean) => (
-    <section className="sk-sec" style={{ flexGrow: two ? 0 : Math.ceil(items.length / 3) }}>
+    <section className="sk-sec" style={{ flexGrow: two ? 0 : Math.ceil(items.length / 3), ['--n' as string]: two ? 1 : items.length }}>
       <h3 className="sk-band" style={{ ['--sk' as string]: color }}>{label}</h3>
       {two ? <p className="text-[14px] text-stone-400 italic">Ocupada por el arma a dos manos.</p>
         : <div className="sk-grid">{items.map((a) => <SkTile key={a.id} id={a.id} name={a.name} fx={a.fx} color={C[a.src]} cost={a.cost} cd={a.cd} on={atkSel?.id === a.id} onPick={() => onFocus(a.id)} testId={`atk-${a.id}`} k={k} />)}</div>}

@@ -6,6 +6,12 @@
 - En un ordenador nuevo o en otra sesión: haz pull en GitHub Desktop y escribe a Claude «Lee CLAUDE.md y ESTADO_PROYECTO.md» seguido de la tarea.
 - Al terminar: Claude actualiza este archivo y da el mensaje de commit. Tú haces commit y push.
 
+## Prioridades para la próxima sesión (anotado 05/12)
+1. **HUD de la mazmorra:** revisar y mejorar en escritorio, tableta y móvil.
+2. **Menús dentro de la mazmorra** (inventario, estado, botín y demás ventanas): unificar estilo y tamaños, y adaptar a cada dispositivo.
+3. **Vista de combate:** mejorar cómo se ve y se usa el combate.
+4. **Lobby · Mapa de zonas:** mejorar la ventana para elegir mapa (hoy tres columnas de filas con nombres cortados por «…», «demasiado fácil» repetido en casi todas y el jefe en texto pequeño; poco visual).
+
 ## Hecho y funcionando (alpha v0.1)
 - **Tráiler v6 (15/11):** 30 s a pantalla completa; «Cada golpe deja marca» cuenta golpe, venda y contragolpe; Alijo con equipo variado; plano «También en el móvil». Rehacer: `npm run trailer` (detalles en `docs/estado-trabajo.md`).
 - **Nombre y web:**
@@ -109,6 +115,7 @@
 ## Decisiones vigentes
 - **Steam:** el juego se llamará solo «Gravevow». VarkHollow es la región del lore, no el nombre del juego.
 - **Partidas:** las de cryptraiders.es se pierden con el cambio de dominio (aceptado; es una alpha). Las copias antiguas (`cryptraiders-backup` y `CR1.`) se siguen aceptando.
+- 05/12 (g235): Habilidades: tableta vertical con Atributos entero (filas 48/52, se ve Evasión sin desplazar); PC bajo (≤ 820 px de alto, p. ej. 1280×720) con columnas 21/35/44, Clase en 5 casillas por fila y en Equipo las dos manos lado a lado (columnas según ataques, nombre largo con «…»): todo a la vista sin desplazar. Tutorial de Habilidades (tab.personaje) reescrito para Equipo/Clase, Desbloquear/Usar y la flecha dorada de Atributos.
 - **Arte:** el arte actual es provisional y está hecho por código. El usuario diseñará el definitivo; la lista de assets está en `docs/plan-subzonas.md`, sección 9.
 - **Comunidad:** los enlaces de Ko-fi y Discord están solo en `src/shared/community.tsx`.
 - **Atuendos:** solo estéticos y se compran con oro del juego. No hay compras con dinero real.
