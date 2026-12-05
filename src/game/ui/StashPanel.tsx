@@ -17,7 +17,9 @@ import { SORT_ICON } from './kit/tabIcons';
 /** Color propio de la página «Compartido» (verde azulado): se distingue de las páginas del personaje. */
 export const SHARED_COLOR = '#7fd6c9';
 
-export function StashPanel({ cols, sel, onSelect, onEmpty, onQuick, onAlt, mode = 'lobby', compactHeader = false, title = 'Almacén', testId = 'alijo-storage', marked, hideShared = false, onlyShared = false, fill = false, ptitle = false, bare = false, sortBelow = false, noSort = false, onSlot }: {
+export function StashPanel({ cols, sel, onSelect, onEmpty, onQuick, onAlt, mode = 'lobby', compactHeader = false, title = 'Almacén', testId = 'alijo-storage', marked, hideShared = false, onlyShared = false, fill = false, ptitle = false, bare = false, sortBelow = false, noSort = false, flat = false, onSlot }: {
+  /** 05/12: sin marco ni márgenes (Estado, columna derecha): casillas lo más grandes posible */
+  flat?: boolean;
   /** Alijo: avisa del tamaño de casilla del almacén para que la mochila use el mismo. */
   onSlot?: (px: number | null) => void;
   /** Estado (móvil): sin «Ordenar» (va junto al selector Mochila / Almacén). */
@@ -55,7 +57,7 @@ export function StashPanel({ cols, sel, onSelect, onEmpty, onQuick, onAlt, mode 
     const fit = () => {
       if (fill || bare || ptitle) {
         const max = layout === 'desktop' ? 80 : layout === 'tablet' ? 60 : bare ? 52 : 0;
-        const w = Math.floor((el.clientWidth - 24 - (cols - 1) * 4) / cols);
+        const w = Math.floor((el.clientWidth - (flat ? 2 : 24) - (cols - 1) * 4) / cols);
         setSlot(max && w > 0 ? Math.min(max, w) : null);
         return;
       }
@@ -68,10 +70,10 @@ export function StashPanel({ cols, sel, onSelect, onEmpty, onQuick, onAlt, mode 
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [touchy, cols, fill, layout, ptitle, bare]);
+  }, [touchy, cols, fill, layout, ptitle, bare, flat]);
   useEffect(() => { onSlot?.(slot); }, [slot, onSlot]);
   return (
-    <section className={`panel ui-panel min-h-0 ${bare ? 'flex-1 min-w-0' : ''}`} data-testid={testId} style={sortBelow ? { border: 0, background: 'transparent', boxShadow: 'none' } : shownPage === 'shared' ? { borderColor: '#3f8f8a' } : undefined}>
+    <section className={`panel ui-panel min-h-0 ${bare ? 'flex-1 min-w-0' : ''}`} data-testid={testId} style={sortBelow || flat ? { border: 0, background: 'transparent', boxShadow: 'none' } : shownPage === 'shared' ? { borderColor: '#3f8f8a' } : undefined}>
       {ptitle && <h2 className="ui-ptitle">{title}</h2>}
       {!bare && !ptitle && <div className="flex items-center justify-between gap-2" style={{ padding: compactHeader || touchy ? '6px 8px 0' : '10px 12px 0' }}>
         {ptitle ? <span /> :
@@ -82,7 +84,7 @@ export function StashPanel({ cols, sel, onSelect, onEmpty, onQuick, onAlt, mode 
           <button className="btn text-xs" style={{ minHeight: touchy ? 44 : 34 }} onClick={() => { actions.groupGold('stash'); actions.sortContainer('stash'); }} data-testid="sort-stash" title="Agrupa el oro en sus saquitos y ordena esta página">Ordenar</button>
         </span>
       </div>}
-      <div style={{ padding: touchy ? '6px 8px' : '8px 12px' }} className="border-b border-[#2a2830]">
+      <div style={{ padding: flat ? '0 0 6px' : touchy ? '6px 8px' : '8px 12px' }} className="border-b border-[#2a2830]">
         {onlyShared ? null : bare && noSort && !sortBelow ? <PageTabs sel={sel} onMoved={() => sel && onSelect(sel)} hideShared={hideShared} /> : false ? <><PageTabs sel={sel} onMoved={() => sel && onSelect(sel)} hideShared={hideShared} />
           <div className="flex justify-end mt-1.5"><button className="btn text-xs" style={{ minHeight: 34, padding: '0 10px' }} onClick={() => { actions.groupGold('stash'); actions.sortContainer('stash'); }} data-testid="sort-stash" title="Agrupa el oro en sus saquitos y ordena esta página">Ordenar</button></div></>
           : bare && !sortBelow ? <div className="flex gap-1 items-stretch"><div className="flex-1 min-w-0"><PageTabs sel={sel} onMoved={() => sel && onSelect(sel)} hideShared={hideShared} iconOnly /></div>
@@ -96,7 +98,7 @@ export function StashPanel({ cols, sel, onSelect, onEmpty, onQuick, onAlt, mode 
       </div>
       {shownPage === 'shared' && <p className="text-[11px] px-3 pt-2" style={{ color: SHARED_COLOR }}>Lo que dejes aquí lo verán y podrán coger todos tus personajes.</p>}
       <div className="ui-pbody min-h-0 flex flex-col">
-        <div ref={box} className="flex-1 min-h-0 overflow-y-auto scroll-thin" style={slot ? ({ '--slot': `${slot}px` } as CSSProperties) : undefined}>
+        <div ref={box} className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden scroll-thin${flat ? ' pt-1.5' : ''}`} style={slot ? ({ '--slot': `${slot}px` } as CSSProperties) : undefined}>
           <div className={fill || ptitle || bare ? 'flex justify-center' : undefined}><GridView key={String(shownPage)} marked={marked} grid={grid} container={shownPage === 'shared' ? 'shared' : 'stash'} offset={shownPage === 'shared' ? 0 : pageStart(shownPage)}
             cols={cols} equipment={profile.equipment} mode={mode} selected={sel} onSelect={onSelect} onEmpty={onEmpty} onQuick={onQuick} onAlt={onAlt} /></div>
         </div>

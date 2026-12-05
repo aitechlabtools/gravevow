@@ -4,7 +4,7 @@
 // En móvil no caben las tres columnas: segmentos «Equipo», «Almacén» y «Estado».
 import { heldRot } from '../pointerDrag';
 import { className, g } from '../../../core/gender';
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef, useLayoutEffect } from 'react';
 import { actions, useGame } from '../../state/store';
 import { getItem } from '../../../core/data/items';
 import { isCover, LAYOUTS, type Loc } from '../../../core/inventory';
@@ -158,6 +158,16 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
   const card = <ItemCard loc={sel} mode={MODE} onClear={clear} compact={phone} stacked={(phone && view !== 'status') || (!phone && view === 'gear')} />;
   const status = <StatusView withNeeds={phone} />;
   const [src, setSrc] = useState<'backpack' | 'stash'>('backpack');
+  // 05/12: la mochila de Estado ocupa justo el ancho útil (sin pasarse bajo la barra ni scroll lateral)
+  const bagBox = useRef<HTMLDivElement>(null);
+  const [bagFit, setBagFit] = useState(56);
+  useLayoutEffect(() => {
+    const el = bagBox.current; if (!el) return;
+    const fit = () => { const gr = el.querySelector('.slot-grid'); const cs = gr ? getComputedStyle(gr) : null; const gap = cs ? parseFloat(cs.columnGap) || 4 : 4;
+      const pad = cs ? parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) : 0;
+      const w = Math.floor((el.clientWidth - pad - 5 * gap) / 6); if (w > 0) setBagFit(Math.min(72, w)); };
+    fit(); const ro = new ResizeObserver(fit); ro.observe(el); return () => ro.disconnect();
+  }, [src]);
   const [phoneStat, setPhoneStat] = useState<'body' | 'attrs' | 'wounds'>('body');
   // ESTADO (escritorio): la mochila llena el ancho de su columna, como el almacén (casillas de hasta 80 px)
   const rightRef = useRef<HTMLDivElement | null>(null);
@@ -269,11 +279,11 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
                         <button className="btn icon-btn shrink-0" style={{ width: 44, minWidth: 44, minHeight: 44, padding: 0 }} onClick={sortNow} data-testid={src === 'backpack' ? 'sort-backpack' : 'sort-stash'} aria-label="Ordenar" title="Ordenar: agrupa el oro y ordena"><PixelIcon rows={SORT_ICON} size={24} color="currentColor" /></button>
           </div>
           {src === 'backpack' ? (
-            <div className="flex-1 min-h-0 overflow-y-auto scroll-thin flex flex-col items-start" data-testid="alijo-backpack" style={{ marginLeft: -6, ["--slot" as string]: "58px", ["--slot-big" as string]: "58px" }}>
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scroll-thin flex flex-col items-start" data-testid="alijo-backpack" ref={bagBox} style={{ scrollbarGutter: 'stable', ["--slot" as string]: `${bagFit}px`, ["--slot-big" as string]: `${bagFit}px` }}>
               <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={(l, st) => deskMode ? openDesk(l) : quickFromBag(l, st)} onAlt={altFor('stash')} /><BagLockedCells used={profile.backpack.length} />
               <CarryBar className="mt-1.5 carry-fit carry-center" />
             </div>
-          ) : <div className="flex-1 min-h-0 flex"><StashPanel cols={stashCols} bare noSort sel={sel} onSelect={onSelect} onEmpty={onEmpty}
+          ) : <div className="flex-1 min-h-0 flex"><StashPanel cols={stashCols} bare flat noSort sel={sel} onSelect={onSelect} onEmpty={onEmpty}
               onQuick={(l, st) => { if (getItem(st.itemId).use?.kind === 'need') actions.eat(l); else actions.quickMove(l, 'backpack'); clear(); }} onAlt={(l) => { actions.quickMove(l, 'backpack'); clear(); }} /></div>}
         </div>
         {pickerModal}
