@@ -315,12 +315,25 @@ export function StationDetail({ id, onGo, children }: { id: ModuleId; onUse?: (i
   return <RuinPanel id={id} onGo={onGo} block={block}>{children}</RuinPanel>;
 }
 
+
+/** 05/12: alto disponible desde el elemento hasta el pie de la ventana (móvil y tableta). */
+function useFillH<T extends HTMLElement>(on: boolean) {
+  const ref = useRef<T>(null); const [h, setH] = useState<number | undefined>();
+  useLayoutEffect(() => {
+    if (!on) return; const f = () => { const el = ref.current; if (!el) return; let p = el.parentElement; while (p && !/(auto|scroll)/.test(getComputedStyle(p).overflowY)) p = p.parentElement; const box = p ?? document.documentElement; const pb = p ? parseFloat(getComputedStyle(p).paddingBottom) || 0 : 14; const bottom = p ? p.getBoundingClientRect().top + p.clientHeight : window.innerHeight; setH(Math.max(160, Math.floor(bottom - pb - el.getBoundingClientRect().top + box.scrollTop * 0 - 2))); };
+    f(); const t = setTimeout(f, 50); window.addEventListener('resize', f); return () => { clearTimeout(t); window.removeEventListener('resize', f); };
+  }, [on]);
+  return [ref, h] as const;
+}
+
 /** Estación en ruinas (antes de reconstruirla). */
 function RuinPanel({ id, onGo, block, children }: { id: ModuleId; onGo?: GoTo; block: string | null; children?: React.ReactNode }) {
   const profile = useGame((s) => s.profile)!;
   const phone = useLayout() === 'phone';
   const m = MODULES[id];
   const cost = nextCost(profile, id);
+  const desk = useLayout() === 'desktop';
+  const [fillRef, fillH] = useFillH<HTMLDivElement>(true);
   const artRef = useRef<HTMLDivElement>(null);
   const [art, setArt] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
@@ -332,13 +345,11 @@ function RuinPanel({ id, onGo, block, children }: { id: ModuleId; onGo?: GoTo; b
   const reqs = cost ? [...cost.items.map((it) => ({ key: it.itemId, name: getItem(it.itemId).name, have: ownedQty(profile, it.itemId), need: it.qty, icon: it.itemId, src: MATERIAL_SOURCES[it.itemId] })),
     ...(cost.gold > 0 ? [{ key: 'gold', name: 'Oro', have: profile.gold, need: cost.gold, icon: null as string | null, src: undefined }] : [])] : [];
   return (
-    <div className="flex flex-col w-full ruin mx-auto" style={{ gap: phone ? 8 : 14, maxWidth: 980, height: phone ? '100%' : 'calc(100vh - 128px)' }} data-testid={`station-detail-${id}`}>
+    <div ref={fillRef} className="flex flex-col w-full ruin mx-auto" style={{ gap: phone ? 8 : 14, maxWidth: desk ? 980 : undefined, height: fillH ?? 'calc(100vh - 128px)' }} data-testid={`station-detail-${id}`}>
       <h3 className="font-display text-gold uppercase tracking-[0.08em] text-center" style={{ fontSize: phone ? 16 : 20 }} data-testid={`module-${id}`}>{m.name}</h3>
       <span hidden data-testid={`module-level-${id}`}>En ruinas</span>
-      {phone ? (
-        <div className="flex flex-1 min-h-0" style={{ gap: 10 }}>
-        <div ref={artRef} className="ruin-art" style={phone ? { width: '38%', flex: 'none' } : { flex: 1, minHeight: 140 }}><img src={stationArtUrl(id, true)} className="pixelated" alt="En ruinas" draggable={false} style={{ width: STATION_ART_W * scale, height: STATION_ART_H * scale }} /></div>
-          <div className="flex-1 min-w-0 flex flex-col justify-center" style={{ gap: 8 }}>
+      <>
+      <div ref={artRef} className="ruin-art" style={{ flex: 1, minHeight: 100 }}><img src={stationArtUrl(id, true)} className="pixelated" alt="En ruinas" draggable={false} style={{ width: STATION_ART_W * scale, height: STATION_ART_H * scale }} /></div>
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${reqs.length}, minmax(0,1fr))` }} data-testid={`station-cost-${id}`}>
         {reqs.map((r) => {
           const ok = r.have >= r.need;
@@ -357,29 +368,7 @@ function RuinPanel({ id, onGo, block, children }: { id: ModuleId; onGo?: GoTo; b
         <button className={`btn font-display tracking-[0.12em] uppercase ${block ? '' : 'btn-gold'}`} style={{ minHeight: 'max(44px, var(--btn-h))' }} disabled={!!block}
           onClick={() => { sfx('click'); actions.upgradeModule(id); }} data-testid={`upgrade-${id}`}>Reconstruir</button>
       </div>
-          </div>
-        </div>
-      ) : (<>
-      <div ref={artRef} className="ruin-art" style={phone ? { width: '38%', flex: 'none' } : { flex: 1, minHeight: 140 }}><img src={stationArtUrl(id, true)} className="pixelated" alt="En ruinas" draggable={false} style={{ width: STATION_ART_W * scale, height: STATION_ART_H * scale }} /></div>
-      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${reqs.length}, minmax(0,1fr))` }} data-testid={`station-cost-${id}`}>
-        {reqs.map((r) => {
-          const ok = r.have >= r.need;
-          const go = !ok && r.src?.go && onGo ? r.src.go : null;
-          const body = (<>
-            {r.icon ? <ItemIcon itemId={r.icon} size={28} /> : <span className="text-gold text-[22px] leading-none">●</span>}
-            <span className="text-[13px] text-parchment">{r.name}</span>
-            <span className="ruin-qty">{r.have} / {r.need}</span>
-          </>);
-          return go
-            ? <button key={r.key} type="button" className="ruin-req bad" title={`${r.src!.text} Toca para ir.`} onClick={() => { sfx('click'); onGo!(go.vendor, go.view); }} data-testid={`req-${id}-${r.key}`}>{body}</button>
-            : <div key={r.key} className={`ruin-req ${ok ? 'ok' : 'bad'}`} title={ok ? undefined : r.src?.text} data-testid={`req-${id}-${r.key}`}>{body}</div>;
-        })}
-      </div>
-      <div className="flex flex-col gap-1">
-        <button className={`btn font-display tracking-[0.12em] uppercase ${block ? '' : 'btn-gold'}`} style={{ minHeight: 'max(44px, var(--btn-h))' }} disabled={!!block}
-          onClick={() => { sfx('click'); actions.upgradeModule(id); }} data-testid={`upgrade-${id}`}>Reconstruir</button>
-      </div>
-      </>)}
+      </>
       {children}
     </div>
   );
@@ -403,10 +392,11 @@ export function CotPanel({ extra }: { extra?: React.ReactNode }) {
   const price = cotGold(profile);
   const phone = useLayout() === 'phone';
   // 03/12: misma estructura que las estaciones de fabricar: la franja (nivel y mejora) la pone StationDetail
+  const [cotRef, cotH] = useFillH<HTMLDivElement>(phone);
   const recover = lvl >= 2 ? `100 % · −${lvl === 2 ? 10 : 15} % al bajar` : '100 %';
   return (
     // 04/12: una columna: catre y su nombre, barra de Descanso, recuperación y precio, y Dormir
-    <div className={`panel p-3 h-full min-h-0 ${phone ? 'cot-phone' : 'flex flex-col gap-3 overflow-y-auto scroll-thin'}`} data-testid="cot-panel">
+    <div ref={cotRef} style={phone ? { height: cotH } : undefined} className={`panel p-3 h-full min-h-0 ${phone ? 'cot-phone' : 'flex flex-col gap-3 overflow-y-auto scroll-thin'}`} data-testid="cot-panel">
       {extra && <div className="hidden">{extra}</div>}
       <div className="cot-hero" data-testid="cot-levels">
         <span hidden data-testid={`cot-level-${lvl}`}>{MODULES.cot.levels[lvl].name}</span>

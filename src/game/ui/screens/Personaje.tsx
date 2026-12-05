@@ -4,12 +4,11 @@
 // En el móvil, el héroe y el panel de Habilidades; los atributos, con el botón «Atributos».
 // Los atributos, el desglose y la trayectoria están en Intendencia → «Ver detalles» (HeroDetails.tsx).
 // No cambia ninguna regla: los ataques salen de las armas y la habilidad de clase se elige en los hitos (core/classSkills.ts).
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { actions, useGame } from '../../state/store';
-import { CLASSES, STAT_LABELS } from '../../../core/data/classes';
+import { CLASSES } from '../../../core/data/classes';
 import { STATUSES } from '../../../core/statuses';
-import { STAT_KEYS, type Stats } from '../../../core/types';
-import { baseStats, computeStats } from '../../../core/stats';
+import { computeStats } from '../../../core/stats';
 import { combatLoadout } from '../../../core/loadout';
 import { getSkill } from '../../../core/data/skills';
 import { getItem } from '../../../core/data/items';
@@ -18,7 +17,8 @@ import { pendingUnlocks, unlocksEarned } from '../../../core/classSkills';
 import { CLASS_UNLOCK_LEVELS, skillCost } from '../../../config/progression';
 import { PlayerSprite } from '../common';
 import { ActionIcon } from '../combatActions';
-import { Panel, IconSeg, usePixelScale } from '../kit';
+import { Panel, usePixelScale } from '../kit';
+import { HeroStats, classBoostOf } from '../HeroStats';
 import { useLayout } from '../../../config/ui';
 import { PixelIcon } from '../../../shared/community';
 import { TAB_ICONS, SWORD_ICON } from '../kit/tabIcons';
@@ -46,7 +46,7 @@ export function useKit() {
   const left = { label: two ? `${kit.right.label} (a dos manos)` : kit.left.label, itemId: two ? mainId : offId, two, items: kit.left.skills.map((id) => mk(id, 'offhand')) };
   const cs = mk(kit.classSkill, 'class');
   const mana = cls.resource === 'mana';
-  return { profile, ch, cls, res, right, left, cs, maxMp, mana };
+  return { profile, ch, cls, res, right, left, cs, maxMp, mana, basicAttack: kit.basicAttack };
 }
 
 
@@ -71,6 +71,7 @@ export function Personaje(_: { onStash?: () => void }) {
   // Lo elegido: un ataque, una habilidad de clase o un hito («hito:40»). Si hay un hito por elegir, se abre ese.
   const [focus, setFocus] = useState<string | null>(pending ? `hito:${MILESTONES[k.profile.classSkills.unlocked.length]}` : k.right.items[1]?.id ?? k.right.items[0]?.id ?? null);
   const [stats, setStats] = useState(false);
+  const csel = useState<string | null>(null);
   // Derecha: «Ataques» (los de las armas) o «Habilidades» (las de clase y sus hitos). Si hay un hito por elegir, abre Habilidades.
   const [tab, setTab] = useState<'atk' | 'class'>(pending ? 'class' : 'atk');
   const isClassFocus = (id: string | null) => !!id && (id.startsWith('hito:') || k.cls.classSkills.includes(id));
@@ -79,17 +80,20 @@ export function Personaje(_: { onStash?: () => void }) {
   const pad = { padding: '0 max(var(--pad), env(safe-area-inset-right)) var(--pad) max(var(--pad), env(safe-area-inset-left))', gap: 'var(--gap)' } as const;
   const skillId = focus && !focus.startsWith('hito:') ? focus : null;
   const focusName = !skillId ? null : skillId === 'basic' ? k.right.items[0]?.name ?? null : getSkill(skillId).name;
-  const statPanel = <SkillStats skillId={skillId} name={focusName} />;
+  // 05/12: Atributos = de dónde sale cada número (base, arma, resto del equipo) + lo que aporta la habilidad de clase y el ataque elegido
+  const eqClass = k.profile.classSkills.equipped ?? null;
+  const viewClass = csel[0] ?? (focus && k.cls.classSkills.includes(focus) ? focus : null) ?? eqClass;
+  void focusName;
+  const statPanel = <HeroStats boost={classBoostOf(k.profile, viewClass, viewClass === eqClass)} />;
   const hero = (
     <section className="min-h-0 relative hb-hero" data-testid="character-hero">
       <SkillArc k={k} focus={skillId} onFocus={pickFocus} compact={phone} />
     </section>
   );
-  const skills = <Panel className="min-h-0" bodyClassName="overflow-y-auto scroll-thin flex flex-col" testId="character-skills"><SkillsPanel k={k} focus={focus} onFocus={pickFocus} earned={earned} tab={tab} onTab={pickTab} /></Panel>;
+  const skills = <Panel className="min-h-0" bodyClassName="flex flex-col min-h-0" testId="character-skills"><SkillsBoard k={k} focus={focus} onFocus={pickFocus} earned={earned} tab={tab} onTab={pickTab} sel={csel} /></Panel>;
   if (phone) {
     // Móvil (25/11, v2): un selector vertical de iconos y dos bloques iguales, como el Alijo.
     // Rombo (por defecto): Ataques | Habilidad. Casco: el héroe en su arco | Atributos.
-    const sk = (t: 'atk' | 'class', id: string) => <Panel className="min-h-0" bodyClassName="overflow-y-auto scroll-thin flex flex-col" testId={id}><SkillsPanel k={k} focus={focus} onFocus={pickFocus} earned={earned} tab={t} onTab={setTab} fixed /></Panel>;
     const opts = [{ id: 'skills', label: 'Ataques y habilidad', icon: TAB_ICONS.character }, { id: 'hero', label: 'Personaje y atributos', icon: HELM_ICON }] as const;
     const mode = stats ? 'hero' : 'skills';
     return (
@@ -102,15 +106,39 @@ export function Personaje(_: { onStash?: () => void }) {
             </button>
           ))}
         </div>
-        {mode === 'skills' ? <>{sk('atk', 'character-skills')}{sk('class', 'character-class')}</> : <>
+        {mode === 'skills' ? <>
+          <Panel className="min-h-0" bodyClassName="flex flex-col min-h-0" testId="character-skills"><SkillsBoard k={k} focus={focus} onFocus={pickFocus} earned={earned} tab={tab} onTab={pickTab} part="tiles" sel={csel} /></Panel>
+          <Panel className="min-h-0" bodyClassName="flex flex-col min-h-0" testId="character-class"><SkillsBoard k={k} focus={focus} onFocus={pickFocus} earned={earned} tab={tab} onTab={pickTab} part="detail" sel={csel} /></Panel>
+        </> : <>
           <div className="panel ui-panel min-h-0 relative"><div className="absolute inset-0 [&>section]:h-full">{hero}</div></div>
           <Panel className="min-h-0" bodyClassName="overflow-y-auto scroll-thin flex flex-col al-stats-tight" testId="character-stats">{statPanel}</Panel>
         </>}
       </div>
     );
   }
+  // 05/12: tableta en vertical — arriba Atributos | personaje; abajo las habilidades a todo el ancho
+  if (layout === 'tablet' && window.innerHeight > window.innerWidth) {
+    return (
+      <div className="h-full grid" style={{ ...pad, gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gridTemplateRows: 'minmax(0,40fr) minmax(0,60fr)' }} data-testid="screen-character">
+        <Panel title="Atributos" className="min-h-0" bodyClassName="overflow-y-auto scroll-thin flex flex-col" testId="character-stats">{statPanel}</Panel>
+        {hero}
+        <Panel className="min-h-0" bodyClassName="flex flex-col min-h-0" testId="character-skills"><SkillsBoard k={k} focus={focus} onFocus={pickFocus} earned={earned} tab={tab} onTab={pickTab} part="tiles" sel={csel} /></Panel>
+        <Panel className="min-h-0" bodyClassName="flex flex-col min-h-0" testId="character-class"><SkillsBoard k={k} focus={focus} onFocus={pickFocus} earned={earned} tab={tab} onTab={pickTab} part="detail" sel={csel} /></Panel>
+      </div>
+    );
+  }
+  // 05/12: tableta en horizontal — Atributos | casillas | ficha (el arco no cabe sin apretar las casillas)
+  if (layout === 'tablet') {
+    return (
+      <div className="h-full grid" style={{ ...pad, gridTemplateColumns: 'minmax(0,26fr) minmax(0,40fr) minmax(0,34fr)' }} data-testid="screen-character">
+        <Panel title="Atributos" className="min-h-0" bodyClassName="overflow-y-auto scroll-thin flex flex-col" testId="character-stats">{statPanel}</Panel>
+        <Panel className="min-h-0" bodyClassName="flex flex-col min-h-0" testId="character-skills"><SkillsBoard k={k} focus={focus} onFocus={pickFocus} earned={earned} tab={tab} onTab={pickTab} part="tiles" sel={csel} /></Panel>
+        <Panel className="min-h-0" bodyClassName="flex flex-col min-h-0" testId="character-class"><SkillsBoard k={k} focus={focus} onFocus={pickFocus} earned={earned} tab={tab} onTab={pickTab} part="detail" sel={csel} /></Panel>
+      </div>
+    );
+  }
   return (
-    <div className="h-full grid" style={{ ...pad, gridTemplateColumns: layout === 'tablet' ? 'minmax(0,24fr) minmax(0,38fr) minmax(0,38fr)' : 'minmax(0,22fr) minmax(0,44fr) minmax(0,34fr)' }} data-testid="screen-character">
+    <div className="h-full grid" style={{ ...pad, gridTemplateColumns: 'minmax(0,22fr) minmax(0,44fr) minmax(0,34fr)' }} data-testid="screen-character">
       <Panel title="Atributos" className="min-h-0" bodyClassName="overflow-y-auto scroll-thin flex flex-col" testId="character-stats">{statPanel}</Panel>
       {hero}{skills}
     </div>
@@ -154,7 +182,7 @@ export function SkillArc({ k, focus, onFocus, compact, noFoot }: { k: ReturnType
   // Arco (25/11, v3): medio círculo arriba y dos líneas rectas que bajan; habilidad de clase arriba, mano derecha por el lado
   // derecho y mano izquierda por el izquierdo. El héroe dentro, de pie, con «Clase · Nivel» debajo.
   const node = compact ? 44 : 54, big = compact ? 52 : 66, label = compact ? 0 : 24, foot = noFoot ? 0 : compact ? 22 : 30;
-  const top = big / 2 + 6;
+  const top = big / 2 + 20; // 05/12: margen para el brillo del rombo de arriba (antes se cortaba)
   const yb = dim.h - foot - node / 2 - label - 6;
   const R = Math.max(50, Math.min(dim.w / 2 - node / 2 - (compact ? 6 : 64), (yb - top) * 0.5));
   const cx = dim.w / 2, cy = top + R;
@@ -167,7 +195,7 @@ export function SkillArc({ k, focus, onFocus, compact, noFoot }: { k: ReturnType
   const side = (n: number, sgn: number) => Array.from({ length: n }, (_, i) => along(n === 1 ? (arcLen + L) / 2 : ((arcLen + L) * i) / (n - 1), sgn));
   // Pies algo por encima de la base del arco (25/11): el personaje no queda pegado abajo
   const feet = yb - (compact ? 6 : Math.round(Math.max(24, L * 0.18)));
-  const scale = Math.max(min, Math.min(Math.floor((feet - cy + R * 0.95) / (noFoot ? 29 : 36)), Math.floor((2 * R - node - 16) / 24)));
+  const scale = Math.max(min, Math.min(Math.floor((feet - cy + R * 0.95) / (noFoot ? 29 : 31)), Math.floor((2 * R - node - 16) / 21)));
   const at = (deg: number) => ({ x: cx + R * Math.cos((deg * Math.PI) / 180), y: cy - R * Math.sin((deg * Math.PI) / 180) });
   const rP = side(k.right.items.length, 1), lP = side(k.left.items.length, -1);
   const nodes: (Atk & { p: { x: number; y: number }; size: number })[] = [
@@ -191,7 +219,7 @@ export function SkillArc({ k, focus, onFocus, compact, noFoot }: { k: ReturnType
         const on = focus === n.id;
         return (
           <button key={n.id} className="absolute grid place-items-center" style={{ left: n.p.x, top: n.p.y, width: Math.max(44, n.size), height: Math.max(44, n.size), transform: 'translate(-50%, -50%)' }}
-            onClick={() => onFocus(on ? null : n.id)} onPointerEnter={(e) => e.pointerType === 'mouse' && onFocus(n.id)} aria-label={`${n.name}: ${n.desc}`} aria-pressed={on} data-testid={`arc-${n.src === 'class' ? 'class' : n.id}`}>
+            onClick={() => onFocus(on ? null : n.id)} aria-label={`${n.name}: ${n.desc}`} aria-pressed={on} data-testid={`arc-${n.src === 'class' ? 'class' : n.id}`}>
             <span style={{ filter: on ? `drop-shadow(0 0 10px ${C[n.src]})` : undefined }}><Diamond fx={n.fx} color={on ? '#f2c75a' : C[n.src]} size={Math.round(n.size * 0.72)} strong={n.src === 'class' || on} /></span>
           </button>
         );
@@ -202,143 +230,129 @@ export function SkillArc({ k, focus, onFocus, compact, noFoot }: { k: ReturnType
 
 
 // ── Atributos con lo que cambia la habilidad elegida mientras dura (verde mejora, rojo empeora) ──
-type Mark = { txt: string; good: boolean };
-// El coste (ímpetu o maná, vida en el Pacto de sangre) y lo que recupera NO cambian ningún atributo: van en usageNotes.
-function skillMarks(id: string | null): Partial<Record<keyof Stats, Mark[]>> {
-  const out: Partial<Record<keyof Stats, Mark[]>> = {};
-  if (!id || id === 'basic') return out;
-  const s = getSkill(id);
-  const add = (k: keyof Stats, txt: string, good = true) => { (out[k] ??= []).push({ txt, good }); };
-  const hit: keyof Stats = s.kind === 'magical' ? 'mag' : 'atk';
-  if (s.target === 'enemy' && s.power) add(hit, `golpe ×${String(s.power).replace('.', ',')}`);
-  if (s.armorPierce) add(hit, `ignora ${Math.round(s.armorPierce * 100)} % de defensa`);
-  if (s.ignoresEvasion) add(hit, 'no se puede esquivar');
-  if (s.lifesteal) add('maxHp', `+${Math.round(s.lifesteal * 100)} % del daño hecho`);
-  if (s.healPct) add('maxHp', `+${Math.round(s.healPct * 100)} % de vida`);
-  if (s.shieldPct) add('maxHp', `escudo de ${Math.round(s.shieldPct * 100)} % de vida`);
-  for (const ap of s.applies ?? []) {
-    if (!ap.self) continue;
-    const st = STATUSES[ap.status]; const t = ` · ${ap.turns} ${ap.turns === 1 ? 'turno' : 'turnos'}`;
-    if (st.damageDealtMult) { const p = Math.round((st.damageDealtMult - 1) * 100); add('atk', `${p > 0 ? '+' : '−'}${Math.abs(p)} % de daño${t}`, p > 0); add('mag', `${p > 0 ? '+' : '−'}${Math.abs(p)} % de daño${t}`, p > 0); }
-    if (st.damageTakenMult) { const p = Math.round((1 - st.damageTakenMult) * 100); add('def', `${p > 0 ? '−' : '+'}${Math.abs(p)} % de daño recibido${t}`, p > 0); add('res', `${p > 0 ? '−' : '+'}${Math.abs(p)} % de daño recibido${t}`, p > 0); }
-    if (ap.status === 'endure') add('maxHp', `no bajas de 1${t}`);
-    if (ap.status === 'evade') add('eva', `esquivas el próximo ataque${t}`);
-    if (ap.status === 'regen') add('maxHp', `+${Math.round((st.regenPct ?? 0) * 100)} % por turno${t}`);
-    if (ap.status === 'ward') add('maxHp', `escudo de maná${t}`);
-  }
-  return out;
-}
-/** Lo que pasa al usarla que no es un atributo: vida que cuesta y recurso que recupera. */
-function usageNotes(id: string | null, res: string): Mark[] {
-  if (!id || id === 'basic') return [];
-  const s = getSkill(id); const out: Mark[] = [];
-  if (s.selfDamagePct) out.push({ txt: `Cuesta el ${Math.round(s.selfDamagePct * 100)} % de tu vida al usarla`, good: false });
-  if (s.manaGain) out.push({ txt: `Recuperas ${s.manaGain} de ${res} al usarla`, good: true });
-  return out;
-}
-/** Líneas de efecto de una habilidad (sin el coste), sin repetir: «Golpe ×1,4», «+30 % de daño · 3 turnos». */
-function effectLines(id: string | null, res: string): Mark[] {
-  const seen = new Set<string>(); const out: Mark[] = [];
-  for (const m of [...Object.values(skillMarks(id)).flat(), ...usageNotes(id, res)]) {
-    if (!m) continue;
-    if (seen.has(m.txt)) continue; seen.add(m.txt); out.push({ ...m, txt: m.txt[0].toUpperCase() + m.txt.slice(1) });
-  }
-  return out;
-}
-function EffectList({ lines }: { lines: Mark[] }) {
-  return <ul className="hb-eff">{lines.map((m) => <li key={m.txt} className={m.good ? 'good' : 'bad'}>{m.txt}</li>)}</ul>;
-}
-function SkillStats({ skillId, name }: { skillId: string | null; name: string | null }) {
-  const profile = useGame((s) => s.profile)!;
-  const ch = profile.character;
-  const cls = CLASSES[ch.classId];
-  const st = computeStats(ch.classId, ch.level, profile.equipment);
-  const base = baseStats(ch.classId, ch.level);
-  const res = cls.resourceName.toLowerCase();
-  const sk = skillId && skillId !== 'basic' ? getSkill(skillId) : null;
-  const cost = sk ? skillCost(sk.cost, st.maxMp, cls.resource) : 0;
-  const marks = skillMarks(skillId);
-  const notes = usageNotes(skillId, res);
-  return (
-    <div className="font-body flex flex-col h-full" data-testid="skill-stats">
-      {/* Qué se compara y lo que cuesta usarlo: información neutra, fuera de los atributos */}
-      <div className="hb-cmp" data-testid="skill-compare">
-        {name ? <>
-          <span className="hb-cmp-t">Comparando: <b data-testid="skill-compare-name">{name}</b></span>
-          <span className="hb-cmp-c" data-testid="skill-compare-cost">
-            <span className="hb-cmp-i">{cls.resource === 'mana' ? <Drop size={13} /> : <Bolt size={13} />}{cost ? `Coste: ${cost} de ${res}` : 'Sin coste'}</span>
-            {sk?.cooldown ? <span className="hb-cmp-i"><Recharge size={13} />Recarga: {sk.cooldown} {sk.cooldown === 1 ? 'turno' : 'turnos'}</span> : null}
-          </span>
-          {notes.map((x) => <span key={x.txt} className={`hb-cmp-n ${x.good ? 'good' : 'bad'}`}>{x.txt}</span>)}
-        </> : <span className="hb-cmp-t text-stone-400">Toca un ataque para comparar.</span>}
-      </div>
-      {STAT_KEYS.map((key) => {
-        const m = marks[key] ?? []; const bonus = st[key] - base[key];
-        return (
-          <div key={key} className={`hb-stat ${m.length ? (m.every((x) => x.good) ? 'up' : 'down') : ''}`} data-stat={key}>
-            <span className="flex justify-between gap-2"><span className="text-stone-300">{key === 'maxMp' ? cls.resourceName : STAT_LABELS[key]}</span>
-              <span>{st[key]}{bonus !== 0 && <span className={bonus > 0 ? 'text-heal' : 'text-blood'}> ({bonus > 0 ? '+' : ''}{bonus})</span>}</span></span>
-            {m.map((x) => <span key={x.txt} className={`hb-stat-m ${x.good ? 'good' : 'bad'}`}>{x.good ? '▲' : '▼'} {x.txt}</span>)}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 // ── Panel de habilidades: fichas pequeñas por mano, hitos de clase y detalle de lo elegido ──
 /** Ficha grande de un ataque: icono, nombre, ímpetu o maná y recarga con su nombre, efectos y qué hace. */
-function AtkCard({ a, on, onPick, k }: { a: Atk; on: boolean; onPick: () => void; k: ReturnType<typeof useKit> }) {
-  const lines = a.id !== 'basic' ? effectLines(a.id, k.res) : [];
+// ── 05/12 (escritorio y tableta): habilidades en casillas por mano y la ficha de la elegida debajo ──
+function SkTile({ id, name, fx, color, cost, cd, on, dim, lockLv, mark, onPick, testId, k, state }: { id: string; name: string; fx: string; color: string; cost: number; cd: number; on: boolean; dim?: boolean; lockLv?: number; mark?: string; onPick: () => void; testId: string; k: ReturnType<typeof useKit>; state?: string }) {
   return (
-    <button type="button" className={`hb-acard ${on ? 'sel' : ''}`} onClick={onPick} aria-pressed={on} data-testid={`atk-${a.id}`}>
-      <span className="hb-acard-top"><ActionIcon fx={a.fx} color={C[a.src]} size={28} /><span className="hb-acard-name">{a.name}</span><CostChips cost={a.cost} cd={a.cd} res={k.res} mana={k.mana} labels /></span>
-      {lines.length > 0 && <EffectList lines={lines} />}
-      <span className="hb-desc block">{a.desc}</span>
+    <button type="button" className={`sk-tile ${on ? 'on' : ''} ${dim ? 'dim' : ''}`} onClick={onPick} aria-pressed={on} data-testid={testId} data-state={state} data-id={id} style={{ ['--sk' as string]: color }}>
+      {mark && <span className="sk-mark">{mark}</span>}
+      <span className="sk-ico"><ActionIcon fx={fx} color={color} size={40} /></span>
+      <span className="sk-name">{name}</span>
+      {lockLv ? <span className="hb-req sk-lock"><Lock size={12} />Nv {lockLv}</span> : <CostChips cost={cost} cd={cd} res={k.res} mana={k.mana} />}
     </button>
   );
 }
-function SkillsPanel({ k, focus, onFocus, earned, tab, onTab, fixed }: { k: ReturnType<typeof useKit>; focus: string | null; onFocus: (id: string) => void; earned: number; tab: 'atk' | 'class'; onTab: (t: 'atk' | 'class') => void; fixed?: boolean }) {
+/** 05/12: datos de una habilidad en casillas: icono, valor grande y qué es («×1,3 · Golpe», «70 % · Quemadura»). */
+type Fact = { fx: string; v: string; l: string; good: boolean };
+const STATUS_FX: Record<string, string> = { burn: 'fire', poison: 'poison', bleed: 'bite', freeze: 'frost', stun: 'smash', weaken: 'dark', sunder: 'smash' };
+const pct = (x: number) => `${Math.round(x * 100)} %`;
+const num = (x: number) => String(x).replace('.', ',');
+function skillFacts(id: string, res: string): Fact[] {
+  if (id === 'basic') return [{ fx: 'slash', v: '×1', l: 'Golpe', good: true }, { fx: 'shield', v: '0', l: 'Coste', good: true }];
+  const s = getSkill(id); const out: Fact[] = [];
+  const t = (n: number) => `${n} ${n === 1 ? 'turno' : 'turnos'}`;
+  if (s.target === 'enemy' && s.power) out.push({ fx: s.kind === 'magical' ? 'holy' : 'slash', v: `×${num(s.power)}`, l: s.kind === 'magical' ? 'Golpe mágico' : 'Golpe', good: true });
+  if (s.aoe) out.push({ fx: 'smash', v: 'Todos', l: 'Enemigos', good: true });
+  if (s.armorPierce) out.push({ fx: 'smash', v: pct(s.armorPierce), l: 'Ignora defensa', good: true });
+  if (s.ignoresEvasion) out.push({ fx: 'slash', v: '100 %', l: 'No se esquiva', good: true });
+  if (s.bonusVsUndead) out.push({ fx: 'holy', v: `×${num(s.bonusVsUndead)}`, l: 'Contra no-muertos', good: true });
+  for (const ap of s.applies ?? []) {
+    const st = STATUSES[ap.status];
+    if (!ap.self) { out.push({ fx: STATUS_FX[ap.status] ?? s.fx, v: ap.chance >= 1 ? 'Siempre' : pct(ap.chance), l: `${st.name} · ${t(ap.turns)}`, good: true }); continue; }
+    if (st.damageDealtMult) { const p = st.damageDealtMult - 1; out.push({ fx: 'fire', v: `${p > 0 ? '+' : '−'}${pct(Math.abs(p))}`, l: `Daño · ${t(ap.turns)}`, good: p > 0 }); }
+    else if (st.damageTakenMult) { const p = 1 - st.damageTakenMult; out.push({ fx: 'shield', v: `${p > 0 ? '−' : '+'}${pct(Math.abs(p))}`, l: `Daño recibido · ${t(ap.turns)}`, good: p > 0 }); }
+    else if (ap.status === 'endure') out.push({ fx: 'holy', v: '1 PV', l: `Vida mínima · ${t(ap.turns)}`, good: true });
+    else if (ap.status === 'evade') out.push({ fx: 'dark', v: '100 %', l: `Esquiva · ${t(ap.turns)}`, good: true });
+    else if (ap.status === 'regen') out.push({ fx: 'holy', v: `+${pct(st.regenPct ?? 0)}`, l: `Vida por turno · ${t(ap.turns)}`, good: true });
+    else if (ap.status === 'block') out.push({ fx: 'shield', v: '−85 %', l: 'Próximo golpe', good: true });
+    else if (ap.status === 'ward') out.push({ fx: 'shield', v: 'Escudo', l: `De maná · ${t(ap.turns)}`, good: true });
+  }
+  if (s.lifesteal) out.push({ fx: 'holy', v: pct(s.lifesteal), l: 'Curación del daño hecho', good: true });
+  if (s.healPct) out.push({ fx: 'holy', v: `+${pct(s.healPct)}`, l: 'Vida curada', good: true });
+  if (s.shieldPct) out.push({ fx: 'shield', v: pct(s.shieldPct), l: 'Escudo de vida', good: true });
+  if (s.manaGain) out.push({ fx: 'frost', v: `+${s.manaGain}`, l: res[0].toUpperCase() + res.slice(1), good: true });
+  if (s.resetCooldowns) out.push({ fx: 'frost', v: '0', l: 'Tus recargas', good: true });
+  if (s.selfDamagePct) out.push({ fx: 'bite', v: `−${pct(s.selfDamagePct)}`, l: 'Tu vida', good: false });
+  return out.slice(0, 4);
+}
+function SkDetail({ id, name, fx, color, desc, cost, cd, k, children }: { id: string; name: string; fx: string; color: string; desc: string; cost: number; cd: number; k: ReturnType<typeof useKit>; children?: ReactNode }) {
+  const facts = skillFacts(id, k.res);
+  return (
+    <div className="sk-detail" style={{ ['--sk' as string]: color }} data-testid="skill-detail">
+      <div className="sk-dh">
+        <span className="sk-dico"><ActionIcon fx={fx} color={color} size={30} /></span><span className="sk-dn">{name}</span>
+        <CostChips cost={cost} cd={cd} res={k.res} mana={k.mana} big labels />
+      </div>
+      <div className="sk-facts" style={{ gridTemplateColumns: `repeat(${Math.max(1, facts.length)}, minmax(0,1fr))` }}>
+        {facts.length ? facts.map((f) => (
+          <div key={f.l + f.v} className={`sk-fact ${f.good ? 'good' : 'bad'}`}><ActionIcon fx={f.fx} color={f.good ? '#7fd08a' : '#e57373'} size={20} /><b>{f.v}</b><span>{f.l}</span></div>
+        )) : <div className="sk-fact none"><span>Sin efectos extra</span></div>}
+      </div>
+      <p className="sk-desc">{desc}</p>
+      {children && <div className="sk-act">{children}</div>}
+    </div>
+  );
+}
+function SkillsBoard({ k, focus, onFocus, earned, tab, onTab, part = 'all', sel }: { k: ReturnType<typeof useKit>; focus: string | null; onFocus: (id: string) => void; earned: number; tab: 'atk' | 'class'; onTab: (t: 'atk' | 'class') => void;
+  /** 05/12 (móvil): solo las casillas o solo la ficha, cada una en su columna */ part?: 'all' | 'tiles' | 'detail'; sel?: [string | null, (v: string | null) => void] }) {
   const cls = k.cls;
   const { unlocked, equipped } = k.profile.classSkills;
   const remaining = cls.classSkills.filter((id) => !unlocked.includes(id));
   const nextLv = MILESTONES[earned];
   const canUnlock = earned > unlocked.length && remaining.length > 0;
-  const hand = (item: string, color: string, items: Atk[], two?: boolean) => (
-    <section className="hb-psec">
-      <h3 className="hb-band" style={{ color }}>{item}</h3>
+  const all = [...k.right.items, ...k.left.items];
+  const own = useState<string | null>(null);
+  const [csel, setCsel] = sel ?? own;
+  const atkSel = all.find((a) => a.id === focus) ?? all[1] ?? all[0];
+  const clsSel = csel ?? (focus && cls.classSkills.includes(focus) ? focus : null) ?? equipped ?? cls.classSkills[0];
+  const hand = (label: string, color: string, items: Atk[], two?: boolean) => (
+    <section className="sk-sec" style={{ flexGrow: two ? 0 : Math.ceil(items.length / 3) }}>
+      <h3 className="sk-band" style={{ ['--sk' as string]: color }}>{label}</h3>
       {two ? <p className="text-[14px] text-stone-400 italic">Ocupada por el arma a dos manos.</p>
-        : <div className="flex flex-col gap-2">{items.map((a) => <AtkCard key={a.id} a={a} on={focus === a.id} onPick={() => onFocus(a.id)} k={k} />)}</div>}
+        : <div className="sk-grid">{items.map((a) => <SkTile key={a.id} id={a.id} name={a.name} fx={a.fx} color={C[a.src]} cost={a.cost} cd={a.cd} on={atkSel?.id === a.id} onPick={() => onFocus(a.id)} testId={`atk-${a.id}`} k={k} />)}</div>}
     </section>
   );
   return (
-    <div className="flex flex-col flex-1 min-h-0" data-testid="class-path">
-      {!fixed && <div className="mb-2 shrink-0 flex items-center gap-3"><IconSeg options={[{ id: 'atk', label: 'Ataques', icon: SWORD_ICON }, { id: 'class', label: 'Habilidad de clase', icon: TAB_ICONS.character }]} value={tab} onChange={onTab} testId="skills-tab" />{canUnlock && <span className="hb-note ok hb-unlock-tag" data-testid="class-note">Desbloqueo disponible</span>}</div>}
-      {tab === 'atk' ? (
-        <div className="flex-1 min-h-0 overflow-y-auto scroll-thin pr-1">
+    <div className={`flex flex-col flex-1 min-h-0 sk-board sk-part-${part}`} data-testid={part === 'detail' ? 'skill-detail-col' : 'class-path'}>
+      {part !== 'detail' && <><div className="sk-top">
+        <div className="sk-tabs" role="tablist" data-testid="skills-tab">
+          {([['atk', 'Equipo', SWORD_ICON], ['class', 'Clase', TAB_ICONS.character]] as const).map(([id, label, icon]) => (
+            <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => onTab(id)} data-testid={`skills-tab-${id}`}>
+              <PixelIcon rows={icon as string[]} size={18} color={tab === id ? '#1a1206' : 'currentColor'} />{label}</button>
+          ))}
+        </div>
+      </div>
+      <div className="sk-scroll scroll-thin">
+        {tab === 'atk' ? <>
           {hand(k.right.label, C.weapon, k.right.items)}
           {hand(k.left.label, C.offhand, k.left.items, k.left.two)}
-        </div>
-      ) : (
-        <div className="flex-1 min-h-0 flex flex-col gap-2 overflow-y-auto scroll-thin pr-1" data-testid="class-list">
-          {fixed && canUnlock && <p className="hb-note ok hb-unlock-tag self-start !ml-0" data-testid="class-note">Desbloqueo disponible</p>}
-          {cls.classSkills.map((id) => {
-            const sk = getSkill(id); const own = unlocked.includes(id); const eq = id === equipped;
-            return (
-              <div key={id} className={`hb-acard ${eq ? 'on' : ''} ${own || canUnlock ? '' : 'locked'}`} onClick={() => own && onFocus(id)} data-testid={`class-skill-${id}`} data-state={eq ? 'equipped' : own ? 'owned' : canUnlock ? 'choose' : 'locked'}>
-                <span className="hb-acard-top"><ActionIcon fx={sk.fx ?? 'holy'} color={eq ? '#f2c75a' : own || canUnlock ? C.class : '#8c8693'} size={26} /><span className="hb-acard-name">{sk.name}</span>{!own && !canUnlock && nextLv && <span className="hb-req" title={`Requiere nivel ${nextLv}`} aria-label={`Requiere nivel ${nextLv}`} data-testid={`class-req-${id}`}><Lock size={12} />Nv {nextLv}</span>}<CostChips cost={skillCost(sk.cost, k.maxMp, cls.resource)} cd={sk.cooldown ?? 0} res={k.res} mana={k.mana} labels /></span>
-                {effectLines(id, k.res).length > 0 && <EffectList lines={effectLines(id, k.res)} />}
-                <span className="hb-desc block">{sk.description}</span>
-                <span className="flex justify-end">
-                  {eq ? <span className="text-gold text-[14px]" data-testid="class-equipped">✓ En uso</span>
-                    : own ? <button className="btn" style={{ minHeight: 44, minWidth: 110 }} onClick={(e) => { e.stopPropagation(); actions.equipClassSkill(id); }} data-testid={`equip-class-${id}`}>Usar</button>
-                    : canUnlock ? <button className="btn btn-gold" style={{ minHeight: 44, minWidth: 130 }} onClick={(e) => { e.stopPropagation(); actions.unlockClassSkill(id); }} data-testid={`btn-unlock-class-${id}`}>Desbloquear</button> : null}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      )}
+        </> : (
+          <section className="sk-sec" style={{ flexGrow: 1 }} data-testid="class-list">
+            <h3 className="sk-band" style={{ ['--sk' as string]: C.class }}>{cls.name}</h3>
+            <div className="sk-grid">{cls.classSkills.map((id) => {
+              const sk = getSkill(id); const own = unlocked.includes(id); const eq = id === equipped;
+              return <SkTile key={id} id={id} name={sk.name} fx={sk.fx ?? 'holy'} color={eq || own || canUnlock ? C.class : '#8c8693'} cost={skillCost(sk.cost, k.maxMp, cls.resource)} cd={sk.cooldown ?? 0}
+                on={clsSel === id} dim={!own && !canUnlock} lockLv={!own && !canUnlock ? nextLv : undefined} mark={eq ? '✓' : canUnlock && !own ? '◆' : undefined}
+                onPick={() => { setCsel(id); if (own) onFocus(id); }} testId={`class-skill-${id}`} state={eq ? 'equipped' : own ? 'owned' : canUnlock ? 'choose' : 'locked'} k={k} />;
+            })}</div>
+          </section>
+        )}
+      </div></>}
+      {part !== 'tiles' && <div className="sk-dwrap">
+        {tab === 'atk' ? (atkSel && <SkDetail id={atkSel.id} name={atkSel.name} fx={atkSel.fx} color={C[atkSel.src]} desc={atkSel.desc} cost={atkSel.cost} cd={atkSel.cd} k={k} />)
+          : (() => {
+            const id = clsSel; const sk = getSkill(id); const own = unlocked.includes(id); const eq = id === equipped;
+            return <SkDetail id={id} name={sk.name} fx={sk.fx ?? 'holy'} color={C.class} desc={sk.description} cost={skillCost(sk.cost, k.maxMp, cls.resource)} cd={sk.cooldown ?? 0} k={k}>
+              {eq ? <span className="sk-btn done" style={{ color: "#f2c75a" }} data-testid="class-equipped">✓ En uso</span>
+                : own ? <button className="btn sk-btn" onClick={() => actions.equipClassSkill(id)} data-testid={`equip-class-${id}`}>Usar</button>
+                : canUnlock ? <button className="btn btn-gold sk-btn" onClick={() => actions.unlockClassSkill(id)} data-testid={`btn-unlock-class-${id}`}>Desbloquear</button>
+                : <span className="sk-btn done"><Lock size={14} />{nextLv ? `Se desbloquea a nivel ${nextLv}` : 'Bloqueada'}</span>}
+            </SkDetail>;
+          })()}
+      </div>}
     </div>
   );
 }
+

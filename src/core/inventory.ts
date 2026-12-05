@@ -377,7 +377,7 @@ function putBack(n: Containers, container: ContainerId, i: number, s: ItemStack)
 }
 
 /** Gira 90° el objeto de una casilla sin moverlo de sitio. Si choca con un borde u otro objeto, todo se queda igual. */
-export function rotateAt(c: Containers, loc: Loc): TransferResult {
+export function rotateAt(c: Containers, loc: Loc, nearest = true): TransferResult {
   if (loc.kind !== 'grid') return { ok: false, error: 'Solo se giran los objetos de la mochila o el almacén.' };
   const L = LAYOUTS[loc.container];
   const g0 = c[loc.container];
@@ -392,7 +392,7 @@ export function rotateAt(c: Containers, loc: Loc): TransferResult {
   removeAt(g, a);
   // 04/12: si girado no cabe en su sitio, va al hueco libre más cercano del mismo contenedor (y de la misma página)
   let best = canPlace(g, L, a, f.w, f.h) ? a : -1;
-  if (best < 0) {
+  if (best < 0 && nearest) {
     const r0 = Math.floor(a / L.cols), c0 = a % L.cols;
     const pg = (i: number) => (L.blockRows ? Math.floor(Math.floor(i / L.cols) / L.blockRows) : 0);
     let bd = Infinity;

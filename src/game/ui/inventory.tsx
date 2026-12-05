@@ -279,7 +279,7 @@ export function ItemSlot({ stack, loc, lootId, equipment, mode, selected, placeh
   const over = !!drag && !drag.back && drag.over === dropRaw;
   const dragging = !!drag && !drag.back && JSON.stringify(drag.from) === JSON.stringify(loc);
   // Ranuras de equipo: al mover un objeto (arrastrándolo o elegido), solo se ilumina la ranura donde encaja; las demás se apagan
-  const moving = drag && !drag.back ? drag.itemId : movingItemId;
+  const moving = drag && !drag.back && !drag.held ? drag.itemId : drag?.held ? undefined : movingItemId;
   const fits = loc.kind === 'equip' && !!moving ? getItem(moving).slot === loc.slot : null;
   const hinted = useItemHint(loc.kind === 'grid' && loc.container === 'backpack' ? stack?.itemId : undefined);
   return (
@@ -309,6 +309,7 @@ export function ItemSlot({ stack, loc, lootId, equipment, mode, selected, placeh
       onContextMenu={(e) => {
         e.preventDefault();
         // En táctil, mantener pulsado es para arrastrar: no hace la acción del clic derecho
+        if (stack && deskMouse && mode === 'dungeon') return; // 05/12: en la mazmorra (escritorio) el clic derecho no abre nada
         if (stack && deskMouse) { setTip(null); openDeskSheet({ loc, mode: mode ?? 'lobby', lootId }); return; }
         if (stack && lastPointer !== 'touch') { altVia = 'context'; onAlt?.(loc, stack); }
       }}
@@ -381,7 +382,8 @@ export function GridView(props: {
     } catch { /* destino que no es una casilla */ }
   }
   return (
-    <div className="grid gap-1 slot-grid" style={{ gridTemplateColumns: `repeat(${props.cols}, var(--slot))` }} data-testid={`grid-${props.container}`}>
+    <div className="grid gap-1 slot-grid" style={{ gridTemplateColumns: `repeat(${props.cols}, var(--slot))` }} data-testid={`grid-${props.container}`}
+      data-grid={L0 && L0.cols === props.cols && props.container !== 'pocket' ? JSON.stringify({ container: props.container, offset: props.offset ?? 0, cols: props.cols, n: props.grid.length, lootId: props.lootId }) : undefined}>
       {props.grid.map((s, k) => {
         const i = k + (props.offset ?? 0);
         // Las casillas tapadas por un objeto grande no se pintan: el objeto ocupa su hueco (2×2)

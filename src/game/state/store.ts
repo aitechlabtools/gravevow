@@ -305,15 +305,28 @@ export const actions = {
   },
 
   /** Gira 90° el objeto de una casilla (sin moverlo). Si no cabe girado, no cambia nada. */
-  rotate(loc: Loc, lootId?: string) {
+  rotate(loc: Loc, lootId?: string): 'ok' | 'held' | 'fail' {
     const c = containersFor(state, lootId);
-    if (!c) return;
-    if (heldRot()) return cancelHeld();
-    const r = rotateAt(c, loc);
-    if (!r.ok && r.error === ROTATE_HAND) { const a = stackAt(c, loc); if (a) { holdRotated(loc, a, lootId, (to, lid) => actions.dropRotated(loc, to, lid ?? lootId)); sfx('click'); } return; }
-    if (!r.ok) return invError(r.error);
-    if (!applyContainers(r.containers, lootId)) return;
+    if (!c) return 'fail';
+    if (heldRot()) { cancelHeld(); return 'fail'; }
+    const r = rotateAt(c, loc, false); // 05/12: si girado no cabe en su sitio, va a la mano y lo colocas tú
+    if (!r.ok && r.error === ROTATE_HAND) { const a = stackAt(c, loc); if (a) { holdRotated(loc, a, lootId, (to, lid, rot) => rot ? actions.dropRotated(loc, to, lid ?? lootId) : actions.dropPlain(loc, to, lid ?? lootId)); sfx('click'); return 'held'; } return 'fail'; }
+    if (!r.ok) { invError(r.error); return 'fail'; }
+    if (!applyContainers(r.containers, lootId)) return 'fail';
     sfx('click');
+    return 'ok';
+  },
+
+  /** 05/12: suelta sin girar (se volvió a girar en la mano). Devuelve si se pudo. */
+  dropPlain(from: Loc, to: Loc, lootId?: string): boolean {
+    const c = containersFor(state, lootId);
+    if (!c) return false;
+    if (JSON.stringify(from) === JSON.stringify(to)) return true;
+    const r = transfer(c, from, to, equipCtx());
+    if (!r.ok) { invError(r.error); return false; }
+    if (!applyContainers(r.containers, lootId)) return false;
+    sfx('pickup');
+    return true;
   },
 
   /** Suelta el objeto girado «en la mano» en `to`. Devuelve si se pudo. */

@@ -1,5 +1,5 @@
 // 04/12: ficha grande del escritorio (clic derecho en cualquier casilla): se despliega por la derecha.
-// Montada una vez en el Lobby y otra en la mazmorra. La abre openDeskSheet() desde inventory.tsx.
+// Montada una vez en el Lobby y otra en la mazmorra. La abre openDeskSheet() desde inventory.tsx. En la mazmorra no se abre (05/12).
 import { heldRot } from './pointerDrag';
 import { useEffect, useRef, useState } from 'react';
 import { ItemCard } from './screens/ItemCard';

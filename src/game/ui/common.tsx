@@ -35,6 +35,16 @@ export function HeroSprite({ classId, appearance, equipment, skin, scale = 6, an
 }
 
 /** El personaje del jugador con lo que lleva puesto ahora mismo (en la mazmorra, el equipo de la expedición). */
+/** 05/12: busto del héroe (cabeza y hombros) para los retratos pequeños, como el de los mercaderes. `size`: lado de la caja en px. */
+export function HeroBust({ size, hero }: { size: number; hero?: { classId: ClassId; appearance: Appearance; equipment?: Equipment; skin?: string } }) {
+  const scale = Math.max(1, Math.floor(size / 13));
+  return (
+    <span className="hero-bust" style={{ width: size, height: size }} aria-hidden>
+      <span style={{ marginTop: -scale }}>{hero ? <HeroSprite classId={hero.classId} appearance={hero.appearance} equipment={hero.equipment} skin={hero.skin} scale={scale} animate={false} /> : <PlayerSprite scale={scale} animate={false} />}</span>
+    </span>
+  );
+}
+
 export function PlayerSprite(props: { scale?: number; animate?: boolean; pose?: 'idle' | 'attack' | 'hurt'; className?: string }) {
   const profile = useGame((s) => s.profile);
   const expEquipment = useGame((s) => (s.screen === 'dungeon' ? s.expedition?.equipment : undefined));
@@ -101,7 +111,7 @@ export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false, b
   const touch = useIsTouch();
   const [picker, setPicker] = useState<'withdraw' | 'split' | 'stack' | null>(null);
   useHotkey('r', () => { if (loc && loc.kind === 'grid') actions.rotate(loc); }, !!loc && loc.kind === 'grid' && loc.container !== 'loot' && loc.container !== 'pocket');
-  if (!loc) return <div className="text-stone-400 text-sm italic font-body">{touch ? 'Toca un objeto para ver sus acciones.' : 'Doble clic: usar o equipar · Clic derecho: ficha · Arrastra para colocar.'}</div>;
+  if (!loc) return <div className="text-stone-400 text-sm italic font-body">{touch ? 'Toca un objeto para ver sus acciones.' : 'Doble clic: usar o equipar · Clic derecho: acciones · Arrastra para colocar.'}</div>;
   const c = containersFor(s, lootId);
   const st = c ? stackAt(c, loc) : null;
   if (!st) return <div className="text-stone-400 text-sm italic font-body">Selecciona un objeto.</div>;
@@ -114,7 +124,7 @@ export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false, b
   if (def.slot && inGrid && loc.container !== 'loot') btns.push(b('Equipar', () => { actions.quickEquip(loc); onClear(); }, 'btn-gold', 'act-equip'));
   if (loc.kind === 'equip') btns.push(b('Quitar', () => { actions.unequip(loc); onClear(); }, '', 'act-unequip'));
   // Fase 6: girar 90° (mochila y almacén; en su sitio; si no cabe, no cambia nada). Con teclado: R
-  if (inGrid && loc.container !== 'loot' && loc.container !== 'pocket' && canRotate(st.itemId)) btns.push(b('Girar ⟳', () => actions.rotate(loc), '', 'act-rotate'));
+  if (inGrid && loc.container !== 'loot' && loc.container !== 'pocket' && canRotate(st.itemId)) btns.push(b('Girar ⟳', () => { if (actions.rotate(loc) === 'held') onClear(); }, '', 'act-rotate'));
   const eatVerb = def.use?.kind === 'need' ? (def.use.hyd && !def.use.sat ? 'Beber' : 'Comer') : '';
   if (def.use && def.use.kind !== 'bomb' && def.use.kind !== 'need' && mode === 'dungeon' && inGrid && loc.container === 'backpack') btns.push(b('Usar', () => actions.useItem(loc), 'btn-gold', 'act-use'));
   // Comer o beber desde el objeto: en la expedición, solo de la mochila; en el Bastión, también del almacén (los platos, en la Cocina)
@@ -149,10 +159,7 @@ export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false, b
         onConfirm={(n) => actions.withdrawGold(loc, n)} />
     : picker === 'stack'
     ? <SplitPicker itemId={st.itemId} qty={st.qty} onClose={() => setPicker(null)} onOk={(n) => actions.splitStack(loc, n)} />
-    : <GoldAmountPicker title="Dividir montón" max={st.qty - 1} initial={Math.floor(st.qty / 2)} onClose={() => setPicker(null)}
-        from={<span className="font-body text-lg">Monedas de oro · <b className="text-gold">{st.qty}</b></span>}
-        confirm={(n) => `Separar ${n}`} note="Las que separes irán a la casilla libre más cercana."
-        onConfirm={(n) => actions.splitGold(loc, n)} />);
+    : <SplitPicker itemId={st.itemId} qty={st.qty} onClose={() => setPicker(null)} onOk={(n) => actions.splitGold(loc, n)} />);
   // 04/12: en escritorio, en los mercaderes la ficha lleva un solo botón: el de la pestaña (vender / añadir a la cesta). En el Alijo y en táctil, todos.
   if (mode === 'merchant' && !touch) { const keep = btns.filter((x) => { const k = (x as { props?: { ['data-testid']?: string } })?.props?.['data-testid']; return k === 'act-basket' || k === 'act-sell' || k === 'nobuy-hint' || (x as { key?: string })?.key === 'nosell' || (x as { key?: string })?.key === 'nobuy'; }); btns.length = 0; btns.push(...keep); }
   // 04/12: con un número impar de botones, el principal (el primero) va abajo a todo el ancho y el resto, de dos en dos, encima

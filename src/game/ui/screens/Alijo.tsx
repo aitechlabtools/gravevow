@@ -107,7 +107,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
   const bagItems = profile.backpack.filter((x): x is ItemStack => !!x && !isCover(x));
   const bagUsed = bagItems.length > 0;
   const valuable = bagItems.filter((x) => ['rare', 'epic', 'legendary'].includes(stackRarity(x, getItem(x.itemId))));
-  const askEmpty = () => { sfx('click'); if (valuable.length) setConfirmEmpty(true); else { actions.emptyBackpack(); clear(); } };
+  const askEmpty = () => { sfx('click'); actions.emptyBackpack(); clear(); }; // 05/12: sin confirmación
   const emptyModal = confirmEmpty && (
     <Modal onClose={() => setConfirmEmpty(false)} testId="confirm-empty">
       <h2 className="panel-title text-lg mb-2">¿Vaciar la mochila?</h2>

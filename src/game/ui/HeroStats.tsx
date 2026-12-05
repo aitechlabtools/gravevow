@@ -7,19 +7,39 @@ import { useGame } from '../state/store';
 import { CLASSES, STAT_LABELS } from '../../core/data/classes';
 import { computeStats, baseStats, xpForNextLevel } from '../../core/stats';
 import { STAT_KEYS, type Profile, type Stats } from '../../core/types';
+import { getItem } from '../../core/data/items';
+import { getSkill } from '../../core/data/skills';
+import { STATUSES } from '../../core/statuses';
 import { useIsTouch } from '../../shared/device';
 
 export interface StatSource { label: string; v: number }
 
-/** Fuentes de cada atributo además de la base. Hoy solo el equipo. */
+/** Fuentes de cada atributo además de la base: el arma que llevas y el resto del equipo (05/12). */
 export function statSources(p: Profile): Record<keyof Stats, StatSource[]> {
   const ch = p.character;
   const base = baseStats(ch.classId, ch.level);
   const total = computeStats(ch.classId, ch.level, p.equipment);
+  const noWeapon = computeStats(ch.classId, ch.level, { ...p.equipment, mainHand: null });
+  const wName = p.equipment.mainHand ? getItem(p.equipment.mainHand.itemId).name : 'Arma';
   const out = {} as Record<keyof Stats, StatSource[]>;
-  for (const k of STAT_KEYS) out[k] = [{ label: 'Equipo', v: total[k] - base[k] }].filter((s) => s.v !== 0);
+  for (const k of STAT_KEYS) { const w = total[k] - noWeapon[k]; out[k] = [{ label: wName, v: w }, { label: 'Resto del equipo', v: total[k] - base[k] - w }].filter((s) => s.v !== 0); }
   return out;
 }
+
+/** 05/12: atributos que sube o baja de número una habilidad de clase mientras dura (hoy, el daño: Ataque y Poder mágico). */
+export function classBoostOf(p: Profile, id: string | null, inUse: boolean): SkillBoost | null {
+  if (!id) return null;
+  const s = getSkill(id); const st = computeStats(p.character.classId, p.character.level, p.equipment);
+  const to: SkillBoost['to'] = {}; let turns = 0;
+  for (const ap of s.applies ?? []) {
+    if (!ap.self) continue; const sd = STATUSES[ap.status];
+    if (sd.damageDealtMult) { to.atk = Math.round(st.atk * sd.damageDealtMult); to.mag = Math.round(st.mag * sd.damageDealtMult); turns = ap.turns; }
+  }
+  return Object.keys(to).length ? { name: s.name, turns, to, inUse } : null;
+}
+
+/** 05/12: lo que cambia una habilidad de clase en los atributos mientras dura (solo los que suben o bajan de número). */
+export interface SkillBoost { name: string; turns: number; to: Partial<Record<keyof Stats, number>>; inUse: boolean }
 
 export function LevelBar({ compact }: { compact?: boolean }) {
   const ch = useGame((s) => s.profile!.character);
@@ -36,8 +56,10 @@ export function LevelBar({ compact }: { compact?: boolean }) {
 }
 
 /** preview: diferencia por atributo si te pusieras la pieza elegida (verde sube, rojo baja). */
-export function HeroStats({ preview }: { preview?: Partial<Record<keyof Stats, number>> } = {}) {
+export function HeroStats({ preview, boost: boost0 }: { preview?: Partial<Record<keyof Stats, number>>; boost?: SkillBoost | null } = {}) {
   const profile = useGame((s) => s.profile)!;
+  // Sin indicar: la habilidad de clase en uso (así el Alijo enseña lo mismo que Habilidades)
+  const boost = boost0 !== undefined ? boost0 : classBoostOf(profile, profile.classSkills.equipped ?? null, true);
   const touch = useIsTouch();
   const ch = profile.character;
   const cls = CLASSES[ch.classId];
@@ -58,6 +80,7 @@ export function HeroStats({ preview }: { preview?: Partial<Record<keyof Stats, n
         <div className="flex justify-between gap-3 font-display text-parchment"><span>{label(k)}</span><span>{stats[k]}</span></div>
         <div className="flex justify-between gap-3 text-stone-300"><span>Base</span><span>{base[k]}</span></div>
         {src[k].map((s) => <div key={s.label} className="flex justify-between gap-3"><span className="text-stone-300">{s.label}</span><span className={s.v > 0 ? 'text-heal' : 'text-blood'}>{s.v > 0 ? '+' : ''}{s.v}</span></div>)}
+        {boost?.to[k] !== undefined && <div className="flex justify-between gap-3 mt-1 pt-1 border-t border-stone-700"><span style={{ color: '#f2c75a' }}>{boost.name} · {boost.turns} {boost.turns === 1 ? 'turno' : 'turnos'}{boost.inUse ? '' : ' (si la usas)'}</span><span className={boost.to[k]! >= stats[k] ? 'text-heal' : 'text-blood'}>→ {boost.to[k]}</span></div>}
       </div>, document.body);
   }
   return (
@@ -73,7 +96,8 @@ export function HeroStats({ preview }: { preview?: Partial<Record<keyof Stats, n
               aria-label={`${label(k)} ${stats[k]}: base ${base[k]}${src[k].map((s) => `, ${s.label.toLowerCase()} ${s.v > 0 ? '+' : ''}${s.v}`).join('')}`}>
               <span className="text-stone-300">{label(k)}</span>
               <span>{stats[k]}{bonus !== 0 && <span className={bonus > 0 ? 'text-heal' : 'text-blood'}> ({bonus > 0 ? '+' : ''}{bonus})</span>}
-                {d !== 0 && <span className={d > 0 ? 'text-heal' : 'text-blood'}> {d > 0 ? '▲ +' : '▼ '}{d}</span>}</span>
+                {d !== 0 && <span className={d > 0 ? 'text-heal' : 'text-blood'}> {d > 0 ? '▲ +' : '▼ '}{d}</span>}
+                {boost?.to[k] !== undefined && boost.to[k] !== stats[k] && <span className={boost.to[k]! > stats[k] ? 'text-heal' : 'text-blood'} data-testid={`stat-boost-${k}`}> → {boost.to[k]}</span>}</span>
             </button>
           );
         })}

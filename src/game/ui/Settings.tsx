@@ -163,8 +163,8 @@ const KEYS_DUNGEON: [string, string][] = [
   ['Q', 'Beber una poción'], ['I', 'Inventario'], ['R', 'Girar el objeto seleccionado'], ['F', 'Pantalla completa (en cualquier pantalla)'], ['Esc', 'Pausa, o cerrar la ventana abierta'],
 ];
 const KEYS_STASH: [string, string][] = [
-  ['Pasar el ratón', 'Ver los detalles del objeto'], ['Doble clic', 'Usar, comer o equipar (en el equipo, quitar)'], ['Clic derecho', 'Abrir la ficha del objeto (a la derecha)'],
-  ['Shift + clic', 'Pasar entre almacén y mochila'], ['Ctrl + clic', 'Proteger o quitar el candado'], ['R', 'Girar el objeto seleccionado'], ['Arrastrar', 'Mover objetos'],
+  ['Pasar el ratón', 'Ver los detalles del objeto'], ['Doble clic', 'Usar, comer o equipar (en el equipo, quitar)'], ['Clic derecho', 'Ficha del objeto (no en la mazmorra); arrastrando, lo gira'],
+  ['Shift + clic', 'Pasar entre almacén y mochila'], ['Ctrl + clic', 'Proteger o quitar el candado'], ['R', 'Girar el objeto (también mientras lo arrastras)'], ['Arrastrar', 'Mover objetos'],
 ];
 const KEYS_COMBAT: [string, string][] = [
   ['1 – 6', 'Atacar, Especial, Habilidad, Guardia, Mochila y Huir'], ['1 – 4 (en un submenú)', 'Elegir'], ['Flechas y Enter', 'Moverte por las acciones y usar'],

@@ -28,7 +28,7 @@ import { expBody } from '../state/medicalActions';
 import { ItemCard } from './screens/ItemCard';
 import { SheetDrawer } from './screens/Alijo';
 import { Bar, EquipmentView, GridView, StatsList, ItemIcon, LockGlyph } from './inventory';
-import { PlayerSprite, MonsterSprite, Modal, formatTime, ItemActions, GoldAmount } from './common';
+import { HeroBust, PlayerSprite, MonsterSprite, Modal, formatTime, ItemActions, GoldAmount } from './common';
 import { SettingsModal } from './TitleScreen';
 import { chestType } from '../../core/data/chests';
 import { TouchControls } from './TouchControls';
@@ -126,6 +126,7 @@ export function DungeonScreen() {
       <div className="vignette" />
       <Hud />
       <DeskSheet />
+      <DropOutConfirm />
       {touch && <TouchControls />}
       {modal?.type === 'loot' && <LootModal />}
       {modal?.type === 'rival' && <RivalModal />}
@@ -306,7 +307,7 @@ function PlayerPanel({ variant }: { variant: HudVariant }) {
   return (
     <div className="absolute z-10 panel p-3" style={{ ...hudPos(variant, size), width: 296 }} data-testid="hud-player">
       <div className="flex items-center gap-2 mb-2">
-        <div className="hud-bust" aria-hidden><PlayerSprite scale={3} animate={false} /></div>
+        <div className="hud-bust" aria-hidden><HeroBust size={48} /></div>
         <div className="min-w-0 flex-1 leading-tight">
           <div className="truncate">{ch.name}</div>
           <div className="text-xs text-stone-300 truncate">{className(ch.classId, ch.appearance.sex)} · Nv {ch.level}</div>
@@ -852,7 +853,8 @@ function StatsAlign({ on }: { on: boolean }) {
       if (!st || !bag || !bar) return;
       const tops = [...new Set([...bag.querySelectorAll('.slot')].map((x) => Math.round(x.getBoundingClientRect().top)))].sort((a, b) => a - b);
       if (tops.length < 2) return;
-      const cell = (bag.querySelector('.slot') as HTMLElement).getBoundingClientRect().height;
+      // 05/12: la casilla más pequeña (la primera puede ser un objeto grande, p. ej. una espada en vertical)
+      const cell = Math.min(...[...bag.querySelectorAll('.slot')].map((x) => x.getBoundingClientRect().height).filter((h) => h > 0));
       const mid = (tops[tops.length - 2] + cell + tops[tops.length - 1]) / 2;
       const bottom = bar.getBoundingClientRect().bottom;
       st.style.height = `${Math.max(60, bottom - mid)}px`;
@@ -890,6 +892,26 @@ function useTapMove(sel: Loc | null, setSel: (l: Loc | null) => void) {
 
 /** Marco común de Inventario y Estado en la mazmorra: siempre en ventana (28/11; en móvil, compacta),
  *  con la misma cabecera (título, Ordenar y ✕) y dos columnas que se desplazan por separado si no caben. */
+/** 05/12: al arrastrar un objeto de la mochila fuera del inventario, pregunta si tirarlo al suelo. */
+function DropOutConfirm() {
+  const [loc, setLoc] = useState<Loc | null>(null);
+  const exp = useGame((x) => x.expedition);
+  useEffect(() => { const h = (e: Event) => setLoc((e as CustomEvent<Loc>).detail); window.addEventListener('gv-drop-out', h); return () => window.removeEventListener('gv-drop-out', h); }, []);
+  if (!loc || !exp || loc.kind !== 'grid') return null;
+  const st = exp.backpack[loc.index];
+  if (!st) return null;
+  return (
+    <div className="fixed inset-0" style={{ zIndex: 90 }}><Modal onClose={() => setLoc(null)} testId="drop-out-confirm">
+      <h2 className="panel-title text-lg mb-2">¿Soltar {getItem(st.itemId).name}{st.qty > 1 ? ` ×${st.qty}` : ''}?</h2>
+      <p className="font-body text-stone-300 mb-4">Queda en una bolsa en el suelo, donde estás.</p>
+      <div className="grid grid-cols-2 gap-2">
+        <button className="btn" style={{ minHeight: 48 }} onClick={() => setLoc(null)} data-testid="drop-out-cancel">Cancelar</button>
+        <button className="btn btn-danger" style={{ minHeight: 48 }} onClick={() => { actions.dropItem(loc); setLoc(null); }} data-testid="drop-out-ok">Soltar</button>
+      </div>
+    </Modal></div>
+  );
+}
+
 function DunFrame({ title, testId, closeId, closeKey, children, top, sheet, cls = '', onClose = () => actions.closeModal() }: { /** Clase extra de la ventana (botín: `dun-loot`). */ cls?: string; title: string; testId: string; closeId: string; closeKey: string; children: ReactNode; onClose?: () => void; /** Acciones del objeto elegido, en la cabecera junto a Ordenar y ✕. */ top?: ReactNode; /** Cajón de la ficha (móvil). */ sheet?: ReactNode }) {
   const layout = useLayout();
   // Misma rejilla que el cuerpo: el título sobre la columna izquierda; sobre la mochila, las acciones (desde su primera casilla)

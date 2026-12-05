@@ -2635,3 +2635,180 @@ div.hb-acard{cursor:default}
 .bk-skill{font-size:16px}.bk-skill .chip{font-size:12px}
 .bk-li{width:42px;height:42px}.bk-li img{width:30px;height:30px}.bk-gold{font-size:17px}
 }
+/* 05/12: línea fina sobre el nombre del mercader en todas sus fichas */
+.vtile-name { border-top: 2px solid var(--color-stone-600); }
+@media (max-height:560px){ .ruin .ruin-req{padding-top:4px;padding-bottom:4px;gap:0} }
+/* 05/12: catre en móvil a todo el alto */
+@media all{
+  .cot-phone{height:100%;grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .cot-phone .cot-hero{min-height:0}
+  .cot-phone .cot-side{justify-content:space-between;gap:8px}
+  .cot-phone .cot-fig{padding:8px 4px;gap:2px}.cot-phone .cot-fig b{font-size:18px}.cot-phone .cot-fig>span:last-child{font-size:13px}
+  .cot-phone .cot-fig>span:first-child,.cot-phone .cot-fig>img{display:block}
+  .cot-phone .btn{min-height:52px!important;font-size:16px}
+}
+@media all{
+  div:has(> .cot-phone){display:flex;flex-direction:column;height:100%;min-height:0}
+  .cot-phone{flex:none;min-height:0;overflow:hidden}
+  .cot-phone .cot-fig>span:first-child,.cot-phone .cot-fig>img{display:none}
+}
+
+
+/* 05/12: ruinas en móvil llenan el alto */
+div:has(> .ruin){display:flex;flex-direction:column;min-height:0}
+.ruin{flex:1 1 auto;min-height:0}
+@media (max-width:1100px) and (max-height:700px){
+  .ruin .ruin-req{padding:10px 6px}
+  .ruin .ruin-req span{font-size:15px}
+  .ruin .ruin-qty{font-size:18px}
+  .ruin .btn{min-height:54px!important;font-size:16px}
+}
+.cot-phone .cot-side{justify-content:flex-start!important}
+.cot-phone .cot-side>.grid{flex:1 1 auto}
+.cot-phone .cot-fig{justify-content:center}.cot-phone .cot-fig b{font-size:22px}.cot-phone .cot-fig>span:last-child{font-size:14px}
+.cot-phone .cot-side>.btn{flex:0 0 auto;min-height:64px!important;font-size:18px}
+.tk-base{transform:translateY(-18px);position:relative;z-index:0}.tk-hero{position:relative;z-index:1}
+/* 05/12: girar sin hueco — barra con Cancelar mientras el objeto va en la mano */
+.held-bar{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;padding:6px 6px 6px 14px;background:#131117f2;border:2px solid var(--color-stone-600);font-size:14px;color:var(--color-parchment);white-space:nowrap}
+.held-bar .btn{min-height:44px;min-width:110px}
+
+.held-bar .held-rot{min-width:52px;font-size:22px;line-height:1}
+
+/* 05/12: ventana de dividir montón */
+.split-pick{flex-direction:column!important;align-items:stretch!important;gap:14px!important;width:min(460px,calc(100% - 1.5rem))!important;padding:18px 20px!important}
+.split-pick .sp-head{display:flex;align-items:center;gap:10px}
+.split-pick .sp-title{flex:1;font-family:var(--font-display,inherit);color:var(--color-gold);letter-spacing:.06em;font-size:17px;text-transform:uppercase}
+.split-pick .sp-x{min-width:44px;min-height:44px;padding:0;font-size:16px}
+.split-pick .sp-row{display:flex;align-items:center;justify-content:space-between}
+.split-pick .sp-step{min-width:52px;min-height:44px;border-radius:999px;font-size:22px;line-height:1;padding:0}
+.split-pick .sp-num{text-align:center;font-family:var(--font-display,inherit)}
+.split-pick .sp-num b{color:#e8b33a;font-size:30px}
+.split-pick .sp-num small{color:var(--color-stone-400,#9a95a3);font-size:16px}
+.split-pick .sp-range{width:100%;height:32px;accent-color:#e8b33a}
+.split-pick .sp-parts{display:flex;justify-content:space-between;font-size:14px;color:var(--color-parchment);padding-bottom:14px;border-bottom:1px solid var(--color-stone-600);margin-top:-6px}
+.split-pick .sp-foot{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+.split-pick .sp-foot .btn{min-height:52px;font-size:16px!important}
+.split-pick .sp-step{font-size:22px!important}.split-pick .sp-x{font-size:16px!important}
+
+/* 05/12: busto del héroe en los retratos pequeños */
+.hero-bust{display:flex;justify-content:center;align-items:flex-start;overflow:hidden;flex-shrink:0}
+.hero-bust img{max-width:none;flex-shrink:0}
+.hud-bust{align-items:center}
+.combat-stage .frame .hud-bust .hero-bust{width:32px!important;height:32px!important}
+.split-pick .sp-step{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;padding:0!important;border-radius:50%!important;aspect-ratio:1}
+.split-pick .sp-range{margin-bottom:4px}
+.split-pick .sp-step{display:grid!important;place-items:center!important}
+.split-pick .sp-step svg{display:block}
+
+/* 05/12: habilidades (escritorio y tableta) — casillas por mano y ficha debajo */
+.sk-board{gap:12px}
+.sk-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0}
+.sk-tabs{display:flex;gap:6px}
+.sk-tabs button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:2px solid var(--color-stone-600);background:#141218;color:var(--color-parchment);font-size:16px}
+.sk-tabs button.on{background:var(--color-gold);border-color:var(--color-gold);color:#1a1206}
+.sk-unlock{color:var(--color-gold);font-size:14px;white-space:nowrap}
+.sk-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-right:2px}
+.sk-band{border-left:3px solid var(--sk);padding-left:8px;color:var(--sk);font-family:var(--font-display,inherit);letter-spacing:.08em;text-transform:uppercase;font-size:15px;margin-bottom:8px}
+.sk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sk-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:128px;padding:12px 6px;background:#0f0e13;border:2px solid #2e2b35;color:var(--color-parchment);text-align:center;transition:border-color .12s,background .12s}
+.sk-tile:hover{border-color:#5a5463}
+.sk-tile.on{border-color:var(--color-gold);background:#2a2218}
+.sk-tile.dim{opacity:.55}
+.sk-ico{display:grid;place-items:center;width:56px;height:56px;background:radial-gradient(circle,color-mix(in srgb,var(--sk) 22%,transparent),transparent 70%)}
+.sk-name{font-size:15px;line-height:1.15}
+.sk-mark{position:absolute;top:6px;right:8px;color:var(--color-gold);font-size:14px}
+.sk-tile .hb-chips{justify-content:center}
+.sk-dwrap{flex-shrink:0;border-top:1px solid #2e2b35;padding-top:12px}
+.sk-detail{border:2px solid #2e2b35;background:#141218;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.sk-dh{display:flex;align-items:center;gap:10px}
+.sk-dn{font-family:var(--font-display,inherit);color:var(--sk);font-size:19px;letter-spacing:.06em;text-transform:uppercase}
+.sk-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sk-chip{padding:6px 10px;border:1px solid #3a3741;font-size:14px}
+.sk-chip.good{color:#7fd08a}.sk-chip.bad{color:#e57373}
+.sk-desc{font-size:15px;color:var(--color-parchment);margin:0}
+.sk-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #2e2b35;padding-top:10px;font-size:15px}
+.sk-cost{display:flex;align-items:center;gap:6px;color:#e8b33a}
+.sk-cd{display:flex;align-items:center;gap:6px;color:#6fa8e8}.sk-cd.off{color:var(--color-stone-400,#9a95a3)}
+/* 05/12: las casillas crecen para llenar el alto libre (iconos y textos en proporción) */
+.sk-scroll .sk-sec{display:flex;flex-direction:column;min-height:0;flex-basis:0}
+.sk-scroll .sk-grid{flex:1;grid-auto-rows:minmax(128px,1fr);max-height:calc(var(--sk-rows,2) * 260px)}
+.sk-tile{container-type:size;min-height:128px}
+.sk-ico{width:min(48cqw,46cqh);height:min(48cqw,46cqh);min-width:48px;min-height:48px}
+.sk-ico svg{width:72%!important;height:72%!important}
+.sk-name{font-size:clamp(15px,11cqh,22px)}
+.sk-tile .hb-chip{font-size:clamp(13px,9cqh,18px)}
+.sk-tile .hb-chip svg{width:clamp(13px,9cqh,18px);height:clamp(13px,9cqh,18px)}
+.sk-tile{gap:min(4%,10px)}
+.sk-dn{font-size:22px}.sk-desc{font-size:16px}.sk-chip{font-size:15px}.sk-foot{font-size:16px}
+.sk-ico{width:min(64cqw,42cqh);height:min(64cqw,42cqh)}
+.sk-ico svg{width:82%!important;height:82%!important}
+.sk-name{font-size:clamp(14px,min(8cqh,12.5cqw),20px)}
+.sk-name{font-size:clamp(15px,min(9cqh,13.5cqw),21px)}
+/* 05/12: ficha de habilidad de alto fijo: no mueve nada al elegir otra */
+.sk-chips{min-height:36px;max-height:36px;overflow:hidden}
+.sk-chip.none{color:var(--color-stone-400,#9a95a3);border-style:dashed}
+.sk-desc{min-height:3em;max-height:3em;overflow:hidden;line-height:1.5}
+.sk-foot{min-height:54px}
+.sk-foot{height:58px;min-height:58px;box-sizing:border-box}
+/* 05/12: ficha según el esquema: efectos a todo el ancho, coste/recarga y botón de acción debajo */
+.sk-chips{display:grid!important;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.sk-chip{display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk-foot{height:auto!important;min-height:0!important;padding-top:12px}
+.sk-act{display:flex}
+.sk-btn{flex:1;min-height:52px;display:flex;align-items:center;justify-content:center;gap:8px;text-transform:uppercase;letter-spacing:.08em;font-size:15px!important}
+.sk-btn.done{border:2px solid #2e2b35;color:var(--color-stone-400,#9a95a3)}
+
+.sk-chips{min-height:40px!important;max-height:40px!important}.sk-chip{height:40px;box-sizing:border-box;padding:0 10px}
+/* 05/12: ficha de habilidad v3 (esquema): cabecera con coste y recarga, datos en casillas, descripción en cursiva */
+.sk-detail{gap:14px!important}
+.sk-dh{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid #2e2b35}
+.sk-dico{display:grid;place-items:center;width:52px;height:52px;border:2px solid color-mix(in srgb,var(--sk) 50%,#2e2b35);background:color-mix(in srgb,var(--sk) 10%,#0f0e13);flex-shrink:0}
+.sk-dh .sk-dn{flex:1;min-width:0}
+.sk-facts{display:grid;gap:8px;height:104px}
+.sk-fact{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid #2e2b35;background:#0f0e13;text-align:center;padding:6px;min-width:0}
+.sk-fact b{font-size:20px;line-height:1.1}
+.sk-fact.good b{color:#7fd08a}.sk-fact.bad b{color:#e57373}
+.sk-fact span{font-size:13px;color:var(--color-parchment);line-height:1.2;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sk-fact.none span{color:var(--color-stone-400,#9a95a3)}
+.sk-detail .sk-desc{font-style:italic;text-align:center;color:var(--color-stone-300,#c9c3b8)}
+.sk-tabs{flex:1;display:grid!important;grid-template-columns:1fr 1fr}
+.sk-tabs button{justify-content:center;min-height:48px}
+.sk-dh .sk-dn{font-size:20px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk-dh .sk-dn{font-size:17px!important;letter-spacing:.03em!important}
+.sk-detail .sk-desc{display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1.4;min-height:3.2em;max-height:3.2em;margin:0}
+.sk-scroll .sk-sec{flex-basis:auto!important;flex-shrink:0;min-height:auto!important}.sk-scroll .sk-grid{flex:1 0 auto}
+/* 05/12: habilidades en móvil — casillas | ficha */
+.sk-part-detail .sk-dwrap{border-top:0;padding-top:0;flex:1;display:flex;min-height:0}
+.sk-part-detail .sk-detail{flex:1;min-height:0;justify-content:space-between}
+@media (max-height:560px){
+  .sk-board{gap:6px}
+  .sk-tabs button{min-height:44px;font-size:14px;padding:0 8px}
+  .sk-band{font-size:12px;margin-bottom:4px}
+  .sk-scroll{gap:6px}
+  .sk-grid{gap:6px}
+  .sk-scroll .sk-grid{grid-auto-rows:minmax(92px,1fr)!important}
+  .sk-tile{min-height:92px!important;padding:6px 4px;gap:3px}
+  .sk-ico{min-width:36px;min-height:36px}
+  .sk-name{font-size:clamp(12px,min(9cqh,12cqw),16px)!important}
+  .sk-detail{padding:10px 12px!important;gap:8px!important}
+  .sk-dh{padding-bottom:8px;gap:8px}
+  .sk-dico{width:40px;height:40px}
+  .sk-dh .sk-dn{font-size:15px!important}
+  .sk-facts{height:auto;flex:1;min-height:70px;max-height:110px}
+  .sk-fact b{font-size:17px}.sk-fact span{font-size:12px}
+  .sk-detail .sk-desc{font-size:14px;min-height:2.9em;max-height:2.9em}
+  .sk-btn{min-height:44px}
+}
+.min-h-0 > [data-testid=character-skills]{height:100%}
+.sk-board,.sk-dwrap,.sk-detail{min-width:0;max-width:100%}.sk-part-detail .sk-dwrap{width:100%}.sk-part-detail .sk-facts{height:auto;flex:1;max-height:150px;min-height:80px}
+.sk-part-detail .sk-dh .sk-dn{white-space:normal;line-height:1.15}
+.sk-part-detail .sk-detail{border:0!important;background:none!important;padding:2px 0!important}
+.sk-part-detail .sk-dh{flex-wrap:wrap}
+.sk-part-detail .sk-dh .sk-dn{flex:1 1 0;min-width:120px}
+.sk-part-detail .sk-dh .hb-chips{flex-basis:100%;justify-content:stretch;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+/* 05/12: Atributos con su origen (base · arma · equipo) y lo que aportan la habilidad de clase (dorado) y el ataque elegido */
+.hs-src{display:block;font-size:12px;color:var(--color-stone-400,#9a95a3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hs-src .hs-w{color:#b48cff}.hs-src .hs-e{color:#8fb0d6}
+.hb-stat-m.hs-class{color:#f2c75a!important}
+.hb-stat-m.hs-atk.good{color:#b48cff!important}
+.hb-stat-m.bad{color:#e57373!important}

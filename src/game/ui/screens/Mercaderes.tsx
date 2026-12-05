@@ -268,7 +268,7 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
       ? <Panel title="Ficha" className="min-h-0 h-full" bodyClassName="flex flex-col overflow-y-auto scroll-thin" testId="shop-card-panel"><ShopCard vid={vendor} itemId={shopSel ?? VENDORS[vendor].stock[0]?.itemId ?? null} /></Panel>
     : crafting
       ? <Panel title="Tus materiales" className="min-h-0 h-full" bodyClassName="overflow-y-auto scroll-thin flex flex-col"><Materials /></Panel>
-      : <Panel title="Tu mochila" className="min-h-0 h-full" bodyClassName="overflow-y-auto scroll-thin flex flex-col"><BagSummary /></Panel>;
+      : null; // 05/12: la columna «Tu mochila» ya no se usa (03/12) y se ha borrado
 
   const tabBar = (
     <div className={`vtabs-col ${phone ? '' : 'vtabs-icons'}`} role="tablist" aria-orientation={side_tabs ? 'vertical' : 'horizontal'} data-testid="vendor-tabs">
@@ -319,7 +319,7 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
             {/* 04/12: retrato del mercader con su nombre debajo, ocupando el hueco; Bastión del mismo alto que las pestañas */}
             <div className="panel flex-1 flex flex-col min-h-0 overflow-hidden" data-testid="vendor-head">
               <div className="relative flex-1 min-h-0">{swap ? <span className="absolute inset-0 flex items-center justify-center overflow-hidden" data-testid="vendor-station-art"><StationArt id={st!} scale={2} badge={false} /></span> : <Bust sprite={v.sprite} />}{pend?.kind === 'upgrade' && <span className="vhead-up" aria-label="Mejora disponible" data-testid="vendor-head-up">▲</span>}</div>
-              <span className="font-display text-parchment text-[14px] leading-tight text-center px-1 py-1 border-t border-stone-800 truncate shrink-0" data-testid="vendor-name">{swap ? MODULES[st!].name : v.name}</span>
+              <span className="font-display text-parchment text-[14px] leading-tight text-center px-1 py-1 truncate shrink-0" style={{ borderTop: "2px solid var(--color-stone-600)" }} data-testid="vendor-name">{swap ? MODULES[st!].name : v.name}</span>
             </div>
             {tabBar}
             {<button type="button" className="btn vback-compact shrink-0" style={{ minHeight: 48 }} onClick={onBack} data-testid="vendor-back"><PixelIcon rows={BASTION_SKYLINE} size={24} color="currentColor" /><span>Bastión</span></button>}
@@ -621,16 +621,6 @@ function SalePanel({ vendor, marks, setMarks, onSold, sel, setSel }: { vendor: V
 }
 const SELL_DROP = JSON.stringify({ type: 'sell' });
 
-function BagSummary() {
-  const profile = useGame((s) => s.profile)!;
-  return (
-    <>
-      <GridView grid={profile.backpack} container="backpack" cols={4} equipment={profile.equipment} mode="lobby" />
-      <div className="flex-1" />
-      <div className="panel p-3 mt-3 flex justify-between items-center"><span className="text-stone-300 text-sm">Oro</span><GoldAmount value={profile.gold} /></div>
-    </>
-  );
-}
 
 /** Materiales de la mochila y el almacén (los que pide la forja). */
 function Materials() {

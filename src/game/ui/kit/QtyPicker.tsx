@@ -3,8 +3,8 @@
 // Con teclado: flechas (±1), Re Pág/Av Pág (±10), Inicio y Fin.
 import type { KeyboardEvent } from 'react';
 
-export function QtyPicker({ value, min = 1, max, onChange, compact = false, testId = 'amt' }: {
-  value: number; min?: number; max: number; onChange: (n: number) => void; compact?: boolean; testId?: string;
+export function QtyPicker({ value, min = 1, max, onChange, compact = false, testId = 'amt', quick = true }: {
+  value: number; min?: number; max: number; onChange: (n: number) => void; compact?: boolean; testId?: string; /** 05/12: sin atajos Mitad/Todo (dividir) */ quick?: boolean;
 }) {
   const set = (v: number) => onChange(Math.max(min, Math.min(max, Math.round(v))));
   const big = max - min >= 10;
@@ -28,10 +28,10 @@ export function QtyPicker({ value, min = 1, max, onChange, compact = false, test
         {step('+1', 1)}{big && step('+10', 10)}
       </div>
       {max > min && <input type="range" min={min} max={max} value={value} onChange={(e) => set(+e.target.value)} className="w-full mt-3 accent-[#e8b33a]" style={{ height: 32 }} aria-label="Cantidad" />}
-      <div className="flex gap-2 mt-2 justify-center flex-wrap">
+      {quick && <div className="flex gap-2 mt-2 justify-center flex-wrap">
         <button type="button" className="btn text-sm" style={{ minHeight: 44, minWidth: 44 }} onClick={() => set(Math.max(min, Math.floor(max / 2)))} data-testid={`${testId}-half`}>Mitad</button>
         <button type="button" className="btn text-sm" style={{ minHeight: 44 }} onClick={() => set(max)} data-testid={`${testId}-all`}>Todo ({max})</button>
-      </div>
+      </div>}
     </div>
   );
 }

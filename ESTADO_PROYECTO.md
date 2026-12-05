@@ -116,6 +116,34 @@
 
 ## Últimos cambios
 - 05/12 (g181): Estado (columna derecha): almacén sin marco ni márgenes (`StashPanel flat`), casillas más grandes; mochila con casillas calculadas al ancho útil (ResizeObserver), carril propio para la barra vertical (scrollbar-gutter) y sin scroll lateral.
+- 05/12 (g230): una sola columna de Atributos (HeroStats) en Alijo y Habilidades: total (+equipo) y → valor con la habilidad de clase (en uso o tocada); desglose al pasar el ratón: Base · arma · resto del equipo · habilidad de clase
+- 05/12 (g229): Atributos: cada fila con su origen (Base · arma · Equipo) y lo que aporta la habilidad de clase en uso o elegida (dorado, «si la usas») y el ataque elegido («golpe de N con …»)
+- 05/12 (g228): Habilidades en móvil y tableta: móvil = casillas | ficha; tableta horizontal = Atributos | casillas | ficha (sin arco); tableta vertical = Atributos y arco arriba, casillas | ficha abajo; borrado el panel antiguo (SkillsPanel, AtkCard)
+- 05/12 (g227): arco: el brillo del rombo de arriba ya no se corta; personaje algo más grande; botones «Desbloquear» y «Usar»; casillas sin solaparse en pantallas bajas (desplazan)
+- 05/12 (g226): descripción de la ficha de habilidad centrada en su hueco y algo más grande
+- 05/12 (g225): ficha de habilidad v3 (cabecera con icono, coste y recarga; datos en casillas valor+etiqueta; descripción en cursiva); pestañas Equipo/Clase a todo el ancho y sin «Desbloqueo disponible»; quitado «Comparando…» de Atributos
+- 05/12 (g224): ficha de habilidad según el esquema: efectos repartidos a todo el ancho, coste y recarga, y botón grande debajo (Desbloquear habilidad / Usar habilidad / En uso / nivel necesario)
+- 05/12 (g223): ficha de habilidad de alto fijo (efectos, descripción y pie con hueco reservado): elegir otra habilidad no mueve nada
+- 05/12 (g222): arco de habilidades: los rombos ya no cambian la selección al pasar el ratón, solo al pulsar
+- 05/12 (g221): Habilidades > Clase: tocar una habilidad no desbloqueada ya la muestra en la ficha (antes mandaba la que estaba en uso) y se puede desbloquear y usar
+- 05/12 (g220): Habilidades (escritorio): las casillas crecen hasta llenar el alto, con icono y textos en proporción; ficha algo más grande
+- 05/12 (g219): Habilidades (escritorio): pestañas Equipo/Clase, casillas por mano (3 por fila, icono grande, coste y recarga) y ficha de la elegida debajo (efectos, descripción, coste, recarga y Usar/Desbloquear)
+- 05/12 (g218): dividir: − y + dibujados en SVG, centrados en su círculo
+- 05/12 (g217): dividir: sin textos de montones ni Cancelar, botón Dividir a todo el ancho, − y + en círculo
+- 05/12 (g216): Mercaderes: borrado BagSummary («Tu mochila», 4 columnas), código sin uso desde el 03/12
+- 05/12 (g215): mazmorra: arrastrar un objeto de la mochila fuera del inventario pide confirmar y lo suelta en el suelo; busto del héroe (HeroBust) en el avatar del lobby, el cambio de personaje y el HUD de la mazmorra
+- 05/12 (g214): ventana de dividir con la estructura nueva (− n/total +, barra, Montón original · Nuevo montón, Cancelar | Dividir · n); también para monedas
+- 05/12 (g213): inventario de la mazmorra: los atributos ya no se descolocan (ni sale scroll) cuando la primera casilla es un objeto grande
+- 05/12 (g212): dividir simplificado (por defecto la mitad, sin atajos, sin nota, ✕ arriba en vez de Cancelar); quitado el menú del clic derecho en la mazmorra
+- 05/12 (g211): ventana de dividir renovada (− número/total +, barra, 1·Mitad·Todo, Se quedan, ✕, flechas y rueda); sin casillas iluminadas de residuo tras arrastrar; vaciar la mochila sin confirmación
+- 05/12 (g210): el menú de acciones del clic derecho solo en la mazmorra (escritorio); en el Bastión vuelve la ficha lateral
+- 05/12 (g209): girar: si no cabe en su sitio va siempre a la mano; girar arrastrando (R, clic derecho, segundo dedo) y en la mano (R, clic derecho, ⟳); escritorio: clic derecho abre un menú de acciones junto al cursor en lugar de la ficha lateral
+- 05/12 (g208): arrastrar objetos grandes: el destino se calcula por posición en la rejilla y la casilla agarrada (se mueven de una en una, se ajustan al borde); vale también al girar en la mano
+- 05/12 (g207): girar sin hueco: se cierra la ficha, el objeto va «en la mano» (pulsar y mover marca verde/rojo, soltar en verde lo coloca), barra con Cancelar; arregla el bloqueo en móvil
+- 05/12 (g206): línea sobre el nombre del mercader igual que el borde de su ficha (2px stone-600) en todos los formatos
+- 05/12 (g205): ruinas sin scroll (alto medido contra el contenedor), línea de 2px sobre el nombre del mercader
+- 05/12 (g204): móvil/tableta: ruinas y catre llenan todo el alto (useFillH) con elementos más grandes; Atuendos: sombra bajo los pies
+- 05/12 (g203): móvil: estaciones en ruinas con arte a todo el ancho y materiales y Reconstruir debajo; catre a todo el alto; línea fina sobre el nombre del mercader
 - 05/12 (g202): Ficha de criatura en móvil (alto < 560): a pantalla completa sin el borde (se cortaba), sin desplazamiento; textos, tramos de peligro y casillas de botín más compactos; habilidades en una fila con salto. Después: la columna derecha reparte el alto (space-between) y su info es algo más grande (golpe 16 px, habilidades 16 px, botín 42 px).
 - 05/12 (g201): Ficha de criatura simplificada (al completarla): una línea «⚔ zona · tipos de golpe» (el ataque básico en el tooltip); «Peligro» con Vida, Daño y Defensa en 5 tramos comparados con las criaturas de su zona (fuera las 8 estadísticas a nivel 1, crecimiento y experiencia); habilidades en una fila cada una con su estado de color (descripción y % en el tooltip); botín como cuadrícula de iconos con borde del color de su rareza (nombre en el tooltip) y el oro al final.
 - 05/12 (g200): Ficha de criatura del Bestiario con la estructura propuesta: izquierda escenario enmarcado (luz del color de su conocimiento), nombre en mayúsculas, categoría (rol o zona · jefe/élite/no-muerto) en dorado, derrotas con calavera y «Descubrimiento n/5» en 5 segmentos. Derecha «Cómo pelea» con la descripción en cursiva y dos fichas (Ataque básico: nombre + tipo de daño; Zona de ataque: zona + tipos); bloqueados en filas «Sin descubrir» con candado y pie «Derrota a esta criatura N veces más». Al completarlo, las secciones de siempre (habilidades, estadísticas, botín). Las filas bloqueadas se reparten el alto libre, textos más grandes y la criatura ocupa el alto libre de la columna izquierda.
