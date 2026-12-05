@@ -116,6 +116,10 @@
 
 ## Últimos cambios
 - 05/12 (g181): Estado (columna derecha): almacén sin marco ni márgenes (`StashPanel flat`), casillas más grandes; mochila con casillas calculadas al ancho útil (ResizeObserver), carril propio para la barra vertical (scrollbar-gutter) y sin scroll lateral.
+- 05/12 (g234): todas las columnas de atributos (Alijo, Habilidades, Estado) con la misma letra, 17 px
+- 05/12 (g233): Alijo (móvil): la columna de atributos se reparte el alto, como en Habilidades
+- 05/12 (g232): Estado (móvil) > Atributos: las 9 filas se reparten el alto, sin desplazar
+- 05/12 (g231): Habilidades: la columna Atributos reparte sus filas en todo el alto, con letra algo mayor
 - 05/12 (g230): una sola columna de Atributos (HeroStats) en Alijo y Habilidades: total (+equipo) y → valor con la habilidad de clase (en uso o tocada); desglose al pasar el ratón: Base · arma · resto del equipo · habilidad de clase
 - 05/12 (g229): Atributos: cada fila con su origen (Base · arma · Equipo) y lo que aporta la habilidad de clase en uso o elegida (dorado, «si la usas») y el ataque elegido («golpe de N con …»)
 - 05/12 (g228): Habilidades en móvil y tableta: móvil = casillas | ficha; tableta horizontal = Atributos | casillas | ficha (sin arco); tableta vertical = Atributos y arco arriba, casillas | ficha abajo; borrado el panel antiguo (SkillsPanel, AtkCard)

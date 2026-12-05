@@ -2812,3 +2812,21 @@ div:has(> .ruin){display:flex;flex-direction:column;min-height:0}
 .hb-stat-m.hs-class{color:#f2c75a!important}
 .hb-stat-m.hs-atk.good{color:#b48cff!important}
 .hb-stat-m.bad{color:#e57373!important}
+/* 05/12: Habilidades — la columna Atributos llena todo el alto */
+[data-testid=character-stats] .alijo-stats{flex:1;display:flex;flex-direction:column;min-height:0}
+[data-testid=character-stats] .alijo-stats [data-testid=stats]{flex:1;display:flex;flex-direction:column}
+[data-testid=character-stats] .alijo-stats [data-testid=stats]>button{flex:1;align-items:center;font-size:16px}
+[data-testid=character-stats] .alijo-stats [data-testid=stats]>button{font-size:17px!important}[data-testid=character-stats] .alijo-stats [data-testid=stats]>button *{font-size:inherit!important}
+/* 05/12: Estado (móvil) — los atributos se reparten el alto, sin desplazar (como en Habilidades) */
+.estado-phone .al-stats-tight:has(.estado-attrs){overflow:hidden!important;display:flex;flex-direction:column}
+.estado-phone .estado-attrs{flex:1;min-height:0}
+.estado-phone .estado-attrs>.hb-stat{flex:1 1 0;min-height:0!important;padding-top:0!important;padding-bottom:0!important;display:flex;flex-direction:column;justify-content:center}
+/* 05/12: Alijo (móvil) — los atributos se reparten el alto, como en Habilidades */
+.stats-fill{display:flex;flex-direction:column}
+.stats-fill .alijo-stats{flex:1;display:flex;flex-direction:column;min-height:0}
+.stats-fill .alijo-stats [data-testid=stats]{flex:1;display:flex;flex-direction:column}
+.stats-fill .alijo-stats [data-testid=stats]>button{flex:1 1 0;min-height:0!important;align-items:center}
+/* 05/12: mismo tamaño de letra en todas las columnas de atributos (referencia: Habilidades, 17 px) */
+.stats-fill .alijo-stats [data-testid=stats]>button,.stats-fill .alijo-stats [data-testid=stats]>button *{font-size:17px!important}
+.estado-attrs>.hb-stat,.estado-attrs>.hb-stat>span:first-child,.estado-attrs>.hb-stat>span:first-child *{font-size:17px!important}
+.alijo-stats [data-testid=stats]>button,.alijo-stats [data-testid=stats]>button *{font-size:17px!important}
