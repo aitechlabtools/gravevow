@@ -56,7 +56,7 @@ export function Lobby() {
   const tutBadges = pendingBadges(useGame((s) => s.tutorials));
   const tabs: PillTab<LobbyTab>[] = ([
     { id: 'play', label: 'Jugar' }, { id: 'character', label: 'Habilidades' }, { id: 'stash', label: 'Alijo' }, { id: 'estado', label: 'Estado', badge: injuries, badgeLabel: injuries === 1 ? 'lesión' : 'lesiones', alert: true }, { id: 'merchants', label: 'Bastión', badge: stationsReady },
-    { id: 'quests', label: 'Misiones', badge: questsReady }, { id: 'bestiary', label: 'Bestiario' }, { id: 'shop', label: 'Tienda' },
+    { id: 'quests', label: 'Misiones', badge: questsReady }, { id: 'bestiary', label: 'Bestiario' }, { id: 'shop', label: 'Atuendos' },
   ] as PillTab<LobbyTab>[]).map((t) => ({ ...t, dot: !dev.skipMinis && tutBadges.has(`tab-${t.id}`) }));
   // Cada pestaña lanza su disparador de mini tutorial («tab:<id>»): solo sale la primera vez
   const go = (t: LobbyTab) => { setTab(t); sfx('click'); actions.tutorialEvent(`tab:${t}`); };

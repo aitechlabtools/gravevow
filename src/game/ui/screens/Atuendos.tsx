@@ -1,7 +1,6 @@
 // Atuendos: la ranura «Atuendo» del Alijo, el selector para ponérselos y la Tienda donde se compran con oro.
 // Un atuendo es un traje completo y solo estético; el arma y la secundaria se siguen viendo encima.
-import { g } from '../../../core/gender';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { actions, useGame } from '../../state/store';
 import { SKINS, SKIN_ORDER, type SkinDef } from '../../../core/data/skins';
 import { buyBlock, ownsSkin, wornSkin } from '../../../core/skins';
@@ -58,68 +57,93 @@ export function SkinPicker({ onClose, onShop }: { onClose: () => void; onShop?: 
         {owned.map((id) => tile(id, SKINS[id].name, 'Tuyo'))}
       </div>
       <p className="text-[12px] text-stone-400 text-center mt-3">
-        {owned.length ? 'Consigue más atuendos en la Tienda.' : 'Aún no tienes atuendos. Los encontrarás en la Tienda.'}
+        {owned.length ? 'Consigue más en Atuendos.' : 'Aún no tienes atuendos. Los encontrarás en la pestaña Atuendos.'}
       </p>
       <div className="flex justify-center gap-2 mt-3">
-        {onShop && <button className="btn" onClick={() => { onClose(); onShop(); }} data-testid="picker-to-shop">Ir a la Tienda</button>}
+        {onShop && <button className="btn" onClick={() => { onClose(); onShop(); }} data-testid="picker-to-shop">Ver atuendos</button>}
         <button className="btn" onClick={onClose}>Cerrar</button>
       </div>
     </Modal>
   );
 }
 
-/** Tienda de atuendos: tarjetas con vista previa (con tu arma), precio y estado. Se paga con oro del juego. */
+/** Tienda de atuendos (05/12): carrusel. El elegido grande en el centro con el brillo de su rareza; a los lados el anterior
+ *  y el siguiente, pequeños y apagados. Flechas, ← →, arrastrar o tocar un lateral para girar. Se paga con oro del juego. */
 export function Tienda() {
   const profile = useGame((s) => s.profile)!;
   const ch = profile.character;
-  const layout = useLayout();
-  const phone = layout === 'phone';
-  const scale = phone ? 4 : layout === 'tablet' ? 7 : 9;
+  // Escala entera según el alto disponible (el sprite mide 20×26)
+  const [vh, setVh] = useState(window.innerHeight);
+  const [vw, setVw] = useState(window.innerWidth);
+  useEffect(() => { const f = () => { setVh(window.innerHeight); setVw(window.innerWidth); }; window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
+  const big = Math.max(3, Math.min(20, Math.floor(vw * 0.4 / 20), Math.floor((vh - (vh < 600 ? 200 : 340)) / 26)));
+  const small = Math.max(3, Math.min(Math.floor(big * 0.55), Math.floor(vw * 0.16 / 20)));
   const worn = wornSkin(profile);
+  const n = SKIN_ORDER.length;
+  const [idx, setIdx] = useState(() => Math.max(0, SKIN_ORDER.indexOf(worn ?? '')));
+  const [dir, setDir] = useState<1 | -1>(1);
   const [confirm, setConfirm] = useState<SkinDef | null>(null);
   const [bought, setBought] = useState<SkinDef | null>(null);
+  const go = (d: 1 | -1) => { setDir(d); setIdx((i) => (i + d + n) % n); sfx('click'); };
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (confirm || bought) return; if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  });
+  const drag = useRef<number | null>(null);
+  const id = SKIN_ORDER[idx];
+  const s = SKINS[id];
+  const r = RARITY[s.rarity];
+  const has = ownsSkin(profile, id);
+  const on = worn === id;
+  const block = buyBlock(profile, id);
+  const side = (d: 1 | -1) => {
+    const sid = SKIN_ORDER[(idx + d + n) % n];
+    return (
+      <button className={`tk-side ${d < 0 ? 'l' : 'r'}`} onClick={() => go(d)} aria-label={d < 0 ? 'Atuendo anterior' : 'Atuendo siguiente'} data-testid={`shop-${d < 0 ? 'prev' : 'next'}`}>
+        <HeroSprite classId={ch.classId} appearance={ch.appearance} equipment={profile.equipment} skin={sid} scale={small} animate={false} />
+        <span className="tk-side-name">{SKINS[sid].name}</span>
+      </button>
+    );
+  };
   return (
     <div className="h-full overflow-y-auto scroll-thin" style={{ padding: '0 max(var(--pad), env(safe-area-inset-right)) var(--pad) max(var(--pad), env(safe-area-inset-left))' }} data-testid="shop">
-      <div className="min-h-full flex flex-col items-center justify-center">
-        <h2 className="ui-ptitle border-0 !text-[clamp(14px,1.8vw,26px)] !tracking-[0.18em]">Atuendos de VarkHollow</h2>
-        {!phone && <p className="font-body text-stone-300 text-center -mt-2 mb-3">{g('Trajes completos para {tu aventurero|tu aventurera}.')} Solo cambian cómo te ven: nunca dan ventaja.</p>}
-        <div className="grid w-full max-w-[1200px]" style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 'var(--gap)' }}>
-          {SKIN_ORDER.map((id) => {
-            const s = SKINS[id];
-            const has = ownsSkin(profile, id);
-            const on = worn === id;
-            const block = buyBlock(profile, id);
-            const r = RARITY[s.rarity];
-            return (
-              <section key={id} className={`panel ${on ? 'panel-gold' : ''} ui-card`} data-testid={`skin-card-${id}`}>
-                <div className="ui-arch" style={{ height: 26 * scale + (phone ? 8 : 24) }}>
-                  <div className="pb-1"><HeroSprite classId={ch.classId} appearance={ch.appearance} equipment={profile.equipment} skin={id} scale={scale} animate={false} /></div>
-                </div>
-                <div className="text-center">
-                  <div className="font-display text-parchment leading-tight" style={{ fontSize: phone ? 14 : 20 }}>{s.name}</div>
-                  <div className="text-[12px] uppercase tracking-[0.15em]" style={{ color: r.color }}>{r.name}{s.sprites ? '' : <span className="text-stone-500 normal-case tracking-normal"> · arte provisional</span>}</div>
-                </div>
-                {!phone && <p className="font-body text-stone-300 text-[15px] leading-snug text-center">{s.description}</p>}
-                <div className="mt-auto flex flex-col gap-1.5">
-                  {has ? (
-                    on
-                      ? <div className="btn w-full text-center opacity-80 grid place-items-center" style={{ minHeight: 'var(--btn-h)' }} data-testid={`skin-equipped-${id}`}>✓ Equipada</div>
-                      : <button className="btn btn-gold w-full" style={{ minHeight: 'var(--btn-h)' }} onClick={() => actions.equipSkin(id)} data-testid={`skin-equip-${id}`}>Equipar</button>
-                  ) : (
-                    <>
-                      <button className="btn btn-gold w-full" style={{ minHeight: 'var(--btn-h)' }} disabled={!!block} onClick={() => setConfirm(s)} data-testid={`shop-buy-${id}`}>
-                        {profile.gold < s.price.amount ? `Oro insuficiente · ${fmt(s.price.amount)}` : `Comprar · ${fmt(s.price.amount)} oro`}
-                      </button>
-                      {block && <div className="text-[12px] text-blood text-center" data-testid={`shop-block-${id}`}>{block}</div>}
-                    </>
-                  )}
-                </div>
-              </section>
-            );
-          })}
+      <section className="panel tk" style={{ ['--rc' as string]: r.color }}>
+        <div className="tk-stage"
+          onPointerDown={(e) => { drag.current = e.clientX; }}
+          onPointerUp={(e) => { if (drag.current != null && Math.abs(e.clientX - drag.current) > 50) go(e.clientX < drag.current ? 1 : -1); drag.current = null; }}>
+          <button className="tk-arrow" onClick={() => go(-1)} aria-label="Anterior" data-testid="shop-arrow-prev">‹</button>
+          {n > 2 && side(-1)}
+          <div className="tk-center" data-testid={`skin-card-${id}`}>
+            <div className="tk-glow" aria-hidden />
+            <div key={id} className={`tk-hero ${dir > 0 ? 'from-r' : 'from-l'}`}>
+              <HeroSprite classId={ch.classId} appearance={ch.appearance} equipment={profile.equipment} skin={id} scale={big} />
+            </div>
+            <div className="tk-base" aria-hidden />
+          </div>
+          {n > 1 && side(1)}
+          <button className="tk-arrow" onClick={() => go(1)} aria-label="Siguiente" data-testid="shop-arrow-next">›</button>
         </div>
-        <p className="text-[12px] text-stone-500 mt-3 text-center">Pagas con el oro que ganas jugando. No hay pagos con dinero real.</p>
-      </div>
+        <div key={`i-${id}`} className="tk-info">
+          <div className="tk-rar">{r.name}</div>
+          <div className="tk-name" title={s.description}>{s.name}</div>
+        </div>
+        <div className="tk-buy">
+          {has ? (
+            on
+              ? <div className="btn tk-btn opacity-80 grid place-items-center" data-testid={`skin-equipped-${id}`}>✓ Equipado</div>
+              : <button className="btn btn-gold tk-btn" onClick={() => actions.equipSkin(id)} data-testid={`skin-equip-${id}`}>Equipar</button>
+          ) : (
+            <>
+              <button className="btn btn-gold tk-btn" disabled={!!block} onClick={() => setConfirm(s)} aria-label={`Comprar por ${fmt(s.price.amount)} oro`} title={block ?? 'Comprar'} data-testid={`shop-buy-${id}`}>
+                <img src={iconUrl('coin', 3)} width={30} height={30} className="pixelated" alt="" />{fmt(s.price.amount)}
+              </button>
+            </>
+          )}
+        </div>
+        <div className="tk-dots" role="tablist">
+          {SKIN_ORDER.map((d, i) => <button key={d} role="tab" aria-selected={i === idx} aria-label={SKINS[d].name} className={i === idx ? 'on' : ''} onClick={() => { setDir(i > idx ? 1 : -1); setIdx(i); sfx('click'); }} data-testid={`shop-dot-${d}`}><span /></button>)}
+        </div>
+      </section>
 
       {confirm && (
         <Modal onClose={() => setConfirm(null)} testId="skin-confirm">

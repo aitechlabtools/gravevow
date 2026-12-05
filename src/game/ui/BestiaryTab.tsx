@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useGame } from '../state/store';
 import { ENEMIES, getEnemy } from '../../core/data/enemies';
-import { enemyAttackLine } from '../../core/armor';
+import { enemyAttackShort } from '../../core/armor';
 import { getSkill } from '../../core/data/skills';
 import { getItem, RARITY_INFO } from '../../core/data/items';
 import { STATUSES } from '../../core/statuses';
@@ -23,7 +23,6 @@ import { Px, useFitScale } from './QuestNotes';
 import { bookIcon, crownIcon, floorShadow, skullIcon } from './uiIcons';
 import { LockGlyph } from './inventory';
 
-const STAT_NAMES: [keyof import('../../core/types').Stats, string][] = [['maxHp', 'Vida'], ['atk', 'Ataque'], ['def', 'Defensa'], ['mag', 'Magia'], ['res', 'Resistencia'], ['spd', 'Velocidad'], ['crit', 'Crítico'], ['eva', 'Evasión']];
 /** Color plano del borde según lo que sabes (colores del juego): piedra, bronce = oro apagado, plata y oro. */
 const TIER_COLOR = ['#2a2830', '#9a6b1a', '#c8ccd8', '#e8b33a'] as const;
 const TIER_NAME = ['Desconocida', 'Vista', 'Derrotada', 'Estudiada'] as const;
@@ -120,6 +119,23 @@ function Locked({ need, kills, what }: { need: number; kills: number; what: stri
   );
 }
 
+/** Peligro comparado con las criaturas de su misma zona (1 a 5): vida, daño y defensa. */
+function danger(id: string): [string, number, string][] {
+  const zone = Object.values(ZONES).find((z) => z.boss === id || z.elite === id || z.enemies.some((x) => x.id === id));
+  const ids = zone ? [...zone.enemies.map((x) => x.id), zone.elite, zone.boss].filter(Boolean) as string[] : Object.keys(ENEMIES);
+  const e = getEnemy(id);
+  const rank = (f: (x: ReturnType<typeof getEnemy>) => number) => {
+    const vals = ids.map((x) => f(getEnemy(x))).sort((a, b) => a - b);
+    const lo = vals[0], hi = vals[vals.length - 1];
+    return hi === lo ? 3 : Math.max(1, Math.min(5, 1 + Math.round(((f(e) - lo) / (hi - lo)) * 4)));
+  };
+  return [
+    ['Vida', rank((x) => x.stats.maxHp), 'Frente a las criaturas de su zona'],
+    ['Daño', rank((x) => Math.max(x.stats.atk, x.stats.mag)), 'Frente a las criaturas de su zona'],
+    ['Defensa', rank((x) => x.stats.def + x.stats.res), 'Frente a las criaturas de su zona'],
+  ];
+}
+
 function BeastCard({ id, k, kills, onClose }: { id: string; k: Knowledge; kills: number; onClose: () => void }) {
   const e = getEnemy(id);
   const zone = Object.values(ZONES).find((z) => z.boss === id || z.elite === id || z.enemies.some((x) => x.id === id));
@@ -142,62 +158,67 @@ function BeastCard({ id, k, kills, onClose }: { id: string; k: Knowledge; kills:
             <span className="btile-fig"><img src={monsterUrl(e.sprite, s, pose)} className="pixelated" alt={e.name} draggable={false} /><img src={floorShadow(Math.max(2, Math.ceil(s / 2)))} className="pixelated btile-shadow" alt="" draggable={false} /></span>
           </div>
           <div className="text-center">
-            <h3 className="font-display text-[clamp(18px,1.6vw,28px)] text-parchment tracking-[0.06em] leading-tight">{e.name}</h3>
-            <div className="text-[14px] text-gold">{sub?.name ?? zone?.name}{e.boss ? (zoneBoss ? ' · Jefe de zona' : ' · Jefe') : e.elite ? ' · Élite' : ''}{k >= 2 && e.role && !e.boss && !e.elite ? ` · ${e.role}` : ''}{e.undead ? ' · No-muerto' : ''}</div>
+            <h3 className="bk-name">{e.name}</h3>
+            <div className="bk-cat">{k >= 2 && e.role && !e.boss && !e.elite ? e.role : (sub?.name ?? zone?.name)}{e.boss ? (zoneBoss ? ' · Jefe de zona' : ' · Jefe') : e.elite ? ' · Élite' : ''}{e.undead ? ' · No-muerto' : ''}</div>
           </div>
-          <div className="flex justify-center gap-5 font-display text-[16px]">
-            <span className="bstat" title="Derrotadas"><Px src={skullIcon(2)} />{kills}</span>
-            <span className="bstat" style={{ color: TIER_COLOR[k] }} data-testid="beast-knowledge">◆ {TIER_NAME[k]}</span>
+          <div className="bk-kills" title="Derrotas"><Px src={skullIcon(2)} /><b>{kills}</b><span>{kills === 1 ? 'Derrota' : 'Derrotas'}</span></div>
+          <div className="bk-disc" data-testid="beast-knowledge" title={TIER_NAME[k]}>
+            <div className="flex justify-between"><span>Descubrimiento</span><span style={{ color: TIER_COLOR[k] }}>{Math.min(kills, BESTIARY_FULL_KILLS)}/{BESTIARY_FULL_KILLS}</span></div>
+            <div className="bk-segs">{Array.from({ length: BESTIARY_FULL_KILLS }, (_, i) => <span key={i} className={i < kills ? 'on' : ''} />)}</div>
           </div>
         </div>
         <div className="bcard-right scroll-thin">
           <button className="btn bcard-x" style={{ minWidth: 44, minHeight: 44 }} onClick={onClose} aria-label="Cerrar" data-testid="beast-close">✕</button>
           {k >= 2 ? (
-            <div className="bsec">
-              <div className="bsec-t">Cómo pelea</div>
-              <p className="font-body text-[17px] text-stone-200 leading-snug">{BESTIARY_LORE[id] ?? ''}</p>
-              <div className="text-[15px] mt-1"><span className="text-stone-400">Ataque básico:</span> {e.basicAttack.name} ({e.basicAttack.kind === 'magical' ? 'mágico' : 'físico'})</div>
-              <div className="text-[15px]" data-testid="bestiary-zones"><span className="text-stone-400">Cómo hiere:</span> {enemyAttackLine(id)}</div>
+            <div className="bk-fight">
+              <div className="bk-h">Cómo pelea</div>
+              <p className="bk-lore">{BESTIARY_LORE[id] ?? ''}</p>
+              <div className="bk-hit" data-testid="bestiary-zones" title={`Ataque básico: ${e.basicAttack.name} (${e.basicAttack.kind === 'magical' ? 'mágico' : 'físico'})`}><span className="bk-ico" aria-hidden>⚔</span>{enemyAttackShort(id)}</div>
             </div>
           ) : <Locked need={BESTIARY_BASIC_KILLS} kills={kills} what="Cómo pelea" />}
           {k >= 3 ? (
             <>
-              <div className="bsec">
-                <div className="bsec-t">Habilidades</div>
-                <ul className="space-y-1">
-                  {e.skills.map((sid) => {
-                    const sk = getSkill(sid);
-                    return (
-                      <li key={sid} className="text-[15px]">
-                        <span className="text-parchment">{sk.name}</span> <span className="text-stone-400">· {sk.description}</span>
-                        {sk.applies?.length ? <span className="ml-1">{sk.applies.map((a) => <span key={a.status} className="chip ml-1" style={{ color: STATUSES[a.status].color, borderColor: STATUSES[a.status].color }}>{STATUSES[a.status].name}</span>)}</span> : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-                <div className="text-[13px] text-stone-400 mt-1">Usa una habilidad en el {Math.round(e.skillChance * 100)}% de sus turnos.</div>
-              </div>
-              <div className="bsec">
-                <div className="bsec-t">Estadísticas (nivel 1)</div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-0.5 text-[14px]">
-                  {STAT_NAMES.map(([key, label]) => <div key={key} className="flex justify-between"><span className="text-stone-400">{label}</span><span>{e.stats[key]}</span></div>)}
+              <div className="bk-sec">
+                <div className="bk-h">Peligro</div>
+                <div className="bk-danger">
+                  {danger(id).map(([label, n, tip]) => (
+                    <div key={label} title={tip}><span>{label}</span><span className="bk-pips">{Array.from({ length: 5 }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</span></div>
+                  ))}
                 </div>
-                <div className="text-[13px] text-stone-400 mt-1">Crece con el nivel de la zona. Experiencia base: {e.xp}.</div>
               </div>
-              <div className="bsec">
-                <div className="bsec-t">Botín</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {loot.map((iid) => <span key={iid} className="flex items-center gap-1 bg-black/30 px-1.5 py-0.5 text-[13px]" style={{ color: RARITY_INFO[getItem(iid).rarity].color }}><Px src={iconUrl(getItem(iid).icon, 2)} />{getItem(iid).name}</span>)}
-                  <span className="text-[13px] text-gold px-1.5 py-0.5">+ {e.loot.gold[0]}–{e.loot.gold[1]} oro</span>
+              {e.skills.length > 0 && (
+                <div className="bk-sec">
+                  <div className="bk-h">Habilidades</div>
+                  <div className="bk-skills">
+                    {e.skills.map((sid) => {
+                      const sk = getSkill(sid);
+                      return (
+                        <div key={sid} className="bk-skill" title={`${sk.description} · Usa una habilidad en el ${Math.round(e.skillChance * 100)}% de sus turnos.`}>
+                          <span>{sk.name}</span>
+                          {sk.applies?.filter((x) => !x.self).map((x) => <span key={x.status} className="chip" style={{ color: STATUSES[x.status].color, borderColor: STATUSES[x.status].color }}>{STATUSES[x.status].name}</span>)}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              <div className="bk-sec">
+                <div className="bk-h">Botín</div>
+                <div className="bk-loot">
+                  {loot.map((iid) => { const it = getItem(iid); return <span key={iid} className="bk-li" style={{ borderColor: RARITY_INFO[it.rarity].color }} title={it.name}><Px src={iconUrl(it.icon, 3)} /></span>; })}
+                  <span className="bk-gold"><Px src={iconUrl('coin', 2)} />{e.loot.gold[0]}–{e.loot.gold[1]}</span>
                 </div>
               </div>
             </>
           ) : (
-            <div className="grid sm:grid-cols-3 gap-2">
-              <Locked need={BESTIARY_FULL_KILLS} kills={kills} what="Habilidades" />
-              <Locked need={BESTIARY_FULL_KILLS} kills={kills} what="Estadísticas" />
-              <Locked need={BESTIARY_FULL_KILLS} kills={kills} what="Botín" />
-            </div>
+            <>
+              <div className="bk-rows">
+                {([['✧', 'Habilidades'], ['▥', 'Estadísticas'], ['◇', 'Botín']] as const).map(([ic, t]) => (
+                  <div key={t} className="bk-row" data-testid="beast-locked"><span className="bk-ico" aria-hidden>{ic}</span><span className="flex-1"><span className="bk-rt">{t}</span><span className="bk-sub">Sin descubrir</span></span><LockGlyph /></div>
+                ))}
+              </div>
+              <div className="bk-foot"><LockGlyph /> Derrota a esta criatura {Math.max(1, BESTIARY_FULL_KILLS - kills) === 1 ? 'una vez más' : `${Math.max(1, BESTIARY_FULL_KILLS - kills)} veces más`}.</div>
+            </>
           )}
         </div>
       </div>

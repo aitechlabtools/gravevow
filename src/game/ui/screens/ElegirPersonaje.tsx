@@ -6,6 +6,8 @@ import { actions, useGame, type RosterEntry } from '../../state/store';
 import { MAX_CHARACTERS } from '../../../core/save';
 import { GoldAmount, HeroSprite, Modal } from '../common';
 import { useLayout } from '../../../config/ui';
+import { CLASSES } from '../../../core/data/classes';
+import { portalIcon, skullIcon, stairsIcon } from '../uiIcons';
 import { sfx } from '../../audio';
 import { FullscreenButton } from '../FullscreenButton';
 
@@ -27,6 +29,12 @@ export function ElegirPersonaje() {
   const layout = useLayout();
   const phone = layout === 'phone';
   const [toDelete, setToDelete] = useState<RosterEntry | null>(null);
+  // Escala entera del personaje según el alto y el ancho de cada columna (sprite 20×26)
+  const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });
+  useEffect(() => { const f = () => setVp({ w: window.innerWidth, h: window.innerHeight }); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
+  const cols = vp.w < vp.h ? 2 : MAX_CHARACTERS; // tableta en vertical: 2×2
+  const rowsH = cols === MAX_CHARACTERS ? vp.h : vp.h / 2;
+  const sc = Math.max(2, Math.min(24, Math.floor((rowsH - (vp.h < 600 ? 236 : cols === 2 ? 280 : 370)) / 26), Math.floor((vp.w / cols - 40) * 0.85 / 20)));
   const slots = Array.from({ length: MAX_CHARACTERS }, (_, i) => roster.find((r) => r.slot === i) ?? null);
   return (
     <div className="h-full flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 30%, #1a1520 0%, #0d0b11 55%, #07060a 100%)' }} data-testid="screen-select">
@@ -36,57 +44,59 @@ export function ElegirPersonaje() {
         <div className="flex justify-end" style={{ minWidth: 96 }}><FullscreenButton className="icon-btn" /></div>
       </header>
       <div className="flex-1 min-h-0 overflow-y-auto scroll-thin">
-        <div className="grid mx-auto w-full h-full" style={{ gridTemplateColumns: `repeat(${MAX_CHARACTERS}, minmax(0, 1fr))`, gap: 'var(--gap)', padding: '0 max(var(--pad), env(safe-area-inset-right)) var(--pad) max(var(--pad), env(safe-area-inset-left))', maxWidth: 1500, alignContent: 'center' }}>
+        <div className="grid mx-auto w-full h-full" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 'var(--gap)', padding: '4px max(var(--pad), env(safe-area-inset-right)) var(--pad) max(var(--pad), env(safe-area-inset-left))', alignContent: 'stretch' }}>
           {slots.map((r, i) => (r
-            ? <HeroCard key={r.id} r={r} active={r.id === activeId} onDelete={() => setToDelete(r)} />
+            ? <HeroCard key={r.id} r={r} active={r.id === activeId} sc={sc} onDelete={() => setToDelete(r)} />
             : <EmptyCard key={`e${i}`} slot={i} />))}
         </div>
       </div>
-      {!phone && <p className="text-center text-xs text-stone-400 pb-3">Los atuendos comprados, el tutorial y la página «Compartido» del almacén son de todos tus personajes.</p>}
       {toDelete && <DeleteModal r={toDelete} onClose={() => setToDelete(null)} />}
     </div>
   );
 }
 
-/** Trayectoria compacta: «3 expediciones · 2 extracciones · 1 muerte», o «Sin expediciones» (así todas las tarjetas miden igual). */
-function recordLine(r: RosterEntry['record']) {
-  if (!r.expeditions) return 'Sin expediciones';
-  const n = (v: number, one: string, many: string) => `${v} ${v === 1 ? one : many}`;
-  return [n(r.expeditions, 'expedición', 'expediciones'), n(r.extractions, 'extracción', 'extracciones'), n(r.deaths, 'muerte', 'muertes')].join(' · ');
+/** Trayectoria con iconos: expediciones (escalera), extracciones (portal) y muertes (calavera). */
+function Record({ r, slot }: { r: RosterEntry['record']; slot: number }) {
+  return (
+    <div className="ch-rec" data-testid={`char-record-${slot}`}>
+      <span title="Expediciones"><img src={stairsIcon(3)} className="pixelated" alt="Expediciones" />{r.expeditions}</span>
+      <span title="Extracciones"><img src={portalIcon(3)} className="pixelated" alt="Extracciones" />{r.extractions}</span>
+      <span title="Muertes"><img src={skullIcon(3)} className="pixelated" alt="Muertes" />{r.deaths}</span>
+    </div>
+  );
 }
 
-function HeroCard({ r, active, onDelete }: { r: RosterEntry; active: boolean; onDelete: () => void }) {
-  const layout = useLayout();
-  const sc = layout === 'phone' ? 2 : layout === 'tablet' ? 4 : 6;
+/** Tarjeta (05/12): el personaje grande sobre una peana con la luz de su clase; tocar cualquier parte entra a jugar.
+ *  La papelera es discreta y solo se ve al pasar el ratón o con la tarjeta enfocada (en táctil, siempre, pero tenue). */
+function HeroCard({ r, active, sc, onDelete }: { r: RosterEntry; active: boolean; sc: number; onDelete: () => void }) {
+  const [hover, setHover] = useState(false);
   const play = () => { sfx('click'); void actions.selectCharacter(r.id); };
   return (
-    <div className={`panel ${active ? 'panel-gold' : ''} flex flex-col items-center text-center relative`} style={{ padding: 'var(--gap)' }} data-testid={`slot-char-${r.slot}`}>
-      {active && <span className="absolute left-2 top-2 text-[12px] font-display tracking-wider text-gold uppercase">Último</span>}
-      <button className="btn icon-btn text-stone-300" onClick={onDelete} aria-label={`Borrar a ${r.name}`} title="Borrar personaje"
-        style={{ position: 'absolute', right: 6, top: 6, zIndex: 2 }} data-testid={`btn-delete-char-${r.slot}`}><IconTrash /></button>
-      <button className="w-full flex flex-col items-center" onClick={play} aria-label={`Jugar con ${r.name}`}>
-        <div className="ui-arch w-full flex items-end justify-center" style={{ height: 26 * sc + (layout === 'phone' ? 14 : 36) }}>
-          <div className="pb-2"><HeroSprite classId={r.classId} appearance={r.appearance} equipment={r.equipment} skin={r.skin} scale={sc} animate={false} /></div>
-        </div>
-        <div className="font-display text-parchment mt-2 truncate max-w-full" style={{ fontSize: layout === 'phone' ? 14 : 18 }}>{r.name}</div>
-        <div className="text-xs md:text-sm text-stone-300">{className(r.classId, r.appearance.sex)} · Nv {r.level}</div>
-        <div className="text-[12px] md:text-[13px] text-stone-400 leading-tight mt-0.5" data-testid={`char-record-${r.slot}`}>{recordLine(r.record)}</div>
-        <div className="mt-1 text-xs md:text-sm"><GoldAmount value={r.gold} /></div>
-        <div className="text-[12px] text-stone-400 mt-0.5">{lastPlayedLabel(r.lastPlayedAt)}</div>
+    <div className={`ch-card ${active ? 'on' : ''}`} style={{ ['--cc' as string]: CLASSES[r.classId].color }} data-testid={`slot-char-${r.slot}`}
+      onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
+      <button className="ch-del" onClick={onDelete} aria-label={`Borrar a ${r.name}`} title="Borrar personaje" data-testid={`btn-delete-char-${r.slot}`}><IconTrash /></button>
+      <button className="ch-main" onClick={play} aria-label={`Jugar con ${r.name}`} data-testid={`btn-play-char-${r.slot}`}>
+        {active && <span className="ch-last">★ Último</span>}
+        <span className="ch-stage">
+          <span className="ch-glow" aria-hidden />
+          <span className="ch-hero"><HeroSprite classId={r.classId} appearance={r.appearance} equipment={r.equipment} skin={r.skin} scale={sc} animate={hover} /></span>
+          <span className="ch-base" aria-hidden />
+        </span>
+        <span className="ch-name">{r.name}</span>
+        <span className="ch-class">{className(r.classId, r.appearance.sex)} · Nv {r.level}</span>
+        <Record r={r.record} slot={r.slot} />
+        <span className="ch-foot"><GoldAmount value={r.gold} /><span className="text-stone-400">{lastPlayedLabel(r.lastPlayedAt)}</span></span>
       </button>
-      <div className="flex-1" />
-      <button className={`btn ${active ? 'btn-gold' : ''} w-full mt-2`} style={{ minHeight: 44 }} onClick={play} data-testid={`btn-play-char-${r.slot}`}>Jugar</button>
     </div>
   );
 }
 
 function EmptyCard({ slot }: { slot: number }) {
   return (
-    <button className="panel flex flex-col items-center justify-center text-center gap-2" style={{ padding: 'var(--gap)', borderStyle: 'dashed', minHeight: 120 }}
-      onClick={() => { sfx('click'); actions.newCharacter(slot); }} data-testid={`btn-new-char-${slot}`}>
-      <span className="font-display text-4xl md:text-6xl text-stone-500 leading-none">+</span>
-      <span className="font-display text-parchment text-sm md:text-base">Nuevo personaje</span>
-      <span className="text-[12px] text-stone-400">Hueco {slot + 1} de {MAX_CHARACTERS}</span>
+    <button className="ch-card ch-empty" onClick={() => { sfx('click'); actions.newCharacter(slot); }} data-testid={`btn-new-char-${slot}`}>
+      <span className="ch-plus" aria-hidden>+</span>
+      <span className="ch-name">Nuevo personaje</span>
+      <span className="ch-class">Hueco {slot + 1} de {MAX_CHARACTERS}</span>
     </button>
   );
 }

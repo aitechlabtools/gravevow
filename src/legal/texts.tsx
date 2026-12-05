@@ -57,7 +57,7 @@ export const AVISO: PageDef = {
     </> },
     { id: 'objeto', title: 'Objeto de la web', body: <>
       <p>Esta web presenta <strong>Gravevow</strong>, un videojuego independiente en desarrollo, y da acceso gratuito a una versión alpha jugable en el navegador, en ordenador y en el móvil.</p>
-      <p>La web no vende nada. Dentro de la alpha, la Tienda de atuendos solo usa el oro que se consigue jugando: no hay pagos con dinero real, y los atuendos son solo estéticos, no dan ventajas.</p>
+      <p>La web no vende nada. Dentro de la alpha, la sección Atuendos solo usa el oro que se consigue jugando: no hay pagos con dinero real, y los atuendos son solo estéticos, no dan ventajas.</p>
       {DONATE_URL && <p>Si quieres, puedes apoyar el desarrollo con una aportación voluntaria desde el botón «Apoyar», que lleva a la página de Gravevow en Ko-fi. Es una aportación libre: no compra nada ni da ninguna ventaja en el juego. Las condiciones del pago son las que indica Ko-fi en su web.</p>}
     </> },
     { id: 'uso', title: 'Condiciones de uso', body: <>

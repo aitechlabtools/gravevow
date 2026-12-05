@@ -75,3 +75,11 @@ export const floorShadow = (s = 3) => draw(['...oooooooooo...', '.oooooooooooooo
 export const selectAllIcon = (on: boolean, s = 3) => draw([
   'ccc.ccc', 'c.c.c.c', 'ccc.ccc', '.......', 'ccc.ccc', 'c.c.c.c', 'ccc.ccc',
 ], { c: on ? '#07060a' : '#e8dcc0' }, s);
+// Expedición: escalera que baja a la mazmorra (marco de piedra)
+export const stairsIcon = (s = 3) => draw([
+  'ooooooooo', 'oaaaaaaao', 'oa......o', 'oahhh...o', 'oaAAAhh.o', 'oaAAAAAho', 'oaAAAAAAo', 'ooooooooo',
+], { o: O, a: '#6b6772', A: '#3a3741', h: '#b8b2a8' }, s);
+// Extracción: portal morado
+export const portalIcon = (s = 3) => draw([
+  '..ooooo..', '.oaAAAao.', 'oaAhhhAao', 'oAhaaahAo', 'oAhaHahAo', 'oAhaaahAo', 'oaAhhhAao', '.oaAAAao.', '..ooooo..',
+], { o: O, a: '#5a2f90', A: '#8a4fd0', h: '#c49aff', H: '#f2e6ff' }, s);

@@ -9,6 +9,7 @@ import { acceptBlock, activeQuests, boardQuests, isComplete, isOldQuest, questDe
 import type { QuestProgress } from '../../core/types';
 import { iconUrl } from '../../shared/art';
 import { sfx } from '../audio';
+import { Modal, MonsterSprite } from './common';
 import { ClaimButton, ObjectiveArt, Px, objective } from './QuestNotes';
 import { loopIcon, nailIcon, pinIcon, repIcon, xpIcon } from './uiIcons';
 
@@ -39,6 +40,7 @@ export function QuestJournal({ onVisit, onHelp, initial, phone }: { onVisit?: (v
       ))}
     </div>
   );
+  return <DeskJournal active={active} initial={initial ?? null} onHelp={onHelp} phone={phone} />;
   return (
     <div className={`qj ${phone ? 'qj-phone' : ''}`} data-testid="quest-journal">
       <section className="panel qj-col" data-testid="quests-active">
@@ -186,6 +188,162 @@ function BoardCard({ p, block }: { p: QuestProgress; block: string | null }) {
       <div className="qj-bmini font-display"><span className="text-gold"><Px src={iconUrl('coin', 2)} />+{q.reward.gold}</span><span className="text-arcane"><Px src={xpIcon(2)} />+{q.reward.xp}</span><span style={{ color: v.color }}><Px src={repIcon(v.color, 2)} />+{q.reward.rep}</span></div>
       <button className={`btn ${block ? '' : 'btn-gold'} font-display uppercase tracking-[0.08em]`} style={{ minHeight: 44 }} disabled={!!block} title={block ?? undefined}
         onClick={() => { actions.acceptQuest(q.id); sfx('click'); }} data-testid={`accept-${q.id}`}>{block ? 'Tablón lleno' : 'Aceptar encargo'}</button>
+    </div>
+  );
+}
+
+// ── Escritorio (05/12): dos columnas. Izquierda una sola lista a toda altura con pestañas (Activas · Tablón · Antiguas)
+// y filtro de mercader; derecha el detalle compacto de la elegida (activa o del tablón) con sus acciones abajo.
+type DTab = 'active' | 'board' | 'old';
+
+function DeskJournal({ active, initial, onHelp, phone }: { active: QuestProgress[]; initial: VendorId | null; onHelp: () => void; phone?: boolean }) {
+  const profile = useGame((s) => s.profile)!;
+  const lv = profile.character.level;
+  const [tab, setTab] = useState<DTab>(initial || !active.length ? 'board' : 'active');
+  const [vid, setVid] = useState<VendorId | 'all'>(initial && QUEST_VENDORS.includes(initial) ? initial : 'all');
+  const [selId, setSelId] = useState<string | null>(null);
+  const ids = vid === 'all' ? QUEST_VENDORS : [vid];
+  const all = QUEST_VENDORS.flatMap((id) => boardQuests(profile, id));
+  const nBoard = all.filter((p) => !isOldQuest(p.id, lv)).length, nOld = all.length - nBoard;
+  const board = ids.flatMap((id) => boardQuests(profile, id)).filter((p) => isOldQuest(p.id, lv) === (tab === 'old'));
+  const list = tab === 'active' ? active : board;
+  const sel = list.find((p) => p.id === selId) ?? list[0] ?? null;
+  const free = Math.max(0, MAX_ACTIVE_QUESTS - active.length);
+  const block = acceptBlock(profile);
+  const TABS: [DTab, string, string][] = [['active', 'Activas', `${active.length}/${MAX_ACTIVE_QUESTS}`], ['board', 'Tablón', String(nBoard)], ['old', 'Antiguas', String(nOld)]];
+  return (
+    <div className={`qx ${phone ? 'qx-phone' : ''}`} data-testid="quest-journal">
+      <section className="panel qx-left" data-testid="quests-active">
+        <div className="qx-tabs" role="tablist">
+          {TABS.map(([t, txt, n]) => (
+            <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => { setTab(t); setSelId(null); sfx('click'); }} data-testid={`quests-tab-${t}`}>
+              <span>{txt}</span><b data-testid={t === 'active' ? 'quests-count' : undefined}>{n}</b>
+            </button>
+          ))}
+          <button className="qx-help font-display" onClick={() => { onHelp(); sfx('click'); }} aria-label="Cómo funcionan las misiones" data-testid="quests-help">?</button>
+        </div>
+        {tab !== 'active' && (
+          <VendorPick value={vid} onChange={(x) => { setVid(x); setSelId(null); }} />
+        )}
+        <div className={`qj-list scroll-thin ${tab === 'active' ? 'qx-five' : ''}`} data-testid={tab === 'active' ? 'quests-active-list' : 'quests-board'}>
+          {tab === 'active' && active.map((p) => <ActiveCard key={p.id} p={p} on={sel?.id === p.id} onPick={() => { setSelId(p.id); sfx('click'); }} />)}
+          {tab === 'active' && Array.from({ length: free }, (_, i) => <button key={`f${i}`} className="qj-free" onClick={() => { setTab('board'); setSelId(null); sfx('click'); }} data-testid={i ? undefined : 'quest-empty'}>+ Hueco libre</button>)}
+          {tab !== 'active' && board.map((p) => <BoardRow key={p.id} p={p} on={sel?.id === p.id} onPick={() => { setSelId(p.id); sfx('click'); }} />)}
+          {tab !== 'active' && !board.length && <p className="text-[13px] text-stone-400 italic px-1" data-testid={`quests-none-${vid}`}>{tab === 'old' ? 'No hay encargos antiguos.' : 'Sin encargos ahora mismo. Vuelve más adelante o cuando seas más fuerte.'}</p>}
+        </div>
+      </section>
+      <section className="panel qx-right" data-testid="quest-detail-col">
+        {sel ? <DeskDetail key={sel.id} p={sel} board={tab !== 'active'} block={block} />
+          : <div className="qj-empty"><span className="font-display text-parchment text-[16px]">{tab === 'active' ? 'Sin misiones aceptadas' : 'Nada que mostrar'}</span><span>{tab === 'active' ? 'Elige un encargo del tablón para empezar.' : 'Prueba con otro mercader.'}</span></div>}
+      </section>
+    </div>
+  );
+}
+
+function BoardRow({ p, on, onPick }: { p: QuestProgress; on: boolean; onPick: () => void }) {
+  const q = questDef(p.id), v = VENDORS[q.vendor];
+  return (
+    <button type="button" className={`qj-card st-board ${on ? 'on' : ''}`} onClick={onPick} aria-pressed={on} data-testid={`quest-${q.id}`} data-mode="board">
+      <span className="qj-ico"><ObjectiveArt q={q} /></span>
+      <span className="qj-card-main">
+        <span className="qj-vname" style={{ color: v.color }}>{v.name}{q.repeatable && <Px src={loopIcon(2)} title="Repetible" />}</span>
+        <span className="qj-name">{q.name}</span>
+        <span className="qx-mini font-display"><span className="text-gold"><Px src={iconUrl('coin', 2)} />{q.reward.gold}</span><span className="text-arcane"><Px src={xpIcon(2)} />{q.reward.xp}</span><span style={{ color: v.color }}><Px src={repIcon(v.color, 2)} />{q.reward.rep}</span></span>
+      </span>
+    </button>
+  );
+}
+
+function DeskDetail({ p, board, block }: { p: QuestProgress; board: boolean; block: string | null }) {
+  const profile = useGame((s) => s.profile)!;
+  const [confirm, setConfirm] = useState(false);
+  const q = questDef(p.id), v = VENDORS[q.vendor];
+  const prog = board ? 0 : Math.min(questProgress(p, profile), q.count);
+  const done = !board && prog >= q.count;
+  const goal = q.type === 'deliver' && !board ? `${goalText(q.id)} (mochila y alijo)` : goalText(q.id);
+  return (
+    <div className="qx-detail" data-testid="quest-detail">
+      <div className="qx-phead">
+        <div className="qx-phead-art"><ObjectiveArt q={q} big seal={done ? (q.type === 'deliver' ? 'Lista' : 'Cumplida') : undefined} /></div>
+        <div className="min-w-0 flex flex-col justify-center gap-1">
+          <span className="qj-vname" style={{ color: v.color }}>{v.name}</span>
+          <span className="qj-title !text-[18px] leading-tight">{q.name}</span>
+          <span className="qx-desc !text-left">{q.description}</span>
+        </div>
+      </div>
+      <div className="qx-top">
+        <Bust id={q.vendor} big />
+        <span className="min-w-0 flex-1"><span className="block font-display text-[18px]" style={{ color: v.color }}>{v.name}{q.repeatable && <span className="ml-1 align-middle"><Px src={loopIcon(2)} title="Repetible" /></span>}</span></span>
+      </div>
+      <div className="qx-art qx-dtop"><ObjectiveArt q={q} big seal={done ? (q.type === 'deliver' ? 'Lista' : 'Cumplida') : undefined} /></div>
+      <div className="text-center qx-dtop">
+        <div className="qj-title">{q.name}</div>
+        <p className="qx-desc">{q.description}</p>
+      </div>
+      <div className="qx-box">
+        <div className="flex items-center justify-between"><span className="qj-cap !mb-0">Objetivo</span><b className={`font-display text-[16px] font-normal ${done ? 'text-[#5fd19a]' : 'text-parchment'}`}>{prog}/{q.count}</b></div>
+        <div className="qx-check"><span className={`qx-tick ${done ? 'on' : ''}`} aria-hidden>{done ? '✓' : ''}</span><span>{goal}</span></div>
+        <div className="qj-bar big"><span style={{ width: `${(prog / q.count) * 100}%`, background: done ? '#5fd19a' : undefined }} /></div>
+      </div>
+      <div className="qx-rwsec"><div className="qj-cap">Recompensas</div>
+        <div className="qx-rwbig" data-testid={`quest-rewards-${q.id}`}>
+          <div><span className="qx-rwi"><Px src={iconUrl('coin', 4)} /></span><b className="text-gold">+{q.reward.gold}</b><span>Oro</span></div>
+          <div><span className="qx-rwi"><Px src={xpIcon(4)} /></span><b className="text-arcane">+{q.reward.xp}</b><span>Experiencia</span></div>
+          <div><span className="qx-rwi"><Px src={repIcon(v.color, 4)} /></span><b style={{ color: v.color }}>+{q.reward.rep}</b><span>Reputación</span></div>
+        </div></div>
+      <div className="qj-actions">
+        {board
+          ? <button className={`btn ${block ? '' : 'btn-gold'} font-display uppercase tracking-[0.08em] w-full`} style={{ minHeight: 48 }} disabled={!!block} title={block ?? undefined}
+              onClick={() => { actions.acceptQuest(q.id); sfx('click'); }} data-testid={`accept-${q.id}`}>{block ? 'Tablón lleno' : 'Aceptar encargo'}</button>
+          : <>
+            <div className="flex gap-2">
+                {done && <ClaimButton q={q} done className="flex-1" />}
+                <button className="btn qx-danger flex-1 font-display uppercase tracking-[0.08em]" style={{ minHeight: 48 }} onClick={() => setConfirm(true)} data-testid={`abandon-${q.id}`}>Abandonar misión</button>
+              </div>
+            {confirm && (
+              <Modal onClose={() => setConfirm(false)} testId="abandon-modal">
+                <div className="panel-title mb-2">¿Abandonar misión?</div>
+                <p className="font-body text-lg text-stone-200 leading-snug">Perderás el progreso.</p>
+                <div className="flex gap-2 mt-3">
+                  <button className="btn btn-danger font-display flex-1" style={{ minHeight: 48 }} onClick={() => { actions.abandonQuest(q.id); setConfirm(false); }} data-testid={`abandon-yes-${q.id}`}>Abandonar</button>
+                  <button className="btn font-display flex-1" style={{ minHeight: 48 }} onClick={() => setConfirm(false)}>Cancelar</button>
+                </div>
+              </Modal>
+            )}
+          </>}
+      </div>
+    </div>
+  );
+}
+
+/** Busto del mercader: su sprite recortado por arriba. */
+function Bust({ id, big }: { id: VendorId; big?: boolean }) {
+  return <span className={`qx-bust ${big ? 'big' : ''}`} style={{ borderColor: VENDORS[id].color }} aria-hidden><MonsterSprite sprite={VENDORS[id].sprite} scale={big ? 4 : 3} /></span>;
+}
+
+/** Selector de mercader con su busto (un <select> nativo no admite imágenes). */
+function VendorPick({ value, onChange }: { value: VendorId | 'all'; onChange: (v: VendorId | 'all') => void }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => { if (!(e.target as HTMLElement).closest?.('.qx-pick')) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', close); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const row = (id: VendorId | 'all') => id === 'all'
+    ? <><span className="qx-bust qx-all" aria-hidden>★</span><span>Todos los mercaderes</span></>
+    : <><Bust id={id} /><span style={{ color: VENDORS[id].color }}>{VENDORS[id].name}</span></>;
+  return (
+    <div className="qx-pick">
+      <button type="button" className="qx-pick-btn" aria-haspopup="listbox" aria-expanded={open} onClick={() => { setOpen(!open); sfx('click'); }} data-testid="quests-filter">{row(value)}<span className="ml-auto text-stone-400">▾</span></button>
+      {open && (
+        <div className="qx-pick-list" role="listbox">
+          {(['all', ...QUEST_VENDORS] as const).map((id) => (
+            <button key={id} type="button" role="option" aria-selected={value === id} className={value === id ? 'on' : ''} onClick={() => { onChange(id); setOpen(false); sfx('click'); }} data-testid={`quests-${id}`}>{row(id)}</button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
