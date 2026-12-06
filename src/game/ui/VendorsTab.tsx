@@ -30,7 +30,7 @@ export interface VendorTarget { vendor: VendorId; view: VendorView }
 
 /** Mercancía de un mercader (fase 2): filas que se tocan para ver la ficha; el precio es texto dorado con moneda.
  *  En escritorio, doble clic compra. Lo bloqueado por rango va atenuado con candado. */
-export function ShopStock({ vid, cols = 'shop-list', sel, onSel }: { vid: VendorId; cols?: string; sel?: string | null; onSel?: (id: string) => void }) {
+export function ShopStock({ vid, cols = 'shop-list', sel, onSel, onOpen }: { vid: VendorId; cols?: string; sel?: string | null; onSel?: (id: string) => void; /** 06/12 (móvil): doble toque abre la ficha en vez de comprar */ onOpen?: (id: string) => void }) {
   const profile = useGame((s) => s.profile)!;
   const v = VENDORS[vid];
   const rep = profile.reputation[vid] ?? 0;
@@ -45,7 +45,7 @@ export function ShopStock({ vid, cols = 'shop-list', sel, onSel }: { vid: Vendor
         const usable = !d.classes || d.classes.includes(ch.classId);
         return (
           <button type="button" key={itemId} className={`shop-row ${locked ? 'locked' : ''} ${!usable ? 'other' : ''} ${sel === itemId ? 'on' : ''}`} aria-pressed={sel === itemId}
-            onClick={() => onSel?.(itemId)} onDoubleClick={() => !locked && profile.gold >= price && actions.buy(itemId, vid)} data-testid={`shop-row-${itemId}`}>
+            onClick={() => onSel?.(itemId)} onDoubleClick={() => onOpen ? onOpen(itemId) : !locked && profile.gold >= price && actions.buy(itemId, vid)} data-testid={`shop-row-${itemId}`}>
             <span className="slot shop-ico" style={{ borderColor: RARITY_INFO[d.rarity].color + 'aa' }}><ItemIcon itemId={itemId} /></span>
             <span className="flex-1 min-w-0 text-left">
               <span className="block shop-name leading-tight line-clamp-2" style={{ color: RARITY_INFO[d.rarity].color }}>{d.name}</span>

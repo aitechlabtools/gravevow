@@ -518,6 +518,7 @@ function LootModal() {
   const s = useGame((x) => x);
   const layout = useLayout();
   const [sel, setSel] = useState<Loc | null>(null);
+  const [sheet, setSheet] = useState(false); // 06/12 (móvil): doble toque abre la ficha, como en el Alijo
   /** Reparto con aliado: montón del botín tocado (ventana mínima con «Para mí» y «Para …»). */
   const [pick, setPick] = useState<number | null>(null);
   useClearOnDrop(useCallback(() => setSel(null), []));
@@ -569,17 +570,18 @@ function LootModal() {
     </div>
   );
   return (
-    <>{picker}<DunFrame cls="dun-loot" title={session.title} testId="loot-modal" closeId="btn-close-loot" closeKey="Esc" onClose={() => actions.closeLoot()}>
+    <>{picker}<DunFrame cls="dun-loot" title={session.title} testId="loot-modal" closeId="btn-close-loot" closeKey="Esc" onClose={() => actions.closeLoot()}
+      sheet={phone && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" lootId={lid} onClear={() => setSel(null)} compact stacked /></SheetDrawer>}>
       <div className="dun-col flex flex-col gap-3 loot-left-col" style={{ ['--slot' as string]: 'var(--dun-slot, 56px)', ['--slot-big' as string]: 'var(--dun-slot, 56px)' }}>
         {share && <ShareStrip given={session.givenValue ?? 0} total={session.totalValue ?? 0} single={session.single} who={s.rival.who} compact={phone} />}
         <div data-testid="loot-grid">
           <GridView grid={grid} container="loot" cols={6} lootId={lid} equipment={s.expedition.equipment} mode="dungeon" selected={sel} onSelect={onSelect} onEmpty={onEmpty}
-            onQuick={(l) => actions.quickMove(l, 'backpack', lid)} onAlt={(l) => actions.quickMove(l, 'backpack', lid)} />
+            onQuick={(l) => (phone ? (setSel(l), setSheet(true)) : actions.quickMove(l, 'backpack', lid))} onAlt={(l) => actions.quickMove(l, 'backpack', lid)} />
         </div>
         {acts}
         {share && <SharePile pile={pile} lootId={lid} name={who} cols={6} />}
       </div>
-      <div className="dun-col"><InvBagColumn sel={sel} setSel={setSel} onSelect={onSelect} onEmpty={onEmpty} lootId={lid} onQuickBag={(l) => actions.quickMove(l, 'loot', lid)} /></div>
+      <div className="dun-col"><InvBagColumn sel={sel} setSel={setSel} onSelect={onSelect} onEmpty={onEmpty} lootId={lid} onQuickBag={phone ? undefined : (l) => actions.quickMove(l, 'loot', lid)} onOpen={phone ? (l) => { setSel(l); setSheet(true); } : undefined} /></div>
     </DunFrame></>
   );
 }
@@ -808,7 +810,7 @@ function DungeonInventory() {
       top={layout !== 'desktop' && sel && <ItemActions loc={sel} mode="dungeon" onClear={clear} buttonsOnly />}
       sheet={layout === 'phone' && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={clear} compact stacked /></SheetDrawer>}>
       <div className={layout !== 'phone' ? 'dun-col flex flex-col gap-4 dun-inv-left' : 'dun-col flex flex-col gap-2 dun-inv-left'}>
-        <EquipmentView equipment={s.expedition.equipment} selected={sel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} mode="dungeon" portrait={<PlayerSprite scale={layout === 'phone' ? Math.max(4, Math.floor(window.innerHeight / 42)) : layout === 'tablet' ? 10 : 12} />} />
+        <EquipmentView equipment={s.expedition.equipment} selected={sel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} onOpen={layout === 'phone' ? (l) => { setSel(l); setSheet(true); } : undefined} mode="dungeon" portrait={<PlayerSprite scale={layout === 'phone' ? Math.max(4, Math.floor(window.innerHeight / 42)) : layout === 'tablet' ? 10 : 12} />} />
         <StatsList stats={stats} eff={effStats} resourceName={CLASSES[ch.classId].resourceName} grouped={layout !== 'phone' ? 'two' : true} />
       </div>
       <div className="dun-col"><InvBagColumn sel={sel} setSel={setSel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} onOpen={layout === 'phone' ? (l) => { setSel(l); setSheet(true); } : undefined} /></div>

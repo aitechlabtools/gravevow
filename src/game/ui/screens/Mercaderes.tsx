@@ -250,11 +250,11 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
   // 02/12: sin aviso de encargos dentro del mercader: las misiones se miran en la pestaña Misiones
 
   const center: ReactNode =
-    view === 'shop' ? <ShopStock vid={vendor} sel={shopSel ?? (phone ? null : VENDORS[vendor].stock[0]?.itemId ?? null)} onSel={(id) => { setShopSel(id); if (phone) setShopOpen(true); sfx('click'); }} />
+    view === 'shop' ? <ShopStock vid={vendor} sel={shopSel ?? (phone ? null : VENDORS[vendor].stock[0]?.itemId ?? null)} onSel={(id) => { setShopSel(id); sfx('click'); }} onOpen={phone ? (id) => { setShopSel(id); setShopOpen(true); } : undefined} />
       : view === 'quests' ? <VendorQuests vendor={vendor} />
         : view === 'station' && st ? <StationTab id={st} onGo={onGo} />
           : view === 'insure' ? <InsureTab vendor={vendor} />
-          : view === 'repair' || view === 'scrap' ? <SellGrids key={view} act={view} sel={sel} setSel={setSel} marks={marks} setMarks={setMarks} vendor={vendor} sale={view === 'scrap' ? <ScrapCart marks={marks} setMarks={setMarks} small={phone} dropProps={dropProps} /> : <RepairCart marks={marks} setMarks={setMarks} small={phone} dropProps={dropProps} />} />
+          : view === 'repair' || view === 'scrap' ? <SellGrids key={view} act={view} onOpen={phone ? (l) => setCardLoc(l) : undefined} sel={sel} setSel={setSel} marks={marks} setMarks={setMarks} vendor={vendor} sale={view === 'scrap' ? <ScrapCart marks={marks} setMarks={setMarks} small={phone} dropProps={dropProps} /> : <RepairCart marks={marks} setMarks={setMarks} small={phone} dropProps={dropProps} />} />
             : view === 'infirmary' ? <InfirmaryPanel />
               : view === 'contracts' ? <ContractsPanel open={mercOpen} setOpen={setMercOpen} />
                   : <SellGrids sel={sel} setSel={setSel} marks={marks} setMarks={setMarks} vendor={vendor} onOpen={(l) => setCardLoc(l)} sale={<SalePanel vendor={vendor} marks={marks} setMarks={setMarks} onSold={() => setSel(null)} sel={sel} setSel={setSel} />} />;
@@ -326,15 +326,9 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
           </div>
           {main}
         </div>
-        {shopOpen && shopSel && (
-          <div className="fixed inset-0 z-50 bg-black/75 flex fade-in" onMouseDown={(e) => e.target === e.currentTarget && setShopOpen(false)} data-testid="shop-card-overlay">
-            <div className="panel m-auto p-4 flex flex-col gap-3" style={{ width: 'min(520px, calc(100% - 24px))', maxHeight: 'calc(100% - 16px)', overflowY: 'auto' }}>
-              <ShopCard vid={vendor} itemId={shopSel} />
-              <button className="btn text-[15px]" style={{ minHeight: 44 }} onClick={() => setShopOpen(false)} data-testid="shop-card-close">Cerrar</button>
-            </div>
-          </div>
-        )}
-        <SheetDrawer open={view === 'sell' && !!cardLoc} onClose={() => setCardLoc(null)}>{cardLoc && <div data-testid="sale-inspect"><ItemCard loc={cardLoc} mode="merchant" onClear={() => setCardLoc(null)} compact={phone} stacked inBasket={!!markKey(cardLoc) && marks.includes(markKey(cardLoc)!)} onBasket={() => { const k = markKey(cardLoc); if (!k) return; sfx('click'); setMarks((m) => m.includes(k) ? m : [...m, k]); setCardLoc(null); }} /></div>}</SheetDrawer>
+        {/* 06/12: como en el Alijo, tocar elige y doble toque abre la ficha en el cajón lateral */}
+        <SheetDrawer open={view === 'shop' && shopOpen && !!shopSel} onClose={() => setShopOpen(false)}><div className="flex flex-col gap-3" data-testid="shop-card-overlay"><ShopCard vid={vendor} itemId={shopSel} /></div></SheetDrawer>
+        <SheetDrawer open={(view === 'sell' || view === 'scrap' || view === 'repair') && !!cardLoc} onClose={() => setCardLoc(null)}>{cardLoc && <div data-testid="sale-inspect"><ItemCard loc={cardLoc} mode="merchant" onClear={() => setCardLoc(null)} compact={phone} stacked work={view === 'scrap' || view === 'repair' ? { block: workBlockAt(profile, view, cardLoc) } : undefined} inBasket={!!markKey(cardLoc) && marks.includes(markKey(cardLoc)!)} onBasket={() => { const k = markKey(cardLoc); if (!k) return; sfx('click'); setMarks((m) => m.includes(k) ? m : [...m, k]); setCardLoc(null); }} /></div>}</SheetDrawer>
         {drawer && <Drawer label={crafting ? 'Materiales' : view === 'sell' ? (marks.length ? `Vender (${marks.length})` : 'A vender') : 'Mochila'} side="right" testId="vendor-side">{side}</Drawer>}
       </div>
     );
@@ -354,6 +348,12 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
 /** Vender (rediseño 24/11): pestañas Mochila · Almacén · Compartido, barra de filtros y selección rápida.
  *  Tocar un objeto lo marca para vender (y enseña su ficha a la derecha); doble clic lo vende al momento.
  *  Los filtros solo apagan casillas: nada cambia de sitio. Lo marcado se recuerda al cambiar de pestaña o página. */
+/** 06/12: por qué no se puede llevar a la cesta del taller (null = sí se puede). */
+const workBlockAt = (p: Profile, act: 'scrap' | 'repair', l: Loc): string | null => {
+  if (l.kind !== 'grid') return 'Lo que llevas puesto se marca desde la cesta.';
+  const g = l.container === 'shared' ? p.shared?.[l.index] : l.container === 'backpack' || l.container === 'stash' ? p[l.container][l.index] : null;
+  return g ? workBlock(act, g, l.container) : null;
+};
 const markKey = (l: Loc) => (l.kind === 'grid' && (l.container === 'backpack' || l.container === 'stash') ? `${l.container}:${l.index}` : null);
 type SellTab = 'backpack' | 'stash' | 'shared';
 type Kind = 'all' | 'weapon' | 'armor' | 'jewel' | 'consumable' | 'material' | 'other';
@@ -398,6 +398,8 @@ function SellGrids({ act = 'sell', sel, setSel, marks, setMarks, vendor, sale, o
   // 02/12: tocar o hacer clic solo elige el objeto; se marca arrastrándolo a «A vender» o tocando después la zona de venta
   const toggle = (l: Loc) => { setSel(l); sfx('click'); };
   const open = (l: Loc) => { setSel(l); onOpen ? onOpen(l) : quick(l); };
+  // 06/12 (móvil, como en el Alijo): con un objeto elegido, tocar una casilla vacía lo lleva allí
+  const onEmpty = layout === 'phone' ? (l: Loc) => { if (!sel) return; actions.transfer(sel, l); setSel(null); } : undefined;
   // Soltar un objeto arrastrado sobre la zona de venta lo marca
   useEffect(() => {
     const h = (e: Event) => { const l = (e as CustomEvent<Loc>).detail; setSel(l);
@@ -490,8 +492,8 @@ function SellGrids({ act = 'sell', sel, setSel, marks, setMarks, vendor, sale, o
             </div>
             <div className="flex-1 min-h-0 flex flex-col">
               {tab === 'backpack'
-                ? <div className="overflow-y-auto overflow-x-hidden scroll-thin" style={{ width: blockW + 6, maxWidth: '100%', margin: '0 auto', transform: 'translateX(-3px)', ['--slot' as string]: `${bagSlot}px`, ['--slot-big' as string]: `${bagSlot}px` }}><GridView grid={profile.backpack} container="backpack" cols={6} equipment={profile.equipment} mode="merchant" selected={sel} onSelect={toggle} onQuick={open} onAlt={quick} marked={isMarked} /><BagLockedCells used={profile.backpack.length} /></div>
-                : <StashPanel cols={8} mode="merchant" sel={sel} onSelect={toggle} onQuick={open} onAlt={quick} testId="sell-stash" marked={isMarked} hideShared={tab === 'stash'} onlyShared={tab === 'shared'} bare sortBelow noSort onSlot={setStSlot} />}
+                ? <div className="overflow-y-auto overflow-x-hidden scroll-thin" style={{ width: blockW + 6, maxWidth: '100%', margin: '0 auto', transform: 'translateX(-3px)', ['--slot' as string]: `${bagSlot}px`, ['--slot-big' as string]: `${bagSlot}px` }}><GridView grid={profile.backpack} container="backpack" cols={6} equipment={profile.equipment} mode="merchant" selected={sel} onSelect={toggle} onEmpty={onEmpty} onQuick={open} onAlt={quick} marked={isMarked} /><BagLockedCells used={profile.backpack.length} /></div>
+                : <StashPanel cols={8} mode="merchant" sel={sel} onSelect={toggle} onEmpty={onEmpty} onQuick={open} onAlt={quick} testId="sell-stash" marked={isMarked} hideShared={tab === 'stash'} onlyShared={tab === 'shared'} bare sortBelow noSort onSlot={setStSlot} />}
             </div>
             {tab === 'shared' && <p className="font-body text-[13px] text-stone-400 shrink-0 leading-snug">Lo del Compartido no se vende: pásalo antes a tu almacén.</p>}
           </div>
@@ -514,10 +516,10 @@ function SellGrids({ act = 'sell', sel, setSel, marks, setMarks, vendor, sale, o
         <div className="flex-1 min-h-0 flex flex-col">
           {tab === 'backpack' && (
             <div className="flex flex-col min-h-0 overflow-y-auto scroll-thin items-center">
-              <GridView grid={profile.backpack} container="backpack" cols={6} equipment={profile.equipment} mode="merchant" selected={sel} onSelect={toggle} onQuick={open} onAlt={quick} marked={isMarked} />
+              <GridView grid={profile.backpack} container="backpack" cols={6} equipment={profile.equipment} mode="merchant" selected={sel} onSelect={toggle} onEmpty={onEmpty} onQuick={open} onAlt={quick} marked={isMarked} />
             </div>
           )}
-          {tab !== 'backpack' && <StashPanel cols={8} mode="merchant" sel={sel} onSelect={toggle} onQuick={open} onAlt={quick} testId="sell-stash" marked={isMarked} hideShared={tab === 'stash'} onlyShared={tab === 'shared'} fill />}
+          {tab !== 'backpack' && <StashPanel cols={8} mode="merchant" sel={sel} onSelect={toggle} onEmpty={onEmpty} onQuick={open} onAlt={quick} testId="sell-stash" marked={isMarked} hideShared={tab === 'stash'} onlyShared={tab === 'shared'} fill />}
         </div>
         {tab === 'shared' && <p className="font-body text-[13px] text-stone-400 shrink-0 leading-snug">Lo del Compartido no se vende: pásalo antes a tu almacén.</p>}
       </div>

@@ -249,6 +249,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
     const shown = drag && !drag.lootId && ['treat', 'heal'].includes(getItem(drag.itemId).use?.kind ?? '') ? drag.itemId : pick;
     const onPart = (r: Region) => { if (pick && sel && usefulOn(body, pick, r)) { actions.cureFrom(sel, r); clear(); } };
     const pickTreat = (itemId: string) => { const i = profile.backpack.findIndex((x) => x?.itemId === itemId); if (i >= 0) { setSrc('backpack'); setSel({ kind: 'grid', container: 'backpack', index: i }); sfx('click'); } };
+    const openSheet = (l: Loc) => { setSel(l); setSheet(true); sfx('click'); }; // 06/12: doble toque abre la ficha, como en el Alijo
     const mode = shown ? 'body' : phoneStat; // con una cura elegida, siempre el cuerpo
     const sortNow = () => { const c = src === 'backpack' ? 'backpack' : 'stash'; actions.groupGold(c); actions.sortContainer(c); };
     return (
@@ -280,12 +281,13 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
           </div>
           {src === 'backpack' ? (
             <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scroll-thin flex flex-col items-start" data-testid="alijo-backpack" ref={bagBox} style={{ scrollbarGutter: 'stable', ["--slot" as string]: `${bagFit}px`, ["--slot-big" as string]: `${bagFit}px` }}>
-              <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={(l, st) => deskMode ? openDesk(l) : quickFromBag(l, st)} onAlt={altFor('stash')} /><BagLockedCells used={profile.backpack.length} />
+              <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={(l) => openSheet(l)} onAlt={altFor('stash')} /><BagLockedCells used={profile.backpack.length} />
               <CarryBar className="mt-1.5 carry-fit carry-center" />
             </div>
           ) : <div className="flex-1 min-h-0 flex"><StashPanel cols={stashCols} bare flat noSort sel={sel} onSelect={onSelect} onEmpty={onEmpty}
-              onQuick={(l, st) => { if (getItem(st.itemId).use?.kind === 'need') actions.eat(l); else actions.quickMove(l, 'backpack'); clear(); }} onAlt={(l) => { actions.quickMove(l, 'backpack'); clear(); }} /></div>}
+              onQuick={(l) => openSheet(l)} onAlt={(l) => { actions.quickMove(l, 'backpack'); clear(); }} /></div>}
         </div>
+        <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode={MODE} onClear={clear} compact stacked /></SheetDrawer>
         {pickerModal}
       </div>
     );

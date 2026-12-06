@@ -106,7 +106,7 @@ export function Toasts() {
 }
 
 /** Panel con las acciones disponibles para el objeto seleccionado. */
-export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false, bar = false, onBasket, inBasket = false }: { loc: Loc | null; mode: InvMode; onClear: () => void; lootId?: string; buttonsOnly?: boolean; /** 03/12: botones abajo, en rejilla de dos y de 44 px */ bar?: boolean; /** 03/12 (Vender): «Añadir a la cesta» en vez de vender al momento */ onBasket?: () => void; inBasket?: boolean }) {
+export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false, bar = false, onBasket, inBasket = false, work }: { loc: Loc | null; /** 06/12 (Desguace y Reparar en móvil): la cesta del taller; block = por qué no se puede marcar */ work?: { block: string | null }; mode: InvMode; onClear: () => void; lootId?: string; buttonsOnly?: boolean; /** 03/12: botones abajo, en rejilla de dos y de 44 px */ bar?: boolean; /** 03/12 (Vender): «Añadir a la cesta» en vez de vender al momento */ onBasket?: () => void; inBasket?: boolean }) {
   const s = useGame((x) => x);
   const touch = useIsTouch();
   const [picker, setPicker] = useState<'withdraw' | 'split' | 'stack' | null>(null);
@@ -138,11 +138,15 @@ export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false, b
   if (inGrid && loc.container !== 'loot' && isCoins(st) && st.qty > 1 && mode !== 'merchant') btns.push(b('Dividir', () => setPicker('split'), '', 'act-split'));
   if (inGrid && loc.container !== 'loot' && !isCoins(st) && st.qty > 1 && mode !== 'merchant') btns.push(b('Dividir', () => setPicker('stack'), '', 'act-split-stack'));
   const unsellable = isCoins(st) || (st.gold ?? 0) > 0;
-  if (mode === 'merchant' && inGrid && unsellable && (loc.container === 'backpack' || loc.container === 'stash')) btns.push(<span key="nosell" className="text-xs text-stone-400 self-center">{isCoins(st) ? 'Las monedas ya son oro.' : 'Vacía el saco para venderlo.'}</span>);
+  if (work && inGrid && (loc.container === 'backpack' || loc.container === 'stash' || loc.container === 'shared')) {
+    if (work.block) btns.push(<span key="nowork" className="text-xs text-stone-400 self-center" data-testid="nowork-hint">{work.block}</span>);
+    else if (onBasket) btns.push(b(inBasket ? 'En la cesta' : 'Añadir a la cesta', onBasket, 'btn-gold', 'act-basket', inBasket));
+  }
+  if (!work && mode === 'merchant' && inGrid && unsellable && (loc.container === 'backpack' || loc.container === 'stash')) btns.push(<span key="nosell" className="text-xs text-stone-400 self-center">{isCoins(st) ? 'Las monedas ya son oro.' : 'Vacía el saco para venderlo.'}</span>);
   // Candado: protege el objeto de la venta y del desguace (mochila, almacén y compartido, en el Bastión)
   if ((mode === 'lobby' || mode === 'merchant') && inGrid && (loc.container === 'backpack' || loc.container === 'stash' || loc.container === 'shared') && !isCoins(st))
     btns.push(b(st.locked ? 'Quitar candado' : 'Proteger', () => actions.toggleLock(loc), '', 'act-lock'));
-  if (mode === 'merchant' && inGrid && !unsellable && !st.locked && (loc.container === 'backpack' || loc.container === 'stash')) {
+  if (!work && mode === 'merchant' && inGrid && !unsellable && !st.locked && (loc.container === 'backpack' || loc.container === 'stash')) {
     const vend = s.activeVendor ?? 'nira';
     if (!buysThis(vend, def.id, s.profile!)) btns.push(<span key="nobuy" className="text-xs text-stone-400 self-center" data-testid="nobuy-hint">{wrongBuyerText(VENDORS[vend].name, s.profile!, def.id)}</span>);
     else if (onBasket) btns.push(b(inBasket ? 'En la cesta' : 'Añadir a la cesta', onBasket, 'btn-gold', 'act-basket', inBasket));
@@ -151,6 +155,9 @@ export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false, b
   }
   if ((mode === 'lobby' || mode === 'dungeon') && inGrid && loc.container === 'backpack' && canPocket(st.itemId)) btns.push(b('Bolsillo seguro', () => { actions.quickMove(loc, 'pocket'); onClear(); }, '', 'act-pocket'));
   if (inGrid && loc.container === 'pocket') btns.push(b('A la mochila', () => { actions.quickMove(loc, 'backpack'); onClear(); }, '', 'act-unpocket'));
+  // 06/12 (botín en el móvil): lo que antes hacía el doble toque, ahora desde la ficha
+  if (lootId && inGrid && loc.container === 'loot') btns.push(b('A la mochila', () => { actions.quickMove(loc, 'backpack', lootId); onClear(); }, 'btn-gold', 'act-take'));
+  if (lootId && inGrid && loc.container === 'backpack') btns.push(b('Al botín', () => { actions.quickMove(loc, 'loot', lootId); onClear(); }, '', 'act-to-loot'));
   if (mode === 'dungeon' && inGrid && loc.container === 'backpack') btns.push(b('Soltar', () => { actions.dropItem(loc); onClear(); }, 'btn-danger', 'act-drop'));
   const pickerModal = picker && inGrid && (picker === 'withdraw'
     ? <GoldAmountPicker title="Sacar monedas" max={st.gold ?? 0} initial={Math.min(st.gold ?? 0, 10)} onClose={() => setPicker(null)}

@@ -25,10 +25,10 @@ import { SheetHead, SheetStats } from '../ItemSheet';
 
 const CATEGORY: Record<string, string> = { potion: 'Consumible', material: 'Material', relic: 'Reliquia', jewel: 'Joya', key: 'Llave', quest: 'Objeto de misión', coin: 'Moneda', gold: 'Oro', container: 'Saco de oro', weapon: 'Arma', shield: 'Escudo', tool: 'Herramienta' };
 
-export function ItemCard({ loc, mode, onClear, compact = false, stacked = false, onBasket, inBasket }: { loc: Loc | null; mode: InvMode; onClear: () => void; compact?: boolean; stacked?: boolean; onBasket?: () => void; inBasket?: boolean }) {
+export function ItemCard({ loc, mode, onClear, compact = false, stacked = false, onBasket, inBasket, work, lootId }: { work?: { block: string | null }; /** 06/12: botín abierto (para leer y mover sus objetos) */ lootId?: string; loc: Loc | null; mode: InvMode; onClear: () => void; compact?: boolean; stacked?: boolean; onBasket?: () => void; inBasket?: boolean }) {
   const s = useGame((x) => x);
   const touch = useIsTouch();
-  const c = containersFor(s);
+  const c = containersFor(s, lootId);
   const st = loc && c ? stackAt(c, loc) : null;
   if (!st || !loc) {
     return (
@@ -74,7 +74,7 @@ export function ItemCard({ loc, mode, onClear, compact = false, stacked = false,
       {def.use?.kind === 'need' && <FoodLine itemId={def.id} className="text-[14px]" />}
       {(wrongClass || tooHigh) && <div className="text-[15px] text-danger">{wrongClass ? `No es para tu clase: solo ${def.classes!.map((k) => CLASSES[k].name).join(', ')}.` : `Necesitas nivel ${def.levelReq} (tienes ${who!.level}).`}</div>}
       {buyer}
-      <div className="mt-auto pt-1 w-full"><ItemActions loc={loc} mode={mode} onClear={onClear} buttonsOnly bar onBasket={onBasket} inBasket={inBasket} /></div>
+      <div className="mt-auto pt-1 w-full"><ItemActions loc={loc} mode={mode} onClear={onClear} buttonsOnly bar onBasket={onBasket} inBasket={inBasket} work={work} lootId={lootId} /></div>
     </div>
   );
   return (
@@ -119,7 +119,7 @@ export function ItemCard({ loc, mode, onClear, compact = false, stacked = false,
         {(mode === 'lobby' || mode === 'merchant') && loc.kind === 'grid' && s.profile && !isCoins(st) && sellable(st.itemId) && (() => { const w = whoBuys(s.profile, st.itemId); const a = s.activeVendor;
           if (mode === 'merchant' && a && loc.container === 'shared') return <div className="text-[13px] mt-1" data-testid="item-card-buyer"><span style={{ color: '#e0a060' }}>Lo del Compartido no se vende: pásalo antes a tu almacén.</span></div>;
           return <div className="text-[13px] mt-1 text-parchment" data-testid="item-card-buyer"><span className="inline-flex items-center gap-2"><PixelIcon rows={VENDOR_TAB_ICONS.shop} size={16} color={VENDORS[w].color} /><b style={{ color: VENDORS[w].color }}>{BUYER_NAME[w]}</b>{mode === 'merchant' && a === w && !st.locked ? <span className="text-gold ml-1">· {vendorSellPrice(w, st.itemId, st)} oro{st.qty > 1 ? ' c/u' : ''}</span> : null}</span>{st.locked ? <span className="flex items-center gap-2 mt-1 text-stone-300"><InlineLock />Protegido</span> : null}</div>; })()}
-        <div className="mt-2"><ItemActions loc={loc} mode={mode} onClear={onClear} buttonsOnly /></div>
+        <div className="mt-2"><ItemActions loc={loc} mode={mode} onClear={onClear} buttonsOnly lootId={lootId} /></div>
       </div>
     </div>
   );

@@ -400,7 +400,7 @@ export function GridView(props: {
   );
 }
 
-export function EquipmentView({ equipment, portrait, selected, onSelect, onEmpty, mode }: { equipment: Equipment; portrait: ReactNode; selected?: Loc | null; onSelect?: (l: Loc) => void; /** Tocar una ranura vacía con algo elegido: llevarlo allí. */ onEmpty?: (l: Loc) => void; mode?: InvMode }) {
+export function EquipmentView({ equipment, portrait, selected, onSelect, onEmpty, mode, onOpen }: { /** 06/12 (móvil): doble toque abre la ficha */ onOpen?: (l: Loc) => void; equipment: Equipment; portrait: ReactNode; selected?: Loc | null; onSelect?: (l: Loc) => void; /** Tocar una ranura vacía con algo elegido: llevarlo allí. */ onEmpty?: (l: Loc) => void; mode?: InvMode }) {
   const slot = (s: EquipSlot) => (
     <div className="flex flex-col items-center gap-0.5" key={s}>
       <ItemSlot
@@ -413,7 +413,7 @@ export function EquipmentView({ equipment, portrait, selected, onSelect, onEmpty
         selected={selected?.kind === 'equip' && selected.slot === s}
         onSelect={onSelect}
         onEmpty={onEmpty}
-        onQuick={(l) => actions.unequip(l)}
+        onQuick={(l) => (onOpen ? onOpen(l) : actions.unequip(l))}
         onAlt={(l) => actions.unequip(l)}
       />
       <span className="text-[10px] text-stone-300 uppercase tracking-wider">{SLOT_LABELS[s]}</span>
