@@ -7,6 +7,7 @@ import { g } from '../gender';
 import type { Stats } from '../types';
 import type { BasicAttack } from '../combat';
 import type { ZoneId } from './zones/types';
+import { MERCENARIES } from './mercenaries';
 
 export interface WandererLines {
   /** Al acercarte la primera vez. */
@@ -210,7 +211,7 @@ export const WANDERERS: Record<string, WandererDef> = {
 
 /** El errante, con sus frases ya concordadas con el género del personaje ({o|a}, ver core/gender.ts). */
 export function getWanderer(id: string): WandererDef {
-  const w = WANDERERS[id] ?? WANDERERS.kael;
+  const w = WANDERERS[id] ?? freedExplorer(id) ?? WANDERERS.kael;
   const lines = Object.fromEntries(Object.entries(w.lines).map(([k, v]) => [k, Array.isArray(v) ? v.map((x) => g(x)) : typeof v === 'string' ? g(v) : v]));
   return { ...w, lines: lines as WandererDef['lines'] };
 }
@@ -218,4 +219,28 @@ export function getWanderer(id: string): WandererDef {
 /** Errantes que pueden salir en una zona (sin Kael, que tiene su propia regla, ni el del tutorial). */
 export function wanderersOf(zone: ZoneId): WandererDef[] {
   return Object.values(WANDERERS).filter((w) => w.id !== 'kael' && !w.tutorialOnly && w.zones.includes(zone));
+}
+
+/**
+ * 09/12: mercenario que liberaste de sus cadenas y ahora explora por su cuenta («merc:<id>»). Se porta como un errante
+ * que se fía de ti: se alía, reparte y nunca traiciona.
+ */
+function freedExplorer(id: string): WandererDef | null {
+  if (!id.startsWith('merc:')) return null;
+  const m = MERCENARIES[id.slice(5)];
+  if (!m) return null;
+  const f = m.name.split(' ')[0];
+  return {
+    id, name: m.name, title: m.title, sprite: m.sprite, zones: [m.zone], stats: m.stats, skills: m.skills, basicAttack: m.basicAttack, resourceName: m.resourceName,
+    lines: {
+      greet: [`${f}: «¡Eh, tú! Sin ti aún estaría encadenado. ¿Bajamos juntos un rato?»`, `${f}: «Otra vez nos cruzamos. Te debo una, no lo olvido.»`],
+      talk: [`${f}: «Desde que me soltaste exploro por mi cuenta. Grizk paga bien por lo que saco.»`, `${f}: «Si te hace falta otro brazo, aquí lo tienes.»`],
+      join: `${f}: «Hecho. Tú abres camino y yo te cubro.»`,
+      fair: `${f}: «Justo, como esperaba de ti.»`, greedy: `${f}: «Hmm. Bueno, te debo la libertad.»`,
+      demand: `${f}: «Antes de cruzar, mi parte: {n} monedas.»`, refused: `${f}: «¿Después de todo? Muy bien.»`,
+      warn: `${f}: «…»`, betray: `${f}: «Lo siento.»`,
+      leave: `${f}: «Suerte ahí abajo. Ya nos veremos.»`, farewell: `${f}: «Gracias otra vez. Nos vemos en el refugio.»`,
+      rivalry: `${f}: «Ya vas acompañado. No pasa nada, otra vez será.»`,
+    },
+  };
 }

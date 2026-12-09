@@ -14,17 +14,20 @@ import { BOMBS, BOMB_DMG_NAME } from '../../config/bombs';
 const BOMB_ORDER = ['nail_bomb', 'pitch_flask', 'silver_shrapnel', 'sulfur_flask'];
 import { countItem } from '../../core/inventory';
 import { wornSkin } from '../../core/skins';
-import { allyBackUrl, heroBackUrl, monsterUrl, FLYER_SPECS, iconUrl } from '../../shared/art';
+import { allyBackUrl, heroBackUrl, monsterUrl, FLYER_SPECS, iconUrl, dangerSkullUrl } from '../../shared/art';
+import { enemyDanger } from '../state/danger';
+import { ENEMIES } from '../../core/data/enemies';
 import type { Appearance, ClassId, Equipment } from '../../core/types';
 import { zoneBackdrop, zoneFor } from './combatZones';
 import { areaDef } from '../../core/data/zones';
 import { getEnemy } from '../../core/data/enemies';
 import { Bar, ItemIcon } from './inventory';
 import { BodyFigure, BodyPanel } from './BodyFigure';
-import { Modal } from './common';
+import { HeroBust, Modal } from './common';
+import { LevelBadge } from './kit/LevelBadge';
 import { NeedsPanel } from './NeedsBars';
 import { TREATMENT_ITEM } from '../state/medicalActions';
-import { bestTreatment, painfulRegions, REGIONS, treatError, TREATMENT_NAME, urgencies, type Treatment } from '../../core/anatomy';
+import { bestTreatment, painfulRegions, REGIONS, regionMaxes, treatError, TREATMENT_NAME, urgencies, type Treatment } from '../../core/anatomy';
 import { REGION_NAME, type Region } from '../../config/anatomy';
 
 import { sfx } from '../audio';
@@ -343,7 +346,7 @@ function Cmd({ k, label, sub, color, icon, itemId, disabled, on, onClick, onHove
   return (
     <button className={`cmd ${on && !disabled ? 'on' : ''} ${half ? 'half' : ''} ${cd ? 'cd' : ''} ${alert ? 'cmd-alert' : ''}`} aria-disabled={disabled || undefined} style={{ ['--c' as string]: color }} disabled={disabled && !onLong} {...(onLong ? lp.handlers : {})}
       onClick={() => { if (lp.consume() || disabled) return; onClick?.(); }} onPointerEnter={(e) => { if (e.pointerType === 'mouse') onHover?.(); }} data-testid={testId}>
-      <span className="cur">▶</span><kbd>{k}</kbd>
+      <kbd>{k}</kbd>
       {itemId ? <ItemIcon itemId={itemId} size={24} /> : <ActionIcon fx={icon} size={24} color={color} />}
       <span className="flex flex-col leading-tight min-w-0"><span className="cmd-label">{label}</span><span className="cmd-sub">{cd ? `Recarga: ${cd} turno${cd > 1 ? 's' : ''}` : sub}</span></span>
       {cd ? <span className="cdturns" aria-label={`Faltan ${cd} turnos`}>{cd}</span> : null}
@@ -385,10 +388,12 @@ function intentLine(c: Combatant, all: Combatant[]): { text: string; hint: strin
 /** Ficha de un enemigo: nombre, vida, estados e intención. Con dos, tocarla lo marca como objetivo. */
 function FoeCard({ c, target, intent }: { c: Combatant; target?: { on: boolean; pick: () => void }; intent?: { text: string; hint: string; short: string } | null }) {
   const exposed = (c.exposed ?? 0) > 0 && c.hp > 0;
+  // 09/12: la misma calavera roja que sobre su cabeza en el mapa (muy fuerte para ti)
+  const deadly = !!c.ref && c.ref in ENEMIES && enemyDanger(c.id, c.ref) === 'deadly';
   const pick = target ? { role: 'button', tabIndex: -1, 'aria-pressed': target.on, onClick: target.pick } : {};
   return (
     <div className={`cb-card cb-foe ${c.boss ? 'boss' : ''} ${target?.on ? 'tgt' : ''} ${target ? 'pick' : ''} ${c.hp <= 0 ? 'dead' : ''}`} data-testid={`info-${c.id}`} {...pick}>
-      <div className="cb-row">{c.level !== undefined && <span className={`lvl cb-lvl ${c.boss ? 'boss' : ''}`} data-testid={`lvl-${c.id}`} title={`Nivel ${c.level}`}>{c.level}</span>}<span className="cb-name">{target?.on && <span data-testid={`target-${c.id}`} aria-label="Objetivo">▶ </span>}{c.name}</span><b className="cb-num" data-testid={`hpnum-${c.id}`}>{c.hp}/{c.stats.maxHp}</b></div>
+      <div className="cb-row">{c.level !== undefined && <LevelBadge level={c.level} boss={!!c.boss} className="cb-lvl" testId={`lvl-${c.id}`} />}<span className="cb-name">{target?.on && <span data-testid={`target-${c.id}`} aria-label="Objetivo">▶ </span>}{deadly && <img src={dangerSkullUrl(2)} width={22} height={22} className="pixelated inline-block align-[-4px] mr-1" alt="Muy fuerte para ti" title="Muy fuerte para ti: en peleas simuladas suele ganarte" data-testid={`danger-${c.id}`} />}{c.name}</span><b className="cb-num" data-testid={`hpnum-${c.id}`}>{c.hp}/{c.stats.maxHp}</b></div>
       <Bar value={c.hp} max={c.stats.maxHp} color="#c4283b" testId={`hp-${c.id}`} />
       {(c.statuses.length > 0 || intent || exposed || c.defending) && (
         <div className="cb-chips">
@@ -404,11 +409,16 @@ function FoeCard({ c, target, intent }: { c: Combatant; target?: { on: boolean; 
 
 /** Aliado: una tira fina con nombre y vida (no se pulsa). */
 function AllyStrip({ c }: { c: Combatant }) {
+  // 09/12: misma estructura que tu ficha (marco interior, busto en su caja), solo con nombre y vida
+  const unit = useFigureUnit();
+  const side = unit * 10;
   return (
-    <div className={`cb-card ally ${c.hp <= 0 ? 'dead' : ''}`} data-testid={`info-${c.id}`}>
-      {c.level !== undefined && <span className={`lvl cb-lvl`} data-testid={`lvl-${c.id}`} title={`Nivel ${c.level}`}>{c.level}</span>}<span className="cb-name">{c.name.split(' ')[0]}</span>
-      <Bar value={c.hp} max={c.stats.maxHp} color="#5fd19a" testId={`hp-${c.id}`} />
-      <b className="cb-num" data-testid={`hpnum-${c.id}`}>{c.hp}/{c.stats.maxHp}</b>
+    <div className={`cb-card hero ally-card ${c.hp <= 0 ? 'dead' : ''}`} data-testid={`info-${c.id}`}>
+      <span className="hud-bust cb-bust ally-bust-cb" style={{ width: side + 4, height: side + 4 }} aria-hidden><img src={monsterUrl(c.sprite, Math.max(1, Math.round(unit / 2)))} className="pixelated" alt="" draggable={false} /></span>
+      <div className="cb-hero-info">
+        <div className="cb-row"><span className="cb-name">{c.name.split(' ')[0]}</span></div>
+        <div className="cb-bar"><Bar value={c.hp} max={c.stats.maxHp} color="#5fd19a" testId={`hp-${c.id}`} /><b className="cb-num" data-testid={`hpnum-${c.id}`}>{c.hp}/{c.stats.maxHp}</b></div>
+      </div>
     </div>
   );
 }
@@ -429,13 +439,14 @@ function HeroCard({ c, level, spend, onBody }: { c: Combatant; level: number; sp
     return () => clearTimeout(t);
   }, [c.body]);
   const imp = c.resourceName === 'Ímpetu';
+  // 09/12: el marco del muñeco en rojo si hay alguna parte dañada
+  const hurt = !!c.body && REGIONS.some((r) => c.body!.parts[r].bleed > 0 || c.body!.parts[r].fracture || c.body!.parts[r].hp < regionMaxes(c.body!.total)[r]);
   return (
     <div className="cb-card hero" data-testid={`info-${c.id}`}>
-      {c.body && (onBody
-        ? <BodyFigure body={c.body} unit={unit} onClick={onBody} flash={flash} testId="combat-body" label="Heridas y necesidades (curar, comer o beber gasta el turno)" />
-        : <span className="cb-figure"><BodyFigure body={c.body} unit={unit} flash={flash} testId={`body-${c.id}`} /></span>)}
+      {/* 09/12: como en la mazmorra: busto, rombo de nivel, nombre y barras; a la derecha, el muñeco del estado */}
+      <span className="hud-bust cb-bust" style={{ width: unit * 13 + 4, height: unit * 13 + 4 }} aria-hidden><HeroBust size={unit * 13} /></span>
       <div className="cb-hero-info">
-        <div className="cb-row"><span className="lvl cb-lvl" data-testid="lvl-player" title={`Nivel ${level}`}>{level}</span><span className="cb-name">{c.name}</span>
+        <div className="cb-row"><LevelBadge level={level} className="cb-lvl" testId="lvl-player" /><span className="cb-name">{c.name}</span>
           {(c.statuses.length > 0 || c.defending) && <span className="cb-chips">
             {c.defending && <span className="chip" style={{ color: '#d9d3c1', borderColor: '#8c8693' }} title="En guardia">⛨<span className="cb-full"> En guardia</span></span>}
             {c.statuses.map((st) => <span key={st.id} className="chip" style={{ color: STATUSES[st.id].color, borderColor: STATUSES[st.id].color }} title={`${STATUSES[st.id].name}: ${STATUSES[st.id].description}`}>{STATUS_ICON[st.id] ?? '•'}<span className="cb-full"> {STATUSES[st.id].name}</span> {st.turns}</span>)}
@@ -444,6 +455,9 @@ function HeroCard({ c, level, spend, onBody }: { c: Combatant; level: number; sp
         <div className="cb-bar"><Bar value={c.hp} max={c.stats.maxHp} color="#c4283b" testId={`hp-${c.id}`} /><b className="cb-num" data-testid={`hpnum-${c.id}`}>{c.hp}/{c.stats.maxHp}</b></div>
         {c.stats.maxMp > 0 && <div className="cb-bar" title={c.resourceName}><Bar value={c.mp} max={c.stats.maxMp} color={imp ? '#e08a3d' : '#3d7be0'} spend={spend} testId={`mp-${c.id}`} /><b className="cb-num" data-testid={`mpnum-${c.id}`}>{c.mp}/{c.stats.maxMp}</b></div>}
       </div>
+      {c.body && <span className={`cb-fig-box ${hurt ? 'hurt' : ''}`}>{onBody
+        ? <BodyFigure body={c.body} unit={unit} onClick={onBody} flash={flash} testId="combat-body" label="Heridas y necesidades (curar, comer o beber gasta el turno)" />
+        : <span className="cb-figure"><BodyFigure body={c.body} unit={unit} flash={flash} testId={`body-${c.id}`} /></span>}</span>}
     </div>
   );
 }
@@ -473,7 +487,7 @@ function StageFighter({ c, x, bottom, h, shadowW, shadowBottom, flip, anim, floa
   const src = hero ? heroBackUrl(hero.classId, hero.appearance, 8, pose, hero.equipment, hero.skin) : !flip ? allyBackUrl(c.sprite, 8, pose) : monsterUrl(c.sprite, 8, pose);
   return (
     <>
-      <div className={`fighter-shadow ${flip ? 'foe' : ''}`} style={{ left: `${x}%`, bottom: `${shadowBottom}%`, width: `${shadowW}%`, opacity: dead ? 0.3 : 1 }} />
+      <div className={`fighter-shadow ${flip ? 'foe' : ''}`} style={{ left: `${x}%`, bottom: `${shadowBottom}%`, width: `${shadowW}%`, opacity: dead ? 0 : 1, transition: 'opacity .9s' }} />
       <div className={`absolute ${flip ? 'foe' : ''} ${selectable ? 'cursor-pointer' : ''}`} style={{ left: `${x}%`, bottom: `${bottom}%`, height: `${h}%`, translate: '-50% 0' }} onClick={selectable ? onSelect : undefined} data-testid={`fighter-${c.id}`}>
         {(active || selected) && !dead && <div className={`absolute left-1/2 -translate-x-1/2 -top-6 text-xl ${selected ? 'text-blood' : 'text-gold'} turn-arrow`}>▼</div>}
         <div key={dead ? `dead-${c.id}` : `${anim.step}-${c.id}`} className={`h-full ${dead ? 'death-fade' : motion || (fly ? 'bob' : 'breathe')}`}>
@@ -511,7 +525,7 @@ function Result() {
       )}
       {o === 'defeat' && <p className="font-body text-lg text-stone-300 mt-2">La cripta reclama tu cuerpo y todo lo que llevabas encima.</p>}
       {o === 'fled' && <p className="font-body text-lg text-stone-300 mt-2">Te alejas a toda prisa. El enemigo vuelve a su guarida… por ahora.</p>}
-      <button className="btn btn-gold mt-auto self-start" onClick={() => actions.closeCombat()} data-testid="btn-combat-continue" autoFocus>Continuar <kbd className="opacity-60">Enter</kbd></button>
+      <button className="btn btn-gold mt-auto self-start" onClick={() => actions.closeCombat()} data-testid="btn-combat-continue" autoFocus>Continuar</button>
     </div>
   );
 }

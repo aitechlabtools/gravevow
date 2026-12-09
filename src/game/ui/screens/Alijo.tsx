@@ -23,7 +23,8 @@ import { ItemSlot, GridView, BagLockedCells, LockGlyph, SLOT_LABELS, highlightIt
 import { PlayerSprite } from '../common';
 import { Panel, Segmented, IconSeg, usePixelScale } from '../kit';
 import { BodyPanel, usefulOn } from '../BodyFigure';
-import { BodyMap, StatusWounds, StatusAttrs, StatusNeeds, StatusTop } from '../EstadoParts';
+import { BodyMap, StatusAttrs, StatusNeeds, StatusTop } from '../EstadoParts';
+import { StatusAlerts } from '../StatusAlerts';
 import type { Region } from '../../../config/anatomy';
 import { NeedsPanel } from '../NeedsBars';
 import { needsOf } from '../../../core/needs';
@@ -193,9 +194,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
     // Tocar elige (y otro toque en una casilla lo mueve); doble toque abre la ficha en un cajón a la derecha.
     const openSheet = (l: Loc) => { setSel(l); setSheet(true); sfx('click'); };
     const vsw = <T extends string>(opts: { id: T; label: string; icon: string[] }[], value: T, onChange: (v: T) => void, testId: string) => (
-      <div className="al-vsw" role="tablist" aria-orientation="vertical" data-testid={testId}>
-        {opts.map((o) => <button key={o.id} role="tab" aria-selected={o.id === value} className={o.id === value ? 'on' : ''} aria-label={o.label} title={o.label} onClick={() => { onChange(o.id); sfx('click'); }} data-testid={`seg-${o.id}`}><PixelIcon rows={o.icon} size={22} color={o.id === value ? '#1a1206' : 'currentColor'} /></button>)}
-      </div>
+      <IconSeg vertical testId={testId} options={opts} value={value} onChange={(v) => { onChange(v); sfx('click'); }} />
     );
     const bagCol = (
       <div className="flex flex-col shrink-0" style={{ width: 'calc(var(--slot) * 6 + 20px)' }} data-testid="alijo-backpack">
@@ -248,19 +247,13 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
     const pick = selStack && !isCover(selStack) && ['treat', 'heal'].includes(getItem(selStack.itemId).use?.kind ?? '') ? selStack.itemId : null;
     const shown = drag && !drag.lootId && ['treat', 'heal'].includes(getItem(drag.itemId).use?.kind ?? '') ? drag.itemId : pick;
     const onPart = (r: Region) => { if (pick && sel && usefulOn(body, pick, r)) { actions.cureFrom(sel, r); clear(); } };
-    const pickTreat = (itemId: string) => { const i = profile.backpack.findIndex((x) => x?.itemId === itemId); if (i >= 0) { setSrc('backpack'); setSel({ kind: 'grid', container: 'backpack', index: i }); sfx('click'); } };
     const openSheet = (l: Loc) => { setSel(l); setSheet(true); sfx('click'); }; // 06/12: doble toque abre la ficha, como en el Alijo
     const mode = shown ? 'body' : phoneStat; // con una cura elegida, siempre el cuerpo
     const sortNow = () => { const c = src === 'backpack' ? 'backpack' : 'stash'; actions.groupGold(c); actions.sortContainer(c); };
     return (
       <div className="h-full flex relative overflow-hidden" style={{ padding: '0 max(var(--pad), env(safe-area-inset-right)) var(--pad) max(var(--pad), env(safe-area-inset-left))', gap: 'var(--gap)' }} data-testid="screen-estado">
-        <div className="al-vsw" role="tablist" aria-orientation="vertical" data-testid="estado-seg">
-          {([{ id: 'body', label: 'Cuerpo y supervivencia', icon: SIDE_ICONS.status }, { id: 'attrs', label: 'Atributos', icon: SIDE_ICONS.gear }, { id: 'wounds', label: 'Heridas', icon: WOUNDS_ICON }] as const).map((o) => (
-            <button key={o.id} role="tab" aria-selected={o.id === mode} className={o.id === mode ? 'on' : ''} aria-label={o.label} title={o.label} onClick={() => { setPhoneStat(o.id); sfx('click'); }} data-testid={`seg-${o.id}`}>
-              <PixelIcon rows={o.icon} size={22} color={o.id === mode ? '#1a1206' : 'currentColor'} />
-            </button>
-          ))}
-        </div>
+        <IconSeg vertical testId="estado-seg" value={mode} onChange={(v) => { setPhoneStat(v); sfx('click'); }}
+          options={[{ id: 'body' as const, label: 'Cuerpo y supervivencia', icon: SIDE_ICONS.status }, { id: 'attrs' as const, label: 'Atributos', icon: SIDE_ICONS.gear }, { id: 'wounds' as const, label: 'Heridas', icon: WOUNDS_ICON }]} />
         <div className="panel ui-panel min-h-0 flex-1 min-w-0 flex flex-col p-2 estado-phone">
           {mode === 'body' ? (
             <div className="flex-1 min-h-0 flex flex-col" data-testid="intendencia-status">
@@ -268,7 +261,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
               <div className="flex-1 min-h-0 flex items-center justify-center estado-doll"><BodyMap body={body} shown={shown} onPick={onPart} /></div>
               <StatusNeeds body={body} />
             </div>
-          ) : mode === 'wounds' ? <div className="flex-1 min-h-0 overflow-y-auto scroll-thin pr-1" data-testid="estado-wounds"><StatusWounds body={body} onItem={pickTreat} /></div>
+          ) : mode === 'wounds' ? <div className="flex-1 min-h-0 overflow-y-auto scroll-thin pr-1" data-testid="estado-wounds"><StatusAlerts body={body} needs={needsOf(profile.needs)} pact={null} /></div>
           : <div className="flex-1 min-h-0 overflow-y-auto scroll-thin pr-1 al-stats-tight"><StatusAttrs body={body} /></div>}
         </div>
         <div className="panel ui-panel min-h-0 flex flex-col p-2 shrink-0" style={{ width: 'calc(44px * 8 + 28px)', ['--slot' as string]: '44px', ['--slot-big' as string]: '44px' }}>
@@ -353,14 +346,13 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
     const pick = selStack && !isCover(selStack) && ['treat', 'heal'].includes(getItem(selStack.itemId).use?.kind ?? '') ? selStack.itemId : null;
     const shown = drag && !drag.lootId && ['treat', 'heal'].includes(getItem(drag.itemId).use?.kind ?? '') ? drag.itemId : pick;
     const onPart = (r: Region) => { if (pick && sel && usefulOn(body, pick, r)) { actions.cureFrom(sel, r); clear(); } };
-    const pickTreat = (itemId: string) => { const i = profile.backpack.findIndex((x) => x?.itemId === itemId); if (i >= 0) { setSrc('backpack'); setSel({ kind: 'grid', container: 'backpack', index: i }); sfx('click'); } };
     return (
       <div className="h-full flex flex-col" data-testid="screen-estado" style={padX}>
         <div className="flex-1 min-h-0 grid" style={{ gridTemplateColumns: 'minmax(0,0.85fr) minmax(0,1.2fr) minmax(calc(8 * 44px + 60px),1fr)', gap: 'var(--gap)' }}>
           <div className="min-h-0 flex flex-col" style={{ gap: 'var(--gap)' }}>
             {/* 02/12: la columna izquierda en dos: Atributos y Heridas (resumen de lesiones con lo que las cura) */}
             <Panel title="Atributos" className="min-h-0 shrink-0" bodyClassName="overflow-y-auto scroll-thin" testId="alijo-hero"><StatusAttrs body={body} /></Panel>
-            <Panel title="Heridas" className="min-h-0 flex-1" bodyClassName="overflow-y-auto scroll-thin" testId="estado-wounds"><StatusWounds body={body} onItem={pickTreat} /></Panel>
+            <Panel title="Avisos" className="min-h-0 flex-1" bodyClassName="overflow-y-auto scroll-thin flex flex-col" testId="estado-wounds"><StatusAlerts body={body} needs={needsOf(profile.needs)} pact={null} /></Panel>
           </div>
           <Panel title="Estado" className="min-h-0" bodyClassName="min-h-0 flex flex-col">
             <div className="flex-1 min-h-0 flex flex-col estado-center" data-testid="intendencia-status">

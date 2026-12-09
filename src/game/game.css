@@ -173,7 +173,8 @@ html.is-dragging body { touch-action: none; overscroll-behavior: none; }
 .pulse-gold { animation: pulseGold 1.6s ease-in-out infinite; }
 @keyframes pulseGold { 50% { box-shadow: 0 0 0 2px #e8b33a, 0 0 18px rgba(232, 179, 58, 0.5); } }
 .death-fade { animation: deathFade 0.9s ease-in forwards; }
-@keyframes deathFade { to { opacity: 0.15; filter: grayscale(1) brightness(0.4); transform: translateY(10px) rotate(-8deg); } }
+/* 09/12: el caído desaparece del todo (antes quedaba transparente) */
+@keyframes deathFade { to { opacity: 0; filter: grayscale(1) brightness(0.4); transform: translateY(10px) rotate(-8deg); } }
 .title-glow { text-shadow: 0 0 24px rgba(196, 40, 59, 0.45), 0 2px 0 #000; }
 
 /* Botones del aviso para móviles (compartido con la web) */
@@ -400,6 +401,9 @@ html{-webkit-tap-highlight-color:transparent}
 /* Portátil y cualquier ancho en que no quepan los nombres (lo decide PillBar midiendo): nombre solo en la activa */
 .ui-pills.tight .pill:not(.on) .pill-lbl{display:none}
 .ui-pills.tight .pill{min-width:var(--touch);padding:0 12px}
+/* 09/12: ni con solo iconos cabe la activa con nombre: también va solo con su icono (resaltada) */
+.ui-pills.bare .pill .pill-lbl{display:none}
+.ui-pills.bare .pill.on{padding:0 10px}
 @media (max-height:520px){
   .ui-nav{gap:8px}
   .ui-pills{gap:4px}
@@ -602,6 +606,9 @@ html.is-touch .tut-guide { top: auto; bottom: max(8px, env(safe-area-inset-botto
 .needs-cell.critical .needs-lbl b,.needs-cell.empty .needs-lbl b{color:#ff4050}
 .needs-cell.critical .needs-bar,.needs-cell.empty .needs-bar{animation:needs-blink 1.2s steps(2) infinite}
 .needs-bar{position:relative;display:block;height:3px;background:#292524}
+/* 09/12: HUD sin números; por debajo de 30, la barra en rojo y parpadeando */
+.needs-strip.bare .needs-cell:not(.ok) .needs-bar span{background:#ff4050!important}
+.needs-strip.bare .needs-cell:not(.ok) .needs-bar{animation:needs-blink 1.2s steps(2) infinite}
 .needs-bar.big{height:5px;margin:3px 0}
 .needs-bar span{position:absolute;inset:0 auto 0 0;transition:width .6s ease-out}
 .needs-bar.need-fill span{animation:need-fill .9s ease-out}
@@ -1015,6 +1022,9 @@ html.is-touch .tut-guide { top: auto; bottom: max(8px, env(safe-area-inset-botto
 /* Retrato tipo busto (cabeza y hombros), como en el Bastión */
 .hud-bust{width:52px;height:52px;flex-shrink:0;overflow:hidden;display:flex;justify-content:center;align-items:flex-start;background:#0d0c11;border:2px solid #3a3540}
 .hud-bust img{flex-shrink:0;max-width:none;height:auto;margin-top:-4px}
+/* 09/12: busto del compañero (su dibujo a escala 3, recortado por arriba) */
+.hud-bust.ally-bust{width:44px;height:44px}
+.hud-bust.ally-bust img{margin-top:0}
 /* Botones de icono de arriba a la derecha (tecla o nombre debajo) */
 .hud-ibtn{display:flex;flex-direction:column;align-items:center;gap:2px}
 .hud-ibtn:not(:has(button)){display:none}
@@ -1039,7 +1049,10 @@ html.is-touch .tut-guide { top: auto; bottom: max(8px, env(safe-area-inset-botto
 .hud-ally-ico{position:relative;width:44px;height:44px;padding:0;display:flex;align-items:flex-end;justify-content:center;border-color:#3f8f6a}
 .hud-ally-spr{display:flex;align-items:flex-end;justify-content:center;height:36px;overflow:hidden}
 .hud-ally-risk{position:absolute;top:-4px;right:-4px}
-.hud-ally-hp{position:absolute;left:3px;right:3px;bottom:3px;height:4px;background:#0d0c11}
+.hud-ally-hp{position:absolute;left:3px;right:3px;bottom:3px;height:6px;background:#0d0c11}
+/* 09/12: móvil, el aliado con su vida en cifra a la derecha del dibujo */
+.hud-ally-ico{width:auto;min-width:44px;padding:0 6px 8px 2px;gap:4px;align-items:center}
+.hud-ally-num{font-family:var(--font-pixel);font-size:13px;color:#cfeee0;line-height:1}
 .hud-ally-hp>span{display:block;height:100%;background:#5fd19a}
 /* Pausa: «Abandonar» separado */
 .pause-sep{height:1px;background:#34303a;margin:10px 0 4px}
@@ -1361,6 +1374,9 @@ button.share-slot{cursor:pointer}
 .cb-card.cb-foe.boss{border-color:#7a1c26}
 .cb-card.cb-foe.pick{cursor:pointer}.cb-card.cb-foe.tgt{border:2px solid #c4283b;padding:calc(4px * var(--k) - 1px) calc(6px * var(--k) - 1px)}.cb-card.cb-foe.tgt .cb-name{color:#ff8a7a}
 .cb-card.dead{opacity:.45}
+/* 09/12: la ficha del caído también desaparece */
+.cb-card.cb-foe.dead{animation:cb-gone .6s ease-in forwards}
+@keyframes cb-gone{to{opacity:0;visibility:hidden}}
 .cb-card.ally{display:flex;align-items:center;gap:calc(6px * var(--k));height:calc(28px * var(--k));border-color:#2f6b4c}.cb-card.ally .cb-name{color:#9fe0bd;flex:none}.cb-card.ally .w-full{flex:1}
 .cb-card.hero{display:flex;align-items:center;gap:calc(6px * var(--k));padding:2px calc(6px * var(--k)) 2px 2px;border-color:#6b4a12}
 .cb-card.hero .body-btn,.cb-figure{flex:none;min-width:44px;min-height:44px;padding:2px;border-width:1px;display:inline-flex;align-items:center;justify-content:center;background:#0b0a0f}
@@ -2840,3 +2856,109 @@ div:has(> .ruin){display:flex;flex-direction:column;min-height:0}
   .sk-scroll:has(> .sk-sec + .sk-sec) .sk-grid{grid-template-columns:repeat(var(--n,1),minmax(0,1fr))}
   .sk-scroll:has(> .sk-sec + .sk-sec) .sk-band{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+
+/* 09/12: texto de lo que hará «Usar», encima del botón táctil */
+.touch-act-lbl{position:absolute;bottom:calc(100% + 6px);right:0;white-space:nowrap;font-family:var(--font-body);font-size:15px;color:#e9e1cc;background:#0b0a0dd9;border:1px solid #8a6a1e;padding:2px 8px;pointer-events:none}
+
+/* 09/12: botón de Estado (cruz) junto a la mochila; parpadea en rojo si conviene curarse */
+.hud-care{color:#b9b2c0}
+.hud-care.is-hurt{color:#ff4050;border-color:#c4283b;animation:care-blink 1s steps(2) infinite}
+@keyframes care-blink{50%{color:#7a1a24;border-color:#3a3540}}
+@media (prefers-reduced-motion:reduce){.hud-care.is-hurt{animation:none}}
+/* 09/12: supervivencia solo cuando penaliza (30 o menos) */
+.needs-alert{display:inline-flex;gap:4px;flex-wrap:wrap}
+.needs-alert-b{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0 6px;font-family:var(--font-pixel);font-size:12px;color:#ff8a7a;background:#0b0a0dcc;border:1px solid #8e1c2c}
+.needs-alert-b.critical,.needs-alert-b.empty{animation:needs-blink 1.2s steps(2) infinite}
+.hud-strip .lvl{width:28px;height:32px;font-size:13px}
+
+/* 09/12: Estado en la mazmorra, interruptor heridas / mochila */
+
+/* 09/12: avisos de Estado (columna derecha con la cruz): icono grande, nombre, dos palabras y barra */
+.st-alert{display:flex;align-items:center;gap:12px;padding:8px 12px;background:#1b1a21;border:1px solid #3a3540;border-left:4px solid}
+.st-alert.grave{animation:st-alert-pulse 1.6s ease-in-out infinite}
+@keyframes st-alert-pulse{50%{background:#2a1419}}
+@media (prefers-reduced-motion:reduce){.st-alert.grave{animation:none}}
+.st-alert.info{opacity:.8;padding:5px 12px}
+.st-alert-ico{width:40px;display:flex;justify-content:center;flex-shrink:0}
+.st-alert-t{display:block;font-family:var(--font-display);color:#e9e1cc;letter-spacing:.06em;font-size:15px;line-height:1.2}
+.st-alert-s{display:block;font-family:var(--font-body);font-size:14px;color:#c9c2b2;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-alert.grave .st-alert-s{color:#ff8a7a}
+.st-alert-bar{width:30%;max-width:140px;height:8px;background:#0d0c11;border:1px solid #3a3540;flex-shrink:0}
+.st-alert-bar>span{display:block;height:100%}
+/* 09/12: la «+» de aplicar la cura late suave */
+.bmap-plus{animation:bmap-plus 1s ease-in-out infinite}
+@keyframes bmap-plus{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.bmap-plus{animation:none}}
+/* 09/12: aviso de necesidad baja como triángulo en la esquina */
+.estado-need{position:relative}
+.estado-need-warn{position:absolute;top:3px;right:5px;font-size:12px;line-height:1;color:#ff4050}
+/* 09/12: contorno de la zona de avisos (mismo borde que las casillas) */
+.st-alerts-box{box-sizing:border-box;border:1px solid #2a2730!important;background:#16141a;padding:8px}
+/* 09/12: sin la línea fina bajo el cuerpo en el Estado de la mazmorra */
+.dstatus-left .estado-needs{border-top:0!important}
+/* 09/12: combate. Sin la flecha ▶ en la orden elegida (ya la marca el borde) */
+.cmd .cur{display:none}
+/* Ficha del héroe: busto, rombo, nombre y barras; el muñeco a la derecha */
+.cb-card.hero{gap:calc(10px * var(--k));padding:calc(6px * var(--k)) calc(8px * var(--k))}
+.cb-card.hero .cb-hero-info{display:flex;flex-direction:column;gap:calc(6px * var(--k))}
+/* Fichas con más aire entre elementos */
+.cb-card.cb-foe{padding:calc(7px * var(--k)) calc(10px * var(--k));display:flex;flex-direction:column;gap:calc(6px * var(--k))}
+.cb-card.cb-foe.tgt{padding:calc(7px * var(--k) - 1px) calc(10px * var(--k) - 1px)}
+/* La barra de abajo siempre del mismo alto (ya no sube y baja con la descripción) */
+@media (min-height:561px){.combat-bar{height:13rem;min-height:13rem}.combat-bar>*{min-height:0}}
+@media (max-height:560px){.combat-bar{height:124px}}
+/* 09/12: ficha del héroe en combate ajustada: las dos barras acaban en el mismo sitio (cifras en una columna fija),
+   el busto pegado a su marco y sin hueco a la izquierda */
+.cb-card.hero .cb-bar .cb-num{min-width:4.6em;text-align:right}
+.cb-card.hero .cb-bust{display:flex;align-items:flex-start;justify-content:center;overflow:hidden;flex:none}
+.cb-card.hero .cb-bust .hero-bust{margin:0 auto}
+.cb-card.hero{padding-left:calc(8px * var(--k))}
+.cb-party{align-items:flex-end}
+.cb-party .cb-card.hero{width:100%}
+/* Enemigo: más aire entre nivel y nombre, y la barra de vida */
+.cb-card.cb-foe .cb-row{gap:calc(10px * var(--k))}
+.cb-card.cb-foe > .w-full{margin-top:calc(4px * var(--k))}
+/* 09/12: ficha del héroe estructurada: marco dorado interior, busto y muñeco en dos cajas del mismo alto,
+   en medio rombo + nombre y dos barras gruesas con su cifra a la derecha */
+.cb-card.hero{position:relative;align-items:stretch;gap:calc(14px * var(--k));padding:calc(10px * var(--k)) calc(12px * var(--k))}
+.cb-card.hero::after{content:'';position:absolute;inset:calc(4px * var(--k));border:1px solid rgba(201,162,39,.45);pointer-events:none}
+.cb-card.hero .cb-bust{align-self:center;align-items:center;border:1px solid #3a3841;background:#0b0a0f}
+.cb-card.hero .cb-hero-info{justify-content:center;gap:calc(8px * var(--k))}
+.cb-card.hero .cb-name{font-size:1.15em}
+.cb-card.hero .bar{height:calc(7px * var(--k));border:1px solid #3a3841;background:#0b0a0f}
+.cb-fig-box{flex:none;align-self:center;display:flex;border:1px solid #3a3841;background:#0b0a0f;padding:calc(3px * var(--k))}
+.cb-fig-box.hurt{border-color:#c4283b}
+.cb-fig-box .body-btn,.cb-fig-box .cb-figure{border:0;background:transparent;padding:0}
+.ally-card .cb-name{color:#9fe0bd}
+.ally-bust-cb img{max-width:none;margin-top:0}
+.cb-card.hero .cb-bar .cb-num{min-width:3.9em}
+.cb-card.hero .cb-bar{gap:calc(8px * var(--k))}
+@media (max-height:560px){
+  .cb-card.hero{padding:4px 6px;gap:6px}
+  .cb-card.hero::after{inset:2px}
+  .cb-card.hero .cb-hero-info{gap:3px}
+  .cb-card.hero .cb-bar .cb-num{min-width:3.4em}
+}
+/* 09/12 (g251): enemigo, la mitad de espacio entre nivel/nombre y la barra */
+.cb-card.cb-foe{gap:calc(3px * var(--k))}
+.cb-card.cb-foe > .w-full{margin-top:calc(2px * var(--k))}
+/* Pastilla del héroe más horizontal: busto | info | muñeco; busto y muñeco a la altura exacta del bloque central
+   (arriba con el nombre, abajo con la barra de ímpetu); barras iguales con la cifra en columna */
+.cb-party{width:calc(300px * var(--k))}
+.cb-card.hero{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:stretch;gap:calc(10px * var(--k));padding:calc(8px * var(--k)) calc(10px * var(--k))}
+.cb-card.hero .cb-bust,.cb-card.hero .cb-fig-box{align-self:stretch;height:auto!important;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.cb-card.hero .cb-bust{width:auto!important;aspect-ratio:1/1}
+.cb-card.hero .cb-fig-box{padding:0 calc(4px * var(--k))}
+.cb-card.hero .cb-hero-info{display:flex;flex-direction:column;justify-content:space-between;gap:calc(3px * var(--k))}
+.cb-card.hero .cb-bar{margin-top:0}
+.cb-card.hero .bar{height:calc(6px * var(--k))}
+.cb-card.hero .cb-bar .w-full{flex:1}
+.cb-card.ally-card{grid-template-columns:auto minmax(0,1fr)}
+
+/* 09/12: componentes unificados */
+.al-vsw button{position:relative}
+.al-vsw button.alert{color:#ff4050;animation:care-blink 1s steps(2) infinite}
+@media (prefers-reduced-motion:reduce){.al-vsw button.alert{animation:none}}
+.al-vsw .seg-n{position:absolute;top:2px;right:4px;font-family:var(--font-pixel);font-size:11px;line-height:1}
+.al-hsw{flex-shrink:0}
+.lvl.sm{width:24px;height:27px;font-size:12px}

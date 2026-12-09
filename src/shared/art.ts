@@ -1626,6 +1626,20 @@ export function drawRiskMarker(color: string, symbol: 'check' | 'one' | 'two' | 
   return p.c;
 }
 
+/** 09/12: calavera de peligro (9×9 px) sobre los enemigos muy fuertes para ti. */
+export function drawDangerSkull(color: string): Canvas {
+  const rows = ['..xxxxx..', '.xxxxxxx.', 'xxxxxxxxx', 'xx..x..xx', 'xx..x..xx', 'xxxxxxxxx', '.xxx.xxx.', '..x.x.x..', '..xxxxx..'];
+  const p = new Pix(11, 11);
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === 'x') p.px(x + 1, y + 1, color); }));
+  p.outline();
+  return p.c;
+}
+
+/** La calavera de peligro como imagen (fichas del combate). */
+export function dangerSkullUrl(scale = 2): string {
+  return cachedUrl('danger-skull', () => drawDangerSkull('#e0283b'), scale);
+}
+
 /** Flecha dorada del tutorial (12×12 px), apunta hacia abajo. */
 export function drawTutorialArrow(): Canvas {
   const p = new Pix(12, 12);

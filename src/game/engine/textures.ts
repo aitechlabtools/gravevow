@@ -64,6 +64,8 @@ export function registerTextures(scene: Phaser.Scene, subzone?: string) {
   add('risk_mid', Art.drawRiskMarker('#e8913a', 'two'));
   add('risk_high', Art.drawRiskMarker('#c4283b', 'skull'));
   add('risk_hostile', Art.drawRiskMarker('#ff3a3a', 'swords'));
+  // 09/12: enemigo muy fuerte para ti (core/danger.ts)
+  add('skull_red', Art.drawDangerSkull('#e0283b'));
   add('tut_arrow', Art.drawTutorialArrow());
   add('bag', Art.drawBag());
   add('chains', Art.drawChains());

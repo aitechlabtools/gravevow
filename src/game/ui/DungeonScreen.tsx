@@ -1,17 +1,16 @@
 import { DeskSheet } from './DeskSheet';
-import { NeedsDots, NeedsStrip, nextText } from './NeedsBars';
+import { NeedsAlert, nextText } from './NeedsBars';
 import { BodyMap, StatusNeeds } from './EstadoParts';
-import { usefulOn } from './BodyFigure';
+import { BodyFigure, usefulOn, woundsOf } from './BodyFigure';
+import { StatusAlerts } from './StatusAlerts';
 import type { Region } from '../../config/anatomy';
 import { currentMini } from '../../core/tutorials';
-import { className } from '../../core/gender';
-import { CarryBar, HudLoad, OverloadChip, PactChip } from './CarryBar';
+import { CarryBar, OverloadChip, PactChip } from './CarryBar';
 import { effectiveMaxMp, exhaustionLoss, needsOf } from '../../core/needs';
-import { offenseMult, initiativeMult } from '../../core/anatomy';
+import { offenseMult, initiativeMult, REGIONS, type Body } from '../../core/anatomy';
 import { playerCombatant } from '../../core/combatants';
 import { getPact } from '../../core/data/altars';
 import { useClearOnDrop, useDrag } from './pointerDrag';
-import { gridGold } from '../../core/gold';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Phaser from 'phaser';
 import { DungeonScene, activeScene } from '../engine/DungeonScene';
@@ -19,16 +18,15 @@ import { actions, getState, useGame, exposeDebug } from '../state/store';
 import { computeStats } from '../../core/stats';
 import { CLASSES } from '../../core/data/classes';
 import { getItem } from '../../core/data/items';
-import { countItem, gridValue, stackAt, type Loc } from '../../core/inventory';
+import { countItem, stackAt, type Loc } from '../../core/inventory';
 import type { ItemStack } from '../../core/types';
 import { timeLeft } from '../../core/expedition';
 import { CombatScreen } from './CombatScreen';
-import { BodyFigure } from './BodyFigure';
 import { expBody } from '../state/medicalActions';
 import { ItemCard } from './screens/ItemCard';
 import { SheetDrawer } from './screens/Alijo';
 import { Bar, EquipmentView, GridView, StatsList, ItemIcon, LockGlyph } from './inventory';
-import { HeroBust, PlayerSprite, MonsterSprite, Modal, formatTime, ItemActions, GoldAmount } from './common';
+import { HeroBust, PlayerSprite, MonsterSprite, Modal, formatTime, ItemActions } from './common';
 import { SettingsModal } from './TitleScreen';
 import { chestType } from '../../core/data/chests';
 import { TouchControls } from './TouchControls';
@@ -49,6 +47,8 @@ import { planPayment } from '../../core/share';
 import { useLayout } from '../../config/ui';
 import { SORT_ICON } from './kit/tabIcons';
 import { PixelIcon } from '../../shared/community';
+import { TAB_ICONS } from './kit/tabIcons';
+import { IconSeg, LevelBadge } from './kit';
 import { SplitPicker } from './pointerDrag';
 import { BAG_SIZES } from '../../config/gold';
 
@@ -175,7 +175,8 @@ function Hud() {
             <div className="bar"><div style={{ width: `${s.hud.channel * 100}%`, background: '#a35ae0' }} /></div>
           </div>
         )}
-        {s.hud.prompt && !s.modal && !s.combat && (
+        {/* En táctil, lo que hará «Usar» va encima del propio botón */}
+        {s.hud.prompt && !s.modal && !s.combat && !touch && (
           <div className="panel px-4 py-2 fade-in text-center" data-testid="hud-prompt"><kbd className="bg-gold text-black px-1.5 mr-2">E</kbd>{s.hud.prompt}</div>
         )}
       </div>
@@ -222,33 +223,18 @@ function Companions({ width }: { width: string }) {
     <>
       <PinnedQuestsHud width={width} />
       {/* Un solo aliado: errante (con su triángulo) o mercenario (contrato o rescatado) */}
-      {rival.disposition === 'allied' && (
-        <button className={`panel p-2 ${width} border-heal text-left`} onClick={() => actions.interactRival()} data-testid="hud-ally" style={{ minHeight: 44 }}>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-9 h-9 bg-black/40 border border-stone-700 overflow-hidden flex items-end justify-center shrink-0"><MonsterSprite sprite={getWanderer(rival.who).sprite} scale={2} /></span>
-            <span className="min-w-0">
-              <span className="text-xs text-heal block truncate">Aliado · {getWanderer(rival.who).name}</span>
-              <span className="text-[12px] flex items-center gap-1" style={{ color: RISK[rival.risk].color }}><RiskBadge risk={rival.risk} size={14} />{rival.who === 'kael' && rival.risk === 'mid' ? 'Confianza baja' : RISK[rival.risk].label}
-                {rival.witnessed && <span className="text-blood ml-1" title="Te vio traicionar a tu aliado anterior: se fía menos" data-testid="hud-ally-witness">👁</span>}</span>
-            </span>
-          </div>
-          <Bar value={rival.hp} max={getWanderer(rival.who).stats.maxHp} color="#5fd19a" />
-        </button>
-      )}
+      {rival.disposition === 'allied' && (() => {
+        const w = getWanderer(rival.who);
+        return (
+          <AllyCard sprite={w.sprite} name={w.name.split(' ')[0]} hp={rival.hp} max={w.stats.maxHp} width={width} onClick={() => actions.interactRival()} testId="hud-ally"
+            tag={<span className="flex items-center gap-1" style={{ color: RISK[rival.risk].color }}><RiskBadge risk={rival.risk} size={14} />{rival.who === 'kael' && rival.risk === 'mid' ? 'Confianza baja' : RISK[rival.risk].label}
+              {rival.witnessed && <span className="text-blood ml-1" title="Te vio traicionar a tu aliado anterior: se fía menos" data-testid="hud-ally-witness">👁</span>}</span>} />
+        );
+      })()}
       {merc?.alive && (() => {
         const m = getMerc(merc.id);
-        return (
-          <button className={`panel p-2 ${width} border-heal text-left`} onClick={() => actions.interactMerc()} data-testid="hud-merc" style={{ minHeight: 44 }}>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="w-9 h-9 bg-black/40 border border-stone-700 overflow-hidden flex items-end justify-center shrink-0"><MonsterSprite sprite={m.sprite} scale={2} /></span>
-              <span className="min-w-0">
-                <span className="text-xs text-heal block truncate">Aliado · {m.name}</span>
-                <span className="text-[12px] text-stone-400">⛨ {merc.rescued ? 'Rescatado' : 'Contrato de Grizk'}</span>
-              </span>
-            </div>
-            <Bar value={merc.hp} max={mercBaseStats(m).maxHp} color="#5fd19a" />
-          </button>
-        );
+        return <AllyCard sprite={m.sprite} name={m.name.split(' ')[0]} hp={merc.hp} max={mercBaseStats(m).maxHp} width={width} onClick={() => actions.interactMerc()} testId="hud-merc"
+          tag={<span className="text-stone-400">⛨ {merc.rescued ? 'Rescatado' : 'Contrato de Grizk'}</span>} />;
       })()}
       {rival.disposition === 'hostile' && <div className="panel px-3 py-1 text-sm text-blood border-blood" data-testid="hud-rival-hostile">{getWanderer(rival.who).name.split(' ')[0]} es hostil</div>}
       {rival.disposition === 'fleeing' && <div className="panel px-3 py-1 text-sm text-ember border-blood" data-testid="hud-rival-fleeing">¡{getWanderer(rival.who).name.split(' ')[0]} huye con tu botín!</div>}
@@ -256,7 +242,24 @@ function Companions({ width }: { width: string }) {
   );
 }
 
+/** 09/12: tarjeta del compañero: busto, nombre corto, su riesgo o contrato y la vida con cifra. */
+function AllyCard({ sprite, name, hp, max, tag, width, onClick, testId }: { sprite: string; name: string; hp: number; max: number; tag: ReactNode; width: string; onClick: () => void; testId: string }) {
+  return (
+    <button className={`panel p-2 ${width} border-heal text-left flex items-center gap-2`} onClick={onClick} data-testid={testId} style={{ minHeight: 44 }}>
+      <span className="hud-bust ally-bust" aria-hidden><img src={monsterUrl(sprite, 3)} className="pixelated" alt="" draggable={false} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="flex justify-between gap-2 text-sm"><span className="text-heal truncate">{name}</span><span className="text-stone-200" data-testid={`${testId}-hp`}>{Math.max(0, Math.round(hp))}/{max}</span></span>
+        <span className="text-[12px] block truncate">{tag}</span>
+        <Bar value={hp} max={max} color="#5fd19a" />
+      </span>
+    </button>
+  );
+}
+
 type HudVariant = 'desktop' | 'tablet' | 'phone';
+
+/** Con ?debug se ve la semilla del mapa bajo el nombre de la subzona. */
+const DEBUG = typeof window !== 'undefined' && /[?&]debug\b/.test(window.location.search);
 
 /** Escritorio: la poción abajo a la derecha, en el mismo sitio que en tableta y móvil, con la tecla debajo. */
 function DesktopPotion() {
@@ -265,7 +268,6 @@ function DesktopPotion() {
     <div className="absolute z-10 flex flex-col items-center gap-1" style={{ right: 24, bottom: 20 }}>
       <button className={`touch-btn ${potions ? '' : 'is-idle'}`} style={{ width: 64, height: 64 }} onClick={() => { if (potions) actions.drinkPotion(); }} aria-disabled={!potions} aria-label={`Beber poción (${potions})`} title="Beber poción (Q)" data-testid="btn-potion">
         <ItemIcon itemId="health_potion" size={26} />
-        <span className="absolute -top-1 -right-1 text-xs bg-black/80 px-1 border border-stone-600">{potions}</span>
         <kbd className="absolute -top-1 -left-1 text-xs bg-black/80 px-1 border border-stone-600 text-stone-300">Q</kbd>
       </button>
     </div>
@@ -274,26 +276,6 @@ function DesktopPotion() {
 
 function hudPos(variant: HudVariant, size: ReturnType<typeof useTouchSize>) {
   return variant === 'desktop' ? { left: 12, top: 12 } : { left: safe('left', TOUCH_CFG.edge[size]), top: safe('top', TOUCH_CFG.edge[size]) };
-}
-
-/** Botín y oro encima, en una línea al pie del bloque del jugador. */
-function LootLine({ compact = false }: { compact?: boolean }) {
-  const exp = useGame((s) => s.expedition)!;
-  if (compact) {
-    return (
-      <span className="hud-loot-mini" title="Botín (valor) y oro encima: se pierde si mueres">
-        <span className="text-gold flex items-center gap-1"><HudIcon name="loot" px={12} /><span data-testid="hud-loot-value">{gridValue(exp.backpack)}</span></span>
-        <GoldAmount value={gridGold(exp.backpack)} />
-      </span>
-    );
-  }
-  return (
-    <div className="hud-row3">
-      <span className="text-gold flex items-center gap-1" title="Botín: valor de lo que llevas"><HudIcon name="loot" px={12} /><span data-testid="hud-loot-value">{gridValue(exp.backpack)}</span></span>
-      <span title="Oro que llevas encima: se pierde si mueres"><GoldAmount value={gridGold(exp.backpack)} /></span>
-      <HudLoad />
-    </div>
-  );
 }
 
 /** Escritorio y tableta: un solo bloque arriba a la izquierda con todo lo del jugador. */
@@ -308,18 +290,17 @@ function PlayerPanel({ variant }: { variant: HudVariant }) {
     <div className="absolute z-10 panel p-3" style={{ ...hudPos(variant, size), width: 296 }} data-testid="hud-player">
       <div className="flex items-center gap-2 mb-2">
         <div className="hud-bust" aria-hidden><HeroBust size={48} /></div>
-        <div className="min-w-0 flex-1 leading-tight">
-          <div className="truncate">{ch.name}</div>
-          <div className="text-xs text-stone-300 truncate">{className(ch.classId, ch.appearance.sex)} · Nv {ch.level}</div>
-        </div>
-        <BodyFigure body={exp.body} unit={3} onClick={() => actions.openModal({ type: 'body' })} testId="hud-body" />
+        {/* 09/12: el nivel en el rombo dorado, junto al retrato; el nombre más grande */}
+        <LevelBadge level={ch.level} testId="hud-level" />
+        <div className="min-w-0 flex-1 font-display text-lg truncate leading-tight">{ch.name}</div>
+        {/* 09/12: el cuadrado de Estado (silueta) vuelve a la ficha; vida y recurso, solo barras */}
+        <BodyFigure body={exp.body} unit={3} onClick={() => actions.openModal({ type: 'body' })} testId="hud-body-fig" label="Estado" />
       </div>
-      <Bar value={exp.hp} max={stats.maxHp} color="#c4283b" label="Vida" testId="hud-hp" />
+      <Bar value={exp.hp} max={stats.maxHp} color="#c4283b" testId="hud-hp" />
       <div className="h-1" />
-      <Bar value={exp.mp} max={effectiveMaxMp(stats.maxMp, needs, getPact(exp.pact)?.mpLoss ?? 0)} color={CLASSES[ch.classId].resource === 'impetus' ? '#e08a3d' : '#3d7be0'} label={CLASSES[ch.classId].resourceName} />
-      <NeedsStrip needs={needs} />
-      <LootLine />
-      {!s.tutorial && <PactChip />}
+      <Bar value={exp.mp} max={effectiveMaxMp(stats.maxMp, needs, getPact(exp.pact)?.mpLoss ?? 0)} color={CLASSES[ch.classId].resource === 'impetus' ? '#e08a3d' : '#3d7be0'} />
+      {/* 09/12: supervivencia, sobrecarga y pacto solo cuando importan; oro, botín y carga ya se ven en la mochila */}
+      <div className="flex gap-1.5 flex-wrap items-center empty:hidden mt-2"><NeedsAlert needs={needs} onOpen={() => actions.openModal({ type: 'body' })} />{!s.tutorial && <OverloadChip />}{!s.tutorial && <PactChip />}</div>
     </div>
   );
 }
@@ -336,14 +317,13 @@ function PhoneStrip() {
   return (
     <div className="absolute z-10 flex flex-col items-start gap-1.5" style={hudPos('phone', size)}>
       <div className="panel hud-strip" data-testid="hud-player">
-        <BodyFigure body={exp.body} unit={2} onClick={() => actions.openModal({ type: 'body' })} testId="hud-body" label={`${ch.name} · ${className(ch.classId, ch.appearance.sex)} · Nv ${ch.level} · Heridas`} />
+        <LevelBadge level={ch.level} title={`${ch.name} · Nivel ${ch.level}`} testId="hud-level" />
         <div className="hud-strip-bars">
           <ThinBar value={exp.hp} max={stats.maxHp} color="#c4283b" testId="hud-hp" />
           <ThinBar value={exp.mp} max={maxMp} color={CLASSES[ch.classId].resource === 'impetus' ? '#e08a3d' : '#3d7be0'} />
         </div>
-        <NeedsDots needs={needs} />
-        <LootLine compact />
       </div>
+      <NeedsAlert needs={needs} onOpen={() => actions.openModal({ type: 'body' })} />
       {!s.tutorial && <OverloadChip />}{!s.tutorial && <PactChip />}
       <AllyIcons />
     </div>
@@ -380,16 +360,38 @@ function HudClock({ variant }: { variant: HudVariant }) {
       <button className={`panel font-display ${phone ? 'px-3 text-xl' : variant === 'tablet' ? 'px-4 py-0.5 text-2xl' : 'px-5 py-1 text-3xl'} ${urgent ? 'text-blood animate-pulse' : 'text-parchment'}`}
         style={{ minHeight: variant === 'desktop' ? undefined : 44, cursor: phone ? 'pointer' : 'default' }} onClick={phone ? () => setPeek((v) => !v) : undefined} aria-label="Tiempo restante" data-testid="hud-timer">{s.tutorial ? 'Tutorial' : formatTime(left)}</button>
       <div className={`mt-1 text-stone-300 tracking-widest uppercase font-display pointer-events-none hud-room ${phone ? 'text-xs' : 'text-sm'} ${showRoom ? '' : 'is-hidden'}`} data-testid="hud-room">{room}</div>
-      {variant === 'desktop' && s.dungeon && <div className="text-xs text-stone-300 mt-0.5 pointer-events-none" data-testid="hud-dungeon">{s.dungeon.name}{s.dungeon.seed !== undefined ? ` · mapa ${s.dungeon.seed}` : ''}</div>}
+      {variant === 'desktop' && s.dungeon && <div className="text-xs text-stone-300 mt-0.5 pointer-events-none" data-testid="hud-dungeon">{s.dungeon.name}{s.dungeon.seed !== undefined && DEBUG ? ` · mapa ${s.dungeon.seed}` : ''}</div>}
     </div>
   );
 }
 
 /** Inventario, menú y pantalla completa: iconos en todos los formatos. Escritorio: la tecla debajo; tableta: el nombre. */
+/** Icono de Estado (el mismo de la pestaña del Bastión). */
+function CareCross() {
+  return (
+    <PixelIcon rows={TAB_ICONS.estado} size={24} color="currentColor" />
+  );
+}
+
+/** Conviene curarse: sangrado, fractura, una parte inutilizada o menos de la mitad de la vida. */
+function needsCare(body: Body | undefined, hp: number, maxHp: number): boolean {
+  if (hp < maxHp * 0.5) return true;
+  if (!body) return false;
+  return Object.values(body.parts).some((p) => p.bleed > 0 || p.fracture || p.hp <= 0);
+}
+
 function HudButtons({ variant }: { variant: HudVariant }) {
-  const cap = (_desk: string, tab: string) => variant === 'tablet' ? <span className="hud-ibtn-cap">{tab}</span> : null;
+  // 09/12: sin nombres debajo; junto a la mochila, la cruz de Estado (parpadea si conviene curarse)
+  void variant;
+  const cap = (_desk: string, _tab: string) => null;
+  const exp = useGame((x) => x.expedition);
+  const maxHp = useGame((x) => (x.profile && x.expedition ? computeStats(x.profile.character.classId, x.profile.character.level, x.expedition.equipment).maxHp : 1));
+  const hurt = !!exp && needsCare(exp.body, exp.hp, maxHp);
   return (
     <div className="flex gap-2 items-start">
+      <div className="hud-ibtn">
+        <button className={`btn hud-ibtn-b hud-care ${hurt ? 'is-hurt' : ''}`} onClick={() => actions.openModal({ type: 'body' })} aria-label={hurt ? 'Estado: necesitas curarte' : 'Estado'} title={hurt ? 'Estado (H): necesitas curarte' : 'Estado (H)'} data-testid="hud-body" data-hurt={hurt ? '1' : undefined}><CareCross /></button>
+      </div>
       <div className="hud-ibtn">
         <button className="btn hud-ibtn-b" onClick={() => actions.openModal({ type: 'inventory' })} aria-label="Inventario" title="Inventario" data-testid="btn-inventory"><HudIcon name="bag" px={24} /></button>
         {cap('I', 'Mochila')}
@@ -430,6 +432,7 @@ function AllyIcons() {
           <button className="panel hud-ally-ico" onClick={() => actions.interactRival()} aria-label={`Aliado: ${w.name} · ${RISK[rival.risk].label}`} data-testid="hud-ally">
             <span className="hud-ally-spr"><MonsterSprite sprite={w.sprite} scale={1} /></span>
             <span className="hud-ally-risk"><RiskBadge risk={rival.risk} size={14} /></span>
+            <span className="hud-ally-num" data-testid="hud-ally-hp">{Math.max(0, Math.round(rival.hp))}</span>
             <span className="hud-ally-hp"><span style={{ width: `${Math.max(0, Math.min(100, rival.hp / w.stats.maxHp * 100))}%` }} /></span>
           </button>
         );
@@ -439,6 +442,7 @@ function AllyIcons() {
         return (
           <button className="panel hud-ally-ico" onClick={() => actions.interactMerc()} aria-label={`Aliado: ${m.name}`} data-testid="hud-merc">
             <span className="hud-ally-spr"><MonsterSprite sprite={m.sprite} scale={1} /></span>
+            <span className="hud-ally-num" data-testid="hud-merc-hp">{Math.max(0, Math.round(merc.hp))}</span>
             <span className="hud-ally-hp"><span style={{ width: `${Math.max(0, Math.min(100, merc.hp / mercBaseStats(m).maxHp * 100))}%` }} /></span>
           </button>
         );
@@ -617,8 +621,11 @@ function TalkPanel({ sprite, name, side, line, children, onClose, testId, nameTe
 }) {
   const layout = useLayout();
   const touch = layout !== 'desktop';
+  // 09/12: recién abierta, se ignoran los toques un instante: el que la abrió no debe pulsar ninguna elección
+  const opened = useRef(Date.now());
+  const guard = (e: React.SyntheticEvent) => { if (Date.now() - opened.current < TALK_GUARD_MS) { e.stopPropagation(); e.preventDefault(); } };
   return (
-    <div className={`talk-wrap fade-in ${touch ? 'talk-touch' : ''}`} data-modal onMouseDown={(e) => e.target === e.currentTarget && onClose?.()} data-testid={testId}>
+    <div className={`talk-wrap fade-in ${touch ? 'talk-touch' : ''}`} data-modal onClickCapture={guard} onMouseDownCapture={guard} onMouseDown={(e) => e.target === e.currentTarget && onClose?.()} data-testid={testId}>
       <div className="talk panel-gold">
         <TalkBust sprite={sprite} scale={layout === 'phone' ? 6 : 8} />
         <div className="talk-body">
@@ -635,6 +642,9 @@ function TalkPanel({ sprite, name, side, line, children, onClose, testId, nameTe
     </div>
   );
 }
+
+/** Tiempo (ms) en que una conversación recién abierta no hace caso a los toques. */
+const TALK_GUARD_MS = 400;
 
 /** Fila de elecciones del mismo ancho. */
 const TalkActs = ({ children }: { children: ReactNode[] }) => {
@@ -697,15 +707,33 @@ function DungeonStatus() {
     window.addEventListener('cr-drop-body', f); return () => window.removeEventListener('cr-drop-body', f);
   });
   const n = needsOf(exp.needs);
+  const hurtN = REGIONS.filter((r) => woundsOf(body, r).some((k) => k !== 'hurt' && k !== 'operated')).length;
+  const [side, setSide] = useState<'wounds' | 'bag'>(() => (hurtN ? 'wounds' : 'bag'));
+  // 09/12: interruptor cruz (heridas) / mochila en la cabecera, a la altura de Ordenar y ✕; con heridas abre por las heridas
+  const switcher = (
+    <IconSeg className="seg-switch" label="Ver" value={side} onChange={setSide} iconSize={24} options={[
+      { id: 'wounds', label: 'Heridas', icon: TAB_ICONS.estado, testId: 'status-side-wounds', badge: hurtN, alert: hurtN > 0 },
+      { id: 'bag', label: 'Mochila', node: <HudIcon name="bag" px={24} />, testId: 'status-side-bag' },
+    ]} />
+  );
+
   return (
-    <><StatusAlign on /><DunFrame title="Estado" testId="body-modal" closeId="body-close" closeKey="H"
-      top={!(layout === "desktop") && sel && !pick && <ItemActions loc={sel} mode="dungeon" onClear={() => setSel(null)} buttonsOnly />}
+    <><StatusAlign on /><DunFrame title="Estado" testId="body-modal" closeId="body-close" closeKey="H" noSort
+      top={<div className="flex items-center gap-2 min-w-0">{switcher}{!(layout === "desktop") && sel && !pick && side === 'bag' && <ItemActions loc={sel} mode="dungeon" onClear={() => setSel(null)} buttonsOnly />}</div>}
       sheet={phone && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={() => setSel(null)} compact stacked /></SheetDrawer>}>
         <div className="dun-col flex flex-col dstatus-left" data-testid="intendencia-status">
-          <div className="flex-1 min-h-0 flex items-center justify-center estado-doll"><BodyMap body={body} shown={shown} onPick={(r) => sel && apply(sel, r)} tall /></div>
+          <div className="flex-1 min-h-0 flex items-center justify-center estado-doll" style={{ visibility: 'hidden' }}><BodyMap body={body} shown={shown} onPick={(r) => sel && apply(sel, r)} tall /></div>
           <StatusNeeds body={body} needs={n} prep={exp.prep ?? null} eta={(k) => nextText(k, n, exp.body)} />
         </div>
-        <div className="dun-col" data-testid="dungeon-status-bag"><InvBagColumn sel={sel} setSel={setSel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} onOpen={phone ? (l) => { setSel(l); setSheet(true); } : undefined} /></div>
+        <div className="dun-col flex flex-col min-h-0" data-testid="dungeon-status-bag">
+          {/* 09/12: la mochila sigue montada debajo (oculta) para que la ventana y el cuerpo no cambien de tamaño al cambiar */}
+          <div className="relative flex-1 min-h-0 flex flex-col">
+            <div className="flex-1 min-h-0 flex flex-col" style={{ visibility: side === 'wounds' ? 'hidden' : undefined }} aria-hidden={side === 'wounds'}>
+              <InvBagColumn sel={sel} setSel={setSel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} onOpen={phone ? (l) => { setSel(l); setSheet(true); } : undefined} />
+            </div>
+            {side === 'wounds' && <div className="absolute inset-0 flex flex-col overflow-y-auto st-alerts-box"><StatusAlerts body={body} needs={n} pact={exp.pact ?? null} /></div>}
+          </div>
+        </div>
     </DunFrame></>
   );
 }
@@ -734,19 +762,28 @@ function RivalModal() {
   const conflict = useGame((s) => !!s.merc?.alive) && !allied && !tut && rival.disposition === 'neutral';
   const w = getWanderer(rival.who);
   const first = w.name.split(' ')[0];
+  const [askAtk, setAskAtk] = useState(false);
   return (
     <TalkPanel sprite={w.sprite} name={w.name} nameTestId="rival-name" lineTestId="rival-line" testId="rival-modal"
       side={<TalkRisk risk={rival.risk} />} onClose={onlyAlly ? undefined : () => actions.closeModal()} closeTestId="rival-close"
-      line={line ?? (allied ? `${first}: «¿Qué pasa? Mantén los ojos abiertos.»` : `${first} te observa, la mano cerca del arma. No parece hostil… todavía.`)}>
+      line={askAtk ? `¿Atacar a ${first}? Lucharéis hasta que uno caiga o huya.` : line ?? (allied ? `${first}: «¿Qué pasa? Mantén los ojos abiertos.»` : `${first} te observa, la mano cerca del arma. No parece hostil… todavía.`)}>
       {conflict ? <AllyChoice target={{ kind: 'rival', name: w.name, risk: rival.risk }} /> : (
+        askAtk ? (
+          <TalkActs>{[
+            <button key="y" className="btn btn-danger" onClick={() => { setAskAtk(false); actions.rivalAttack(); }} data-testid="rival-attack-yes">Sí, atacar a {first}</button>,
+            <button key="n" className="btn" onClick={() => setAskAtk(false)} data-testid="rival-attack-no">No</button>,
+          ]}</TalkActs>
+        ) : (
+        // 09/12: las elecciones peligrosas van a la izquierda, lejos del pulgar y del botón «Usar»
         <TalkActs>{[
-          !allied && <button key="a" className="btn btn-gold" onClick={() => actions.rivalPropose()} data-testid="rival-ally">Aliarse</button>,
+          !allied && !onlyAlly && <button key="x" className="btn btn-danger" onClick={() => setAskAtk(true)} data-testid="rival-attack">Atacar</button>,
+          allied && !tut && <button key="b" className="btn btn-danger" onClick={() => actions.askBetray()} data-testid="rival-betray">Traicionar</button>,
           !onlyAlly && <button key="t" className="btn" onClick={() => actions.rivalTalk()} data-testid="rival-talk">Hablar</button>,
           !allied && !onlyAlly && <button key="i" className="btn" onClick={() => actions.rivalIgnore()} data-testid="rival-ignore">Seguir tu camino</button>,
           allied && !tut && <button key="l" className="btn" onClick={() => actions.rivalLeave()} data-testid="rival-leave">Separar caminos</button>,
-          !allied && !onlyAlly && <button key="x" className="btn btn-danger" onClick={() => actions.rivalAttack()} data-testid="rival-attack">Atacar</button>,
-          allied && !tut && <button key="b" className="btn btn-danger" onClick={() => actions.askBetray()} data-testid="rival-betray">Traicionar</button>,
+          !allied && <button key="a" className="btn btn-gold" onClick={() => actions.rivalPropose()} data-testid="rival-ally">Aliarse</button>,
         ]}</TalkActs>
+        )
       )}
     </TalkPanel>
   );
@@ -765,9 +802,9 @@ function RivalDemand() {
       side={<b className="talk-amount" data-testid="rival-demand-plan">{m.amount} monedas</b>}
       line={<>{m.line}{pay.items.length > 0 && <span className="talk-note"> Te faltan monedas: se cobra el resto con {pay.items.map((x) => getItem(x.itemId).name).join(', ')}.</span>}{pay.short && <span className="talk-note"> Ni con todo llega: se lleva lo que tienes.</span>}</>}>
       <TalkActs>{[
-        <button key="p" className="btn btn-gold" onClick={() => actions.payRival()} data-testid="rival-pay">Pagar y cruzar</button>,
-        <button key="r" className="btn btn-danger" onClick={() => actions.refuseRival()} data-testid="rival-refuse">Negarte</button>,
         <button key="s" className="btn btn-danger" onClick={() => actions.confirmBetray()} data-testid="rival-strike">Atacarle</button>,
+        <button key="r" className="btn btn-danger" onClick={() => actions.refuseRival()} data-testid="rival-refuse">Negarte</button>,
+        <button key="p" className="btn btn-gold" onClick={() => actions.payRival()} data-testid="rival-pay">Pagar y cruzar</button>,
       ]}</TalkActs>
     </TalkPanel>
   );
@@ -820,27 +857,66 @@ function DungeonInventory() {
 
 /** Escritorio y tableta (Estado): la ficha de vida de arriba a la altura de la mochila; la línea de las necesidades a la del
  *  bolsillo y las necesidades centradas entre esa línea y el final de la barra de carga. */
+function statusFit() {
+  const root = document.querySelector('[data-testid=body-modal]'); if (!root) return;
+  const left = root.querySelector('.dstatus-left') as HTMLElement | null, doll = root.querySelector('.estado-doll') as HTMLElement | null;
+  const needs = root.querySelector('.estado-needs') as HTMLElement | null, bag = root.querySelector('[data-testid=bag-grid] .slot') as HTMLElement | null;
+  const pocket = root.querySelector('[data-testid=pocket-row]') as HTMLElement | null, bar = root.querySelector('.dun-bagcol > :last-child') as HTMLElement | null;
+  const head = root.querySelector('[data-testid=body-row-head]') as HTMLElement | null;
+  // 09/12: el interruptor empieza en la primera casilla de la mochila y la ✕ acaba en la última (alineados en vertical)
+  const sw = root.querySelector('.seg-switch') as HTMLElement | null, cl = root.querySelector('.dun-close') as HTMLElement | null, gridR = root.querySelector('[data-testid=bag-grid]') as HTMLElement | null;
+  if (sw && cl && gridR && bar) {
+    sw.style.transform = ''; cl.style.transform = '';
+    const g = gridR.getBoundingClientRect(), bb2 = bar.getBoundingClientRect(), pk2 = pocket?.getBoundingClientRect();
+    const L = Math.min(g.left, bb2.left), R = Math.max(g.right, bb2.right, pk2?.right ?? 0);
+    sw.style.transform = `translateX(${Math.round(L - sw.getBoundingClientRect().left)}px)`;
+    cl.style.transform = `translateX(${Math.round(R - cl.getBoundingClientRect().right)}px)`;
+  }
+  // 09/12: la zona de avisos encaja justo con el contorno de la mochila (de su primera casilla a la barra de carga)
+  const box = root.querySelector('.st-alerts-box') as HTMLElement | null, grid = root.querySelector('[data-testid=bag-grid]') as HTMLElement | null;
+  if (box && grid && bar && box.offsetParent) {
+    const o = box.offsetParent.getBoundingClientRect(), g = grid.getBoundingClientRect(), b = bar.getBoundingClientRect(), pk = pocket?.getBoundingClientRect();
+    const w = `${Math.max(g.right, b.right, pk?.right ?? 0) - Math.min(g.left, b.left)}px`;
+    const st = box.style;
+    st.setProperty('inset', 'auto', 'important'); st.setProperty('left', `${Math.min(g.left, b.left) - o.left}px`, 'important'); st.setProperty('top', `${g.top - o.top}px`, 'important');
+    for (const k of ['width', 'min-width', 'max-width']) st.setProperty(k, w, 'important');
+    st.setProperty('height', `${b.bottom - g.top}px`, 'important');
+  }
+  if (!left || !doll || !needs || !bag || !pocket || !bar || !head) return;
+  const lt = left.getBoundingClientRect().top, pt = pocket.getBoundingClientRect().top + 6, bb = bar.getBoundingClientRect().bottom;
+  needs.style.height = `${bb - pt - 4}px`; needs.style.paddingTop = '12px';
+  doll.style.flex = 'none'; doll.style.padding = '0'; doll.style.transform = '';
+  doll.style.height = `${pt - lt}px`;
+  const d = head.getBoundingClientRect().top - bag.getBoundingClientRect().top;
+  doll.style.transform = `translateY(${-d}px)`;
+}
+
 function StatusAlign({ on }: { on: boolean }) {
+  // Se reajusta en cada pintado (la mochila puede cambiar de tamaño)
   useLayoutEffect(() => {
     if (!on) return;
-    const fit = () => {
-      const root = document.querySelector('[data-testid=body-modal]'); if (!root) return;
-      const left = root.querySelector('.dstatus-left') as HTMLElement | null, doll = root.querySelector('.estado-doll') as HTMLElement | null;
-      const needs = root.querySelector('.estado-needs') as HTMLElement | null, bag = root.querySelector('[data-testid=bag-grid] .slot') as HTMLElement | null;
-      const pocket = root.querySelector('[data-testid=pocket-row]') as HTMLElement | null, bar = root.querySelector('.dun-bagcol > :last-child') as HTMLElement | null;
-      const head = root.querySelector('[data-testid=body-row-head]') as HTMLElement | null;
-      if (!left || !doll || !needs || !bag || !pocket || !bar || !head) return;
-      const lt = left.getBoundingClientRect().top, pt = pocket.getBoundingClientRect().top + 6, bb = bar.getBoundingClientRect().bottom;
-      needs.style.height = `${bb - pt - 4}px`; needs.style.paddingTop = '12px';
-      doll.style.flex = 'none'; doll.style.padding = '0'; doll.style.transform = '';
-      doll.style.height = `${pt - lt}px`;
-      const d = head.getBoundingClientRect().top - bag.getBoundingClientRect().top;
-      doll.style.transform = `translateY(${-d}px)`;
-    };
-    fit(); const t = window.setTimeout(fit, 80);
-    window.addEventListener('resize', fit);
-    return () => { window.clearTimeout(t); window.removeEventListener('resize', fit); };
+    statusFit();
+    window.addEventListener('resize', statusFit);
+    return () => window.removeEventListener('resize', statusFit);
   });
+  // 09/12: el cuerpo se enseña ya colocado: al abrir se ajusta en cada fotograma hasta que su medida no cambia.
+  // Solo al montarse (antes se reiniciaba con cada pintado y, con el reloj de la mazmorra, tardaba en aparecer).
+  useLayoutEffect(() => {
+    if (!on) return;
+    const show = () => { const d = document.querySelector('[data-testid=body-modal] .estado-doll') as HTMLElement | null; if (d) d.style.visibility = 'visible'; };
+    let last = '', same = 0, frames = 0, raf = 0;
+    const settle = () => {
+      statusFit();
+      const h = document.querySelector('[data-testid=body-modal] [data-testid=body-row-head]')?.getBoundingClientRect();
+      const key = h ? `${Math.round(h.width)}x${Math.round(h.height)}` : '';
+      same = key && key === last ? same + 1 : 0; last = key;
+      if (same >= 2 || ++frames > 20) { show(); return; }
+      raf = requestAnimationFrame(settle);
+    };
+    raf = requestAnimationFrame(settle);
+    const t = window.setTimeout(show, 350);
+    return () => { cancelAnimationFrame(raf); window.clearTimeout(t); };
+  }, [on]);
   return null;
 }
 
@@ -914,7 +990,7 @@ function DropOutConfirm() {
   );
 }
 
-function DunFrame({ title, testId, closeId, closeKey, children, top, sheet, cls = '', onClose = () => actions.closeModal() }: { /** Clase extra de la ventana (botín: `dun-loot`). */ cls?: string; title: string; testId: string; closeId: string; closeKey: string; children: ReactNode; onClose?: () => void; /** Acciones del objeto elegido, en la cabecera junto a Ordenar y ✕. */ top?: ReactNode; /** Cajón de la ficha (móvil). */ sheet?: ReactNode }) {
+function DunFrame({ title, testId, closeId, closeKey, children, top, sheet, cls = '', noSort = false, onClose = () => actions.closeModal() }: { /** 09/12: sin «Ordenar» (Estado). */ noSort?: boolean; /** Clase extra de la ventana (botín: `dun-loot`). */ cls?: string; title: string; testId: string; closeId: string; closeKey: string; children: ReactNode; onClose?: () => void; /** Acciones del objeto elegido, en la cabecera junto a Ordenar y ✕. */ top?: ReactNode; /** Cajón de la ficha (móvil). */ sheet?: ReactNode }) {
   const layout = useLayout();
   // Misma rejilla que el cuerpo: el título sobre la columna izquierda; sobre la mochila, las acciones (desde su primera casilla)
   // y Ordenar (hasta su última casilla); en el móvil, ✕ queda encima del bolsillo.
@@ -922,7 +998,7 @@ function DunFrame({ title, testId, closeId, closeKey, children, top, sheet, cls 
     <div className="dun-head mb-3 shrink-0"><h2 className="panel-title text-xl shrink-0 self-center">{title}</h2>
       <div className="flex gap-2 items-center min-w-0">
         <div className="dun-top min-w-0 flex-1">{top}</div>
-        <button className="btn icon-btn shrink-0" style={{ minWidth: 44, minHeight: 44 }} onClick={() => { actions.groupGold('backpack'); actions.sortContainer('backpack'); }} aria-label="Ordenar la mochila" title="Ordenar: agrupa el oro y ordena la mochila" data-testid="btn-sort-bag"><PixelIcon rows={SORT_ICON} size={24} color="currentColor" /></button>
+        {!noSort && <button className="btn icon-btn shrink-0" style={{ minWidth: 44, minHeight: 44 }} onClick={() => { actions.groupGold('backpack'); actions.sortContainer('backpack'); }} aria-label="Ordenar la mochila" title="Ordenar: agrupa el oro y ordena la mochila" data-testid="btn-sort-bag"><PixelIcon rows={SORT_ICON} size={24} color="currentColor" /></button>}
         <button className="btn icon-btn shrink-0 dun-close" style={{ minWidth: 44, minHeight: 44 }} onClick={onClose} aria-label={`Cerrar (${closeKey} o Escape)`} title={`Cerrar · ${closeKey}`} data-testid={closeId}>✕</button></div></div>
   );
   const phone = layout === 'phone';

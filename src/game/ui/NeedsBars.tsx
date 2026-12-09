@@ -52,20 +52,38 @@ export function needState(need: Need, v: number): string {
 }
 
 /** Tira del HUD: tres barras finas con su abreviatura; parpadea la que penaliza. */
-export function NeedsStrip({ needs, testId = 'hud-needs', extra }: { needs: Needs; testId?: string; extra?: React.ReactNode }) {
+export function NeedsStrip({ needs, testId = 'hud-needs', extra, bare = false }: { needs: Needs; testId?: string; extra?: React.ReactNode; /** 09/12 (HUD): sin números; en rojo y parpadeando por debajo de 30 */ bare?: boolean }) {
   return (
-    <div className="needs-strip" data-testid={testId}>
+    <div className={`needs-strip ${bare ? 'bare' : ''}`} data-testid={testId}>
       {NEEDS.map((k) => {
         const v = needs[k], l = needLevel(v);
         return (
           <div key={k} className={`needs-cell ${l}`} title={`${needState(k, v)}: ${Math.floor(v)} / 100`} data-testid={`hud-need-${k}`}>
-            <span className="needs-ico" aria-label={SHORT[k]}><span style={{ color: NEED_COLOR[k] }}><HudIcon name={k} px={12} /></span><b className={l === 'ok' ? 'ok' : ''}>{Math.floor(v)}</b></span>
+            <span className="needs-ico" aria-label={SHORT[k]}><span style={{ color: NEED_COLOR[k] }}><HudIcon name={k} px={12} /></span>{!bare && <b className={l === 'ok' ? 'ok' : ''}>{Math.floor(v)}</b>}</span>
             <NeedBar v={v} color={NEED_COLOR[k]} />
           </div>
         );
       })}
       {extra}
     </div>
+  );
+}
+
+/**
+ * 09/12 (HUD): la supervivencia solo aparece cuando penaliza (30 o menos): un aviso por necesidad, con su icono y el %.
+ * Al tocarlo se abre Estado.
+ */
+export function NeedsAlert({ needs, onOpen }: { needs: Needs; onOpen: () => void }) {
+  const low = NEEDS.filter((k) => needLevel(needs[k]) !== 'ok');
+  if (!low.length) return null;
+  return (
+    <span className="needs-alert" data-testid="hud-needs">
+      {low.map((k) => (
+        <button key={k} className={`needs-alert-b ${needLevel(needs[k])}`} onClick={onOpen} title={`${needState(k, needs[k])}: ${Math.floor(needs[k])} / 100`} data-testid={`hud-need-${k}`}>
+          <span style={{ color: NEED_COLOR[k] }}><HudIcon name={k} px={12} /></span>{Math.floor(needs[k])} %
+        </button>
+      ))}
+    </span>
   );
 }
 

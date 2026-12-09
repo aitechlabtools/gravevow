@@ -15,6 +15,8 @@ export const RESCUE_DISCOUNT = 0.5;
 
 /** Probabilidad de encontrar a un prisionero en una expedición (si no llevas mercenario). */
 export const CAPTIVE_CHANCE = 0.35;
+/** 09/12: probabilidad de cruzarte con un mercenario que ya liberaste, explorando por su cuenta (si no sale otro errante). */
+export const FREE_EXPLORER_CHANCE = 0.3;
 
 /** Pociones que lleva un mercenario a cada expedición. */
 export const MERC_POTIONS = 2;

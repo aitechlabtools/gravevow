@@ -12,6 +12,10 @@ export function PillBar<T extends string>({ tabs, active, onChange }: { tabs: Pi
   const ref = useRef<HTMLElement>(null);
   const full = useRef(0);
   const [tight, setTight] = useState(false);
+  // 09/12: si ni así caben (móvil con una pestaña de nombre largo activa, p. ej. «Habilidades»), la activa también va solo con su
+  // icono; si no, la última pestaña quedaba fuera de la vista, cortada por el oro.
+  const tightW = useRef(0);
+  const [bare, setBare] = useState(false);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
@@ -23,7 +27,9 @@ export function PillBar<T extends string>({ tabs, active, onChange }: { tabs: Pi
       return kids.reduce((a, k) => a + k.offsetWidth, 0) + gap * Math.max(0, kids.length - 1);
     };
     const check = () => {
-      if (!el.classList.contains('tight')) full.current = el.scrollWidth;
+      if (el.classList.contains('bare')) { /* sin nombres: no sirve para medir */ }
+      else if (!el.classList.contains('tight')) full.current = tightW.current = el.scrollWidth;
+      else if (!el.classList.contains('bare')) tightW.current = el.scrollWidth;
       const bar = el.parentElement;
       let avail = el.clientWidth;
       if (bar) {
@@ -32,17 +38,23 @@ export function PillBar<T extends string>({ tabs, active, onChange }: { tabs: Pi
           - used(el.previousElementSibling) - used(el.nextElementSibling);
       }
       setTight(full.current > avail + 1);
+      setBare(tightW.current > avail + 1);
     };
+    tightW.current = 0;
     check();
+    // Las medidas cambian al cargar las fuentes y al aplicar «tight» (el ancho de la barra no siempre cambia): se vuelve a medir
+    const raf = requestAnimationFrame(() => requestAnimationFrame(check));
+    document.fonts?.ready.then(check).catch(() => {});
     const ro = new ResizeObserver(check);
     ro.observe(el);
     if (el.parentElement) ro.observe(el.parentElement);
-    return () => ro.disconnect();
+    for (const k of [el.previousElementSibling, el.nextElementSibling]) if (k) ro.observe(k);
+    return () => { ro.disconnect(); cancelAnimationFrame(raf); };
   }, [tabs.length, active]);
   return (
-    <nav ref={ref} className={`ui-pills ${tight ? 'tight' : ''}`} role="tablist" aria-label="Secciones del refugio">
+    <nav ref={ref} className={`ui-pills ${tight ? 'tight' : ''} ${bare ? 'bare' : ''}`} role="tablist" aria-label="Secciones del refugio">
       {tabs.map((t) => (
-        <button key={t.id} role="tab" aria-label={`${t.label}${t.badge ? `, ${t.badge} ${t.badgeLabel ?? 'listas'}` : ''}${t.dot ? ', novedad por ver' : ''}`} aria-selected={t.id === active} className={`pill ${t.id === active ? 'on' : ''}`} title={tight && t.id !== active ? t.label : undefined}
+        <button key={t.id} role="tab" aria-label={`${t.label}${t.badge ? `, ${t.badge} ${t.badgeLabel ?? 'listas'}` : ''}${t.dot ? ', novedad por ver' : ''}`} aria-selected={t.id === active} className={`pill ${t.id === active ? 'on' : ''}`} title={bare || (tight && t.id !== active) ? t.label : undefined}
           onClick={() => onChange(t.id)} data-testid={`tab-${t.id}`}>
           {TAB_ICONS[t.id] && <PixelIcon rows={TAB_ICONS[t.id]} size={24} color={t.id === active ? '#1a1206' : 'currentColor'} />}
           <span className="pill-lbl">{t.label}</span>

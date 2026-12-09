@@ -1,5 +1,6 @@
 // Elige quién baja: los 4 huecos de personaje. Tocar uno entra al refugio con él; los vacíos crean uno nuevo.
 // Borrar pide escribir el nombre (doble confirmación) y avisa de que se pierde todo lo suyo, salvo la página «Compartido».
+import { LevelBadge } from '../kit/LevelBadge';
 import { className } from '../../../core/gender';
 import { useEffect, useState } from 'react';
 import { actions, useGame, type RosterEntry } from '../../state/store';
@@ -82,8 +83,8 @@ function HeroCard({ r, active, sc, onDelete }: { r: RosterEntry; active: boolean
           <span className="ch-hero"><HeroSprite classId={r.classId} appearance={r.appearance} equipment={r.equipment} skin={r.skin} scale={sc} animate={hover} /></span>
           <span className="ch-base" aria-hidden />
         </span>
-        <span className="ch-name">{r.name}</span>
-        <span className="ch-class">{className(r.classId, r.appearance.sex)} · Nv {r.level}</span>
+        <span className="ch-name inline-flex items-center justify-center gap-2"><LevelBadge level={r.level} size="sm" />{r.name}</span>
+        <span className="ch-class">{className(r.classId, r.appearance.sex)}</span>
         <Record r={r.record} slot={r.slot} />
         <span className="ch-foot"><GoldAmount value={r.gold} /><span className="text-stone-400">{lastPlayedLabel(r.lastPlayedAt)}</span></span>
       </button>

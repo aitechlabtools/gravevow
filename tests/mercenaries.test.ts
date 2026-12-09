@@ -1,9 +1,12 @@
+import { getWanderer } from '../src/core/data/wanderers';
+import { initialRival, proposeAlliance } from '../src/core/social';
+import { makeRng } from '../src/core/rng';
 import { withGold } from './helpers';
 import { describe, expect, it } from 'vitest';
 import { MERCENARIES, MERC_ORDER, captivesOf } from '../src/core/data/mercenaries';
 import { SKILLS } from '../src/core/data/skills';
 import { MONSTER_SPECS } from '../src/shared/art';
-import { captiveCandidate, contractPrice, hire, hireBlock, mercCombatant, mercForExpedition, rescuedMerc, settleMerc, dismiss } from '../src/core/mercenaries';
+import { captiveCandidate, freeExplorers, markRescued, contractPrice, hire, hireBlock, mercCombatant, mercForExpedition, rescuedMerc, settleMerc, dismiss } from '../src/core/mercenaries';
 import { createProfile, sanitizeProfile } from '../src/core/profile';
 import { generateDungeon, validateDungeon } from '../src/core/dungeonGen';
 import { createCombat, runAITurn, currentActor } from '../src/core/combat';
@@ -39,7 +42,7 @@ describe('Mercenarios', () => {
   it('el rango de Grizk limita a quién puedes contratar; los prisioneros, solo si los rescataste', () => {
     const p = base();
     expect(hireBlock(p, MERCENARIES.lysa)).toMatch(/Conocido/);
-    expect(hireBlock(p, MERCENARIES.tobias)).toMatch(/Rescátalo/);
+    expect(hireBlock(p, MERCENARIES.tobias)).toMatch(/Rompe sus cadenas/);
     expect(hire(p, 'lysa', 1, 'aggressive').ok).toBe(false);
     const r = hire(p, 'bram', 3, 'cautious');
     expect(r.ok).toBe(true);
@@ -66,11 +69,14 @@ describe('Mercenarios', () => {
     expect(end.note).toMatch(/terminado/);
   });
 
-  it('rescatar: si extraes con él vivo se desbloquea con descuento; si no, se pierde', () => {
+  it('rescatar: liberado queda desbloqueado con descuento aunque caiga o no extraigas (09/12)', () => {
     const p = base();
     const ms = rescuedMerc('tobias');
-    expect(settleMerc(p, ms, false).profile.mercsRescued).toEqual([]);
-    expect(settleMerc(p, { ...ms, alive: false }, true).profile.mercsRescued).toEqual([]);
+    expect(settleMerc(p, ms, false).profile.mercsRescued).toEqual(['tobias']);
+    expect(settleMerc(p, { ...ms, alive: false }, true).profile.mercsRescued).toEqual(['tobias']);
+    expect(markRescued(p, 'tobias').mercDiscounts).toContain('tobias');
+    expect(freeExplorers(markRescued(p, 'tobias'), 'mazmorra')).toEqual(['tobias']);
+    expect(freeExplorers({ ...markRescued(p, 'tobias'), contract: { mercId: 'tobias', left: 1, stance: 'cautious' } }, 'mazmorra')).toEqual([]);
     const ok = settleMerc(p, ms, true).profile;
     expect(ok.mercsRescued).toContain('tobias');
     expect(hireBlock(ok, MERCENARIES.tobias)).toBeNull();
@@ -79,6 +85,11 @@ describe('Mercenarios', () => {
     if (!h.ok) throw new Error(h.error);
     expect(h.profile.mercDiscounts).not.toContain('tobias');
     expect(captiveCandidate(ok, 'mazmorra')).toBeNull();
+    // El liberado explora por su cuenta: se porta como errante que nunca traiciona
+    const w = getWanderer('merc:tobias');
+    expect(w.name).toBe(MERCENARIES.tobias.name);
+    const al = proposeAlliance({ ...initialRival('merc:tobias', 'kael'), chance: 1 }, makeRng(1), 0, 0);
+    expect(al.rival.traitor).toBe(false);
     expect(captiveCandidate(p, 'cripta')).toBe('mirra');
     // Con contrato también puede salir: solo cabe un aliado y se decide en la conversación (13/11)
     expect(captiveCandidate({ ...p, contract: { mercId: 'bram', left: 1, stance: 'cautious' } }, 'mazmorra')).toBe('tobias');

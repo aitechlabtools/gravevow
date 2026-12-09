@@ -25,9 +25,9 @@ import { ROB_ITEMS, SHARE_FAIR_RATIO, SHARE_SINGLE_MIN_RARITY, GRIZK_REP, KAEL_T
 const rarityRank = (r: string) => RARITY_ORDER.indexOf(r as (typeof RARITY_ORDER)[number]);
 import { bus } from './bus';
 import { bestPick, mineYield, wearPick, type VeinId } from '../../core/mining';
-import { captiveCandidate, mercBaseStats, mercForExpedition, rescuedMerc, settleMerc } from '../../core/mercenaries';
+import { captiveCandidate, freeExplorers, markRescued, mercBaseStats, mercForExpedition, rescuedMerc, settleMerc } from '../../core/mercenaries';
 import { getMerc } from '../../core/data/mercenaries';
-import { CAPTIVE_CHANCE } from '../../config/contracts';
+import { CAPTIVE_CHANCE, FREE_EXPLORER_CHANCE } from '../../config/contracts';
 import { CRYPTS_OF_UMBRAVEL } from '../../core/dungeon';
 import { generateDungeon } from '../../core/dungeonGen';
 import { sfx } from '../audio';
@@ -68,6 +68,12 @@ export const expeditionActions = {
     const first = p.stats.expeditions === 0;
     const enc = first ? { who: 'kael', risk: 'kael' as const, hostile: false, kaelStreak: p.kael.missStreak } : rollEncounter(makeRng(seed ^ 0x7a31), sub, p.kael.missStreak);
     if (dev.forceKael && sub.zone === 'mazmorra') Object.assign(enc, { who: 'kael', risk: 'kael', hostile: false, kaelStreak: 0 });
+    // 09/12: un mercenario que ya liberaste puede aparecer explorando por su cuenta, como los errantes (se fía de ti)
+    if (!first && !enc.who) {
+      const free = freeExplorers(p, zoneId);
+      const er = makeRng(seed ^ 0x3e1a);
+      if (free.length && er.chance(FREE_EXPLORER_CHANCE)) Object.assign(enc, { who: `merc:${free[er.int(0, free.length - 1)]}`, risk: 'kael', hostile: false });
+    }
     if (dev.forceWanderer) Object.assign(enc, { who: dev.forceWanderer, hostile: !!dev.forceHostile });
     const dungeon = first ? CRYPTS_OF_UMBRAVEL : generateDungeon(seed, { zone: zoneId, subzone: sub.id, captive, wanderer: !!enc.who });
     // Seguro por bajada: se cobra al bajar y cubre solo esta incursión
@@ -583,7 +589,7 @@ export const expeditionActions = {
     if (!s.expedition) return;
     const m = getMerc(mercId);
     set({
-      modal: null,
+      modal: null, ...(s.profile ? { profile: markRescued(s.profile, mercId) } : {}),
       expedition: { ...s.expedition, released: [...(s.expedition.released ?? []), mercId], grizkRep: (s.expedition.grizkRep ?? 0) + GRIZK_REP.releaseCaptive, grizkNote: s.expedition.grizkNote ?? `Grizk: «Me han dicho que soltaste a ${m.name.split(' ')[0]}. Eso no se olvida.»` },
     });
     sfx('equip');

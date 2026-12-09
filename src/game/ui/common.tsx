@@ -91,10 +91,11 @@ export function Toasts() {
   // En resultados tampoco: lo que pasó en la expedición ya está resumido en la propia pantalla (fase 6, P-17)
   if (inCombat || inSummary) return null;
   // En la mazmorra (ordenador), encima del botón de poción para no taparlo
-  const place = touch ? 'top-16' : inDungeon ? 'bottom-[104px]' : 'bottom-4';
+  // 09/12: en la mazmorra con ratón, abajo a la izquierda (zona de avisos, lejos de la poción)
+  const place = touch ? 'right-4 top-16' : inDungeon ? 'left-4 bottom-4' : 'right-4 bottom-4';
   const color = { loot: 'border-gold text-gold', info: 'border-stone-500', danger: 'border-blood text-[#ff8a7a]', social: 'border-heal text-heal', good: 'border-heal' };
   return (
-    <div className={`absolute right-4 ${place} z-[60] flex flex-col gap-2 w-80 max-w-[45vw] pointer-events-none`} aria-live="polite">
+    <div className={`absolute ${place} z-[60] flex flex-col gap-2 w-80 max-w-[45vw] pointer-events-none`} aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id} className={`panel px-3 py-2 text-sm fade-in border-l-4 ${color[t.kind]} flex items-center gap-2`}>
           {t.icon && <img src={iconUrl(t.icon, 2)} width={24} height={24} className="pixelated" alt="" />}

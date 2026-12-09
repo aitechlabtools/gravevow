@@ -341,3 +341,4 @@ export function BodyPanel({ body, backpack, onTreat, onHeal, surgery, note, comb
     </div>
   );
 }
+

@@ -1,6 +1,6 @@
 // ════════════════════════════════════════════════════════════════════
 // Mercenarios de Garra Roja. Tres por zona: dos se contratan con rango,
-// el tercero solo aparece como prisionero en su zona (rescátalo y extrae con él).
+// el tercero solo aparece como prisionero en su zona (al romper sus cadenas queda libre para siempre y se puede contratar).
 // Las estadísticas son de nivel 1; crecen con el nivel del combate como Kael.
 // ════════════════════════════════════════════════════════════════════
 import type { Stats } from '../types';

@@ -99,7 +99,7 @@ export function talk(r: RivalState): { rival: RivalState; line: string } {
 export function proposeAlliance(r: RivalState, rng: Rng, now: number, goldNow: number): { rival: RivalState; accepted: boolean; line: string } {
   if (r.disposition !== 'neutral') return { rival: r, accepted: false, line: `${getWanderer(r.who).name} no parece dispuesto a escucharte.` };
   return {
-    rival: { ...r, disposition: 'allied', traitor: rng.chance(r.chance), alliedAt: now, goldAtJoin: goldNow },
+    rival: { ...r, disposition: 'allied', traitor: !r.who.startsWith('merc:') && rng.chance(r.chance), alliedAt: now, goldAtJoin: goldNow },
     accepted: true, line: getWanderer(r.who).lines.join,
   };
 }
@@ -184,7 +184,7 @@ export function playerAttacksNeutral(r: RivalState): RivalState {
 export function witnessBetrayal(r: RivalState, rng: Rng): RivalState {
   if (r.witnessed) return r;
   const chance = Math.min(1, r.chance + WITNESS_DISTRUST);
-  return { ...r, witnessed: true, chance, traitor: r.traitor || (r.disposition === 'allied' && rng.chance(WITNESS_DISTRUST)) };
+  return { ...r, witnessed: true, chance, traitor: r.traitor || (r.disposition === 'allied' && !r.who.startsWith('merc:') && rng.chance(WITNESS_DISTRUST)) };
 }
 
 /** Separar caminos con el errante aliado: se lleva ya su parte del oro encontrado desde que os aliasteis. */

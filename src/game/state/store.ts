@@ -47,7 +47,7 @@ import { getMini, STATION_FIRST_RECIPE, WELCOME_ID } from '../../core/data/tutor
 import { bus } from './bus';
 import { buySkin, equipSkin } from '../../core/skins';
 import { getSkin } from '../../core/data/skins';
-import { dismiss, hire, rescuedMerc, setStance, STANCE_NAME } from '../../core/mercenaries';
+import { dismiss, hire, markRescued, rescuedMerc, setStance, STANCE_NAME } from '../../core/mercenaries';
 import { getMerc } from '../../core/data/mercenaries';
 import type { MercStance } from '../../core/types';
 import { sfx, setAudio } from '../audio';
@@ -924,9 +924,10 @@ export const actions = {
     // Solo cabe un aliado: con alguien ya contigo se decide en la conversación (allyPart / allyBetray)
     if (s.merc?.alive || s.rival.disposition === 'allied') return invError('Solo cabe un aliado.');
     const m = getMerc(mercId);
-    set({ merc: rescuedMerc(mercId), modal: null });
+    // 09/12: liberado = liberado para siempre (ya no vuelve a salir encadenado)
+    set({ merc: rescuedMerc(mercId), modal: null, ...(s.profile ? { profile: markRescued(s.profile, mercId) } : {}) });
     sfx('equip');
-    toast(`${m.name} se une a ti. Extrae con vida para que llegue al refugio.`, 'good');
+    toast(`${m.name} se une a ti. Desde ya podrás contratarlo con Grizk.`, 'good');
     bus.emit('merc-changed');
   },
 

@@ -46,7 +46,7 @@ export function isUnlocked(p: Profile, m: MercDef): boolean {
 
 /** Motivo por el que aún no se puede contratar (o null si se puede). */
 export function hireBlock(p: Profile, m: MercDef): string | null {
-  if (m.captive && !p.mercsRescued.includes(m.id)) return 'Está prisionero en la mazmorra. Rescátalo y extrae con él.';
+  if (m.captive && !p.mercsRescued.includes(m.id)) return 'Está prisionero en la mazmorra. Rompe sus cadenas para poder contratarlo.';
   if (!m.captive && rankOf(p.reputation.grizk ?? 0) < m.rank) return `Necesitas el rango «${REP_RANKS[m.rank].name}» con Grizk.`;
   return null;
 }
@@ -129,23 +129,19 @@ export function settleMerc(p: Profile, ms: MercState | null, extracted: boolean)
   const m = getMerc(ms.id);
   // Separados por el camino: el rescatado sigue el suyo; el contratado vuelve sano, pero esa bajada del contrato se pierde
   if (ms.left === 'parted') {
-    if (ms.rescued) return { profile: p, note: `${m.name} siguió su propio camino. Volverá a aparecer prisionero en ${zoneLabel(m.zone)}.` };
+    if (ms.rescued) return { profile: markRescued(p, m.id), note: `${m.name} siguió su propio camino hasta el refugio. Puedes contratarlo con Grizk.` };
     if (!p.contract || p.contract.mercId !== m.id) return { profile: p, note: null };
     const left = p.contract.left - 1;
     return { profile: { ...p, contract: left > 0 ? { ...p.contract, left } : null }, note: `${m.name} volvió al Bastión por su cuenta: esa bajada del contrato se ha perdido.` };
   }
   if (ms.left === 'betrayed') {
-    if (ms.rescued) return { profile: p, note: null };
+    if (ms.rescued) return { profile: markRescued(p, m.id), note: null };
     return { profile: p.contract?.mercId === m.id ? { ...p, contract: null } : p, note: null };
   }
   if (ms.rescued) {
-    if (!ms.alive) return { profile: p, note: `${m.name} no sobrevivió. Volverá a aparecer prisionero en ${zoneLabel(m.zone)}.` };
-    if (!extracted) return { profile: p, note: `${m.name} se ha perdido contigo en la oscuridad. Volverá a aparecer prisionero.` };
-    if (p.mercsRescued.includes(m.id)) return { profile: p, note: null };
-    return {
-      profile: { ...p, mercsRescued: [...p.mercsRescued, m.id], mercDiscounts: [...p.mercDiscounts.filter((x) => x !== m.id), m.id] },
-      note: `${m.name} ha llegado al refugio. Ya puedes contratar sus servicios con Grizk (el primer contrato, a mitad de precio).`,
-    };
+    // 09/12: liberado = liberado para siempre; aunque caiga o no extraigas, llega al refugio por su cuenta
+    if (!ms.alive || !extracted) return { profile: markRescued(p, m.id), note: `${m.name} logró escapar malherido y llegó al refugio por su cuenta. Puedes contratarlo con Grizk.` };
+    return { profile: markRescued(p, m.id), note: `${m.name} ha llegado al refugio. Ya puedes contratar sus servicios con Grizk (el primer contrato, a mitad de precio).` };
   }
   if (!p.contract || p.contract.mercId !== m.id) return { profile: p, note: null };
   if (!ms.alive) return { profile: { ...p, contract: null }, note: `${m.name} ha muerto: el contrato se rompe.` };
@@ -154,8 +150,15 @@ export function settleMerc(p: Profile, ms: MercState | null, extracted: boolean)
   return { profile: { ...p, contract: { ...p.contract, left } }, note: null };
 }
 
-function zoneLabel(z: string): string {
-  return z === 'cripta' ? 'La Cripta' : z === 'infierno' ? 'El Infierno' : 'La Mazmorra';
+/** 09/12: al romper sus cadenas queda rescatado para siempre (no vuelve a salir prisionero); el primer contrato, a mitad de precio. */
+export function markRescued(p: Profile, mercId: string): Profile {
+  if (p.mercsRescued.includes(mercId)) return p;
+  return { ...p, mercsRescued: [...p.mercsRescued, mercId], mercDiscounts: [...p.mercDiscounts.filter((x) => x !== mercId), mercId] };
+}
+
+/** 09/12: mercenarios ya liberados que pueden aparecer explorando por su cuenta en una zona (no el que llevas contratado). */
+export function freeExplorers(p: Profile, zone: string): string[] {
+  return MERC_ORDER.map(getMerc).filter((m) => m.captive && m.zone === zone && p.mercsRescued.includes(m.id) && p.contract?.mercId !== m.id).map((m) => m.id);
 }
 
 /** Prisionero que puede aparecer en una zona: uno aún no rescatado. Si ya llevas aliado, decides en la conversación (solo cabe uno). */

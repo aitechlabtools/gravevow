@@ -10,6 +10,7 @@ import { readyQuestCount } from '../../core/quests';
 import { readyStations } from '../../core/refuge';
 import { xpForNextLevel } from '../../core/stats';
 import { HeroBust, GoldAmount } from './common';
+import { LevelBadge } from './kit/LevelBadge';
 import { SettingsModal } from './TitleScreen';
 import { sfx } from '../audio';
 import { FullscreenButton } from './FullscreenButton';
@@ -83,11 +84,11 @@ export function Lobby() {
           <div className={`nav-chip-txt min-w-0 ${layout === 'phone' ? 'w-[96px]' : 'w-28'} leading-tight`}>
             {layout === 'phone' ? <>
               {/* 04/12: en el móvil, nombre y nivel en una línea y la barra de experiencia más gruesa debajo */}
-              <div className="flex items-baseline gap-1.5 min-w-0"><span className="font-display text-xs truncate" data-testid="hero-name">{ch.name}</span><span className="text-[12px] text-gold shrink-0">Nv <span data-testid="hero-level">{ch.level}</span></span></div>
+              <div className="flex items-center gap-1.5 min-w-0"><span className="font-display text-xs truncate" data-testid="hero-name">{ch.name}</span><LevelBadge level={ch.level} size="sm" testId="hero-level" /></div>
               <div className="h-2 bg-stone-800 mt-1 border border-stone-700"><div className="h-full bg-arcane" style={{ width: `${xpPct}%` }} /></div>
             </> : <>
-            <div className="font-display truncate text-sm"><span data-testid="hero-name">{ch.name}</span> <span className="text-gold">▾</span></div>
-            <div className="text-[12px] text-stone-300 truncate">{`${className(ch.classId, ch.appearance.sex)} · Nv`} <span data-testid="hero-level">{ch.level}</span></div>
+            <div className="font-display truncate text-sm flex items-center gap-1.5"><LevelBadge level={ch.level} size="sm" testId="hero-level" /><span className="truncate" data-testid="hero-name">{ch.name}</span> <span className="text-gold">▾</span></div>
+            <div className="text-[12px] text-stone-300 truncate">{className(ch.classId, ch.appearance.sex)}</div>
             <div className="h-1 bg-stone-800 mt-1"><div className="h-full bg-arcane" style={{ width: `${xpPct}%` }} /></div>
             </>}
           </div>

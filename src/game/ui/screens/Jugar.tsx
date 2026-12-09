@@ -6,7 +6,7 @@ import { actions, useGame } from '../../state/store';
 import { ZONES, ZONE_ORDER, defaultSubzone, subzoneLock, zoneLock, type ZoneId } from '../../../core/data/zones';
 import { SUBZONE_ORDER, getSubzone, isSubzoneId, subzonesOf, type SubzoneDef, type SubzoneId } from '../../../core/data/subzones';
 import { overlevelPenalty } from '../../../config/subzones';
-import { Segmented } from '../kit';
+import { LevelBadge, Segmented } from '../kit';
 import { getEnemy } from '../../../core/data/enemies';
 import { getMerc } from '../../../core/data/mercenaries';
 import { pinnedQuests, questDef, questProgress } from '../../../core/quests';
@@ -80,7 +80,7 @@ export function Jugar({ onNavigate }: { onNavigate: (t: QuickTarget) => void }) 
       {/* Haz de luz y héroe en el centro; si hay un mercenario contratado, aparece a su lado */}
       <div className="beam" />
       <div className="absolute left-1/2 -translate-x-1/2 flex items-end" style={{ bottom: phone ? '11%' : '14%', gap: merc ? mercGap : 0 }} data-testid="play-heroes">
-        <Figure label={<><span className="text-gold mr-2">Nv {ch.level}</span>{ch.name}</>} scale={heroScale} phone={phone}>
+        <Figure label={<span className="inline-flex items-center gap-2"><LevelBadge level={ch.level} size="sm" />{ch.name}</span>} scale={heroScale} phone={phone}>
           <PlayerSprite scale={heroScale} />
         </Figure>
         {merc && (

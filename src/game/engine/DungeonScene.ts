@@ -1,3 +1,4 @@
+import { enemyDanger } from '../state/danger';
 import { FLYER_SPECS, TALL_DECOR } from '../../shared/art';
 import { getWanderer } from '../../core/data/wanderers';
 import { TUTORIAL_BLOCK, TUTORIAL_STEPS } from '../../core/data/tutorial';
@@ -130,6 +131,7 @@ export class DungeonScene extends Phaser.Scene {
 
   create() {
     activeScene = this;
+    if (/[?&]debug\b/.test(window.location.search)) (window as unknown as Record<string, unknown>).__SCENE__ = this;
     const st = getState();
     const ch = st.profile!.character;
     registerTextures(this, st.dungeon?.subzone);
@@ -536,9 +538,24 @@ export class DungeonScene extends Phaser.Scene {
     return !!s.combat || !!s.modal || s.suspended || s.screen !== 'dungeon';
   }
 
+  /** 09/12: calavera roja sobre los enemigos que, en peleas simuladas, te suelen ganar (uno por vuelta para no tirones). */
+  private dangerT = 0;
+  private dangerIdx = 0;
+  refreshDanger(dt: number) {
+    this.dangerT -= dt;
+    if (this.dangerT > 0 || !this.enemies.length) return;
+    this.dangerT = 0.25;
+    const e = this.enemies[this.dangerIdx++ % this.enemies.length];
+    if (e.dead) return;
+    const deadly = enemyDanger(e.id, e.enemyId) === 'deadly';
+    if (deadly && !e.marker) { e.marker = this.add.image(0, 0, 'skull_red').setDepth(99980).setVisible(e.sprite.visible); this.placeMob(e, 0); }
+    else if (!deadly && e.marker) { e.marker.destroy(); e.marker = undefined; }
+  }
+
   update(time: number, deltaMs: number) {
     const dt = Math.min(0.1, deltaMs / 1000);
     const paused = this.paused();
+    if (!paused) this.refreshDanger(dt);
 
     if (!paused) {
       // Tutorial: quieto hasta cumplir el paso (inventario, curarse)
@@ -1040,6 +1057,7 @@ export class DungeonScene extends Phaser.Scene {
       if (!e || e.dead) continue;
       if (p.outcome === 'victory' || p.killed.includes(id)) {
         e.dead = true;
+        e.marker?.destroy(); e.marker = undefined;
         this.tweens.add({ targets: [e.sprite, e.shadow], alpha: 0, duration: 500, onComplete: () => { e.sprite.destroy(); e.shadow.destroy(); } });
       } else if (p.outcome === 'fled') {
         e.x = e.homeX; e.y = e.homeY; e.target = null;

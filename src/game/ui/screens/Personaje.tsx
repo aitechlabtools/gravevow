@@ -17,7 +17,7 @@ import { pendingUnlocks, unlocksEarned } from '../../../core/classSkills';
 import { CLASS_UNLOCK_LEVELS, skillCost } from '../../../config/progression';
 import { PlayerSprite } from '../common';
 import { ActionIcon } from '../combatActions';
-import { Panel, usePixelScale } from '../kit';
+import { IconSeg, Panel, usePixelScale } from '../kit';
 import { HeroStats, classBoostOf } from '../HeroStats';
 import { useLayout } from '../../../config/ui';
 import { PixelIcon } from '../../../shared/community';
@@ -98,14 +98,7 @@ export function Personaje(_: { onStash?: () => void }) {
     const mode = stats ? 'hero' : 'skills';
     return (
       <div className="h-full grid" style={{ ...pad, gridTemplateColumns: 'auto minmax(0,1fr) minmax(0,1fr)' }} data-testid="screen-character">
-        <div className="al-vsw" role="tablist" aria-orientation="vertical" data-testid="character-seg">
-          {opts.map((o) => (
-            <button key={o.id} role="tab" aria-selected={mode === o.id} className={mode === o.id ? 'on' : ''} aria-label={o.label} title={o.label}
-              onClick={() => setStats(o.id === 'hero')} data-testid={`character-mode-${o.id}`}>
-              <PixelIcon rows={o.icon} size={22} color={mode === o.id ? '#1a1206' : 'currentColor'} />
-            </button>
-          ))}
-        </div>
+        <IconSeg vertical testId="character-seg" value={mode} onChange={(id) => setStats(id === 'hero')} options={opts.map((o) => ({ id: o.id as 'skills' | 'hero', label: o.label, icon: [...o.icon], testId: `character-mode-${o.id}` }))} />
         {mode === 'skills' ? <>
           <Panel className="min-h-0" bodyClassName="flex flex-col min-h-0" testId="character-skills"><SkillsBoard k={k} focus={focus} onFocus={pickFocus} earned={earned} tab={tab} onTab={pickTab} part="tiles" sel={csel} /></Panel>
           <Panel className="min-h-0" bodyClassName="flex flex-col min-h-0" testId="character-class"><SkillsBoard k={k} focus={focus} onFocus={pickFocus} earned={earned} tab={tab} onTab={pickTab} part="detail" sel={csel} /></Panel>
