@@ -117,6 +117,14 @@ const grabOf = (src: HTMLElement, x: number, y: number, size?: { w: number; h: n
 function drop(d: DragState, raw: string | null): boolean {
   if (!raw) return false;
   const t = JSON.parse(raw) as DropTarget;
+  // 11/12: desde el montón del aliado (reparto en curso): solo de vuelta al cofre o bolsa
+  if (d.from.kind === 'grid' && (d.from.container as string) === 'pile') {
+    const idx = d.from.index, lid = d.lootId;
+    if (!lid || t.type !== 'loc' || t.loc.kind !== 'grid' || t.loc.container !== 'loot') return false;
+    const st = (getState().modal as { session?: { pile?: ItemStack[] } } | null)?.session?.pile?.[idx];
+    if (d.split && st && st.qty > 1 && !st.gold) { splitAsk = { from: d.from, to: t.loc, itemId: d.itemId, lootId: lid }; emitSplit(); return true; }
+    actions.takeBackFromRival(lid, idx); return true;
+  }
   if (t.type === 'loc') {
     if (d.rot) return t.loc.kind === 'grid' && actions.dropRotated(d.from, t.loc, d.lootId ?? t.lootId);
     if (JSON.stringify(t.loc) === JSON.stringify(d.from)) return false;
@@ -188,6 +196,12 @@ function SplitDrop() {
   if (!ask || ask.from.kind !== 'grid') return null;
   const g = getState();
   const close = () => { splitAsk = null; emitSplit(); };
+  if ((ask.from.container as string) === 'pile' && ask.lootId) {
+    const lid = ask.lootId, idx = ask.from.index;
+    const st = (g.modal as { session?: { pile?: ItemStack[] } } | null)?.session?.pile?.[idx];
+    if (!st) { close(); return null; }
+    return <SplitPicker itemId={st.itemId} qty={st.qty} all title="Devolver al botín" onClose={close} onOk={(n) => actions.takeBackFromRival(lid, idx, n >= st.qty ? undefined : n)} />;
+  }
   // Desde un cofre o bolsa abierta: coger una parte (el resto se queda dentro)
   if (ask.lootId && ask.from.container === 'loot') {
     const lg = g.chests[ask.lootId] ?? g.bags[ask.lootId]?.grid;

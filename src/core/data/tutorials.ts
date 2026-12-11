@@ -107,7 +107,7 @@ export const MINI_TUTORIALS: MiniTutorial[] = [
   {
     id: 'tab.intendencia', topic: 'cuerpo', trigger: 'tab:estado', badge: 'tab-estado',
     steps: [
-      { text: 'Aquí ves tu **cuerpo** parte por parte y tus **necesidades**: saciedad, hidratación y descanso. Lo que te restan sale en **Atributos**, en rojo.', touch: 'Aquí ves tu **cuerpo** parte por parte y tus **necesidades**: saciedad, hidratación y descanso.', target: 'intendencia-status' },
+      { text: 'Aquí ves tu **cuerpo** parte por parte y tus **necesidades**: saciedad, hidratación y descanso. Lo que te restan sale en **Atributos**, en rojo. En el cuerpo, el relleno es la vida y el **contorno** la herida: naranja leve, rojo grave. Haz clic en una parte para ver sus heridas.', touch: 'Aquí ves tu **cuerpo** parte por parte y tus **necesidades**. El relleno es la vida y el **contorno** la herida: naranja leve, rojo grave. Toca una parte para ver sus heridas.', target: 'intendencia-status' },
       { text: 'Para curarte, elige una **cura** de la mochila o del almacén y toca la parte del cuerpo: se marcan las partes donde sirve. Con monedas, **Curar** te deja entero.', touch: 'Para curarte, toca una **cura** y luego la parte del cuerpo: se marcan las partes donde sirve. Con monedas, Hermana Vesper te deja entero.', target: 'intendencia-status' },
     ],
   },

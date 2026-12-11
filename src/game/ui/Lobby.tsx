@@ -80,7 +80,7 @@ export function Lobby() {
         {/* Retrato, nombre y experiencia. Tocarlo abre el cambio de personaje. En el móvil, más compacto */}
         <button className={`flex items-center shrink-0 text-left ${layout === 'phone' ? 'gap-1.5' : 'gap-2'}`} style={{ minHeight: 44, minWidth: 44 }} data-testid="nav-chip"
           onClick={() => { sfx('click'); setSwitcher(!switcher); }} aria-label="Cambiar de personaje" aria-expanded={switcher}>
-          <div className={`flex overflow-hidden bg-[#0d0c11] border-2 ${switcher ? 'border-gold' : 'border-stone-700'}`}><HeroBust size={layout === 'phone' ? 32 : 40} /></div>
+          <div className={`flex overflow-hidden bg-[#0d0c11] border-2 ${switcher ? 'border-gold' : 'border-stone-700'}`}>{/* 11/12: en escritorio, el busto ocupa del borde de arriba del rombo de nivel a la barra de experiencia */}<HeroBust size={layout === 'phone' ? 32 : 50} scale={layout === 'phone' ? undefined : 4} /></div>
           <div className={`nav-chip-txt min-w-0 ${layout === 'phone' ? 'w-[96px]' : 'w-28'} leading-tight`}>
             {layout === 'phone' ? <>
               {/* 04/12: en el móvil, nombre y nivel en una línea y la barra de experiencia más gruesa debajo */}

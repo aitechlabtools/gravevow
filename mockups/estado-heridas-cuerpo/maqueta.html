@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Estado · heridas y cuerpo</title>
+<style>
+body{margin:0;background:#0b0a0d;color:#e9e1cc;font-family:Georgia,serif;height:100vh;display:flex;align-items:center;justify-content:center}
+.win{background:#16151b;border:2px solid #8a6a1e;display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:20px;width:min(1100px,94vw);height:min(640px,90vh);box-sizing:border-box}
+h2{grid-column:1/3;margin:0;color:#e8b33a;font-size:20px;letter-spacing:.08em;text-transform:uppercase}
+.cap{grid-column:1/3;font:13px sans-serif;color:#a8a1b0;margin-top:-12px}
+.doll{display:flex;align-items:center;justify-content:center;min-height:0}
+svg{height:100%;max-height:100%}
+.list{display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.al{display:flex;align-items:center;gap:12px;padding:10px 12px;background:#121117;border:1px solid #3a3841;min-height:44px;box-sizing:border-box;cursor:pointer}
+.al.leve{border-color:#e8892b}.al.grave{border-color:#d23a3a}
+.al.sel{outline:2px solid #e8b33a;outline-offset:2px}
+.al .t{font-size:15px}.al .s{font:12px sans-serif;color:#c9c2b2}
+.ok{display:flex;align-items:center;gap:10px;padding:14px;border:1px solid #3f8f6a;color:#5fd19a;font-size:16px}
+.ico{image-rendering:pixelated}
+@media (max-height:500px){.win{padding:10px;gap:10px}h2{font-size:15px}.al{padding:4px 8px}.al .t{font-size:13px}}
+</style></head><body>
+<div class="win"><h2>Estado</h2><div class="cap" id="cap"></div><div class="doll" id="doll"></div><div class="list" id="list"></div></div>
+<script>
+const SIL={head:'283,4 317,4 329,18 327,46 313,58 287,58 273,46 271,18',thorax:'258,66 342,66 348,78 344,132 256,132 252,78',abdomen:'258,138 342,138 338,180 262,180',armR:'232,78 246,70 248,132 238,198 216,194 224,128',armL:'368,78 354,70 352,132 362,198 384,194 376,128',legR:'262,186 296,186 294,296 268,296 264,240',legL:'338,186 304,186 306,296 332,296 336,240'};
+const NAME={head:'Cabeza',thorax:'Tórax',abdomen:'Abdomen',armR:'Brazo derecho',armL:'Brazo izquierdo',legR:'Pierna derecha',legL:'Pierna izquierda'};
+const ICO={bleed:['...X...','..XXX..','.XXXXX.','XXXXXXX','XXXXXXX','.XXXXX.','..XXX..'],frac:['XX.....','XXX....','.XXX...','..X.X..','...XXX.','....XXX','.....XX']};
+const W={bleed1:['bleed','Sangrado leve','leve'],bleed2:['bleed','Sangrado grave','grave'],frac:['frac','Fractura','grave']};
+const COL={leve:'#e8892b',grave:'#d23a3a'};
+const q=new URLSearchParams(location.hash.slice(1));const mode=q.get('m')||'after';
+// w=legR:bleed1,legR:frac ; hp=legR:60 ; sel=wound index | part
+const wounds=(q.get('w')||'').split(',').filter(Boolean).map(x=>{const[r,k]=x.split(':');return{r,k}});
+const hp={};(q.get('hp')||'').split(',').filter(Boolean).forEach(x=>{const[r,v]=x.split(':');hp[r]=+v});
+const selW=q.get('sw'),selP=q.get('sp');
+document.getElementById('cap').textContent=q.get('cap')||'';
+const pxIcon=(rows,c,x,y,s)=>rows.map((row,j)=>[...row].map((ch,i)=>ch=='X'?`<rect x="${x+i*s}" y="${y+j*s}" width="${s}" height="${s}" fill="${c}"/>`:'').join('')).join('');
+const worst=r=>{const ws=wounds.filter(w=>w.r==r);if(!ws.length)return null;ws.sort((a,b)=>(W[b.k][2]=='grave')-(W[a.k][2]=='grave'));return{w:ws[0],n:ws.length}};
+let svg=`<svg viewBox="200 0 200 318" shape-rendering="crispEdges">`;
+for(const r in SIL){const pts=SIL[r].split(' ').map(p=>p.split(',').map(Number));const ys=pts.map(p=>p[1]),top=Math.min(...ys),bot=Math.max(...ys);
+ const pct=(hp[r]??100)/100;const base=pct>.75?'#6fae5a':pct>.4?'#e8892b':'#d23a3a';const lvl=bot-(bot-top)*pct;
+ const wr=mode=='after'?worst(r):null;const sev=wr?W[wr.w.k][2]:null;
+ let stroke=base,sw=1.5;if(sev){stroke=COL[sev];sw=sev=='grave'?3.5:2.2}
+ const selected=mode=='after'&&((selW!=null&&wounds[+selW]?.r==r)||selP==r);
+ svg+=`<clipPath id="c${r}"><polygon points="${SIL[r]}"/></clipPath><polygon points="${SIL[r]}" fill="#16141a"/><rect x="200" y="${lvl}" width="200" height="${bot-lvl+2}" fill="${base}" fill-opacity=".55" clip-path="url(#c${r})"/><polygon points="${SIL[r]}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+ if(selected)svg+=`<polygon points="${SIL[r]}" fill="none" stroke="#e8b33a" stroke-width="2" stroke-dasharray="4 3" transform="translate(0,0)" style="filter:drop-shadow(0 0 2px #e8b33a)"/>`;
+ if(wr){const cx=Math.round(pts.reduce((a,p)=>a+p[0],0)/pts.length),cy=Math.round(pts.reduce((a,p)=>a+p[1],0)/pts.length);const s=2,ic=ICO[W[wr.w.k][0]];
+  svg+=`<rect x="${cx-9}" y="${cy-9}" width="18" height="18" fill="#0b0a0d" fill-opacity=".85"/>`+pxIcon(ic,COL[sev],cx-7,cy-7,s);
+  if(wr.n>1)svg+=`<rect x="${cx+6}" y="${cy-13}" width="10" height="10" fill="#e8b33a"/><text x="${cx+11}" y="${cy-5}" font-size="9" text-anchor="middle" fill="#1a1208" font-family="sans-serif" font-weight="bold">${wr.n}</text>`;}
+}
+if(mode=='after')svg+=`<text x="281" y="313" font-size="11" fill="#8c8693" text-anchor="middle" font-family="sans-serif">D</text><text x="319" y="313" font-size="11" fill="#8c8693" text-anchor="middle" font-family="sans-serif">I</text>`;
+svg+='</svg>';document.getElementById('doll').innerHTML=svg;
+const L=document.getElementById('list');
+if(selP&&!wounds.some(w=>w.r==selP))L.innerHTML=`<div class="ok">✓ ${NAME[selP]} · Sana</div>`;
+else if(!wounds.length)L.innerHTML='<div class="ok">✓ Estás bien</div>';
+else L.innerHTML=wounds.map((w,i)=>{const[k,n,sev]=W[w.k];const ic=`<svg class="ico" width="28" height="28" viewBox="0 0 7 7" shape-rendering="crispEdges">${pxIcon(ICO[k],COL[sev],0,0,1)}</svg>`;
+ const sel=mode=='after'&&(selW==i||selP==w.r);return `<div class="al ${mode=='after'?sev:''} ${sel?'sel':''}">${ic}<div><div class="t">${NAME[w.r]} · ${n}</div><div class="s">${sev=='grave'?'Grave':'Leve'}</div></div></div>`}).join('');
+</script></body></html>

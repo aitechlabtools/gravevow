@@ -525,7 +525,9 @@ export class DungeonScene extends Phaser.Scene {
     m.shadow.setPosition(p.x, p.y);
     m.sprite.setDepth(depthAt(m.x, m.y) + 2);
     m.shadow.setDepth(depthAt(m.x, m.y) + 1);
-    m.marker?.setPosition(p.x, p.y - 26 * m.scale - m.lift).setDepth(99980);
+    // 11/12: el triángulo de aliado (textura pequeña) un píxel más arriba
+    const key = m.marker?.texture.key, ally = key === 'marker_ally' || key === 'risk_kael';
+    m.marker?.setPosition(p.x, p.y - 26 * m.scale - m.lift - (key === 'risk_kael' ? 3 : ally ? 1 : 0)).setDepth(99980);
     const flyer = m.tex in FLYER_SPECS;
     if (m.moving || flyer) m.animT += dt * (flyer ? 9 : 7);
     else m.animT = 0;

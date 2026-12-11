@@ -31,9 +31,8 @@ const FORMATS = [
     await p.screenshot({ path: `${OUT}/${f.name}-jugar.png` });
     await act('btn-zone-map');
     await p.screenshot({ path: `${OUT}/${f.name}-mapa.png` });
-    if (f.name === 'movil') { await act('zone-tabs-mazmorra').catch(() => {}); }
-    // Elegir una subzona fácil
-    if (f.name === 'movil') { const t = await p.$('[data-testid=zone-tabs] button'); if (t) { await t.tap(); await p.waitForTimeout(200); } }
+    // 11/12: primero la zona (tarjeta) y luego la subzona fácil
+    await act('zone-mazmorra');
     await act('sub-castillo');
     const easy = await p.$('[data-testid=zone-easy-note]');
     console.log(f.name, 'elige:', await p.textContent('[data-testid=zone-name]'), '· aviso fácil:', !!easy);

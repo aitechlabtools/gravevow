@@ -170,6 +170,8 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
     fit(); const ro = new ResizeObserver(fit); ro.observe(el); return () => ro.disconnect();
   }, [src]);
   const [phoneStat, setPhoneStat] = useState<'body' | 'attrs' | 'wounds'>('body');
+  // 11/12: parte elegida en el cuerpo (sin cura elegida): resalta sus avisos, y tocar un aviso resalta su parte
+  const [part, setPart] = useState<Region | null>(null);
   // ESTADO (escritorio): la mochila llena el ancho de su columna, como el almacén (casillas de hasta 80 px)
   const rightRef = useRef<HTMLDivElement | null>(null);
   const [rightW, setRightW] = useState(0);
@@ -246,7 +248,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
     const body = baseBody(profile);
     const pick = selStack && !isCover(selStack) && ['treat', 'heal'].includes(getItem(selStack.itemId).use?.kind ?? '') ? selStack.itemId : null;
     const shown = drag && !drag.lootId && ['treat', 'heal'].includes(getItem(drag.itemId).use?.kind ?? '') ? drag.itemId : pick;
-    const onPart = (r: Region) => { if (pick && sel && usefulOn(body, pick, r)) { actions.cureFrom(sel, r); clear(); } };
+    const onPart = (r: Region) => { if (pick && sel) { if (usefulOn(body, pick, r)) { actions.cureFrom(sel, r); clear(); } return; } setPart(part === r ? null : r); setPhoneStat('wounds'); };
     const openSheet = (l: Loc) => { setSel(l); setSheet(true); sfx('click'); }; // 06/12: doble toque abre la ficha, como en el Alijo
     const mode = shown ? 'body' : phoneStat; // con una cura elegida, siempre el cuerpo
     const sortNow = () => { const c = src === 'backpack' ? 'backpack' : 'stash'; actions.groupGold(c); actions.sortContainer(c); };
@@ -258,10 +260,10 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
           {mode === 'body' ? (
             <div className="flex-1 min-h-0 flex flex-col" data-testid="intendencia-status">
               <StatusTop body={body} />
-              <div className="flex-1 min-h-0 flex items-center justify-center estado-doll"><BodyMap body={body} shown={shown} onPick={onPart} /></div>
+              <div className="flex-1 min-h-0 flex items-center justify-center estado-doll"><BodyMap body={body} shown={shown} onPick={onPart} sel={part} /></div>
               <StatusNeeds body={body} />
             </div>
-          ) : mode === 'wounds' ? <div className="flex-1 min-h-0 overflow-y-auto scroll-thin pr-1" data-testid="estado-wounds"><StatusAlerts body={body} needs={needsOf(profile.needs)} pact={null} /></div>
+          ) : mode === 'wounds' ? <div className="flex-1 min-h-0 overflow-y-auto scroll-thin pr-1" data-testid="estado-wounds"><StatusAlerts body={body} needs={needsOf(profile.needs)} pact={null} sel={part} onSel={setPart} /></div>
           : <div className="flex-1 min-h-0 overflow-y-auto scroll-thin pr-1 al-stats-tight"><StatusAttrs body={body} /></div>}
         </div>
         <div className="panel ui-panel min-h-0 flex flex-col p-2 shrink-0" style={{ width: 'calc(44px * 8 + 28px)', ['--slot' as string]: '44px', ['--slot-big' as string]: '44px' }}>
@@ -345,20 +347,20 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
     const body = baseBody(profile);
     const pick = selStack && !isCover(selStack) && ['treat', 'heal'].includes(getItem(selStack.itemId).use?.kind ?? '') ? selStack.itemId : null;
     const shown = drag && !drag.lootId && ['treat', 'heal'].includes(getItem(drag.itemId).use?.kind ?? '') ? drag.itemId : pick;
-    const onPart = (r: Region) => { if (pick && sel && usefulOn(body, pick, r)) { actions.cureFrom(sel, r); clear(); } };
+    const onPart = (r: Region) => { if (pick && sel) { if (usefulOn(body, pick, r)) { actions.cureFrom(sel, r); clear(); } return; } setPart(part === r ? null : r); };
     return (
       <div className="h-full flex flex-col" data-testid="screen-estado" style={padX}>
         <div className="flex-1 min-h-0 grid" style={{ gridTemplateColumns: 'minmax(0,0.85fr) minmax(0,1.2fr) minmax(calc(8 * 44px + 60px),1fr)', gap: 'var(--gap)' }}>
           <div className="min-h-0 flex flex-col" style={{ gap: 'var(--gap)' }}>
             {/* 02/12: la columna izquierda en dos: Atributos y Heridas (resumen de lesiones con lo que las cura) */}
             <Panel title="Atributos" className="min-h-0 shrink-0" bodyClassName="overflow-y-auto scroll-thin" testId="alijo-hero"><StatusAttrs body={body} /></Panel>
-            <Panel title="Avisos" className="min-h-0 flex-1" bodyClassName="overflow-y-auto scroll-thin flex flex-col" testId="estado-wounds"><StatusAlerts body={body} needs={needsOf(profile.needs)} pact={null} /></Panel>
+            <Panel title="Avisos" className="min-h-0 flex-1" bodyClassName="overflow-y-auto scroll-thin flex flex-col" testId="estado-wounds"><StatusAlerts body={body} needs={needsOf(profile.needs)} pact={null} sel={part} onSel={setPart} /></Panel>
           </div>
           <Panel title="Estado" className="min-h-0" bodyClassName="min-h-0 flex flex-col">
             <div className="flex-1 min-h-0 flex flex-col estado-center" data-testid="intendencia-status">
               <StatusTop body={body} />
               <div className="flex-1 min-h-0 flex items-center justify-center estado-doll">
-                <BodyMap body={body} shown={shown} onPick={onPart} />
+                <BodyMap body={body} shown={shown} onPick={onPart} sel={part} />
               </div>
               <StatusNeeds body={body} />
             </div>

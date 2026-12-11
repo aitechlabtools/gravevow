@@ -82,7 +82,7 @@ function pendingOf(p: Profile, id: VendorId): { kind: 'quest' | 'rebuild' | 'upg
   const st = STATION_OF[id];
   if (!st) return null;
   const lvl = refugeOf(p)[st];
-  if (lvl < 3 && !upgradeBlock(p, st)) return lvl < 1 ? { kind: 'rebuild', text: 'Se puede reconstruir' } : { kind: 'upgrade', text: '▲ Mejora' };
+  if (lvl < 3 && !upgradeBlock(p, st)) return lvl < 1 ? { kind: 'rebuild', text: 'Reconstruir' } : { kind: 'upgrade', text: '▲ Mejora' };
   return null;
 }
 

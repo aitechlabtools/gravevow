@@ -55,11 +55,11 @@ export function registerTextures(scene: Phaser.Scene, subzone?: string) {
   add('glow_violet', Art.drawGlow(96, 'rgba(180,110,255,0.6)'));
   add('glow_kael', Art.drawGlow(56, 'rgba(110,240,160,0.55)'));
   add('mote', Art.drawGlow(4, 'rgba(255,230,200,0.9)'));
-  add('marker_ally', Art.drawMarker('#5fd19a'));
+  add('marker_ally', Art.drawMarker('#5fd19a', true));
   add('marker_neutral', Art.drawMarker(PAL.gold2));
   add('marker_hostile', Art.drawMarker(PAL.threat2));
   // Triángulos de riesgo de los mercenarios errantes (config/wanderers.ts)
-  add('risk_kael', Art.drawRiskMarker('#5fd19a', 'check'));
+  add('risk_kael', Art.drawRiskMarker('#5fd19a', 'none'));
   add('risk_low', Art.drawRiskMarker('#e8913a', 'one'));
   add('risk_mid', Art.drawRiskMarker('#e8913a', 'two'));
   add('risk_high', Art.drawRiskMarker('#c4283b', 'skull'));

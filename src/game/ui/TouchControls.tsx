@@ -25,11 +25,6 @@ function useGameButton(fire: () => void) {
   };
 }
 
-/** Lo que hará «Usar», en una palabra (el verbo): «Hablar con tu aliado Kael» → «Hablar»; «Abrir la puerta» → «Abrir». */
-function shortPrompt(p: string): string {
-  return p.split(' ')[0].replace(/[.,:…]+$/, '');
-}
-
 function resetStick() { touchStick.x = 0; touchStick.y = 0; touchStick.active = false; }
 
 export function TouchControls() {
@@ -109,8 +104,6 @@ export function TouchControls() {
         <button className={`touch-btn text-sm ${prompt ? 'is-ready' : 'is-idle'}`} style={{ width: TOUCH_CFG.actionBtn, height: TOUCH_CFG.actionBtn }}
           {...actionBtn} aria-disabled={!prompt} aria-label={prompt ?? 'Usar (no hay nada cerca)'} data-testid="touch-action">
           Usar
-          {/* 09/12: qué hará, encima del botón */}
-          {prompt && <span className="touch-act-lbl" data-testid="touch-action-label">{shortPrompt(prompt)}</span>}
         </button>
       </div>
     </>

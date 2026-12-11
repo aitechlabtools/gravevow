@@ -74,3 +74,19 @@ export const SWORD_ICON: string[] = ['..........XX', '.........XXX', '........XX
 export const TRASH_ICON: string[] = ['....XXXX....', '.XXXXXXXXXX.', '............', '..XXXXXXXX..', '..X.X..X.X..', '..X.X..X.X..', '..X.X..X.X..', '..X.X..X.X..', '..X.X..X.X..', '..X.X..X.X..', '..XXXXXXXX..', '............'];
 // 03/12: iconos de la barra de Vender (marcar todo, comunes, ordenar por precio, solo vendibles)
 export const MARK_ALL_ICON: string[] = ['............', 'XXXXX.XXXXX.', 'X...X.X...X.', 'X.X.X.X.X.X.', 'XX..X.XX..X.', 'XXXXX.XXXXX.', '............', 'XXXXX.XXXXX.', 'X...X.X...X.', 'X.X.X.X.X.X.', 'XX..X.XX..X.', 'XXXXX.XXXXX.'];
+
+/** 11/12: mapa plegado (abrir el mapa de zonas). 12×12. */
+export const MAP_ICON = [
+  '............',
+  '.XX...XX....',
+  'X.XXXX.XXX..',
+  'X.X..X.X.XX.',
+  'X.X..X.X..X.',
+  'X.X..X.X..X.',
+  'X.X..X.X..X.',
+  'X.X..X.X..X.',
+  'X.XX.X.XX.X.',
+  'XX..XXX..XX.',
+  '.X....X...X.',
+  '............',
+];

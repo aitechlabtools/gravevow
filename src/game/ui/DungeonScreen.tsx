@@ -10,7 +10,7 @@ import { effectiveMaxMp, exhaustionLoss, needsOf } from '../../core/needs';
 import { offenseMult, initiativeMult, REGIONS, type Body } from '../../core/anatomy';
 import { playerCombatant } from '../../core/combatants';
 import { getPact } from '../../core/data/altars';
-import { useClearOnDrop, useDrag } from './pointerDrag';
+import { useClearOnDrop, useDrag, startPointerDrag, dragJustEnded } from './pointerDrag';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Phaser from 'phaser';
 import { DungeonScene, activeScene } from '../engine/DungeonScene';
@@ -18,7 +18,7 @@ import { actions, getState, useGame, exposeDebug } from '../state/store';
 import { computeStats } from '../../core/stats';
 import { CLASSES } from '../../core/data/classes';
 import { getItem } from '../../core/data/items';
-import { countItem, stackAt, type Loc } from '../../core/inventory';
+import { countItem, stackAt, type Loc, type ContainerId } from '../../core/inventory';
 import type { ItemStack } from '../../core/types';
 import { timeLeft } from '../../core/expedition';
 import { CombatScreen } from './CombatScreen';
@@ -227,14 +227,14 @@ function Companions({ width }: { width: string }) {
         const w = getWanderer(rival.who);
         return (
           <AllyCard sprite={w.sprite} name={w.name.split(' ')[0]} hp={rival.hp} max={w.stats.maxHp} width={width} onClick={() => actions.interactRival()} testId="hud-ally"
-            tag={<span className="flex items-center gap-1" style={{ color: RISK[rival.risk].color }}><RiskBadge risk={rival.risk} size={14} />{rival.who === 'kael' && rival.risk === 'mid' ? 'Confianza baja' : RISK[rival.risk].label}
+            tag={<span className="flex items-center gap-1 shrink-0" title={rival.who === 'kael' && rival.risk === 'mid' ? 'Confianza baja' : RISK[rival.risk].label}><RiskBadge risk={rival.risk} size={14} />
               {rival.witnessed && <span className="text-blood ml-1" title="Te vio traicionar a tu aliado anterior: se fía menos" data-testid="hud-ally-witness">👁</span>}</span>} />
         );
       })()}
       {merc?.alive && (() => {
         const m = getMerc(merc.id);
         return <AllyCard sprite={m.sprite} name={m.name.split(' ')[0]} hp={merc.hp} max={mercBaseStats(m).maxHp} width={width} onClick={() => actions.interactMerc()} testId="hud-merc"
-          tag={<span className="text-stone-400">⛨ {merc.rescued ? 'Rescatado' : 'Contrato de Grizk'}</span>} />;
+          tag={<span className="text-stone-400 shrink-0" title={merc.rescued ? 'Rescatado' : 'Contrato de Grizk'}>⛨</span>} />;
       })()}
       {rival.disposition === 'hostile' && <div className="panel px-3 py-1 text-sm text-blood border-blood" data-testid="hud-rival-hostile">{getWanderer(rival.who).name.split(' ')[0]} es hostil</div>}
       {rival.disposition === 'fleeing' && <div className="panel px-3 py-1 text-sm text-ember border-blood" data-testid="hud-rival-fleeing">¡{getWanderer(rival.who).name.split(' ')[0]} huye con tu botín!</div>}
@@ -246,10 +246,10 @@ function Companions({ width }: { width: string }) {
 function AllyCard({ sprite, name, hp, max, tag, width, onClick, testId }: { sprite: string; name: string; hp: number; max: number; tag: ReactNode; width: string; onClick: () => void; testId: string }) {
   return (
     <button className={`panel p-2 ${width} border-heal text-left flex items-center gap-2`} onClick={onClick} data-testid={testId} style={{ minHeight: 44 }}>
-      <span className="hud-bust ally-bust" aria-hidden><img src={monsterUrl(sprite, 3)} className="pixelated" alt="" draggable={false} /></span>
+      <span className="hud-bust ally-bust" aria-hidden><img src={monsterUrl(sprite, 5)} style={{ top: -15 }} className="pixelated" alt="" draggable={false} /></span>
       <span className="min-w-0 flex-1">
-        <span className="flex justify-between gap-2 text-sm"><span className="text-heal truncate">{name}</span><span className="text-stone-200" data-testid={`${testId}-hp`}>{Math.max(0, Math.round(hp))}/{max}</span></span>
-        <span className="text-[12px] block truncate">{tag}</span>
+        {/* 11/12: una línea: icono (triángulo de riesgo o escudo) y nombre a la izquierda, vida a la derecha; sin texto de riesgo */}
+        <span className="flex items-center justify-between gap-2 text-sm mb-1"><span className="flex items-center gap-1.5 min-w-0">{tag}<span className="text-heal truncate">{name}</span></span><span className="text-stone-200 shrink-0" data-testid={`${testId}-hp`}>{Math.max(0, Math.round(hp))}/{max}</span></span>
         <Bar value={hp} max={max} color="#5fd19a" />
       </span>
     </button>
@@ -317,6 +317,8 @@ function PhoneStrip() {
   return (
     <div className="absolute z-10 flex flex-col items-start gap-1.5" style={hudPos('phone', size)}>
       <div className="panel hud-strip" data-testid="hud-player">
+        {/* 11/12: busto a la izquierda del rombo; héroe y aliado con el mismo ancho */}
+        <span className="hud-strip-bust" aria-hidden><HeroBust size={34} scale={3} /></span>
         <LevelBadge level={ch.level} title={`${ch.name} · Nivel ${ch.level}`} testId="hud-level" />
         <div className="hud-strip-bars">
           <ThinBar value={exp.hp} max={stats.maxHp} color="#c4283b" testId="hud-hp" />
@@ -424,28 +426,23 @@ function PhoneRight() {
 function AllyIcons() {
   const rival = useGame((s) => s.rival);
   const merc = useGame((s) => s.merc);
+  // 11/12: misma tira que la del héroe: busto | triángulo (o escudo) | barra de vida con número
+  const strip = (sprite: string, icon: ReactNode, hp: number, max: number, label: string, onClick: () => void, testId: string) => (
+    <button className="panel hud-strip hud-strip-ally" onClick={onClick} aria-label={label} data-testid={testId}>
+      <span className="hud-strip-bust" aria-hidden><img src={monsterUrl(sprite, 4)} className="pixelated" alt="" draggable={false} /></span>
+      <span className="hud-strip-ico">{icon}</span>
+      <span className="hud-strip-bars"><ThinBar value={Math.max(0, hp)} max={max} color="#5fd19a" testId={`${testId}-hp`} /></span>
+    </button>
+  );
   return (
-    <div className="flex gap-1.5">
+    <div className="flex flex-col gap-1.5">
       {rival.disposition === 'allied' && (() => {
         const w = getWanderer(rival.who);
-        return (
-          <button className="panel hud-ally-ico" onClick={() => actions.interactRival()} aria-label={`Aliado: ${w.name} · ${RISK[rival.risk].label}`} data-testid="hud-ally">
-            <span className="hud-ally-spr"><MonsterSprite sprite={w.sprite} scale={1} /></span>
-            <span className="hud-ally-risk"><RiskBadge risk={rival.risk} size={14} /></span>
-            <span className="hud-ally-num" data-testid="hud-ally-hp">{Math.max(0, Math.round(rival.hp))}</span>
-            <span className="hud-ally-hp"><span style={{ width: `${Math.max(0, Math.min(100, rival.hp / w.stats.maxHp * 100))}%` }} /></span>
-          </button>
-        );
+        return strip(w.sprite, <RiskBadge risk={rival.risk} size={16} />, rival.hp, w.stats.maxHp, `Aliado: ${w.name} · ${RISK[rival.risk].label}`, () => actions.interactRival(), 'hud-ally');
       })()}
       {merc?.alive && (() => {
         const m = getMerc(merc.id);
-        return (
-          <button className="panel hud-ally-ico" onClick={() => actions.interactMerc()} aria-label={`Aliado: ${m.name}`} data-testid="hud-merc">
-            <span className="hud-ally-spr"><MonsterSprite sprite={m.sprite} scale={1} /></span>
-            <span className="hud-ally-num" data-testid="hud-merc-hp">{Math.max(0, Math.round(merc.hp))}</span>
-            <span className="hud-ally-hp"><span style={{ width: `${Math.max(0, Math.min(100, merc.hp / mercBaseStats(m).maxHp * 100))}%` }} /></span>
-          </button>
-        );
+        return strip(m.sprite, <span className="text-stone-400 text-base leading-none">⛨</span>, merc.hp, mercBaseStats(m).maxHp, `Aliado: ${m.name}`, () => actions.interactMerc(), 'hud-merc');
       })()}
     </div>
   );
@@ -500,6 +497,10 @@ function ShareStrip({ given, total, single, who, compact }: { given: number; tot
 
 /** Montón de lo apartado para el aliado: tocar un objeto lo devuelve al botín. */
 function SharePile({ pile, lootId, name, cols }: { pile: ItemStack[]; lootId: string; name: string; cols: number }) {
+  // 11/12: lo dado en este reparto se arrastra de vuelta al botín (Alt: una parte). Tocar: lo devuelve; en táctil, si es un montón, pregunta cuántos.
+  const [ask, setAsk] = useState<number | null>(null);
+  const touch = useIsTouch();
+  const askSt = ask !== null ? pile[ask] : null;
   const slots = Math.max(cols * 3, Math.ceil((pile.length + 1) / cols) * cols);
   return (
     <div>
@@ -508,12 +509,14 @@ function SharePile({ pile, lootId, name, cols }: { pile: ItemStack[]; lootId: st
         {Array.from({ length: slots }, (_, i) => {
           const it = pile[i];
           return it ? (
-            <button key={it.uid} className="share-slot" onClick={() => actions.takeBackFromRival(lootId, i)} title={`${getItem(it.itemId).name}: tócalo para recuperarlo`} data-testid={`pile-${i}`}>
+            <button key={it.uid} className="share-slot" onPointerDown={(e) => startPointerDrag(e, { kind: 'grid', container: 'pile' as ContainerId, index: i }, it.itemId, lootId)}
+              onClick={() => { if (dragJustEnded()) return; if (touch && it.qty > 1 && !it.gold) setAsk(i); else actions.takeBackFromRival(lootId, i); }} title={`${getItem(it.itemId).name}: tócalo o arrástralo al botín para recuperarlo`} data-testid={`pile-${i}`}>
               <ItemIcon itemId={it.itemId} size={40} />{it.qty > 1 && <span className="share-qty">{it.qty}</span>}
             </button>
           ) : <span key={i} className="share-slot" />;
         })}
       </div>
+      {askSt && ask !== null && <SplitPicker key={askSt.uid} itemId={askSt.itemId} qty={askSt.qty} all title="Devolver al botín" onClose={() => setAsk(null)} onOk={(n) => { actions.takeBackFromRival(lootId, ask, n >= askSt.qty ? undefined : n); setAsk(null); }} />}
     </div>
   );
 }
@@ -601,13 +604,12 @@ export function RiskBadge({ risk, size = 22 }: { risk: RiskLevel; size?: number 
 }
 
 /** Busto cuadrado de un personaje: cabeza y pecho de su sprite, a escala entera y sin suavizar. */
-function TalkBust({ sprite, scale }: { sprite: string; scale: number }) {
-  const [w, setW] = useState(20);
-  const src = monsterUrl(sprite, scale);
-  const side = w * scale;
+/** 11/12: busto (cabeza y hombros) cuadrado, tan alto como el texto y los botones de al lado; escala entera. */
+function TalkBust({ sprite, side }: { sprite: string; side: number }) {
+  const scale = Math.max(3, Math.floor((side - 4) / 13));
   return (
-    <div className="talk-bust" style={{ width: side + 4, height: side + 4 }} aria-hidden>
-      <img src={src} className="pixelated" alt="" draggable={false} onLoad={(e) => setW(Math.round(e.currentTarget.naturalWidth / scale))} />
+    <div className="talk-bust" style={{ width: side, height: side }} aria-hidden>
+      <img src={monsterUrl(sprite, scale)} className="pixelated" alt="" draggable={false} style={{ position: "absolute", top: -1 * scale, left: '50%', transform: 'translateX(-50%)' }} />
     </div>
   );
 }
@@ -624,11 +626,18 @@ function TalkPanel({ sprite, name, side, line, children, onClose, testId, nameTe
   // 09/12: recién abierta, se ignoran los toques un instante: el que la abrió no debe pulsar ninguna elección
   const opened = useRef(Date.now());
   const guard = (e: React.SyntheticEvent) => { if (Date.now() - opened.current < TALK_GUARD_MS) { e.stopPropagation(); e.preventDefault(); } };
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [bust, setBust] = useState(layout === 'phone' ? 96 : 160);
+  useLayoutEffect(() => {
+    const el = bodyRef.current; if (!el) return;
+    const fit = () => { const h = Math.round(el.getBoundingClientRect().height); if (h > 0) setBust(Math.min(h, layout === 'phone' ? 160 : 260)); };
+    fit(); const ro = new ResizeObserver(fit); ro.observe(el); return () => ro.disconnect();
+  }, [layout]);
   return (
     <div className={`talk-wrap fade-in ${touch ? 'talk-touch' : ''}`} data-modal onClickCapture={guard} onMouseDownCapture={guard} onMouseDown={(e) => e.target === e.currentTarget && onClose?.()} data-testid={testId}>
       <div className="talk panel-gold">
-        <TalkBust sprite={sprite} scale={layout === 'phone' ? 6 : 8} />
-        <div className="talk-body">
+        <TalkBust sprite={sprite} side={bust} />
+        <div className="talk-body" ref={bodyRef}>
           <div className="talk-head">
             <h2 className="talk-name" data-testid={nameTestId}>{name}</h2>
             <span className="flex-1" />
@@ -682,7 +691,7 @@ function BodyModal() {
 /** ESTADO en la mazmorra (escritorio, 27/11): el cuerpo y las cuatro tarjetas a la izquierda y la mochila a la derecha.
  *  Tocar una cura y luego la parte (o arrastrarla hasta ella) la aplica con las reglas de siempre: fuera de combate no gasta
  *  turno y la cirugía tarda dos pulsos. Sin curación con monedas. Se abre con la figura del HUD o con H; se cierra con ✕, H o Escape. */
-function DungeonStatus() {
+export function DungeonStatus({ combat }: { /** 11/12: la misma ventana en el combate. Curar gasta el turno (onUse) y sin turno no se puede. */ combat?: { body: Body; canAct: boolean; onUse: (itemId: string, region: Region) => void; onClose: () => void } } = {}) {
   const layout = useLayout(), phone = layout === 'phone';
   const [sheet, setSheet] = useState(false);
   const exp = useGame((s) => s.expedition)!;
@@ -691,7 +700,12 @@ function DungeonStatus() {
   useClearOnDrop(useCallback(() => setSel(null), []));
   const drag = useDrag();
   const tap = useTapMove(sel, setSel);
-  const body = expBody(exp, profile);
+  const body = combat?.body ?? expBody(exp, profile);
+  useEffect(() => {
+    if (!combat) return;
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); combat.onClose(); } };
+    window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true);
+  }, [combat]);
   const stackOf = (l: Loc | null) => (l?.kind === 'grid' && (l.container === 'backpack' || l.container === 'pocket') ? exp[l.container][l.index] : null);
   const isCure = (id?: string | null) => !!id && ['treat', 'heal'].includes(getItem(id).use?.kind ?? '') && getItem(id).use?.kind !== undefined && !(getItem(id).use?.kind === 'treat' && (getItem(id).use as { treat?: string }).treat === 'painkiller');
   const selId = stackOf(sel)?.itemId ?? null;
@@ -699,6 +713,7 @@ function DungeonStatus() {
   const shown = drag && !drag.lootId && isCure(drag.itemId) ? drag.itemId : pick;
   const apply = (l: Loc, r: Region) => {
     const id = stackOf(l)?.itemId; if (!id || !usefulOn(body, id, r)) return;
+    if (combat) { if (combat.canAct) combat.onUse(id, r); setSel(null); return; }
     if (getItem(id).use?.kind === 'treat') actions.treat(id, r); else actions.useItem(l);
     setSel(null);
   };
@@ -709,6 +724,9 @@ function DungeonStatus() {
   const n = needsOf(exp.needs);
   const hurtN = REGIONS.filter((r) => woundsOf(body, r).some((k) => k !== 'hurt' && k !== 'operated')).length;
   const [side, setSide] = useState<'wounds' | 'bag'>(() => (hurtN ? 'wounds' : 'bag'));
+  // 11/12: parte elegida: tocar el cuerpo (sin cura elegida) resalta sus heridas en los avisos, y al revés
+  const [part, setPart] = useState<Region | null>(null);
+  const pickPart = (r: Region) => { if (sel) { apply(sel, r); return; } setPart(part === r ? null : r); setSide('wounds'); };
   // 09/12: interruptor cruz (heridas) / mochila en la cabecera, a la altura de Ordenar y ✕; con heridas abre por las heridas
   const switcher = (
     <IconSeg className="seg-switch" label="Ver" value={side} onChange={setSide} iconSize={24} options={[
@@ -718,20 +736,20 @@ function DungeonStatus() {
   );
 
   return (
-    <><StatusAlign on /><DunFrame title="Estado" testId="body-modal" closeId="body-close" closeKey="H" noSort
-      top={<div className="flex items-center gap-2 min-w-0">{switcher}{!(layout === "desktop") && sel && !pick && side === 'bag' && <ItemActions loc={sel} mode="dungeon" onClear={() => setSel(null)} buttonsOnly />}</div>}
-      sheet={phone && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={() => setSel(null)} compact stacked /></SheetDrawer>}>
+    <><StatusAlign on /><DunFrame title="Estado" testId={combat ? 'combat-body-modal' : 'body-modal'} closeId={combat ? 'combat-body-close' : 'body-close'} closeKey={combat ? 'Esc' : 'H'} noSort onClose={combat?.onClose}
+      top={<div className="flex items-center gap-2 min-w-0">{switcher}{!combat && !(layout === "desktop") && sel && !pick && side === 'bag' && <ItemActions loc={sel} mode="dungeon" onClear={() => setSel(null)} buttonsOnly />}</div>}
+      sheet={phone && !combat && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={() => setSel(null)} compact stacked /></SheetDrawer>}>
         <div className="dun-col flex flex-col dstatus-left" data-testid="intendencia-status">
-          <div className="flex-1 min-h-0 flex items-center justify-center estado-doll" style={{ visibility: 'hidden' }}><BodyMap body={body} shown={shown} onPick={(r) => sel && apply(sel, r)} tall /></div>
+          <div className="flex-1 min-h-0 flex items-center justify-center estado-doll" style={{ visibility: 'hidden' }}><BodyMap body={body} shown={shown} onPick={pickPart} sel={part} tall /></div>
           <StatusNeeds body={body} needs={n} prep={exp.prep ?? null} eta={(k) => nextText(k, n, exp.body)} />
         </div>
         <div className="dun-col flex flex-col min-h-0" data-testid="dungeon-status-bag">
           {/* 09/12: la mochila sigue montada debajo (oculta) para que la ventana y el cuerpo no cambien de tamaño al cambiar */}
           <div className="relative flex-1 min-h-0 flex flex-col">
             <div className="flex-1 min-h-0 flex flex-col" style={{ visibility: side === 'wounds' ? 'hidden' : undefined }} aria-hidden={side === 'wounds'}>
-              <InvBagColumn sel={sel} setSel={setSel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} onOpen={phone ? (l) => { setSel(l); setSheet(true); } : undefined} />
+              <InvBagColumn sel={sel} setSel={setSel} onSelect={combat ? (l) => setSel(l) : tap.onSelect} onEmpty={combat ? () => setSel(null) : tap.onEmpty} onOpen={phone && !combat ? (l) => { setSel(l); setSheet(true); } : undefined} />
             </div>
-            {side === 'wounds' && <div className="absolute inset-0 flex flex-col overflow-y-auto st-alerts-box"><StatusAlerts body={body} needs={n} pact={exp.pact ?? null} /></div>}
+            {side === 'wounds' && <div className="absolute inset-0 flex flex-col overflow-y-auto st-alerts-box"><StatusAlerts body={body} needs={n} pact={exp.pact ?? null} sel={part} onSel={setPart} /></div>}
           </div>
         </div>
     </DunFrame></>
@@ -858,7 +876,7 @@ function DungeonInventory() {
 /** Escritorio y tableta (Estado): la ficha de vida de arriba a la altura de la mochila; la línea de las necesidades a la del
  *  bolsillo y las necesidades centradas entre esa línea y el final de la barra de carga. */
 function statusFit() {
-  const root = document.querySelector('[data-testid=body-modal]'); if (!root) return;
+  const root = document.querySelector(':is([data-testid=body-modal],[data-testid=combat-body-modal])'); if (!root) return;
   const left = root.querySelector('.dstatus-left') as HTMLElement | null, doll = root.querySelector('.estado-doll') as HTMLElement | null;
   const needs = root.querySelector('.estado-needs') as HTMLElement | null, bag = root.querySelector('[data-testid=bag-grid] .slot') as HTMLElement | null;
   const pocket = root.querySelector('[data-testid=pocket-row]') as HTMLElement | null, bar = root.querySelector('.dun-bagcol > :last-child') as HTMLElement | null;
@@ -903,11 +921,11 @@ function StatusAlign({ on }: { on: boolean }) {
   // Solo al montarse (antes se reiniciaba con cada pintado y, con el reloj de la mazmorra, tardaba en aparecer).
   useLayoutEffect(() => {
     if (!on) return;
-    const show = () => { const d = document.querySelector('[data-testid=body-modal] .estado-doll') as HTMLElement | null; if (d) d.style.visibility = 'visible'; };
+    const show = () => { const d = document.querySelector(':is([data-testid=body-modal],[data-testid=combat-body-modal]) .estado-doll') as HTMLElement | null; if (d) d.style.visibility = 'visible'; };
     let last = '', same = 0, frames = 0, raf = 0;
     const settle = () => {
       statusFit();
-      const h = document.querySelector('[data-testid=body-modal] [data-testid=body-row-head]')?.getBoundingClientRect();
+      const h = document.querySelector(':is([data-testid=body-modal],[data-testid=combat-body-modal]) [data-testid=body-row-head]')?.getBoundingClientRect();
       const key = h ? `${Math.round(h.width)}x${Math.round(h.height)}` : '';
       same = key && key === last ? same + 1 : 0; last = key;
       if (same >= 2 || ++frames > 20) { show(); return; }
@@ -1163,31 +1181,26 @@ function AllyChoice({ target }: { target: { kind: 'rival'; name: string; risk: R
   const partLine = curMerc
     ? (merc!.rescued ? `${curFirst} sigue su propio camino y no llegará al Bastión.` : `${curFirst} vuelve al Bastión sano. Esta bajada del contrato se pierde, sin enfadar a Grizk.`)
     : `${curFirst} se lleva ya su parte del oro encontrado y se va sin rencor.`;
-  const betrayLine = curMerc
-    ? `Combate a muerte contra ${curFirst}${target.kind === 'rival' ? `, con ${newFirst} a tu lado` : ''}. Grizk lo sabrá: ${merc!.rescued ? GRIZK_REP.betrayRescued : GRIZK_REP.betrayContract} de reputación.${target.kind === 'rival' ? ` ${newFirst} se fiará menos de ti.` : ''}`
-    : `Combate contra ${curFirst} (empieza aturdido) con ${newFirst} a tu lado. Si ganas, te quedas con lo que lleva.${rival.who === 'kael' ? ' La confianza de Kael baja.' : ''}`;
-  const opts = [
-    { id: 'keep', icon: '⛨', cls: 'btn', label: target.kind === 'captive' ? 'Dejarlo encadenado' : `Quedarte con ${curFirst}`, line: target.kind === 'captive' ? 'Sigue aquí. Si el hueco queda libre, puedes volver a por él.' : `${newFirst} se queda donde estaba. Si ${curFirst} cae, puedes volver a buscarlo.`, run: () => actions.allyKeep() },
-    { id: 'part', icon: '⇋', cls: 'btn btn-gold', label: target.kind === 'captive' ? `Despedir a ${curFirst} y liberar a ${newFirst}` : `Despedir a ${curFirst} y aliarte con ${newFirst}`, line: partLine, run: () => actions.allyPart() },
-    { id: 'betray', icon: '✕', cls: 'btn btn-danger', label: `Traicionar a ${curFirst}`, line: betrayLine, run: () => actions.allyBetray() },
-    ...(target.kind === 'captive' ? [{ id: 'release', icon: '⛓', cls: 'btn', label: 'Romper sus cadenas y dejarle marchar', line: `No se une a ti y huye por su cuenta. Se lo contará a Grizk: +${GRIZK_REP.releaseCaptive} de reputación.`, run: () => actions.releaseCaptive(target.mercId) }] : []),
+  // 11/12 (simple): tres tarjetas centradas: icono, verbo y a quién; el detalle (consecuencias) en el tooltip
+  const rep = curMerc ? (merc!.rescued ? GRIZK_REP.betrayRescued : GRIZK_REP.betrayContract) : 0;
+  const betrayTip = curMerc ? `Combate a muerte contra ${curFirst}. ${rep} de reputación con Grizk.${target.kind === 'rival' ? ` ${newFirst} se fiará menos de ti.` : ''}` : `Combate contra ${curFirst} (empieza aturdido). Si ganas, te quedas con lo que lleva.${rival.who === 'kael' ? ' Baja la confianza de Kael.' : ''}`;
+  const opts: { id: string; icon: string; cls: string; label: string; line: string; tip: string; run: () => void }[] = [
+    { id: 'keep', icon: '⛨', cls: 'ac-keep', label: 'Mantener', line: `Seguir con ${curFirst}`, tip: target.kind === 'captive' ? `${newFirst} sigue encadenado; puedes volver a por él.` : `${newFirst} se queda aquí.`, run: () => actions.allyKeep() },
+    { id: 'part', icon: '⇋', cls: 'ac-part', label: 'Cambiar', line: target.kind === 'captive' ? `Liberar a ${newFirst}` : `Aliarte con ${newFirst}`, tip: partLine, run: () => actions.allyPart() },
+    { id: 'betray', icon: '⚔', cls: 'ac-betray', label: 'Traicionar', line: `Atacar a ${curFirst}`, tip: betrayTip, run: () => actions.allyBetray() },
+    ...(target.kind === 'captive' ? [{ id: 'release', icon: '⛓', cls: 'ac-keep', label: 'Soltar', line: 'Romper sus cadenas', tip: `No se une a ti. +${GRIZK_REP.releaseCaptive} de reputación con Grizk.`, run: () => actions.releaseCaptive(target.mercId) }] : []),
   ];
   return (
-    <div data-testid="ally-choice">
+    <div data-testid="ally-choice" className="ally-choice">
       {red && <div className="panel border-blood text-blood px-3 py-2 mt-3 text-sm font-body">☠ Riesgo muy alto: es muy probable que {newFirst} te traicione.</div>}
-      <div className="flex items-center gap-2 mt-3 panel px-3 py-1.5 flex-wrap" data-testid="ally-current">
-        <span className="text-xs tracking-[0.2em] uppercase text-stone-400">Ya te acompaña</span>
-        <MonsterSprite sprite={cur.sprite} scale={2} />
-        <b className="text-heal">{cur.name}</b>
-        <span className="text-stone-400 text-sm">· {cur.tag}</span>
-        {!curMerc && <RiskBadge risk={rival.risk} size={16} />}
-        <span className="text-stone-500 text-xs ml-auto">Solo cabe un aliado</span>
-      </div>
-      <div className="grid gap-2 mt-3 sm:grid-cols-3">
+      <span className="sr-only" data-testid="ally-current">{cur.name} · {cur.tag}</span>
+      <div className="ac-sep" />
+      <div className={`ac-opts ${opts.length > 3 ? 'four' : ''}`}>
         {opts.map((o) => (
-          <button key={o.id} className={`${o.cls} text-left px-3 py-2 flex flex-col gap-1`} style={{ minHeight: 44 }} onClick={o.run} data-testid={`ally-${o.id}`}>
-            <span className="font-display text-sm flex items-center gap-2"><span aria-hidden className="text-lg">{o.icon}</span>{o.label}</span>
-            <span className="font-body text-xs leading-snug opacity-80">{o.line}</span>
+          <button key={o.id} className={`ac-opt ${o.cls}`} onClick={o.run} title={o.tip} data-testid={`ally-${o.id}`}>
+            <span aria-hidden className="ac-ico">{o.icon}</span>
+            <span className="ac-label">{o.label}</span>
+            <span className="ac-line">{o.line}</span>
           </button>
         ))}
       </div>

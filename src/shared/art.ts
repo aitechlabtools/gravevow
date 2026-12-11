@@ -1112,7 +1112,9 @@ export function drawChains(): Canvas {
   return p.c;
 }
 
-export function drawMarker(color: string): Canvas {
+export function drawMarker(color: string, small = false): Canvas {
+  // 11/12: versión pequeña (aliados): 3 píxeles de ancho y 2 de alto, más el contorno
+  if (small) { const q = new Pix(5, 4); q.rect(1, 0, 3, 1, color); q.px(2, 1, color); q.outline(); return q.c; }
   const p = new Pix(7, 6);
   p.rect(1, 0, 5, 2, color);
   p.rect(2, 2, 3, 1, color);
@@ -1613,7 +1615,9 @@ function drawDecorExtra(kind: string): Canvas {
 }
 
 /** Triángulo de riesgo sobre la cabeza de un errante (9×8 px de dibujo). El símbolo va dentro para distinguirlo sin color. */
-export function drawRiskMarker(color: string, symbol: 'check' | 'one' | 'two' | 'skull' | 'swords'): Canvas {
+export function drawRiskMarker(color: string, symbol: 'check' | 'one' | 'two' | 'skull' | 'swords' | 'none'): Canvas {
+  // 11/12: sin símbolo (aliado de confianza): triángulo pequeño y liso de 7×4
+  if (symbol === 'none') { const q = new Pix(9, 6); for (let y = 0; y < 4; y++) q.rect(4 - y, y, y * 2 + 1, 1, color); q.outline(); return q.c; }
   const p = new Pix(11, 10);
   for (let y = 0; y < 9; y++) { const half = Math.floor(y / 2); p.rect(5 - half, y, half * 2 + 1, 1, color); }
   const k = PAL.outline;

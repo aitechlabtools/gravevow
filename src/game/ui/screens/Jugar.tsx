@@ -6,7 +6,7 @@ import { actions, useGame } from '../../state/store';
 import { ZONES, ZONE_ORDER, defaultSubzone, subzoneLock, zoneLock, type ZoneId } from '../../../core/data/zones';
 import { SUBZONE_ORDER, getSubzone, isSubzoneId, subzonesOf, type SubzoneDef, type SubzoneId } from '../../../core/data/subzones';
 import { overlevelPenalty } from '../../../config/subzones';
-import { LevelBadge, Segmented } from '../kit';
+import { LevelBadge } from '../kit';
 import { getEnemy } from '../../../core/data/enemies';
 import { getMerc } from '../../../core/data/mercenaries';
 import { pinnedQuests, questDef, questProgress } from '../../../core/quests';
@@ -16,6 +16,10 @@ import { usePixelScale } from '../kit';
 import { useLayout } from '../../../config/ui';
 import { DISCORD_HINT, DISCORD_URL, DiscordIcon, EXTERNAL, HeartIcon, SUPPORT_HINT, SUPPORT_URL } from '../../../shared/community';
 import { sfx } from '../../audio';
+import { xpIcon, skullIcon } from '../uiIcons';
+import { MAP_ICON } from '../kit/tabIcons';
+import { PixelIcon } from '../../../shared/community';
+import { iconUrl, dangerSkullUrl } from '../../../shared/art';
 import { startMusic } from '../../music/director';
 import { DescendTalk, descendSteps } from '../DescendTalk';
 import { useCure } from '../CureOffer';
@@ -45,6 +49,14 @@ export function Jugar({ onNavigate }: { onNavigate: (t: QuickTarget) => void }) 
   const [subId, setSubIdRaw] = useState<SubzoneId>(initial);
   const setSubId = (z: SubzoneId) => { lastPick = z; setSubIdRaw(z); };
   const [map, setMap] = useState(false);
+  // 11/12: al cambiar de personaje (o si la subzona deja de estar abierta para este), vuelve a una que pueda elegir
+  const who = `${ch.name}|${ch.classId}`;
+  const [prevWho, setPrevWho] = useState(who);
+  useEffect(() => {
+    const changed = who !== prevWho;
+    if (changed) setPrevWho(who);
+    if (changed || (!firstTime && subzoneLock(getSubzone(subId), ch.level, profile.bossesDefeated))) { lastPick = null; setSubIdRaw(initial()); }
+  }, [who, ch.level, profile.bossesDefeated.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const sub = getSubzone(subId);
   const zone = ZONES[sub.zone];
   const lock = firstTime ? null : subzoneLock(sub, ch.level, profile.bossesDefeated);
@@ -92,30 +104,33 @@ export function Jugar({ onNavigate }: { onNavigate: (t: QuickTarget) => void }) 
 
       {/* Abajo a la izquierda: la zona (con el mapa) y, debajo, la expedición con «Descender» */}
       <div className="absolute flex flex-col" style={{ left: edge.left, bottom: edge.bottom, width: phone ? 250 : 324, gap: 'var(--gap)' }}>
-      {/* Tarjeta de zona */}
-      {/* 02/12: sin ficha al pasar el ratón ni al mantener pulsado */}
+      {/* 11/12: un solo panel: imagen, ubicación y mapa; línea; mazmorra y niveles, aviso de dificultad, XP y oro, y Descender */}
       <section className="panel panel-gold overflow-hidden" data-testid="zone-card">
         <button className="block w-full text-left relative" onClick={() => !firstTime && setMap(true)} aria-label={`Destino: ${sub.name}, ${zone.name}. Abrir el mapa de zonas`} disabled={firstTime}>
-          <ZoneArt sub={sub} height={phone ? 44 : 96} />
-          {!phone && <span className="absolute top-2 left-2 ui-tag bg-black/70" data-testid="zone-zone">{zone.name} · {sub.index}/10</span>}
+          <ZoneArt sub={sub} height={phone ? 44 : 88} />
         </button>
-        <div className={`flex items-center gap-3 ${phone ? 'px-3 py-1.5' : 'p-3'}`}>
-          <div className="flex-1 min-w-0">
-            <div className={`font-display text-parchment leading-tight ${phone ? 'text-base' : 'text-xl'}`} data-testid="zone-name">{sub.name}</div>
+        <div className={phone ? 'px-3 pt-1.5 pb-2.5' : 'px-4 pt-3 pb-4'} data-testid="expedition-panel">
+          <div className="flex items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <div className={`font-display text-parchment leading-tight ${phone ? 'text-base' : 'text-xl'}`} data-testid="zone-name">{sub.name}</div>
+            </div>
+            {!firstTime && <button className="btn icon-btn shrink-0" style={{ minWidth: 44, minHeight: 44 }} onClick={() => { setMap(true); sfx('click'); }} aria-label="Cambiar de zona (mapa de zonas)" title="Mapa de zonas" data-testid="btn-zone-map"><PixelIcon rows={MAP_ICON} size={26} color="currentColor" /></button>}
           </div>
-          {!firstTime && <button className="btn text-xs shrink-0" onClick={() => { setMap(true); sfx('click'); }} data-testid="btn-zone-map">Mapa de zonas</button>}
-        </div>
-      </section>
-
-      {/* Expedición y Descender */}
-      <section className="panel panel-gold" data-testid="expedition-panel">
-        <div className={phone ? 'p-2.5' : 'p-4'}>
-          <h2 className="panel-title text-sm">Expedición</h2>
-          <div className="font-body text-parchment leading-tight mt-1 min12">{phone ? sub.name : zone.name} · Nv {sub.levels[0]}–{sub.levels[1]}</div>
-          {easy && <div className="text-xs text-ember mt-1" data-testid="zone-easy-note">Demasiado fácil para ti: {Math.round(easy.xp * 100)} % de experiencia y {Math.round(easy.gold * 100)} % de oro.</div>}
+          <div className={`exp-sep ${phone ? 'my-1.5' : 'my-3'}`} />
+          <div className="flex items-baseline justify-between gap-2">
+            <span className={`font-display text-gold uppercase tracking-wide truncate ${phone ? 'text-sm' : 'text-base'}`} data-testid="zone-zone">{zone.name}</span>
+            <span className="text-[13px] text-stone-300 shrink-0">Nv {sub.levels[0]}–{sub.levels[1]}</span>
+          </div>
+          {easy && <>
+            <div className="text-xs text-ember mt-1" data-testid="zone-easy-note">⚠ Demasiado fácil</div>
+            <div className={`grid grid-cols-2 gap-1.5 ${phone ? 'mt-1' : 'mt-1.5'}`}>
+              <div className="exp-rate" title="Experiencia"><img src={xpIcon(2)} className="pixelated" alt="Experiencia" /><b className="text-arcane">{Math.round(easy.xp * 100)} %</b></div>
+              <div className="exp-rate" title="Oro"><img src={iconUrl('coins2', 2)} width={24} height={24} className="pixelated" alt="Oro" /><b className="text-gold">{Math.round(easy.gold * 100)} %</b></div>
+            </div>
+          </>}
           {lock && <div className="text-xs text-blood mt-1" data-testid="zone-lock">{lock}</div>}
           {!profile.equipment.mainHand && <div className="text-xs text-ember mt-1">Vas sin arma. Revisa tu equipo en el Alijo.</div>}
-          <button className="btn btn-gold cta w-full mt-2" onClick={descend} disabled={!!lock} data-testid="btn-enter-dungeon">Descender</button>
+          <button className="btn btn-gold cta w-full mt-2 exp-cta" onClick={descend} disabled={!!lock} data-testid="btn-enter-dungeon">Descender</button>
         </div>
       </section>
       </div>
@@ -181,10 +196,10 @@ function Figure({ label, scale, phone, children, testId, lift = 0 }: { label: Re
   );
 }
 
-function ZoneArt({ sub, height }: { sub: SubzoneDef; height: number }) {
+function ZoneArt({ sub, height, k = 1 }: { sub: SubzoneDef; height: number; /** 11/12: escala entera (2 en las tarjetas grandes del mapa). */ k?: number }) {
   // Ilustración provisional: el fondo de combate de la subzona (320×180), recortado. La definitiva (240×120) la dibujará el usuario.
   const src = zoneBackdrop(zoneFor(sub.backdrops, '', 0, true));
-  return <div className="w-full overflow-hidden bg-black flex justify-center" style={{ height }}><img src={src} alt="" className="pixelated w-[320px] h-[180px] max-w-none" style={{ marginTop: -(180 - height) / 2 }} draggable={false} /></div>;
+  return <div className="w-full overflow-hidden bg-black flex justify-center" style={{ height }}><img src={src} alt="" className="pixelated max-w-none" style={{ width: 320 * k, height: 180 * k, marginTop: -(180 * k - height) / 2 }} draggable={false} /></div>;
 }
 
 function QuickLink({ label, href, hint, icon, testId }: { label: string; href: string; hint: string; icon: React.ReactNode; testId: string }) {
@@ -198,61 +213,45 @@ function QuickLink({ label, href, hint, icon, testId }: { label: string; href: s
 }
 
 /**
- * Mapa de zonas: las tres zonas en columnas y, dentro de cada una, sus subzonas de 10 niveles.
- * En móvil no caben las tres columnas: una pestaña por zona.
+ * 11/12: mapa de zonas en dos pasos con tarjetas de imagen: primero las tres zonas; al tocar una, sus subzonas (con «Volver»).
+ * Se ve igual en escritorio, tableta y móvil (en el móvil, tarjetas más bajas). Las reglas de acceso no cambian.
  */
 function ZoneMap({ current, onPick, onClose }: { current: SubzoneId; onPick: (z: SubzoneId) => void; onClose: () => void }) {
   const profile = useGame((s) => s.profile)!;
   const phone = useLayout() === 'phone';
-  const [tab, setTab] = useState<ZoneId>(getSubzone(current).zone);
-  const column = (id: ZoneId) => {
-    const z = ZONES[id];
-    const zl = zoneLock(z, profile.character.level, profile.bossesDefeated);
-    return (
-      <section key={id} className="flex flex-col gap-1.5 min-w-0" data-testid={`zone-${id}`}>
-        {!phone && (
-          <div className="flex items-baseline justify-between gap-2 px-0.5">
-            <span className="font-display text-lg text-parchment">{z.name}</span>
-            <span className="text-[12px] text-gold">Nv {z.levels[0]}–{z.levels[1]}</span>
-          </div>
-        )}
-        {subzonesOf(id).map((s) => <SubzoneRow key={s.id} sub={s} on={s.id === current} onPick={onPick} />)}
-        <div className="text-[12px] text-stone-400 leading-snug px-0.5">
-          Jefe de la zona: {getEnemy(z.boss).name} · en {subzonesOf(id).slice(-1)[0].name}{profile.bossesDefeated.includes(z.boss) ? ' ✓' : ''}
-          {zl && <span className="block text-blood">{zl}</span>}
-        </div>
-      </section>
-    );
-  };
+  const curZone = getSubzone(current).zone;
+  const [zone, setZone] = useState<ZoneId | null>(null);
+  const artH = phone ? 84 : 170;
+  // Requisito corto: «Nv 60 + jefe de La Cripta», «Derrota al jefe de La Mazmorra»
+  const short = (t: string) => t.replace(/^Necesitas nivel (\d+) y derrotar al jefe de (.*?)\.?$/, 'Nv $1 + jefe de $2').replace(/^Derrota antes al jefe de (.*?)\.?$/, 'Derrota al jefe de $1').replace(/\.$/, '');
+  const card = (key: string, art: SubzoneDef, name: string, lv: [number, number], here: boolean, lock: string | null, note: import('react').ReactNode, onClick: () => void, testId: string, title?: string, boss?: import('react').ReactNode) => (
+    <button key={key} className={`zm-card ${here ? 'here' : ''} ${lock ? 'locked' : ''}`} onClick={() => !lock && onClick()} disabled={!!lock} aria-pressed={here} title={lock ?? title} data-testid={testId}>
+      <span className="zm-art"><ZoneArt sub={art} height={artH} k={phone ? 1 : 2} />{lock && <span className="zm-lock"><InlineLock /></span>}{here && <span className="zm-here">◆ Estás aquí</span>}{boss}</span>
+      <span className="zm-info"><span className="zm-name">{name}</span><span className="zm-lv">Nv {lv[0]}–{lv[1]}</span>
+        {lock ? <span className="zm-req">{short(lock)}</span> : note}</span>
+    </button>
+  );
+  const z = zone ? ZONES[zone] : null;
   return (
     <Modal onClose={onClose} wide testId="zone-map">
-      <h2 className="panel-title text-xl mb-2">Mapa de zonas</h2>
-      {phone && <div className="mb-2"><Segmented options={ZONE_ORDER.map((id) => ({ id, label: ZONES[id].name.replace(/^(La|El) /, '') }))} value={tab} onChange={(v) => { setTab(v); sfx('click'); }} testId="zone-tabs" /></div>}
-      <div className={phone ? '' : 'grid grid-cols-3 gap-3'} data-testid="zone-picker">
-        {phone ? column(tab) : ZONE_ORDER.map(column)}
+      <div className="flex items-center gap-2 mb-3">
+        {zone && <button className="btn icon-btn" style={{ minWidth: 44, minHeight: 44 }} onClick={() => { setZone(null); sfx('click'); }} aria-label="Volver a las zonas" data-testid="btn-zone-back"><svg width="12" height="14" viewBox="0 0 6 7" shapeRendering="crispEdges" aria-hidden><path d="M5 0v7L0 3.5z" fill="currentColor" /></svg></button>}
+        <h2 className="panel-title text-xl flex-1">{z ? z.name : 'Mapa de zonas'}</h2>
+        <button className="btn icon-btn" style={{ minWidth: 44, minHeight: 44 }} onClick={onClose} aria-label="Cerrar" data-testid="btn-zone-map-close">✕</button>
       </div>
-      <button className="btn mt-3" onClick={onClose} data-testid="btn-zone-map-close">Cerrar</button>
+      {!zone ? (
+        <div className="zm-grid" style={{ gridTemplateColumns: `repeat(${ZONE_ORDER.length}, minmax(0,1fr))` }} data-testid="zone-picker">
+          {ZONE_ORDER.map((id) => card(id, id === curZone ? getSubzone(current) : subzonesOf(id)[0], ZONES[id].name, ZONES[id].levels, id === curZone,
+            zoneLock(ZONES[id], profile.character.level, profile.bossesDefeated), null, () => { setZone(id); sfx('click'); }, `zone-${id}`))}
+        </div>
+      ) : (
+        <div className="zm-grid" style={{ gridTemplateColumns: `repeat(${subzonesOf(zone).length}, minmax(0,1fr))` }} data-testid={`zone-${zone}-subs`}>
+          {subzonesOf(zone).map((sub) => card(sub.id, sub, sub.name, sub.levels, sub.id === current, subzoneLock(sub, profile.character.level, profile.bossesDefeated),
+            overlevelPenalty(sub.levels[1], profile.character.level) ? <span className="zm-easy">⚠ Demasiado fácil</span> : null, () => onPick(sub.id), `sub-${sub.id}`, sub.tagline,
+            subzonesOf(zone).slice(-1)[0].id === sub.id ? (() => { const done = profile.bossesDefeated.includes(z!.boss); return <span className={`zm-boss ${done ? 'done' : ''}`} title={`Jefe: ${getEnemy(z!.boss).name}${done ? ' (derrotado)' : ''}`} data-testid="zone-boss"><img src={done ? skullIcon(2) : dangerSkullUrl(2)} className="pixelated" alt="Jefe" /><b>{done ? '✓' : '✕'}</b></span>; })() : undefined))}
+        </div>
+      )}
     </Modal>
   );
 }
 
-/** Fila de una subzona: nombre, niveles y estado (cerrada, demasiado fácil o elegida). Mide 44 px o más. */
-function SubzoneRow({ sub, on, onPick }: { sub: SubzoneDef; on: boolean; onPick: (z: SubzoneId) => void }) {
-  const profile = useGame((s) => s.profile)!;
-  const l = subzoneLock(sub, profile.character.level, profile.bossesDefeated);
-  const easy = overlevelPenalty(sub.levels[1], profile.character.level);
-  return (
-    <button onClick={() => !l && onPick(sub.id)} disabled={!!l} aria-pressed={on} title={l ?? sub.tagline} data-testid={`sub-${sub.id}`}
-      className={`panel subzone-row text-left ${on ? 'border-gold pulse-gold' : 'hover:brightness-125'} ${l ? 'opacity-55 cursor-not-allowed' : ''}`}>
-      <span className="subzone-num font-display">{sub.index}</span>
-      <span className="flex-1 min-w-0">
-        <span className="block font-display text-parchment leading-tight truncate">{sub.name}</span>
-        <span className="block text-[12px] leading-tight text-stone-300">
-          Nv {sub.levels[0]}–{sub.levels[1]}
-          {l ? <span className="text-blood"> · {l.replace(/^Necesitas /, 'necesitas ').replace(/\.$/, '')}</span> : easy ? <span className="text-ember"> · demasiado fácil</span> : null}
-        </span>
-      </span>
-      {l ? <span aria-label="Cerrada" className="text-blood shrink-0"><InlineLock /></span> : on ? <span className="text-gold shrink-0" aria-hidden>◆</span> : null}
-    </button>
-  );
-}

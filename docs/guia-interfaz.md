@@ -358,3 +358,10 @@ Todo a la vista, sin pestañas (`screens/Personaje.tsx`). Escritorio 22/44/34 y 
 - Retratos: los detalles de oficio van de cintura para arriba, porque la tarjeta del Bastión recorta a cabeza y pecho.
 
 - `act-basket`: «Añadir a la cesta» en la ficha de Vender (03/12).
+
+## Heridas en el cuerpo (11/12)
+- El cuerpo es de frente: la derecha del personaje sale a la izquierda de la pantalla; «D» e «I» bajo los pies lo aclaran.
+- **Relleno = vida** (verde > 75 %, naranja > 40 %, rojo, gris sin vida). **Contorno = herida**: naranja si es leve (sangrado leve), rojo y más grueso si es grave (sangrado grave, fractura, inutilizada). Una sola regla (`woundSev`) para el cuerpo y la lista de avisos.
+- En el cuerpo grande, el icono de la herida más grave (los mismos píxeles de la lista) en el centro de la parte, y un número dorado si hay varias.
+- Selección en los dos sentidos: tocar una parte resalta sus avisos (o «Parte · Sana»); tocar un aviso resalta su parte con borde dorado discontinuo. Con una cura elegida, tocar la parte la aplica (dorado y «+» de cura mandan).
+- Zonas pulsables de al menos 44 px: cada parte lleva un borde invisible más ancho que el dibujo.

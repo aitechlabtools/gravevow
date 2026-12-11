@@ -1,5 +1,5 @@
 import { FullscreenButton } from './FullscreenButton';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { g, className } from '../../core/gender';
 import { actions, useGame } from '../state/store';
 import { bombPreview, cooldownLeft, currentActor, fleeChance, intentDamage, opponents, readIntents, type Combatant, type CombatEvent } from '../../core/combat';
@@ -22,10 +22,10 @@ import { zoneBackdrop, zoneFor } from './combatZones';
 import { areaDef } from '../../core/data/zones';
 import { getEnemy } from '../../core/data/enemies';
 import { Bar, ItemIcon } from './inventory';
-import { BodyFigure, BodyPanel } from './BodyFigure';
-import { HeroBust, Modal } from './common';
+import { BodyFigure } from './BodyFigure';
+import { HeroBust } from './common';
+import { DungeonStatus } from './DungeonScreen';
 import { LevelBadge } from './kit/LevelBadge';
-import { NeedsPanel } from './NeedsBars';
 import { TREATMENT_ITEM } from '../state/medicalActions';
 import { bestTreatment, painfulRegions, REGIONS, regionMaxes, treatError, TREATMENT_NAME, urgencies, type Treatment } from '../../core/anatomy';
 import { REGION_NAME, type Region } from '../../config/anatomy';
@@ -324,16 +324,10 @@ export function CombatScreen() {
           </>
         )}
       </div>
+      {/* 11/12: la misma ventana de Estado que en la mazmorra (avisos, cuerpo, necesidades y mochila); curar gasta el turno */}
       {bodyOpen && player.body && expedition && (
-        <Modal onClose={() => setBodyOpen(false)} wide testId="combat-body-modal">
-          <h2 className="font-display text-2xl mb-2">Heridas y necesidades</h2>
-          <BodyPanel body={player.body} backpack={expedition.backpack} combat surgery={player.surgery ? { region: player.surgery.region, left: 1 } : null}
-            onTreat={playerTurn ? (id, r) => { acted.current = true; actions.combatAct({ type: 'item', itemId: id, region: r }); } : undefined}
-            note={playerTurn ? 'Curar gasta tu turno. Para comer o beber, abre la Mochila de la barra (también gasta el turno).' : 'Espera a tu turno para curarte, comer o beber.'}>
-            {player.needs && <NeedsPanel needs={player.needs} body={player.body} backpack={expedition.backpack} />}
-          </BodyPanel>
-          <button className="btn mt-3 text-sm" onClick={() => setBodyOpen(false)} data-testid="combat-body-close">Cerrar</button>
-        </Modal>
+        <DungeonStatus combat={{ body: player.body, canAct: playerTurn, onClose: () => setBodyOpen(false),
+          onUse: (id, r) => { acted.current = true; setBodyOpen(false); actions.combatAct({ type: 'item', itemId: id, region: r }); } }} />
       )}
     </div>
   );
@@ -414,7 +408,7 @@ function AllyStrip({ c }: { c: Combatant }) {
   const side = unit * 10;
   return (
     <div className={`cb-card hero ally-card ${c.hp <= 0 ? 'dead' : ''}`} data-testid={`info-${c.id}`}>
-      <span className="hud-bust cb-bust ally-bust-cb" style={{ width: side + 4, height: side + 4 }} aria-hidden><img src={monsterUrl(c.sprite, Math.max(1, Math.round(unit / 2)))} className="pixelated" alt="" draggable={false} /></span>
+      <span className="hud-bust cb-bust ally-bust-cb" style={{ ["--s" as string]: `${side + 4}px` }} aria-hidden>{/* 11/12: como el héroe, solo del pecho arriba (unos 9 píxeles del dibujo: cabeza y hombros) */}<img src={monsterUrl(c.sprite, Math.max(3, Math.floor(side / 9)))} style={{ top: -3 * Math.max(3, Math.floor(side / 9)) }} className="pixelated" alt="" draggable={false} /></span>
       <div className="cb-hero-info">
         <div className="cb-row"><span className="cb-name">{c.name.split(' ')[0]}</span></div>
         <div className="cb-bar"><Bar value={c.hp} max={c.stats.maxHp} color="#5fd19a" testId={`hp-${c.id}`} /><b className="cb-num" data-testid={`hpnum-${c.id}`}>{c.hp}/{c.stats.maxHp}</b></div>
@@ -426,6 +420,14 @@ function AllyStrip({ c }: { c: Combatant }) {
 /** Tu ficha: el esqueleto de heridas (abre el menú) y la vida y el recurso. La zona que cambia parpadea. */
 function HeroCard({ c, level, spend, onBody }: { c: Combatant; level: number; spend: number; onBody?: () => void }) {
   const unit = useFigureUnit();
+  // 11/12: el busto mide lo mismo que el bloque de nivel + barras (de arriba del rombo a abajo de la barra de recurso)
+  const infoRef = useRef<HTMLDivElement>(null);
+  const [side, setSide] = useState(unit * 13 + 4);
+  useLayoutEffect(() => {
+    const el = infoRef.current; if (!el) return;
+    const fit = () => { const bars = el.querySelectorAll('.cb-bar .bar'); const last = bars[bars.length - 1]; const h = last ? Math.round(last.getBoundingClientRect().bottom - el.getBoundingClientRect().top) : Math.round(el.getBoundingClientRect().height); if (h > 0) setSide(h); };
+    fit(); const ro = new ResizeObserver(fit); ro.observe(el); return () => ro.disconnect();
+  }, []);
   const prev = useRef(c.body);
   const [flash, setFlash] = useState<Region[]>([]);
   useEffect(() => {
@@ -444,8 +446,8 @@ function HeroCard({ c, level, spend, onBody }: { c: Combatant; level: number; sp
   return (
     <div className="cb-card hero" data-testid={`info-${c.id}`}>
       {/* 09/12: como en la mazmorra: busto, rombo de nivel, nombre y barras; a la derecha, el muñeco del estado */}
-      <span className="hud-bust cb-bust" style={{ width: unit * 13 + 4, height: unit * 13 + 4 }} aria-hidden><HeroBust size={unit * 13} /></span>
-      <div className="cb-hero-info">
+      <span className="hud-bust cb-bust" style={{ width: side, height: side }} aria-hidden><HeroBust size={side - 2} scale={Math.max(2, Math.floor((side - 2) / 11))} /></span>
+      <div className="cb-hero-info" ref={infoRef}>
         <div className="cb-row"><LevelBadge level={level} className="cb-lvl" testId="lvl-player" /><span className="cb-name">{c.name}</span>
           {(c.statuses.length > 0 || c.defending) && <span className="cb-chips">
             {c.defending && <span className="chip" style={{ color: '#d9d3c1', borderColor: '#8c8693' }} title="En guardia">⛨<span className="cb-full"> En guardia</span></span>}
@@ -507,25 +509,30 @@ function Result() {
   const r = combat.rewards;
   const title = o === 'victory' ? '¡Victoria!' : o === 'fled' ? 'Has escapado' : 'Has caído';
   const color = o === 'victory' ? 'text-gold' : o === 'fled' ? 'text-stone-300' : 'text-blood';
+  const coin = r && r.gold > 0 ? (r.gold <= 3 ? 'coins1' : r.gold <= 7 ? 'coins2' : 'coins3') : null;
+  const loot = !!r && (r.items.length > 0 || r.gold > 0);
+  const two = !!r && r.items.length + (coin ? 1 : 0) > 7, ico = two ? 24 : 36;
+  const note = r?.bagId ? 'Ha caído un saco a tus pies.' : o === 'defeat' ? 'La cripta reclama tu cuerpo y todo lo que llevabas.' : o === 'fled' ? 'Te alejas a toda prisa. El enemigo vuelve a su guarida… por ahora.' : '';
+  // 11/12: tres columnas: resultado y experiencia | botín en casillas | aviso del saco y Continuar
   return (
-    <div className="flex flex-col h-full" data-testid="combat-result">
-      <div className={`font-display text-3xl ${color}`}>{title}</div>
-      {r && (
-        <div className="mt-2 text-sm space-y-1">
-          <div><span className="text-arcane">+{r.xp} XP</span></div>
-          {(r.items.length > 0 || r.gold > 0) && (
-            <div className="flex flex-wrap gap-1 items-center">
-              <span className="text-stone-300 mr-1">En el saco:</span>
-              {r.gold > 0 && <span className="flex items-center gap-1 bg-black/30 px-1 text-gold" data-testid="combat-bag-gold"><img src={iconUrl(r.gold <= 3 ? 'coins1' : r.gold <= 7 ? 'coins2' : 'coins3', 3)} width={20} height={20} alt="" className="pixelated" />{r.gold} {r.gold === 1 ? 'moneda' : 'monedas'}</span>}
-              {r.items.map((it) => <span key={it.uid} className="flex items-center gap-1 bg-black/30 px-1"><ItemIcon itemId={it.itemId} size={20} />{getItem(it.itemId).name}{it.qty > 1 ? ` x${it.qty}` : ''}</span>)}
-            </div>
-          )}
-          {r.bagId && <div className="text-stone-300" data-testid="combat-bag-note">Ha caído un saco a tus pies: al continuar, coge lo que quieras.</div>}
-        </div>
-      )}
-      {o === 'defeat' && <p className="font-body text-lg text-stone-300 mt-2">La cripta reclama tu cuerpo y todo lo que llevabas encima.</p>}
-      {o === 'fled' && <p className="font-body text-lg text-stone-300 mt-2">Te alejas a toda prisa. El enemigo vuelve a su guarida… por ahora.</p>}
-      <button className="btn btn-gold mt-auto self-start" onClick={() => actions.closeCombat()} data-testid="btn-combat-continue" autoFocus>Continuar</button>
+    <div className="cb-result" data-testid="combat-result">
+      <div className="cb-res-col">
+        <div className={`font-display cb-res-title ${color}`}>{title}</div>
+        {r && <><div className="cb-res-xp text-arcane">+{r.xp} XP</div><div className="cb-res-sub">Experiencia obtenida</div></>}
+      </div>
+      <div className="cb-res-col cb-res-loot">
+        {loot && <>
+          <div className="cb-res-head">Botín obtenido</div>
+          <div className={`cb-res-items ${two ? 'two' : ''}`}>
+            {coin && <div className="cb-res-item" data-testid="combat-bag-gold"><span className="cb-res-slot"><img src={iconUrl(coin, 3)} width={ico} height={ico} alt="" className="pixelated" /><b>{r!.gold}</b></span><span>{r!.gold === 1 ? 'Moneda' : 'Monedas'}</span></div>}
+            {r!.items.map((it) => <div key={it.uid} className="cb-res-item"><span className="cb-res-slot"><ItemIcon itemId={it.itemId} size={ico} />{it.qty > 1 && <b>{it.qty}</b>}</span><span>{getItem(it.itemId).name}</span></div>)}
+          </div>
+        </>}
+      </div>
+      <div className="cb-res-col cb-res-end">
+        {note && <div className="cb-res-note" data-testid={r?.bagId ? 'combat-bag-note' : undefined}>{note}</div>}
+        <button className="btn btn-gold cb-res-btn" onClick={() => actions.closeCombat()} data-testid="btn-combat-continue" autoFocus>Continuar</button>
+      </div>
     </div>
   );
 }

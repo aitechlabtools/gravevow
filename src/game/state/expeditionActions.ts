@@ -472,13 +472,17 @@ export const expeditionActions = {
   },
 
   /** Recupera algo del montón del aliado y lo devuelve al cofre o bolsa (se junta con su montón si lo hay). */
-  takeBackFromRival(lootId: string, pileIndex: number) {
+  takeBackFromRival(lootId: string, pileIndex: number, n?: number) {
     const s = state;
     const m = s.modal;
     if (m?.type !== 'loot') return;
     const pile = [...(m.session.pile ?? [])];
-    const [it] = pile.splice(pileIndex, 1);
-    if (!it) return;
+    const cur = pile[pileIndex];
+    if (!cur) return;
+    // 11/12: devolver solo una parte del montón (Alt + arrastrar o el selector en táctil)
+    let it: ItemStack;
+    if (n !== undefined && n >= 1 && n < cur.qty && !cur.gold) { pile[pileIndex] = { ...cur, qty: cur.qty - n }; it = { ...cur, uid: makeUid(), qty: n }; }
+    else it = pile.splice(pileIndex, 1)[0];
     const grid = addToLoot(cloneGrid(s.chests[lootId] ?? s.bags[lootId]?.grid ?? []), it);
     sfx('pickup');
     putLoot(lootId, grid, withPile(m.session, pile));
@@ -502,16 +506,27 @@ export const expeditionActions = {
       if (k >= st.qty) { grid[i] = null; pile.push(st); } else { grid[i] = { ...st, qty: st.qty - k }; pile.push({ ...st, uid: makeUid(), qty: k }); }
       given += k;
     });
-    // Después, objetos de menos a más valor, de uno en uno
-    const rest = grid.map((st, i) => ({ st, i })).filter((x) => x.st && !isCover(x.st) && !isCoins(x.st)).sort((a, b) => stackGoldValue(a.st) / a.st!.qty - stackGoldValue(b.st) / b.st!.qty);
-    for (const { i } of rest) {
-      while (given < target && grid[i]) {
-        const st = grid[i]!;
-        const one = st.qty > 1 && !st.gold ? { ...st, uid: makeUid(), qty: 1 } : st;
-        if (one === st) removeAt(grid, i); else grid[i] = { ...st, qty: st.qty - 1 };
-        pile.push(one);
-        given += stackGoldValue(one);
-      }
+    // 11/12: después, objetos de uno en uno, el que mejor encaje con lo que falta: el más valioso que no se pase;
+    // si ninguno cabe, el más barato que lo complete. Así no regala un objeto caro cuando faltaba poco.
+    for (;;) {
+      const need = target - given;
+      if (need <= 0) break;
+      let best = -1, bestV = 0, over = -1, overV = Infinity;
+      grid.forEach((st, i) => {
+        if (!st || isCover(st) || isCoins(st)) return;
+        const v = stackGoldValue(st.qty > 1 && !st.gold ? { ...st, qty: 1 } : st);
+        if (v <= 0) return;
+        if (v <= need) { if (v > bestV) { best = i; bestV = v; } } else if (v < overV) { over = i; overV = v; }
+      });
+      const i = best >= 0 ? best : over;
+      if (i < 0) break;
+      const st = grid[i]!;
+      const one = st.qty > 1 && !st.gold ? { ...st, uid: makeUid(), qty: 1 } : st;
+      if (one === st) removeAt(grid, i); else grid[i] = { ...st, qty: st.qty - 1 };
+      // Si ya hay uno igual en su montón, se juntan
+      const j = pile.findIndex((x) => x.itemId === one.itemId && !x.gold && !one.gold && x.qty < (getItem(x.itemId).stack ?? 1));
+      if (j >= 0) pile[j] = { ...pile[j], qty: pile[j].qty + 1 }; else pile.push(one);
+      given += stackGoldValue(one);
     }
     sfx('pickup');
     putLoot(lootId, grid, withPile(m.session, pile));

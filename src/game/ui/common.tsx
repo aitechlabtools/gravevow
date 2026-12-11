@@ -36,8 +36,8 @@ export function HeroSprite({ classId, appearance, equipment, skin, scale = 6, an
 
 /** El personaje del jugador con lo que lleva puesto ahora mismo (en la mazmorra, el equipo de la expedición). */
 /** 05/12: busto del héroe (cabeza y hombros) para los retratos pequeños, como el de los mercaderes. `size`: lado de la caja en px. */
-export function HeroBust({ size, hero }: { size: number; hero?: { classId: ClassId; appearance: Appearance; equipment?: Equipment; skin?: string } }) {
-  const scale = Math.max(1, Math.floor(size / 13));
+export function HeroBust({ size, hero, scale: sc }: { size: number; scale?: number; hero?: { classId: ClassId; appearance: Appearance; equipment?: Equipment; skin?: string } }) {
+  const scale = sc ?? Math.max(1, Math.floor(size / 13));
   return (
     <span className="hero-bust" style={{ width: size, height: size }} aria-hidden>
       <span style={{ marginTop: -scale }}>{hero ? <HeroSprite classId={hero.classId} appearance={hero.appearance} equipment={hero.equipment} skin={hero.skin} scale={scale} animate={false} /> : <PlayerSprite scale={scale} animate={false} />}</span>

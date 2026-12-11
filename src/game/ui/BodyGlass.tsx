@@ -23,11 +23,25 @@ export function partColor(body: Body, r: Region): string {
   return pct > 0.75 ? '#6fae5a' : pct > 0.4 ? '#e8892b' : '#d23a3a';
 }
 
+/** 11/12: gravedad de las heridas de una parte (una sola regla para el cuerpo y la lista de avisos).
+ *  Grave: sangrado grave, fractura o inutilizada. Leve: sangrado leve. */
+export type WoundSev = 'grave' | 'leve' | null;
+export function woundSev(body: Body, r: Region): WoundSev {
+  const p = body.parts[r];
+  if (p.bleed === 2 || p.fracture || isDisabled(body, r)) return 'grave';
+  if (p.bleed === 1) return 'leve';
+  return null;
+}
+export const WOUND_COLOR = { grave: '#d23a3a', leve: '#e8892b' } as const;
+
 /** Una parte: fondo, relleno hasta su % de vida y contorno. `gold`: la cura elegida sirve aquí. */
 export function GlassPart({ body, r, gold = false, stroke = 1.5, flash = false, id = '' }: { body: Body; r: Region; gold?: boolean; stroke?: number; flash?: boolean; id?: string }) {
   const max = regionMaxes(body.total)[r];
   const pct = Math.max(0, Math.min(1, body.parts[r].hp / Math.max(1, max)));
   const c = gold ? '#e8b33a' : partColor(body, r);
+  // 11/12: el relleno es la vida; el contorno, la herida (naranja leve, rojo y más grueso grave)
+  const sev = gold ? null : woundSev(body, r);
+  const line = sev ? WOUND_COLOR[sev] : c, lw = gold ? stroke + 1 : sev === 'grave' ? stroke * 2.2 : sev === 'leve' ? stroke * 1.5 : stroke;
   const ys = SIL[r].split(' ').map((q) => Number(q.split(',')[1])), top = Math.min(...ys), bot = Math.max(...ys), lvl = bot - (bot - top) * pct;
   const clip = `bclip-${id}${r}`;
   return (
@@ -35,7 +49,7 @@ export function GlassPart({ body, r, gold = false, stroke = 1.5, flash = false, 
       <clipPath id={clip}><polygon points={SIL[r]} /></clipPath>
       <polygon points={SIL[r]} fill="#16141a" />
       <rect x={200} y={lvl} width={200} height={bot - lvl + 2} fill={c} fillOpacity={gold ? 0.75 : 0.55} clipPath={`url(#${clip})`} className="bmap-fill" />
-      <polygon points={SIL[r]} fill="none" stroke={flash ? '#ffffff' : c} strokeWidth={gold ? stroke + 1 : stroke} strokeLinejoin="round" className={flash ? 'body-flash' : undefined} />
+      <polygon points={SIL[r]} fill="none" stroke={flash ? '#ffffff' : line} strokeWidth={lw} strokeLinejoin="round" className={flash ? 'body-flash' : undefined} />
     </>
   );
 }

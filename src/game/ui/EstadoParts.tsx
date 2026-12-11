@@ -13,7 +13,7 @@ import { actions, useGame } from '../state/store';
 import { useCure } from './CureOffer';
 import { regionWord, usefulOn, woundsOf } from './BodyFigure';
 // (sin WOUND_FIXES ni WOUND_TEXT: ya no se listan curas)
-import { GlassPart, GLASS_VIEWBOX, SIL } from './BodyGlass';
+import { GlassPart, SIL, woundSev, WOUND_COLOR } from './BodyGlass';
 import { PixelIcon } from '../../shared/community';
 import { ItemIcon } from './inventory';
 import { MiniBust } from './QuestNotes';
@@ -106,7 +106,8 @@ export function StatusTop({ body }: { body: Body }) {
 
 // Estado corporal: silueta plana (coordenadas base de 600 × 300, ver K) y una ficha por parte unida con una línea.
 export const ICO = {
-  bleed: ['...X...', '..XXX..', '.XXXXX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..'],
+  // 11/12: gota (punta arriba)
+  bleed: ['...X...', '...X...', '..XXX..', '.XXXXX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..'],
   frac: ['XX.....', 'XXX....', '.XXX...', '..X.X..', '...XXX.', '....XXX', '.....XX'],
   pain: ['...XX', '..XX.', '.XXXX', 'XXXX.', '..XX.', '.XX..', 'XX...'],
   off: ['..XXX..', '.X...X.', 'X...X.X', 'X..X..X', 'X.X...X', '.X...X.', '..XXX..'],
@@ -130,11 +131,11 @@ export function lesionsOf(body: Body, r: Region): { k: keyof typeof ICO; name: s
 /** Cuerpo (02/12): solo la silueta, a todo el tamaño posible. Cada parte lleva dentro su vida «XX/XX» y los iconos de
  *  sus lesiones, y se pinta verde, naranja (herida) o roja (grave). Con una cura elegida o arrastrada, las partes donde
  *  sirve se marcan en dorado; tocar una parte la aplica. Nombre y detalle, en el tooltip y en la etiqueta accesible. */
-export function BodyMap({ body, shown, onPick }: { body: Body; shown: string | null; onPick: (r: Region) => void; tall?: boolean; headTop?: boolean }) {
+export function BodyMap({ body, shown, onPick, sel = null }: { body: Body; shown: string | null; onPick: (r: Region) => void; tall?: boolean; headTop?: boolean; /** 11/12: parte elegida (borde dorado). */ sel?: Region | null }) {
   const ok = (r: Region) => !!shown && usefulOn(body, shown, r);
   return (
     <div className="bmap bmap-sk" data-testid="body-map">
-      <svg viewBox={GLASS_VIEWBOX} className="bmap-svg" shapeRendering="crispEdges">
+      <svg viewBox="200 0 200 318" className="bmap-svg" shapeRendering="crispEdges">
         {REGIONS.map((r) => {
           const p = body.parts[r], cap = regionCap(body, r), les = lesionsOf(body, r);
           const on = ok(r);
@@ -143,7 +144,24 @@ export function BodyMap({ body, shown, onPick }: { body: Body; shown: string | n
             <g key={r} role="button" aria-label={tip} data-testid={`body-row-${r}`} data-drop={JSON.stringify({ type: 'body', region: r })}
               className={`bmap-part ${shown ? (on ? 'drop-yes' : 'drop-no') : ''}`} onClick={() => onPick(r)} style={{ cursor: 'pointer' }}>
               <title>{tip}</title>
+              {/* 11/12: zona pulsable más grande que el dibujo (44 px también en el móvil) */}
+              <polygon points={SIL[r]} fill="transparent" stroke="transparent" strokeWidth={12} strokeLinejoin="round" pointerEvents="all" />
               <GlassPart body={body} r={r} gold={on} id="map" />
+              {sel === r && !shown && <polygon points={SIL[r]} fill="none" stroke="#e8b33a" strokeWidth={2.5} strokeDasharray="5 3" strokeLinejoin="round" pointerEvents="none" data-testid={`body-sel-${r}`} />}
+              {/* 11/12: icono de la herida más grave en el centro de la parte; si hay varias, cuántas */}
+              {!on && (() => {
+                const sev = woundSev(body, r); if (!sev) return null;
+                const les = lesionsOf(body, r).filter((l) => l.k !== 'pain' && l.k !== 'op');
+                const top = les.find((l) => l.k === 'off') ?? les.find((l) => l.k === 'frac') ?? les.find((l) => l.k === 'bleed' && l.grade === 2) ?? les[0]; if (!top) return null;
+                const pts = SIL[r].split(' ').map((q) => q.split(',').map(Number)); const cx = Math.round(pts.reduce((a, q) => a + q[0], 0) / pts.length), cy = Math.round(pts.reduce((a, q) => a + q[1], 0) / pts.length);
+                const rows = ICO[top.k], k = 2, w = rows[0].length * k, h = rows.length * k;
+                return <g pointerEvents="none" data-testid={`body-wound-${r}`} data-sev={sev}>
+                  {/* 11/12: sin cuadro de fondo: un contorno de píxel oscuro alrededor del icono para que se lea sobre el relleno */}
+                  {rows.flatMap((row, y) => [...row].map((c, x) => c === 'X' ? <rect key={`o${x}-${y}`} x={cx - w / 2 + x * k - 1} y={cy - h / 2 + y * k - 1} width={k + 2} height={k + 2} fill="#0b0a0d" /> : null))}
+                  {rows.flatMap((row, y) => [...row].map((c, x) => c === 'X' ? <rect key={`${x}-${y}`} x={cx - w / 2 + x * k} y={cy - h / 2 + y * k} width={k} height={k} fill={WOUND_COLOR[sev]} /> : null))}
+                  {les.length > 1 && <><rect x={cx + w / 2} y={cy - h / 2 - 8} width={10} height={10} fill="#e8b33a" /><text x={cx + w / 2 + 5} y={cy - h / 2} fontSize={9} textAnchor="middle" fill="#1a1208" fontWeight="bold">{les.length}</text></>}
+                </g>;
+              })()}
               {/* 09/12: con una cura elegida o arrastrada, una cruz «+» en las partes donde se puede aplicar */}
               {on && (() => { const pts = SIL[r].split(' ').map((q) => q.split(',').map(Number)); const cx = Math.round(pts.reduce((a, q) => a + q[0], 0) / pts.length), cy = Math.round(pts.reduce((a, q) => a + q[1], 0) / pts.length);
                 return <path d={`M${cx - 1.5} ${cy - 6}h3v4.5h4.5v3h-4.5v4.5h-3v-4.5h-4.5v-3h4.5z`} fill="#5a3d0a" opacity={0.75} pointerEvents="none" data-testid={`apply-${r}`} className="bmap-plus" />; })()}
@@ -151,6 +169,9 @@ export function BodyMap({ body, shown, onPick }: { body: Body; shown: string | n
             </g>
           );
         })}
+        {/* 11/12: el muñeco está de frente: la derecha del personaje queda a la izquierda de la pantalla */}
+        <text x={281} y={313} fontSize={11} textAnchor="middle" fill="#8c8693" pointerEvents="none" aria-hidden>D</text>
+        <text x={319} y={313} fontSize={11} textAnchor="middle" fill="#8c8693" pointerEvents="none" aria-hidden>I</text>
       </svg>
     </div>
   );

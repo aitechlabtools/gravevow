@@ -2858,7 +2858,6 @@ div:has(> .ruin){display:flex;flex-direction:column;min-height:0}
 }
 
 /* 09/12: texto de lo que hará «Usar», encima del botón táctil */
-.touch-act-lbl{position:absolute;bottom:calc(100% + 6px);right:0;white-space:nowrap;font-family:var(--font-body);font-size:15px;color:#e9e1cc;background:#0b0a0dd9;border:1px solid #8a6a1e;padding:2px 8px;pointer-events:none}
 
 /* 09/12: botón de Estado (cruz) junto a la mochila; parpadea en rojo si conviene curarse */
 .hud-care{color:#b9b2c0}
@@ -2921,7 +2920,6 @@ div:has(> .ruin){display:flex;flex-direction:column;min-height:0}
 /* 09/12: ficha del héroe estructurada: marco dorado interior, busto y muñeco en dos cajas del mismo alto,
    en medio rombo + nombre y dos barras gruesas con su cifra a la derecha */
 .cb-card.hero{position:relative;align-items:stretch;gap:calc(14px * var(--k));padding:calc(10px * var(--k)) calc(12px * var(--k))}
-.cb-card.hero::after{content:'';position:absolute;inset:calc(4px * var(--k));border:1px solid rgba(201,162,39,.45);pointer-events:none}
 .cb-card.hero .cb-bust{align-self:center;align-items:center;border:1px solid #3a3841;background:#0b0a0f}
 .cb-card.hero .cb-hero-info{justify-content:center;gap:calc(8px * var(--k))}
 .cb-card.hero .cb-name{font-size:1.15em}
@@ -2935,7 +2933,6 @@ div:has(> .ruin){display:flex;flex-direction:column;min-height:0}
 .cb-card.hero .cb-bar{gap:calc(8px * var(--k))}
 @media (max-height:560px){
   .cb-card.hero{padding:4px 6px;gap:6px}
-  .cb-card.hero::after{inset:2px}
   .cb-card.hero .cb-hero-info{gap:3px}
   .cb-card.hero .cb-bar .cb-num{min-width:3.4em}
 }
@@ -2962,3 +2959,179 @@ div:has(> .ruin){display:flex;flex-direction:column;min-height:0}
 .al-vsw .seg-n{position:absolute;top:2px;right:4px;font-family:var(--font-pixel);font-size:11px;line-height:1}
 .al-hsw{flex-shrink:0}
 .lvl.sm{width:24px;height:27px;font-size:12px}
+
+/* 11/12: un solo contorno en la ficha del combate; el busto alineado con el rombo (arriba) y la barra de recurso (abajo) */
+.cb-card.hero .cb-bust{align-self:start}
+/* 11/12: los botones del combate llenan toda la altura de la barra (sin huecos entre filas) */
+.combat-bar .cmdgrid{height:100%;align-content:stretch}
+.combat-bar .cmdgrid.main{grid-template-rows:minmax(0,1fr) minmax(0,1fr)!important}
+.combat-bar .cmdgrid.main .cmd,.combat-bar .cmdgrid.main .cmdsplit,.combat-bar .cmdgrid.main .cmdsplit>.cmd{height:auto!important}
+.combat-bar .cmdgrid.main .cmdsplit{align-items:stretch}
+/* 11/12: una sola barra de desplazamiento en todo el juego, la del Alijo (fina, guía oscura, sin flechas).
+   Chrome ignora ::-webkit-scrollbar si hay scrollbar-width/scrollbar-color, así que esos se anulan; Firefox usa los estándar. */
+@supports selector(::-webkit-scrollbar){
+  *{scrollbar-width:auto!important;scrollbar-color:auto!important}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:#3a3741}
+  ::-webkit-scrollbar-thumb:hover{background:#4a4652}
+  ::-webkit-scrollbar-track{background:#0d0c11}
+  ::-webkit-scrollbar-button{display:none;width:0;height:0}
+  ::-webkit-scrollbar-corner{background:transparent}
+  .ui-pills::-webkit-scrollbar{display:none}
+}
+@supports not selector(::-webkit-scrollbar){ *{scrollbar-width:thin;scrollbar-color:#3a3741 #0d0c11} .ui-pills{scrollbar-width:none} }
+.hud-bust.ally-bust,.cb-card .ally-bust-cb{align-items:flex-start!important}
+.cb-card .ally-bust-cb,.hud-bust.ally-bust{position:relative}
+.cb-card .ally-bust-cb img,.hud-bust.ally-bust img{position:absolute;top:0;left:50%;transform:translateX(-50%);margin:0!important}
+.cb-card.hero .ally-bust-cb{width:var(--s)!important;height:var(--s)!important;align-self:center}
+/* 11/12: resultado del combate en tres columnas (resultado | botín | Continuar) */
+.cb-result{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);height:100%;min-height:0;align-items:center}
+.cb-res-col{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:0 clamp(8px,2vw,28px);height:100%}
+.cb-res-col+.cb-res-col{border-left:1px solid #4a3d22}
+.cb-res-title{font-size:clamp(20px,2.4vw,32px);line-height:1.1}
+.cb-res-xp{font-size:clamp(15px,1.5vw,20px);font-weight:700;margin-top:4px}
+.cb-res-sub{font-size:clamp(12px,1.1vw,15px);color:#c9c2b2}
+.cb-res-loot{align-items:center}
+.cb-res-head{font-family:var(--font-display);text-transform:uppercase;letter-spacing:.06em;color:#c9b88a;font-size:clamp(12px,1.2vw,16px);margin-bottom:6px}
+.cb-res-items{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;max-height:100%;overflow:auto}
+.cb-res-item{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:clamp(11px,1vw,14px);color:#d9d3c1;max-width:96px;text-align:center;line-height:1.1}
+.cb-res-slot{position:relative;width:48px;height:48px;display:grid;place-items:center;background:#0d0c11;border:1px solid #6b5a2a}
+.cb-res-slot b{position:absolute;right:1px;bottom:1px;background:#0f0e13;font-size:11px;padding:0 3px;color:#e9e1cc}
+.cb-res-end{align-items:stretch;text-align:center;gap:8px}
+.cb-res-note{font-size:clamp(12px,1.1vw,15px);color:#d9d3c1}
+.cb-res-btn{min-height:44px;font-size:clamp(14px,1.3vw,18px)}
+@media (max-height:560px){.cb-res-sub{display:none}.cb-res-slot{width:40px;height:40px}.cb-res-item>span:last-child{display:none}.cb-res-head{margin-bottom:3px}.cb-res-col{padding:0 8px}}
+/* 11/12: móvil: tiras del héroe y del aliado iguales (mismo ancho y alto, busto a la izquierda) */
+.hud-strip{width:214px;height:44px;padding:0 8px 0 4px;gap:7px;box-sizing:border-box}
+.hud-strip-bust{position:relative;width:36px;height:36px;flex:none;overflow:hidden;background:#0d0c11;border:1px solid #3a3540;display:flex;justify-content:center;align-items:flex-start}
+.hud-strip-bust .hero-bust{margin:0 auto}
+.hud-strip-ally .hud-strip-bust img{position:absolute;top:-12px;left:50%;transform:translateX(-50%);max-width:none}
+.hud-strip-ally{border-color:#3f8f6a;text-align:left}
+.hud-strip-ico{width:28px;flex:none;display:flex;justify-content:center;align-items:center}
+.hud-strip .hud-strip-bars{flex:1;width:auto;min-width:0}
+/* 11/12: botín arriba, sin scroll, en una fila (o dos con casillas más pequeñas); Continuar grande */
+.cb-res-loot{justify-content:flex-start;padding-top:clamp(6px,1.4vh,16px);padding-bottom:6px}
+.cb-res-items{flex:1;min-height:0;width:100%;overflow:hidden;align-content:center;gap:6px 14px}
+.cb-res-slot{width:clamp(44px,4vw,60px);height:clamp(44px,4vw,60px)}
+.cb-res-items.two{gap:4px 8px}
+.cb-res-items.two .cb-res-slot{width:clamp(34px,2.8vw,44px);height:clamp(34px,2.8vw,44px)}
+.cb-res-items.two .cb-res-item>span:last-child{display:none}
+.cb-res-end{justify-content:center;padding-top:10px;padding-bottom:10px}
+.cb-res-btn{flex:0 1 60%;min-height:52px;font-size:clamp(16px,1.6vw,22px);letter-spacing:.04em}
+@media (max-height:560px){.cb-res-slot{width:38px;height:38px}.cb-res-items.two .cb-res-slot{width:28px;height:28px}.cb-res-btn{flex:1;min-height:44px}.cb-res-end{gap:4px;padding:4px 8px}}
+/* 11/12: panel de expedición unificado (Jugar) */
+.exp-sep{height:1px;background:linear-gradient(90deg,transparent,#6b5a2a 15%,#6b5a2a 85%,transparent)}
+.exp-rate{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:#0d0c11;border:1px solid #2a2830;padding:4px 2px;line-height:1.1}
+.exp-rate b{font-size:15px}.exp-rate span{font-size:11px;color:#c9c2b2}
+.btn.cta.exp-cta{height:50px!important;min-height:44px!important;padding-top:0!important;padding-bottom:0!important;font-size:24px!important}
+@media (max-height:560px){.btn.cta.exp-cta{height:44px!important;font-size:16px!important}}
+@media (max-height:560px){.exp-rate{flex-direction:row;gap:6px;padding:2px}.exp-rate b{font-size:13px}}
+/* 11/12: elegir aliado: centrada en pantalla, aliado actual con busto y tres opciones en tarjetas */
+.talk-wrap:has(.ally-choice),.talk-wrap.talk-touch:has(.ally-choice){align-items:center!important;padding-bottom:var(--pad,16px)}
+.ac-sep{height:1px;background:#4a3d22;margin:12px 0 10px}
+.ac-cur{display:flex;align-items:center;gap:10px}
+.ac-cur-bust{position:relative;width:44px;height:44px;flex:none;overflow:hidden;background:#0d0c11;border:1px solid #3f8f6a}
+.ac-cur-bust img{position:absolute;top:-12px;left:50%;transform:translateX(-50%);max-width:none}
+.ac-cur-k{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#a8a1b0}
+.ac-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.ac-opts.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:640px){.ac-opts,.ac-opts.four{grid-template-columns:1fr}}
+.ac-opt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:10px 12px;min-height:44px;border:1px solid #3a3841;background:#1b1a21;color:#e9e1cc;cursor:pointer;font-family:var(--font-body)}
+.ac-opt:hover{filter:brightness(1.12)}
+.ac-ico{font-size:20px;line-height:1}
+.ac-label{font-family:var(--font-display);font-size:15px}
+.ac-line{font-size:13px;line-height:1.3;opacity:.9}
+.ac-part{background:#c9982e;border-color:#e8c25a;color:#1a1208}
+.ac-betray{background:#231417;border-color:#b8443e;color:#f1d6d3}
+.ac-betray .ac-label,.ac-betray .ac-ico{color:#ff7a6a}
+.ac-cons{display:flex;flex-direction:column;gap:2px;margin-top:4px;padding-top:6px;border-top:1px solid #5a2a2a;width:100%;font-size:12px;color:#ff8f80}
+.talk-touch .ac-opt{padding:8px 10px}.talk-touch .ac-line{font-size:12px}
+/* 11/12 (simple): tarjetas centradas */
+.ac-opt{align-items:center;text-align:center;justify-content:center;gap:6px;padding:14px 10px}
+.ac-ico{font-size:24px}.ac-label{font-size:17px;text-transform:uppercase;letter-spacing:.04em}.ac-line{font-size:14px}
+.talk-touch .ac-opt{padding:8px}.talk-touch .ac-label{font-size:15px}
+@media (max-width:640px){.ac-opts,.ac-opts.four{grid-template-columns:repeat(3,minmax(0,1fr))}.ac-opts.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 11/12: el busto de las conversaciones ocupa la altura del texto y los botones */
+.talk{align-items:flex-start}
+.talk-bust{position:relative;align-self:flex-start}
+.talk-body{flex:1;min-width:0}
+/* 11/12: cuatro opciones: 2×2 compacto (icono a la izquierda, verbo y línea a la derecha) */
+.ac-opts.four{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px}
+.ac-opts.four .ac-opt{display:grid;grid-template-columns:28px 1fr;grid-template-rows:auto auto;column-gap:8px;row-gap:0;align-items:center;justify-items:start;text-align:left;padding:7px 10px;min-height:52px}
+.ac-opts.four .ac-ico{grid-row:1/3;font-size:20px;justify-self:center}
+.ac-opts.four .ac-label{font-size:15px}.ac-opts.four .ac-line{font-size:12px}
+.ally-choice .ac-sep{margin:8px 0}
+.talk:has(.ac-opts.four) .talk-line{margin-bottom:0}
+.exp-rate{flex-direction:row!important;gap:8px!important;padding:5px 4px!important}
+/* 11/12: mapa de zonas con tarjetas de imagen (zonas y subzonas) */
+.zm-grid{display:grid;gap:10px}
+.zm-card{display:flex;flex-direction:column;text-align:left;background:#121117;border:1px solid #2a2830;padding:0;cursor:pointer;min-width:0;color:#e9e1cc}
+.zm-card:hover:not(:disabled){border-color:#8a6a1e;filter:brightness(1.1)}
+.zm-card.here{border-color:#c9982e;box-shadow:0 0 0 1px #c9982e inset}
+.zm-card.locked{cursor:not-allowed}.zm-card.locked .zm-art img{filter:grayscale(1) brightness(.45)}.zm-card.locked .zm-name{color:#8c8693}
+.zm-art{position:relative;display:block}
+.zm-lock{position:absolute;inset:0;display:grid;place-items:center;color:#c9982e;font-size:22px;transform:scale(1.6)}
+.zm-here{position:absolute;left:6px;top:6px;background:#0b0a0dd9;color:#e8c25a;font-size:12px;padding:1px 6px;border:1px solid #8a6a1e}
+.zm-boss{position:absolute;right:6px;top:6px;background:#0b0a0dd9;color:#e0283b;font-size:14px;padding:0 5px}
+.zm-info{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:7px 9px 2px}
+.zm-name{font-family:var(--font-display);font-size:16px;line-height:1.15;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zm-lv{font-size:12px;color:#c9b88a;flex:none}
+.zm-req,.zm-easy{font-size:12px;padding:0 9px 7px;line-height:1.25}
+.zm-req{color:#e0603b}.zm-easy{color:#e8913a}
+.zm-card>.zm-info:last-child{padding-bottom:8px}
+@media (max-height:560px){.zm-grid{gap:6px}.zm-name{font-size:13px}.zm-info{padding:4px 6px 1px}.zm-req,.zm-easy{font-size:11px;padding:0 6px 4px}.zm-here{font-size:10px}}
+/* 11/12 (v2): tarjetas más altas, nombre en mayúsculas con niveles debajo, candado grande, jefe abajo */
+.zm-info{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;padding:9px 10px 10px;flex:1}
+.zm-name{font-size:15px;text-transform:uppercase;letter-spacing:.03em;white-space:normal}
+.zm-lv{font-size:12px}
+.zm-req,.zm-easy{padding:0;margin-top:2px}
+.zm-lock{transform:scale(2.4)}
+.zm-card.here .zm-name{color:#e9e1cc}
+.zm-boss-row{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid #4a3d22}
+.zm-boss-k{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#a8a1b0}
+@media (max-height:560px){.zm-info{padding:5px 7px 6px}.zm-name{font-size:12px}.zm-lock{transform:scale(1.6)}.zm-boss-row{margin-top:6px;padding-top:6px}}
+/* 11/12 (v3): mapa de zonas más grande y legible */
+[data-testid=zone-map]>.panel{max-width:min(1180px,calc(100% - 2rem))!important}
+[data-testid=zone-map] .panel-title{font-size:26px}
+.zm-grid{gap:14px}
+.zm-name{font-size:21px}
+.zm-lv{font-size:16px}
+.zm-req,.zm-easy{font-size:15px}
+.zm-here{font-size:15px;padding:2px 8px}
+.zm-info{padding:12px 14px 14px;gap:4px}
+.zm-lock{transform:scale(3)}
+.zm-boss-row{gap:12px}.zm-boss-row img{width:32px;height:32px}
+.zm-boss-k{font-size:13px}.zm-boss-row b{font-size:19px}.zm-boss-row .text-\[12px\]{font-size:15px}
+@media (max-height:560px){[data-testid=zone-map]>.panel{padding:12px}[data-testid=zone-map] .panel-title{font-size:18px}.zm-grid{gap:8px}.zm-name{font-size:15px}.zm-lv{font-size:13px}.zm-req,.zm-easy{font-size:12px}.zm-here{font-size:12px}.zm-info{padding:6px 8px 8px;gap:2px}.zm-lock{transform:scale(2)}.zm-boss-row b{font-size:15px}.zm-boss-row .text-\[12px\]{font-size:12px}.zm-boss-row img{width:24px;height:24px}}
+/* 11/12 (v4): niveles y «Estás aquí» más grandes en todas las alturas */
+.zm-lv{font-size:17px!important;color:#d9c48a}
+.zm-here{font-size:16px!important;padding:3px 9px!important;left:8px;top:8px}
+.zm-req,.zm-easy{font-size:16px!important}
+@media (max-height:560px){.zm-lv{font-size:14px!important}.zm-here{font-size:13px!important;padding:2px 6px!important}.zm-req,.zm-easy{font-size:13px!important}}
+/* 11/12 (v5): sin barras de desplazamiento: la imagen se ajusta a la altura disponible */
+[data-testid=zone-map]>.panel{overflow:hidden!important;max-height:calc(100vh - 16px)!important}
+.zm-grid{overflow:hidden}
+.zm-art>div{height:clamp(60px,calc(100vh - 430px),170px)!important;position:relative}
+.zm-art>div>img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0!important}
+@media (max-height:560px){.zm-art>div{height:clamp(44px,calc(100vh - 300px),84px)!important}}
+/* 11/12: el jefe, como calavera sobre la tarjeta de su subzona (roja si vive; con ✓ si ya cayó) */
+.zm-boss{position:absolute;right:8px;top:8px;display:flex;align-items:center;gap:4px;background:#0b0a0dd9;border:1px solid #8a2a2a;padding:3px 6px;font-size:0}
+.zm-boss img{width:auto;height:18px}
+.zm-boss.done{border-color:#3f8f6a}.zm-boss.done img{filter:none;opacity:.8}
+.zm-boss b{font-size:16px;color:#5fd19a;line-height:1}
+/* 11/12: jefe: calavera y a su derecha ✕ roja (vivo) o ✓ verde (derrotado); debajo, una línea del mismo color */
+.zm-boss{display:inline-flex!important;flex-direction:row!important;flex-wrap:nowrap;align-items:center;gap:6px;padding:4px 8px 3px!important;border:0!important;border-bottom:2px solid #e0283b!important;font-size:16px!important;line-height:1}
+.zm-boss b{display:block;font-size:16px;line-height:1;color:#e0283b}
+.zm-boss.done{border-bottom-color:#5fd19a!important}.zm-boss.done b{color:#5fd19a}
+.zm-boss img{display:block;height:18px;width:auto}
+/* 11/12: aviso de la parte elegida en el cuerpo */
+.st-alert.sel{outline:2px solid #e8b33a;outline-offset:-2px}
+.st-alert.sana{border-left:4px solid #5fd19a}
+/* 11/12: el candado ampliado tapaba las tarjetas vecinas (no se podía hacer clic en La Mazmorra): se amplía solo el icono y no recibe clics */
+.zm-lock{transform:none!important;pointer-events:none}
+.zm-lock>*{transform:scale(3);transform-origin:center}
+@media (max-height:560px){.zm-lock>*{transform:scale(2)}}
+/* 11/12: las ventanas (cofres, botín, Estado, conversaciones, modales) aparecen solo con un fundido corto, sin moverse:
+   el desplazamiento de 6 px más el redimensionado de las casillas en los primeros cuadros se veía como un «zoom» raro */
+[data-modal].fade-in{animation:fadeOnly .16s ease-out both}
+@keyframes fadeOnly{from{opacity:0}to{opacity:1}}
