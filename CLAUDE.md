@@ -53,7 +53,7 @@ Capas: datos → lógica → estado → interfaz y motor.
   - Las piezas comunes están en `kit/`.
   - Mazmorra, combate y resumen: `DungeonScreen`, `CombatScreen` y `SummaryScreen` (resultados en 2 o 3 páginas; el botín conseguido sale de `startCounts` en `expedition.ts`). El arrastre de objetos está en `pointerDrag.tsx`.
 - `src/game/persistence/db.ts`: guardado en IndexedDB «gravevow», con respaldo en localStorage `gravevow.*`.
-- **La expedición es una copia:** el perfil solo cambia al extraer o morir.
+- **La expedición es una copia:** el perfil solo cambia al extraer o morir. La expedición en curso se guarda aparte (`state/run.ts`) y se retoma al recargar la página; en combate, desde justo antes de empezarlo.
 - `src/landing` (portada), `src/legal` (páginas legales) y `src/shared`:
   - `GravevowLogo.tsx` es el logo común de la landing y el menú;
   - `device.ts` y `theme.css` también son compartidos.

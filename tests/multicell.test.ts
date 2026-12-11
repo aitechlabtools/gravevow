@@ -119,3 +119,21 @@ describe('Objetos de 2×2 (el saco de oro)', () => {
     expect(covers(sanitizeProfile(raw)!.backpack)).toEqual([1, 6, 7]);
   });
 });
+
+import { removeItem as removeItem2, sameKind, addToGrid as addToGrid2, emptyGrid as emptyGrid2, LAYOUTS as LAYOUTS2 } from '../src/core/inventory';
+describe('Auditoría 11/12 (bloque 2)', () => {
+  it('gastar un objeto de varias casillas libera todas sus casillas (B03)', () => {
+    const g = addToGrid2(emptyGrid2(24), { uid: 'k1', itemId: 'repair_kit', qty: 1 }, LAYOUTS2.backpack).grid;
+    expect(g.filter(Boolean).length).toBeGreaterThan(1);
+    expect(removeItem2(g, 'repair_kit', 1)!.filter(Boolean)).toHaveLength(0);
+  });
+  it('solo se apilan pilas iguales: rareza, atributos y candado (B22)', () => {
+    const a = { uid: 'a', itemId: 'health_potion', qty: 1 };
+    expect(sameKind(a, { uid: 'b', itemId: 'health_potion', qty: 2 })).toBe(true);
+    expect(sameKind(a, { uid: 'b', itemId: 'health_potion', qty: 2, locked: true })).toBe(false);
+    expect(sameKind(a, { uid: 'b', itemId: 'health_potion', qty: 2, locked: true }, true)).toBe(true);
+    const g = addToGrid2(emptyGrid2(6), { uid: 'l', itemId: 'health_potion', qty: 1, locked: true }).grid;
+    const r = addToGrid2(g, { uid: 'n', itemId: 'health_potion', qty: 1 }).grid;
+    expect(r.filter(Boolean)).toHaveLength(2);
+  });
+});

@@ -197,7 +197,9 @@ export function endExpedition(p: Profile, e: ExpeditionState, reason: EndReason,
   // Seguro por bajada: lo asegurado que llevabas puesto al caer te espera reforjado en el Bastión
   const reforged = extracted ? [] : reforgeLost(e.equipment, e.insured);
   const extractedValue = extracted ? gridValue(e.backpack) + equippedValue(e.equipment) : 0;
-  const quests = updateQuests(p.quests, { extracted, kills: e.kills, extractedValue: extracted ? gridValue(e.backpack) : 0, zone: e.zone, chestsOpened: e.chestsOpened, veinsMined: e.veinsMined ?? 0 });
+  // 11/12 (B05): «Extrae botín por valor de…» cuenta solo lo conseguido en esta expedición, no lo que ya bajabas
+  const loot = lootOf(e, extracted);
+  const quests = updateQuests(p.quests, { extracted, kills: e.kills, extractedValue: extracted ? loot.lootValue ?? 0 : 0, zone: e.zone, chestsOpened: e.chestsOpened, veinsMined: e.veinsMined ?? 0 });
 
   const profile0: Profile = {
     ...p,
@@ -234,10 +236,11 @@ export function endExpedition(p: Profile, e: ExpeditionState, reason: EndReason,
       levelsGained: xp.levelsGained,
       kills: { ...e.kills },
       kept: extracted ? carried(e) : [],
-      lost: extracted ? [] : carried(e).filter((x) => !getItem(x.itemId).recruit),
+      // B26: lo asegurado no se pierde: vuelve reforjado (sale aparte, en `reforged`)
+      lost: extracted ? [] : carried(e).filter((x) => !getItem(x.itemId).recruit && !(e.insured?.includes(x.uid) && Object.values(e.equipment).some((q) => q?.uid === x.uid))),
       found: e.found.map((s) => ({ ...s })),
       extractedValue,
-      ...lootOf(e, extracted),
+      ...loot,
       xpBefore: { level: p.character.level, xp: p.character.xp },
       subzone: e.subzone,
       firstVisit: e.firstVisit,

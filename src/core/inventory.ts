@@ -143,6 +143,15 @@ export function repairGrid(grid: Grid, L?: GridLayout): Grid {
  * Añade una pila al inventario: primero rellena pilas compatibles, luego casillas libres.
  * Con `layout`, los objetos grandes buscan un hueco de su tamaño; sin él (botín del suelo), ocupan una sola casilla.
  */
+/** ¿Se pueden apilar? Mismo objeto, misma rareza y atributos (11/12, B22). Al colocar solo, también el mismo candado;
+ *  al soltar a mano una pila sobre otra (`manual`), se une y se queda con el candado de la de destino. */
+export function sameKind(a: ItemStack, b: ItemStack, manual = false): boolean {
+  if (a.itemId !== b.itemId) return false;
+  const base = getItem(a.itemId).rarity;
+  return (a.rarity ?? base) === (b.rarity ?? base) && (manual || !!a.locked === !!b.locked)
+    && JSON.stringify(a.affixes ?? []) === JSON.stringify(b.affixes ?? []);
+}
+
 export function addToGrid(grid: Grid, stack: ItemStack, layout?: GridLayout): { grid: Grid; leftover: ItemStack | null } {
   if (isMulti(stack) && layout) {
     const p = findPlaceFor(grid, layout, stack);
@@ -157,7 +166,7 @@ export function addToGrid(grid: Grid, stack: ItemStack, layout?: GridLayout): { 
   if (max > 1) {
     for (const s of g) {
       if (qty <= 0) break;
-      if (s && s.itemId === stack.itemId && s.qty < max) {
+      if (s && sameKind(s, stack) && s.qty < max) {
         const add = Math.min(max - s.qty, qty);
         s.qty += add;
         qty -= add;
@@ -242,7 +251,8 @@ export function removeItem(grid: Grid, itemId: string, qty = 1): Grid | null {
       const take = Math.min(s.qty, left);
       s.qty -= take;
       left -= take;
-      if (s.qty <= 0) g[i] = null;
+      // 11/12 (B03): un objeto de varias casillas libera también las que tapaba
+      if (s.qty <= 0) { if (isMulti(s)) removeAt(g, i); else g[i] = null; }
     }
   }
   return g;
@@ -508,7 +518,7 @@ export function transfer(c: Containers, from0: Loc, to0: Loc, ctx: EquipContext)
   }
 
   const n = cloneContainers(c);
-  if (dst && dst.itemId === src.itemId && maxStack(src.itemId) > 1 && to.kind === 'grid') {
+  if (dst && sameKind(dst, src, true) && maxStack(src.itemId) > 1 && to.kind === 'grid') {
     const max = maxStack(src.itemId);
     const move = Math.min(max - dst.qty, src.qty);
     if (move <= 0) {

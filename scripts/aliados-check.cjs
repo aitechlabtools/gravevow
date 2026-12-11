@@ -10,7 +10,9 @@ const ok = (c, m) => { if (!c) { console.error('FALLO:', m); process.exitCode = 
   const b = await chromium.launch();
   const ctx = await b.newContext(dev ? devices[dev] : { viewport: { width: 1366, height: 768 } });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-  const tap = (s) => (dev ? p.tap(s) : p.click(s));
+  // 11/12: las conversaciones ignoran los toques los primeros 400 ms (TALK_GUARD_MS). Antes lo cubría el
+  // deslizamiento de entrada (g269 lo quitó): ahora se espera de forma explícita antes de cada toque
+  const tap = async (s) => { await p.waitForTimeout(450); await (dev ? p.tap(s) : p.click(s)); };
   const G = (f, a) => p.evaluate(f, a);
   const tag = dev ? 'tactil' : 'escritorio';
   await p.goto(url + '?debug&ally=bram&captive=tobias&kael=0'); await tap('[data-testid=btn-play]');

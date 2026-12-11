@@ -4,7 +4,8 @@ import { ANATOMY, REGION_NAME } from '../../config/anatomy';
 import { healBody, toWounds, tickPain, applyTreatment, bleedTick, bestTreatment, damageRegion, fromWounds, isDead, resizeBody, rollInjury, summaryHp, treatError, urgencies, cureCost, type Body, type Region, type Treatment } from '../../core/anatomy';
 import { needLog, regionWith } from '../../core/combat';
 import { prepMods } from '../../core/refuge';
-import { needsOf, tickNeeds } from '../../core/needs';
+import { effectiveMaxMp, needsOf, tickNeeds } from '../../core/needs';
+import { getPact } from '../../core/data/altars';
 import { computeStats } from '../../core/stats';
 import { potionAmount } from '../../config/progression';
 import { countItem, removeItem, stackAt, type Loc } from '../../core/inventory';
@@ -118,6 +119,9 @@ export const medicalActions = {
       // Necesidades: el mismo pulso gasta Saciedad, Hidratación y Descanso
       const t = tickNeeds(needsOf(exp.needs), body, body.total, loadNow()?.restExtra ?? 0, prepMods(exp.prep));
       exp = { ...exp, needs: t.needs };
+      // 11/12 (B08): si el hambre, la sed o el cansancio bajan el máximo de Ímpetu o Maná, lo que tienes no lo supera
+      const maxMp = effectiveMaxMp(computeStats(state.profile!.character.classId, state.profile!.character.level, exp.equipment).maxMp, t.needs, getPact(exp.pact)?.mpLoss ?? 0);
+      if (exp.mp > maxMp) exp = { ...exp, mp: maxMp };
       body = t.body;
       for (const x of t.crossed) if (x.level !== 'ok') toast(needLog(x.need, x.level), x.level === 'low' ? 'info' : 'danger', x.need === 'hyd' ? 'water' : x.need === 'sat' ? 'ration' : undefined);
       if (t.dealt > 0) toast(`${t.needs.hyd <= 0 ? 'La sed' : 'El hambre'} te hiere: -${t.dealt} en el tórax.`, 'danger');

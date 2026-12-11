@@ -24,6 +24,7 @@ import { getPact, pactPrice } from '../../core/data/altars';
 import { CLASSES } from '../../core/data/classes';
 import { EXPLORE_SECONDS, TRAP_DAMAGE } from '../../config/exploration';
 import type { DoorLock } from '../../core/dungeon';
+import { keepWorld, setWorldProvider, takeResumeWorld, type RunWorld } from '../state/run';
 
 // ════════════════════════════════════════════════════════════════════
 // Escena de exploración isométrica.
@@ -163,6 +164,10 @@ export class DungeonScene extends Phaser.Scene {
 
     const spawn = this.def.entities.find((e) => e.kind === 'spawn')!;
     this.player = this.makeMob(heroTex, 4, spawn.x + 0.5, spawn.y + 0.5);
+    // 11/12: expedición retomada tras recargar la página: el mapa queda como lo dejaste
+    const world = takeResumeWorld();
+    if (world) this.applyWorld(world);
+    setWorldProvider(() => this.worldSnapshot());
     this.refreshMerc();
 
     // Partículas de polvo alrededor del jugador
@@ -220,7 +225,34 @@ export class DungeonScene extends Phaser.Scene {
     this.refreshRival();
   }
 
+  /** Lo que el estado no guarda del mapa (para retomar la expedición). */
+  worldSnapshot(): RunWorld {
+    const traps: RunWorld['traps'] = {};
+    for (const t of this.traps) if (t.state !== 'armed') traps[t.id] = t.state;
+    return {
+      pos: [this.player.x, this.player.y],
+      dead: this.enemies.filter((e) => e.dead).map((e) => e.id),
+      doors: [...this.doors.values()].filter((d) => d.open).map((d) => d.id),
+      traps,
+      explored: this.tiles.filter((t) => t.explored).map((t) => `${t.x},${t.y}`).join(';'),
+    };
+  }
+
+  applyWorld(w: RunWorld) {
+    this.player.x = w.pos[0];
+    this.player.y = w.pos[1];
+    for (const e of this.enemies) if (w.dead.includes(e.id)) { e.dead = true; e.sprite.destroy(); e.shadow.destroy(); e.marker?.destroy(); e.marker = undefined; }
+    for (const d of this.doors.values()) if (w.doors.includes(d.id)) this.openDoor(d, true);
+    for (const t of this.traps) { const st = w.traps[t.id]; if (st) { t.state = st; t.img.setTexture('trap_spent'); } }
+    const seen = new Set(w.explored ? w.explored.split(';') : []);
+    for (const t of this.tiles) if (seen.has(`${t.x},${t.y}`)) t.explored = true;
+    // Unos segundos para orientarse antes de que nada te alcance
+    this.grace = 2.5;
+  }
+
   cleanup() {
+    if (this.player && this.def === getState().dungeon) keepWorld(this.worldSnapshot());
+    setWorldProvider(null);
     this.unsub.forEach((u) => u());
     this.unsub = [];
     if (activeScene === this) activeScene = null;
@@ -1003,10 +1035,13 @@ export class DungeonScene extends Phaser.Scene {
     actions.openModal({ type: 'interact', options: this.pendingChoices.map((i) => i.label) });
   }
 
-  openDoor(door: Door) {
+  openDoor(door: Door, instant = false) {
     door.open = true;
-    sfx('door');
-    for (const i of [door.img, ...(door.extra ?? [])]) this.tweens.add({ targets: i, alpha: 0, scaleY: 0.2, duration: 350, onComplete: () => i.setVisible(false) });
+    if (!instant) sfx('door');
+    for (const i of [door.img, ...(door.extra ?? [])]) {
+      if (instant) i.setVisible(false);
+      else this.tweens.add({ targets: i, alpha: 0, scaleY: 0.2, duration: 350, onComplete: () => i.setVisible(false) });
+    }
     const vis = this.tileIndex.get(`${door.x},${door.y}`);
     if (vis) {
       vis.imgs = vis.imgs.filter((i) => i !== door.img && !(door.extra ?? []).includes(i));

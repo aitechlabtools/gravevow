@@ -84,7 +84,8 @@ export function collectReforged(p: Profile, vendor: VendorId, uid?: string): { p
 
 // ── Pago al momento (04/12) ──────────────────────────────────────────────────────────
 // El seguro se compra en Valerius y queda pegado a la pieza (uid). Dura la próxima bajada en que la lleves puesta.
-// Si la quitas antes de bajar, se devuelve lo pagado. Si cambias de pieza, la nueva sale sin seguro y la vieja lo conserva.
+// 11/12: si te la quitas, el seguro sigue en la pieza hasta que bajes con ella puesta. Se puede quitar desde su ficha
+// (se devuelve lo pagado) y se devuelve solo si la pieza deja de ser tuya (vendida, desguazada, destruida o perdida).
 
 /** ¿Esta pieza tiene el seguro pagado? */
 export const isPaid = (p: Profile, uid: string | undefined): boolean => !!uid && !!p.insuredPaid?.some((x) => x.uid === uid);

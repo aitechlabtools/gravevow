@@ -63,6 +63,8 @@ export interface SaveData {
   version: typeof SAVE_VERSION;
   account: AccountData;
   characters: CharacterSave[];
+  /** Personajes que no se pudieron leer: se conservan tal cual para no perderlos (11/12). */
+  unreadable?: unknown[];
 }
 
 export function emptySave(now = Date.now()): SaveData {
@@ -191,6 +193,12 @@ export function migrateProfileToSave(raw: unknown, now = Date.now()): SaveData |
  * Valida y repara una partida cargada (del navegador o de una copia). Acepta también un perfil suelto
  * de las versiones anteriores y lo migra. Devuelve null si no se reconoce.
  */
+/** ¿Es una partida de una versión posterior del juego? (no se puede leer sin perder datos: no se toca) */
+export function isNewerSave(raw: unknown): boolean {
+  const r = raw as { format?: unknown; version?: unknown } | null;
+  return !!r && typeof r === 'object' && (r.format === SAVE_FORMAT || r.format === OLD_SAVE_FORMAT) && typeof r.version === 'number' && r.version > SAVE_VERSION;
+}
+
 export function sanitizeSave(raw: unknown, now = Date.now()): SaveData | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Partial<SaveData> & { character?: unknown };
@@ -218,6 +226,8 @@ export function sanitizeSave(raw: unknown, now = Date.now()): SaveData | null {
     ...(a.migratedFrom ? { migratedFrom: a.migratedFrom } : {}),
   };
   if (account.shared.owned) account.shared.grid = padTo(account.shared.grid, STASH_PAGE_SIZE);
+  // 11/12 (B14): un personaje que no se puede leer no se descarta: se guarda tal cual aparte y se avisa
+  const unreadable: unknown[] = Array.isArray(r.unreadable) ? [...r.unreadable] : [];
   let save: SaveData = { ...base, account, characters: [] };
   const used = new Set<number>();
   const list = Array.isArray(r.characters) ? r.characters : [];
@@ -235,8 +245,14 @@ export function sanitizeSave(raw: unknown, now = Date.now()): SaveData | null {
     else stash = joinPages(rawPages);
     // Cada personaje pasa por la misma reparación que un perfil suelto (objetos que ya no existen, campos nuevos…)
     const asProfile = { ...cs, stash, shared: null, skins: { owned: account.skinsOwned, equipped: cs.skinEquipped ?? null }, settings: account.settings, tutorialDone: account.tutorialDone, version: cs.version ?? 2 };
-    const p = sanitizeProfile(asProfile);
-    if (!p) continue;
+    let p: Profile | null = null;
+    try { p = sanitizeProfile(asProfile); } catch { p = null; }
+    if (!p) {
+      unreadable.push(c);
+      const name = (cs as { character?: { name?: unknown } }).character?.name;
+      account.notes = [...account.notes, `No se ha podido leer ${typeof name === 'string' && name ? `a ${name}` : 'un personaje'}. Sus datos se conservan aparte: no se borran. Haz una copia de seguridad y escríbenos.`];
+      continue;
+    }
     if (refund) {
       if (cs.goldPhysical) p.stash = placeGoldGift(p.stash, Math.ceil(refund * GOLD_SCALE));
       else p.gold += refund;
@@ -258,6 +274,7 @@ export function sanitizeSave(raw: unknown, now = Date.now()): SaveData | null {
     save = { ...save, characters: [...save.characters, repaired] };
   }
   save.characters = sortBySlot(save.characters);
+  if (unreadable.length) save.unreadable = unreadable;
   // Partida de antes de los mini tutoriales: se dan por vistos los de lo que ya ha usado (plan-tutoriales.md, fase 8)
   if (a.tutorials === undefined) {
     save.account.tutorials = {

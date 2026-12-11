@@ -2,17 +2,19 @@
 // Estado global del juego y acciones. Orquesta el núcleo (lógica pura),
 // la persistencia y la comunicación con la escena de Phaser.
 // ════════════════════════════════════════════════════════════════════
-import { feed, needsOf, sleep, toSaved } from '../../core/needs';
+import { effectiveMaxMp, feed, needsOf, sleep, toSaved } from '../../core/needs';
 import type { Appearance, ClassId, ItemStack, Profile } from '../../core/types';
 import { createProfile, grantRecruitKit, needsRecruitKit, recruitGaps } from '../../core/profile';
-import { clearUndo, loadSave, loadUndo, saveSave, saveUndo } from '../persistence/db';
+import { clearUndo, loadSave, loadUndo, saveIsNewer, saveSave, saveUndo } from '../persistence/db';
+import { dropRun, resumeRun } from './run';
 import { backupFileName, backupToCode, backupToJson, buildBackup, totalExpeditions } from '../../core/backup';
 import { STASH_PAGE_SIZE } from '../../config/stash';
 import { addCharacter, applyProfile, composeProfile, currentCharacterId, emptySave, MAX_CHARACTERS, removeCharacter, type SaveData } from '../../core/save';
 import { abandonInterruptedExpedition } from '../../core/expedition';
 import { carryBlock } from '../../core/carry';
 import { heldRot, cancelHeld, holdRotated } from '../ui/pointerDrag';
-import { addManyToGrid, addToGrid, anchorIndex, rotateAt, moveRotated, ROTATE_HAND, splitStack, countItem, emptyGrid, lootGrid, fitLoot, addToLoot, isMulti, LAYOUTS, removeItem, sortGrid, transfer, isCover, quickEquip, quickMove, type ContainerId, type Loc, stackAt, clearAt } from '../../core/inventory';
+import { addManyToGrid, addToGrid, anchorIndex, rotateAt, moveRotated, ROTATE_HAND, splitStack, countItem, emptyGrid, lootGrid, fitLoot, addToLoot, isMulti, LAYOUTS, removeAt, removeItem, sortGrid, transfer, isCover, quickEquip, quickMove, type ContainerId, type Loc, stackAt, clearAt } from '../../core/inventory';
+import { getPact } from '../../core/data/altars';
 import { buy, sell } from '../../core/economy';
 import { addToPage, buySharedPage, buyStashPage, joinPages, pageCount, pageSlice as pageSliceOf, sortPage, splitPages, type StashPage } from '../../core/stashPages';
 import { equipBag } from '../../core/bag';
@@ -97,11 +99,18 @@ export const actions = {
       await saveSave(ss.save);
       set({ notice: notes.join(' '), noticeTitle: 'El almacén tiene páginas' });
     }
+    if (saveIsNewer()) {
+      set({ screen: 'title', noticeTitle: 'Versión antigua del juego', notice: 'Tu partida se guardó con una versión más nueva de Gravevow y esta página es una copia antigua. Recarga con Ctrl+F5 (o cierra y vuelve a abrir el navegador). Mientras tanto no se guardará nada, para no tocar tu partida.' });
+      return;
+    }
     if (p) {
       if (p.activeExpedition) {
-        const fixed = abandonInterruptedExpedition(p);
+        // 11/12: la expedición interrumpida se retoma donde estabas; si no se puede, se anula como antes
+        const run = await resumeRun(ss.activeId!);
         refreshRoster();
-        set({ profile: fixed, screen: 'title', notice: 'Tu última expedición se interrumpió (la página se cerró o recargó). Se ha anulado sin pérdidas: conservas el equipo con el que entraste, pero no el botín que encontraste.' });
+        if (run) { set({ profile: p, ...run, notice: null }); return; }
+        const fixed = abandonInterruptedExpedition(p);
+        set({ profile: fixed, screen: 'title', notice: 'Tu última expedición se interrumpió y no se ha podido recuperar. Se ha anulado: conservas el equipo con el que entraste, pero no el botín que encontraste.' });
         await saveNow();
         return;
       }
@@ -145,7 +154,7 @@ export const actions = {
     ss.save = next;
     ss.activeId = currentCharacterId(ss.save);
     let p = ss.activeId ? compose(ss.save, ss.activeId) : null;
-    if (p?.activeExpedition) p = abandonInterruptedExpedition(p);
+    if (p?.activeExpedition) { p = abandonInterruptedExpedition(p); void dropRun(ss.activeId); }
     await saveSave(ss.save);
     set({ ...initial, ...kept(), profile: p, screen: 'backup', undoAt: state.undoAt, persisted: state.persisted, toasts: state.toasts });
     refreshRoster();
@@ -203,7 +212,19 @@ export const actions = {
     await saveNow();
     let p = compose(ss.save, id);
     if (!p) return;
-    if (p.activeExpedition) p = abandonInterruptedExpedition(p);
+    if (p.activeExpedition) {
+      const run = await resumeRun(id);
+      if (run) {
+        ss.activeId = id;
+        ss.save = applyProfile(ss.save, p, id);
+        set({ ...initial, ...kept(), profile: p, roster: state.roster, toasts: state.toasts, ...run });
+        refreshRoster();
+        if (p.settings) setAudio(p.settings);
+        await saveNow();
+        return;
+      }
+      p = abandonInterruptedExpedition(p);
+    }
     if (needsRecruitKit(p)) p = grantRecruitKit(p);
     ss.activeId = id;
     ss.save = applyProfile(ss.save, p, id); // pasa a ser el último usado
@@ -594,8 +615,10 @@ export const actions = {
     } else if (def.use.kind === 'mana') {
       const cls = CLASSES[s.profile.character.classId];
       if (def.resource && def.resource !== cls.resource) return invError(`Esto no te sirve: tú usas ${cls.resourceName.toLowerCase()}.`);
-      if (exp.mp >= stats.maxMp) return invError(`Ya tienes el ${cls.resourceName.toLowerCase()} al máximo.`);
-      exp.mp = Math.min(stats.maxMp, exp.mp + resourcePotionAmount(def.use.amount, stats.maxMp));
+      // 11/12 (B08): el máximo de verdad, con el recorte del hambre, la sed, el cansancio y el pacto
+      const maxMp = effectiveMaxMp(stats.maxMp, needsOf(exp.needs), getPact(exp.pact)?.mpLoss ?? 0);
+      if (exp.mp >= maxMp) return invError(`Ya tienes el ${cls.resourceName.toLowerCase()} al máximo.`);
+      exp.mp = Math.min(maxMp, exp.mp + resourcePotionAmount(def.use.amount, stats.maxMp));
     } else if (def.use.kind === 'repair') {
       const r = fieldRepair(exp.equipment, exp.backpack);
       if (!r.repaired) return invError('No llevas nada dañado.');
@@ -608,9 +631,13 @@ export const actions = {
       // Veneno, quemadura y sangrado solo existen dentro del combate: fuera no gastes el antídoto
       return invError('El antídoto solo sirve en combate, contra veneno, quemadura o sangrado.');
     }
-    const grid = removeItem(exp.backpack, st.itemId, 1);
-    if (!grid) return;
-    exp.backpack = grid;
+    // 11/12 (B04): se gasta la unidad de la casilla usada (también desde el bolsillo seguro)
+    if (loc.kind !== 'grid' || (loc.container !== 'backpack' && loc.container !== 'pocket')) return;
+    const grid = [...exp[loc.container]];
+    const at = grid.findIndex((x) => x?.uid === st.uid);
+    if (at < 0) return;
+    if (st.qty > 1) grid[at] = { ...st, qty: st.qty - 1 }; else removeAt(grid, at);
+    exp[loc.container] = grid;
     sfx(def.use.kind === 'repair' ? 'equip' : 'heal');
     set({ expedition: exp });
     toast(def.use.kind === 'repair' ? 'Remiendas tu equipo con el kit.' : `Usas ${def.name}.`, 'good', def.icon);
@@ -1116,6 +1143,14 @@ export const actions = {
   setInsurePlan(slots: EquipSlot[]) {
     const p = state.profile;
     if (p) set({ profile: { ...p, insurePlan: slots } });
+  },
+  /** 11/12 (B07): quita el seguro de una pieza (puesta o no) y devuelve lo pagado. */
+  refundInsuranceUid(uid: string) {
+    const p = state.profile; if (!p) return;
+    const r = refundInsurance(p, [uid]);
+    if (!r.ok) { toast(r.error, 'danger'); return; }
+    set({ profile: r.profile }); void saveNow();
+    if (r.back) toast(`Te devuelven ${r.back} de oro del seguro.`, 'good');
   },
   /** 04/12: compra o devuelve el seguro de unas ranuras al momento. */
   insureNow(slots: EquipSlot[], on: boolean) {

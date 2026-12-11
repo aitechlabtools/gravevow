@@ -1,7 +1,7 @@
 import { earnGold } from '../src/core/wallet';
 import { describe, expect, it } from 'vitest';
 import { createProfile } from '../src/core/profile';
-import { addCharacter, applyProfile, composeProfile, currentCharacterId, emptySave, MAX_CHARACTERS, migrateProfileToSave, removeCharacter, sanitizeSave } from '../src/core/save';
+import { addCharacter, applyProfile, composeProfile, currentCharacterId, emptySave, isNewerSave, MAX_CHARACTERS, migrateProfileToSave, removeCharacter, sanitizeSave } from '../src/core/save';
 import type { ItemStack, Profile } from '../src/core/types';
 import { legacyLevelToNew } from '../src/config/progression';
 
@@ -194,5 +194,27 @@ describe('Bloque 1, fase 10: partidas de antes del bloque 1 y datos dañados', (
     expect(c.wounds).toEqual({ pct: { armL: 0.4, legR: 0 }, fractures: ['legL'] });
     expect(c.needs).toEqual({ sat: 100, hyd: 100, rest: 30 });
     expect(c.fallen).toBe(false);
+  });
+});
+
+describe('Auditoría 11/12: partidas que no se pueden leer', () => {
+  it('una partida de una versión posterior se reconoce como «más nueva» y no se carga', () => {
+    const s = json(addCharacter(emptySave(), createProfile('Veyra', 'mage', { cloak: 0, skin: 0 }))!.save);
+    expect(isNewerSave(s)).toBe(false);
+    const future = { ...s, version: 99 };
+    expect(isNewerSave(future)).toBe(true);
+    expect(sanitizeSave(future)).toBeNull();
+  });
+  it('un personaje ilegible no se borra: se guarda aparte y se avisa', () => {
+    const s = json(addCharacter(emptySave(), createProfile('Veyra', 'mage', { cloak: 0, skin: 0 }))!.save) as unknown as { characters: unknown[] };
+    s.characters.push({ id: 'roto', slot: 1, character: { name: 'Roto' } });
+    const out = sanitizeSave(s)!;
+    expect(out.characters).toHaveLength(1);
+    expect(out.unreadable).toHaveLength(1);
+    expect(out.account.notes.some((n) => n.includes('Roto'))).toBe(true);
+    // Al volver a leerla no se pierde ni se repite el aviso
+    const again = sanitizeSave(json({ ...out, account: { ...out.account, notes: [] } }))!;
+    expect(again.unreadable).toHaveLength(1);
+    expect(again.account.notes).toHaveLength(0);
   });
 });

@@ -14,7 +14,7 @@ import { type ExpeditionState, type ExpeditionSummary } from '../../core/expedit
 import { carryBlock, loadOf, type Load } from '../../core/carry';
 import { addToGrid, emptyGrid, LAYOUTS, type Containers } from '../../core/inventory';
 import { type StashPage } from '../../core/stashPages';
-import { syncGold } from '../../core/wallet';
+import { earnGoldSafe, syncGold } from '../../core/wallet';
 import { computeStats } from '../../core/stats';
 import { type CombatState } from '../../core/combat';
 import { type VendorId } from '../../core/data/vendors';
@@ -221,10 +221,24 @@ export function set(patch: Partial<GameState> | ((s: GameState) => Partial<GameS
   const p = typeof patch === 'function' ? patch(state) : patch;
   const prevProfile = state.profile;
   state = { ...state, ...p };
-  if (state.profile && state.profile !== prevProfile) state = { ...state, profile: syncGold(state.profile) };
+  if (state.profile && state.profile !== prevProfile) state = { ...state, profile: syncGold(refundGoneInsurance(state.profile)) };
   if (state.profile && state.profile !== prevProfile) scheduleSave();
   if (state.profile !== prevProfile) setTextSex(state.profile?.character.appearance.sex);
   listeners.forEach((l) => l());
+}
+
+/** 11/12 (B07): el seguro pagado de una pieza que ya no tienes (vendida, desguazada, destruida o perdida) se devuelve. */
+function refundGoneInsurance(p: Profile): Profile {
+  if (state.expedition || !p.insuredPaid?.length) return p;
+  const have = new Set<string>();
+  for (const g of [p.backpack, p.stash, p.pocket, p.shared ?? []]) for (const x of g) if (x) have.add(x.uid);
+  for (const x of Object.values(p.equipment)) if (x) have.add(x.uid);
+  const gone = p.insuredPaid.filter((x) => !have.has(x.uid));
+  if (!gone.length) return p;
+  const back = gone.reduce((n, x) => n + x.cost, 0);
+  const q = earnGoldSafe({ ...p, insuredPaid: p.insuredPaid.filter((x) => have.has(x.uid)) }, back);
+  if (back > 0) setTimeout(() => toast(`Te devuelven ${back} de oro del seguro de lo que ya no tienes.`, 'good'), 0);
+  return q;
 }
 
 export function subscribe(l: () => void) {

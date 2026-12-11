@@ -127,7 +127,7 @@ export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false, b
   // Fase 6: girar 90° (mochila y almacén; en su sitio; si no cabe, no cambia nada). Con teclado: R
   if (inGrid && loc.container !== 'loot' && loc.container !== 'pocket' && canRotate(st.itemId)) btns.push(b('Girar ⟳', () => { if (actions.rotate(loc) === 'held') onClear(); }, '', 'act-rotate'));
   const eatVerb = def.use?.kind === 'need' ? (def.use.hyd && !def.use.sat ? 'Beber' : 'Comer') : '';
-  if (def.use && def.use.kind !== 'bomb' && def.use.kind !== 'need' && mode === 'dungeon' && inGrid && loc.container === 'backpack') btns.push(b('Usar', () => actions.useItem(loc), 'btn-gold', 'act-use'));
+  if (def.use && def.use.kind !== 'bomb' && def.use.kind !== 'need' && mode === 'dungeon' && inGrid && (loc.container === 'backpack' || loc.container === 'pocket')) btns.push(b('Usar', () => actions.useItem(loc), 'btn-gold', 'act-use'));
   // Comer o beber desde el objeto: en la expedición, solo de la mochila; en el Bastión, también del almacén (los platos, en la Cocina)
   if (eatVerb && !(def.use as { dish?: boolean }).dish && mode === 'dungeon' && inGrid && loc.container === 'backpack') btns.push(b(eatVerb, () => actions.eat(loc), 'btn-gold', 'act-eat'));
   if (eatVerb && mode === 'lobby' && inGrid && (loc.container === 'backpack' || loc.container === 'stash')) btns.push(b(eatVerb, () => { actions.eat(loc); }, 'btn-gold', 'act-eat'));
@@ -147,6 +147,9 @@ export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false, b
   // Candado: protege el objeto de la venta y del desguace (mochila, almacén y compartido, en el Bastión)
   if ((mode === 'lobby' || mode === 'merchant') && inGrid && (loc.container === 'backpack' || loc.container === 'stash' || loc.container === 'shared') && !isCoins(st))
     btns.push(b(st.locked ? 'Quitar candado' : 'Proteger', () => actions.toggleLock(loc), '', 'act-lock'));
+  // 11/12 (B07): el seguro pagado sigue en la pieza aunque no la lleves puesta; se puede quitar (devuelve el oro)
+  if (!s.expedition && (mode === 'lobby' || mode === 'merchant') && s.profile?.insuredPaid?.some((x) => x.uid === st.uid))
+    btns.push(b('Quitar el seguro', () => actions.refundInsuranceUid(st.uid), '', 'btn-unins'));
   if (!work && mode === 'merchant' && inGrid && !unsellable && !st.locked && (loc.container === 'backpack' || loc.container === 'stash')) {
     const vend = s.activeVendor ?? 'nira';
     if (!buysThis(vend, def.id, s.profile!)) btns.push(<span key="nobuy" className="text-xs text-stone-400 self-center" data-testid="nobuy-hint">{wrongBuyerText(VENDORS[vend].name, s.profile!, def.id)}</span>);

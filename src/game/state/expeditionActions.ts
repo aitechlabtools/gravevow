@@ -1,4 +1,5 @@
 // Acciones de la expedición: entrar, tutorial, reloj, trampas, vetas, cofres, botín y errantes.
+import { dropRun } from './run';
 import type { Grid, ItemStack, Profile } from '../../core/types';
 import { RARITY_ORDER, rollStacks } from '../../core/data/rarity';
 import { createProfile, grantRecruitKit, recruitGaps } from '../../core/profile';
@@ -268,6 +269,7 @@ export const expeditionActions = {
     const s = state;
     if (!s.profile || !s.expedition) return;
     if (s.tutorial) return actions.finishTutorial(reason);
+    void dropRun();
     // Su parte del oro ya se la has pagado (o no) en el portal: ver requestExtract y payRival
     let { profile, summary } = endExpedition(s.profile, s.expedition, reason, Date.now());
     if (reason === 'extracted' && s.rival.disposition === 'allied' && s.rival.hp > 0) {

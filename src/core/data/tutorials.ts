@@ -176,7 +176,7 @@ export const MINI_TUTORIALS: MiniTutorial[] = [
     id: 'insure.first', topic: 'objetos', trigger: 'insure:first', narrator: 'valerius', overModal: true,
     steps: [
       { text: 'Aquí **aseguras** lo que llevas puesto. Se paga **al momento** y cubre tu **próxima bajada**: toca una pieza o pulsa **Asegurar todo**.', target: 'insure-grid' },
-      { text: 'Si caes, te la **reforjo** y la recoges aquí. Si lo quitas antes de bajar, te **devuelvo** el oro.', target: 'insure-total' },
+      { text: 'Si caes, te la **reforjo** y la recoges aquí. El seguro sigue en la pieza hasta que bajes con ella puesta. Si quitas el seguro, desde aquí o desde la ficha de la pieza, o la vendes, te **devuelvo** el oro.', target: 'insure-total' },
     ],
   },
   {

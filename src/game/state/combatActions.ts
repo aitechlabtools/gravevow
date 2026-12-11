@@ -1,3 +1,4 @@
+import { markPreCombat } from './run';
 import { healBody, summaryHp } from '../../core/anatomy';
 import { RECOVER_AFTER_WIN } from '../../config/subzones';
 // Acciones del combate: empezar, actuar, turno de la IA, resultado y cierre.
@@ -97,6 +98,7 @@ export const combatActions = {
     else if (s.rival.disposition === 'allied' && kind === 'pve') combat.log.push(`${getWanderer(s.rival.who).name} combate a tu lado.`);
     if (s.merc?.alive) combat.log.push(`${getMerc(s.merc.id).name} combate a tu lado.`);
     const entityIds = foesB.map((c) => c.id).filter((id) => id !== 'rival' && id !== 'enemy');
+    markPreCombat();
     set({ combat: { state: combat, kind, entityId, entityIds, title, rewards: null }, modal: null });
     bus.emit('cancel-channel');
   },
