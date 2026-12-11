@@ -18,7 +18,8 @@ function canvas(w: number, h: number): [Canvas, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d')!;
+  // 11/12 (B25): los sprites se leen píxel a píxel (contorno, recortes): lienzo pensado para leer a menudo
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
   ctx.imageSmoothingEnabled = false;
   return [c, ctx];
 }
@@ -600,7 +601,7 @@ export const MONSTER_SPECS: Record<string, HumanoidSpec> = {
   vendor_orik: { detail: VENDOR_DETAIL.vendor_orik, skin: SKIN_COLORS[1], torso: PAL.stone2, trim: PAL.steel2, legs: PAL.stone1, boots: PAL.earth0, head: 'hair', headColor: PAL.bone1, weapon: 'mace', weaponColor: PAL.steel1, torsoStyle: 'shirt', hands: PAL.earth2 },
   vendor_valerius: { skin: SKIN_COLORS[0], torso: PAL.steel2, trim: PAL.gold1, legs: PAL.steel1, boots: PAL.stone1, cape: PAL.night1, head: 'helmet', headColor: PAL.steel2, weapon: 'none', offhand: 'shield', shieldColor: PAL.steel1, shieldRim: PAL.gold1, torsoStyle: 'mail' },
   vendor_eldrin: { detail: VENDOR_DETAIL.vendor_eldrin, skin: SKIN_COLORS[0], torso: PAL.magic0, trim: PAL.magic2, legs: PAL.night1, boots: PAL.night0, head: 'wizard', headColor: PAL.magic1, hatTrim: PAL.gold1, weapon: 'staff', weaponColor: PAL.earth2, orb: PAL.fire2, torsoStyle: 'robe' },
-  // ── Mercenarios de Garra Roja ──
+  // ── Mercenarios de Grizk ──
   merc_bram: { skin: SKIN_COLORS[1], torso: PAL.moss1, trim: PAL.earth1, legs: PAL.earth1, boots: PAL.earth0, head: 'hair', headColor: PAL.earth3, weapon: 'axe', weaponColor: PAL.steel2, torsoStyle: 'shirt', hands: PAL.earth2 },
   merc_lysa: { skin: SKIN_COLORS[0], torso: PAL.earth2, trim: PAL.moss2, legs: PAL.stone2, boots: PAL.earth0, cape: PAL.moss0, head: 'hood', headColor: PAL.moss1, weapon: 'dagger', weaponColor: PAL.steel3, offhand: 'dagger', torsoStyle: 'tunic', eye: PAL.gold3 },
   merc_tobias: { skin: SKIN_COLORS[0], torso: PAL.earth1, trim: PAL.fire1, legs: PAL.earth1, boots: PAL.earth0, head: 'wizard', headColor: PAL.earth2, hatTrim: PAL.fire1, weapon: 'staff', weaponColor: PAL.earth2, orb: PAL.fire2, torsoStyle: 'robe' },
@@ -1112,16 +1113,6 @@ export function drawChains(): Canvas {
   return p.c;
 }
 
-export function drawMarker(color: string, small = false): Canvas {
-  // 11/12: versión pequeña (aliados): 3 píxeles de ancho y 2 de alto, más el contorno
-  if (small) { const q = new Pix(5, 4); q.rect(1, 0, 3, 1, color); q.px(2, 1, color); q.outline(); return q.c; }
-  const p = new Pix(7, 6);
-  p.rect(1, 0, 5, 2, color);
-  p.rect(2, 2, 3, 1, color);
-  p.px(3, 3, color);
-  p.outline();
-  return p.c;
-}
 
 // ── Iconos de objetos (12x12, con contorno automático) ───────────────
 
@@ -1614,18 +1605,13 @@ function drawDecorExtra(kind: string): Canvas {
   return p.c;
 }
 
-/** Triángulo de riesgo sobre la cabeza de un errante (9×8 px de dibujo). El símbolo va dentro para distinguirlo sin color. */
-export function drawRiskMarker(color: string, symbol: 'check' | 'one' | 'two' | 'skull' | 'swords' | 'none'): Canvas {
-  // 11/12: sin símbolo (aliado de confianza): triángulo pequeño y liso de 7×4
-  if (symbol === 'none') { const q = new Pix(9, 6); for (let y = 0; y < 4; y++) q.rect(4 - y, y, y * 2 + 1, 1, color); q.outline(); return q.c; }
-  const p = new Pix(11, 10);
-  for (let y = 0; y < 9; y++) { const half = Math.floor(y / 2); p.rect(5 - half, y, half * 2 + 1, 1, color); }
-  const k = PAL.outline;
-  if (symbol === 'check') { p.px(3, 6, k); p.px(4, 7, k); p.px(5, 6, k); p.px(6, 5, k); p.px(7, 4, k); }
-  if (symbol === 'one') { p.rect(5, 3, 1, 3, k); p.px(5, 7, k); }
-  if (symbol === 'two') { p.rect(4, 3, 1, 3, k); p.px(4, 7, k); p.rect(6, 3, 1, 3, k); p.px(6, 7, k); }
-  if (symbol === 'skull') { p.rect(4, 3, 3, 3, k); p.px(4, 6, k); p.px(6, 6, k); p.px(4, 4, color); p.px(6, 4, color); }
-  if (symbol === 'swords') { p.px(3, 3, k); p.px(4, 4, k); p.px(5, 5, k); p.px(6, 6, k); p.px(7, 7, k); p.px(7, 3, k); p.px(6, 4, k); p.px(4, 6, k); p.px(3, 7, k); }
+/** 11/12: triángulo pequeño (7×4) apuntando hacia abajo, a la cabeza del aliado; su color es el riesgo de traición. */
+export function riskArrowUrl(color: string, scale = 2): string {
+  return cachedUrl('risk-arrow-' + color, () => drawRiskArrow(color), scale);
+}
+export function drawRiskArrow(color: string): Canvas {
+  const p = new Pix(9, 6);
+  for (let y = 0; y < 4; y++) p.rect(1 + y, 1 + y, 7 - y * 2, 1, color);
   p.outline();
   return p.c;
 }

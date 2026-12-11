@@ -133,4 +133,3 @@ export function initMusicDirector() {
 
 /** Compatibilidad: antes cada pantalla arrancaba su música. Ahora decide el director. */
 export function startMusic(_mood?: 'lobby' | 'dungeon') { lastKey = ''; sync(); }
-export function stopMusic() { lastKey = 'stopped'; engine?.stopAll(); playlist?.stop(); }

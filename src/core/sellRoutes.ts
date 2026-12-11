@@ -10,16 +10,6 @@ import { refugeOf } from './refuge';
 /** Estación de la que depende que cada mercader compre. Sin estación (Nira es el mercado, Grizk siempre compra): siempre. */
 const NEEDS: Partial<Record<VendorId, string>> = { vesper: 'infirmary', garth: 'kitchen', orik: 'bench', brand: 'forge', valerius: 'armory', eldrin: 'alchemy' };
 
-export const TRADE: Record<VendorId, string> = {
-  nira: 'Pieles, cueros, tela, armaduras ligeras y mochilas',
-  vesper: 'Hierbas, pociones, vendas y remedios',
-  garth: 'Comida, carne e ingredientes',
-  orik: 'Metal, madera, chatarra y herramientas',
-  grizk: 'Joyas, anillos, amuletos, gemas, tesoros y llaves',
-  brand: 'Armas',
-  valerius: 'Armaduras pesadas y escudos',
-  eldrin: 'Pergaminos, esencias, reactivos y objetos mágicos',
-};
 export const PLACE: Record<VendorId, string> = {
   nira: 'El Mercado', vesper: 'La Enfermería', garth: 'La Cocina', orik: 'El Taller',
   grizk: 'La Lonja', brand: 'La Forja', valerius: 'La Armería', eldrin: 'El Laboratorio',
@@ -27,8 +17,8 @@ export const PLACE: Record<VendorId, string> = {
 /** Cómo se llama lo que es en el aviso «Las X las compra…». */
 const KIND: Record<VendorId, string> = {
   nira: 'Los cueros, las telas y la armadura ligera', vesper: 'Las pociones y los remedios', garth: 'La comida',
-  orik: 'El metal, la madera y las herramientas', grizk: 'Las joyas y los tesoros', brand: 'Las armas',
-  valerius: 'La armadura pesada y los escudos', eldrin: 'Los reactivos y los objetos mágicos',
+  orik: 'El metal, la madera y las herramientas', grizk: 'Las joyas sueltas y los tesoros', brand: 'Las armas',
+  valerius: 'La armadura pesada y los escudos', eldrin: 'Los reactivos, los anillos, los amuletos y los objetos mágicos',
 };
 
 const MAT: Partial<Record<VendorId, string[]>> = {
@@ -36,7 +26,7 @@ const MAT: Partial<Record<VendorId, string[]>> = {
   vesper: ['bitter_herb'],
   garth: ['salted_meat', 'cave_mushroom', 'flour', 'goat_milk', 'sour_wine'],
   orik: ['scrap_metal', 'copper_ore', 'iron_ore', 'silver_ore', 'blessed_silver', 'obsidian_shard', 'old_wood', 'scrap_bar', 'copper_ingot',
-    'iron_ingot', 'silver_ingot', 'obsidian_ingot', 'hellsteel', 'grip', 'haft', 'ancient_bone'],
+    'iron_ingot', 'silver_ingot', 'obsidian_ingot', 'hellsteel', 'grip', 'haft', 'ancient_bone', 'bone_dust'],
 };
 
 /** Pesada: escudo, marcada a mano, o que solo la puedan llevar guerreros y clérigos. */
@@ -49,7 +39,10 @@ export function buyerOf(itemId: string): VendorId {
   const d = getItem(itemId); const c = d.category;
   if (c === 'weapon') return 'brand';
   if (c === 'shield' || c === 'helmet' || c === 'armor' || c === 'gloves' || c === 'boots') return isHeavy(d) ? 'valerius' : 'nira';
-  if (c === 'ring' || c === 'amulet' || c === 'jewel' || c === 'key' || c === 'coin') return 'grizk';
+  // 11/12: Grizk, coleccionista y contratista, compra joyas y objetos de valor que NO se llevan puestos;
+  // los anillos y amuletos que se equipan son objetos mágicos: Eldrin
+  if (c === 'ring' || c === 'amulet' || c === 'jewel') return d.slot ? 'eldrin' : 'grizk';
+  if (c === 'key' || c === 'coin' || c === 'container') return 'grizk';
   if (c === 'relic') return !d.slot ? 'grizk' : /dagger/.test(d.id) ? 'brand' : /torch/.test(d.id) ? 'orik' : 'eldrin';
   if (c === 'potion') return d.use?.kind === 'need' ? 'garth' : d.use?.kind === 'bomb' ? 'eldrin' : 'vesper';
   if (c === 'tool') return 'orik';
@@ -81,8 +74,6 @@ export function wrongBuyerText(name: string, p: Pick<Profile, 'refuge'>, itemId:
 }
 const NAME: Record<VendorId, string> = { nira: 'Nira', vesper: 'Hermana Vesper', garth: 'Garth', orik: 'Orik', grizk: 'Grizk', brand: 'Maese Brand', valerius: 'Valerius', eldrin: 'Eldrin' };
 export const BUYER_NAME = NAME;
-/** Iniciales para la esquina de la casilla. */
-export const BUYER_TAG: Record<VendorId, string> = { nira: 'Ni', vesper: 'Ve', garth: 'Ga', orik: 'Or', grizk: 'Gr', brand: 'Br', valerius: 'Va', eldrin: 'El' };
 /** Plus del especialista sobre el precio de venta (Grizk sigue con su ×1,25). */
 export const SPECIALIST_BONUS = 1.1;
 /** ¿Se puede vender a alguien? (monedas y equipo de recluta, no). */

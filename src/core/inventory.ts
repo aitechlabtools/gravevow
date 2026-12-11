@@ -262,9 +262,6 @@ export function gridValue(grid: Grid): number {
   return Math.round(grid.reduce((n, s) => n + stackGoldValue(s), 0));
 }
 
-export function freeSlots(grid: Grid): number {
-  return grid.filter((s) => !s).length;
-}
 
 const CATEGORY_ORDER = ['container', 'gold', 'weapon', 'shield', 'helmet', 'armor', 'gloves', 'boots', 'ring', 'amulet', 'jewel', 'relic', 'potion', 'tool', 'key', 'coin', 'material', 'quest'];
 

@@ -27,7 +27,7 @@ describe('venta por oficio', () => {
     expect(buyerOf('salted_meat')).toBe('garth');
     expect(buyerOf('iron_ore')).toBe('orik');
     expect(buyerOf('miner_pick')).toBe('orik');
-    expect(buyerOf('copper_ring')).toBe('grizk');
+    expect(buyerOf('copper_ring')).toBe('eldrin'); // 11/12: se equipa → objeto mágico
     expect(buyerOf('golden_chalice')).toBe('grizk');
     expect(buyerOf('crypt_key')).toBe('grizk');
     expect(buyerOf('arcane_shard')).toBe('eldrin');
@@ -46,7 +46,7 @@ describe('venta por oficio', () => {
     expect(whoBuys(p, 'iron_sword')).toBe('nira');
     expect(buysThis('brand', 'iron_sword', p)).toBe(false);
     expect(vendorSellPrice('nira', 'iron_sword')).toBe(sellPrice('iron_sword'));
-    expect(whoBuys(p, 'copper_ring')).toBe('grizk');
+    expect(whoBuys(p, 'golden_chalice')).toBe('grizk');
     const q = withStations(base(), 1);
     expect(whoBuys(q, 'iron_sword')).toBe('brand');
     expect(buysThis('nira', 'iron_sword', q)).toBe(false);
@@ -55,7 +55,7 @@ describe('venta por oficio', () => {
     expect(vendorSellPrice('brand', 'knight_sword' in ITEMS ? 'knight_sword' : 'iron_sword')).toBeGreaterThanOrEqual(sellPrice('iron_sword'));
     expect(vendorSellPrice('valerius', 'bastion_plate')).toBe(Math.round(sellPrice('bastion_plate') * 1.1));
     const p = withStations(base(), 1);
-    const bp = addToGrid(p.backpack, { uid: 'r', itemId: 'copper_ring', qty: 1 }).grid;
+    const bp = addToGrid(p.backpack, { uid: 'r', itemId: 'golden_chalice', qty: 1 }).grid;
     const r = sell({ ...p, backpack: bp }, 'backpack', bp.findIndex((x) => x?.uid === 'r'), false, 'brand');
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error).toContain('Grizk en La Lonja');

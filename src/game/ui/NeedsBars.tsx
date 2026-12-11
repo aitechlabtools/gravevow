@@ -3,17 +3,15 @@ import type React from 'react';
 // El color va siempre con texto: el estado («Sed», «Hambre grave»…) se escribe cuando penaliza.
 import { NEED_CFG, NEED_COLOR, NEED_LOW, NEED_NAME, NEEDS, type Need } from '../../config/needs';
 import { ANATOMY } from '../../config/anatomy';
-import { needLevel, pulsesToNext, resourceLoss, type Needs } from '../../core/needs';
+import { needLevel, pulsesToNext, type Needs } from '../../core/needs';
 import type { Body } from '../../core/anatomy';
 import { countItem } from '../../core/inventory';
 import type { Grid } from '../../core/types';
 import { useEffect, useRef, useState } from 'react';
-import { useIsTouch } from '../../shared/device';
 import { FOOD } from '../../config/food';
 import { HudIcon } from './hudIcons';
 
 const SHORT: Record<Need, string> = { sat: 'Saciedad', hyd: 'Hidratación', rest: 'Descanso' };
-const EATS: Need[] = ['sat', 'hyd'];
 
 /** Lo que se puede comer (sat) o beber (hyd) de la mochila; los platos del Refugio se comen allí. */
 export function foodsIn(backpack: Grid, need: Need): { id: string; qty: number }[] {
@@ -87,26 +85,6 @@ export function NeedsAlert({ needs, onOpen }: { needs: Needs; onOpen: () => void
   );
 }
 
-/** Móvil: tres iconos de color con su barra mínima; al tocarlos se abre la tira completa con los nombres. */
-export function NeedsDots({ needs }: { needs: Needs }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <span className="relative">
-      <button className="needs-dots" onClick={() => setOpen((o) => !o)} aria-label="Necesidades" aria-expanded={open} data-testid="hud-needs">
-        {NEEDS.map((k) => {
-          const v = needs[k], l = needLevel(v);
-          return (
-            <span key={k} className={`needs-dot ${l}`} data-testid={`hud-need-${k}`} title={`${needState(k, v)}: ${Math.floor(v)} / 100`}>
-              <span style={{ color: NEED_COLOR[k] }}><HudIcon name={k} px={12} /></span>
-              <NeedBar v={v} color={NEED_COLOR[k]} />
-            </span>
-          );
-        })}
-      </button>
-      {open && <span className="needs-pop panel" onClick={() => setOpen(false)}><NeedsStrip needs={needs} testId="hud-needs-full" /></span>}
-    </span>
-  );
-}
 
 function aprox(pulses: number): string {
   const s = pulses * ANATOMY.pulseSeconds;
@@ -124,38 +102,3 @@ export function nextText(need: Need, n: Needs, body?: Body): string {
   return `Herida en el tórax en ~${aprox(p)}.`;
 }
 
-/**
- * Panel de necesidades: valor, efecto y tiempo hasta el siguiente efecto. No tiene botones de comer ni de beber: se come
- * desde el objeto (seleccionarlo y «Comer»/«Beber», o doble toque). Si una barra está baja y llevas con qué, un aviso
- * pequeño («Tienes comida en la mochila») resalta esos objetos al tocarlo (`onShowFood`); sin `onShowFood`, solo texto.
- */
-export function NeedsPanel({ needs, body, backpack, onShowFood, note, atBase = false }: { needs: Needs; body?: Body; backpack?: Grid; onShowFood?: (ids: string[]) => void; note?: string; atBase?: boolean }) {
-  const touch = useIsTouch();
-  const loss = resourceLoss(needs);
-  return (
-    <div className="needs-panel" data-testid="needs-panel">
-      {NEEDS.map((k) => {
-        const v = needs[k], l = needLevel(v);
-        const list = backpack && EATS.includes(k) && (l !== 'ok' || v < NEED_CFG.warnAt + 15) ? foodsIn(backpack, k) : [];
-        const hint = list.length ? (k === 'hyd' ? 'Tienes bebida en la mochila' : 'Tienes comida en la mochila') : '';
-        return (
-          <div key={k} className={`needs-row ${l}`} data-testid={`need-row-${k}`}>
-            <div className="needs-row-top">
-              <span className="needs-name">{needState(k, v)}</span>
-              <b>{Math.floor(v)}</b>
-            </div>
-            <NeedBar v={v} color={NEED_COLOR[k]} big />
-            {!atBase && <div className="needs-hint">{nextText(k, needs, body)}</div>}
-            {hint && (onShowFood
-              ? <button className={`needs-food-hint ${touch ? 'touch' : ''}`} onClick={() => onShowFood(list.map((x) => x.id))} data-testid={`need-food-${k}`}>{hint} ›</button>
-              : <div className="needs-food-hint static" data-testid={`need-food-${k}`}>{hint}.</div>)}
-          </div>
-        );
-      })}
-      <div className="needs-note">
-        {loss > 0 ? `Tu Ímpetu o Maná máximo baja un ${Math.round(loss * 100)} %. ` : ''}
-        {note ?? (atBase ? 'En el Bastión no se gastan.' : 'Solo se gastan mientras exploras o combates; en el Bastión, no.')}
-      </div>
-    </div>
-  );
-}

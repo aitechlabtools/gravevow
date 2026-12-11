@@ -37,11 +37,11 @@ import { TOUCH_CFG, safe, useTouchSize } from '../../config/touch';
 import { getMerc } from '../../core/data/mercenaries';
 import { mercBaseStats } from '../../core/mercenaries';
 import { getWanderer } from '../../core/data/wanderers';
-import { monsterUrl } from '../../shared/art';
+import { monsterUrl, riskArrowUrl } from '../../shared/art';
 import { TutorialGuide } from './TutorialGuide';
 import { ExpeditionMinis } from './ExpeditionMinis';
-import { RISK, SHARE_FAIR_RATIO, GRIZK_REP, type RiskLevel } from '../../config/wanderers';
-import { shareVerdict } from '../../core/social';
+import { RISK_TIER, SHARE_FAIR_RATIO, GRIZK_REP, type RiskLevel, type RiskTier } from '../../config/wanderers';
+import { riskTier, shareVerdict } from '../../core/social';
 import { pinnedQuests, questDef, questProgress } from '../../core/quests';
 import { planPayment } from '../../core/share';
 import { useLayout } from '../../config/ui';
@@ -227,14 +227,14 @@ function Companions({ width }: { width: string }) {
         const w = getWanderer(rival.who);
         return (
           <AllyCard sprite={w.sprite} name={w.name.split(' ')[0]} hp={rival.hp} max={w.stats.maxHp} width={width} onClick={() => actions.interactRival()} testId="hud-ally"
-            tag={<span className="flex items-center gap-1 shrink-0" title={rival.who === 'kael' && rival.risk === 'mid' ? 'Confianza baja' : RISK[rival.risk].label}><RiskBadge risk={rival.risk} size={14} />
+            tag={<span className="flex items-center gap-1 shrink-0" title={RISK_TIER[riskTier(rival)].label}><RiskBadge tier={riskTier(rival)} size={18} />
               {rival.witnessed && <span className="text-blood ml-1" title="Te vio traicionar a tu aliado anterior: se fía menos" data-testid="hud-ally-witness">👁</span>}</span>} />
         );
       })()}
       {merc?.alive && (() => {
         const m = getMerc(merc.id);
         return <AllyCard sprite={m.sprite} name={m.name.split(' ')[0]} hp={merc.hp} max={mercBaseStats(m).maxHp} width={width} onClick={() => actions.interactMerc()} testId="hud-merc"
-          tag={<span className="text-stone-400 shrink-0" title={merc.rescued ? 'Rescatado' : 'Contrato de Grizk'}>⛨</span>} />;
+          tag={<span className="flex items-center shrink-0" title={merc.rescued ? 'Rescatado' : 'Contrato de Grizk'}><RiskBadge tier="low" size={18} /></span>} />;
       })()}
       {rival.disposition === 'hostile' && <div className="panel px-3 py-1 text-sm text-blood border-blood" data-testid="hud-rival-hostile">{getWanderer(rival.who).name.split(' ')[0]} es hostil</div>}
       {rival.disposition === 'fleeing' && <div className="panel px-3 py-1 text-sm text-ember border-blood" data-testid="hud-rival-fleeing">¡{getWanderer(rival.who).name.split(' ')[0]} huye con tu botín!</div>}
@@ -438,11 +438,11 @@ function AllyIcons() {
     <div className="flex flex-col gap-1.5">
       {rival.disposition === 'allied' && (() => {
         const w = getWanderer(rival.who);
-        return strip(w.sprite, <RiskBadge risk={rival.risk} size={16} />, rival.hp, w.stats.maxHp, `Aliado: ${w.name} · ${RISK[rival.risk].label}`, () => actions.interactRival(), 'hud-ally');
+        return strip(w.sprite, <RiskBadge tier={riskTier(rival)} size={18} />, rival.hp, w.stats.maxHp, `Aliado: ${w.name} · ${RISK_TIER[riskTier(rival)].label}`, () => actions.interactRival(), 'hud-ally');
       })()}
       {merc?.alive && (() => {
         const m = getMerc(merc.id);
-        return strip(m.sprite, <span className="text-stone-400 text-base leading-none">⛨</span>, merc.hp, mercBaseStats(m).maxHp, `Aliado: ${m.name}`, () => actions.interactMerc(), 'hud-merc');
+        return strip(m.sprite, <RiskBadge tier="low" size={18} />, merc.hp, mercBaseStats(m).maxHp, `Aliado: ${m.name}`, () => actions.interactMerc(), 'hud-merc');
       })()}
     </div>
   );
@@ -594,11 +594,13 @@ function LootModal() {
 }
 
 /** Triángulo de riesgo de traición: color y símbolo (se distingue sin color). */
-export function RiskBadge({ risk, size = 22 }: { risk: RiskLevel; size?: number }) {
-  const r = RISK[risk];
+/** 11/12: el mismo triángulo pequeño que lleva el aliado sobre la cabeza (hacia abajo), del color de su riesgo. */
+export function RiskBadge({ tier, size = 16 }: { tier: RiskTier; size?: number }) {
+  const r = RISK_TIER[tier];
+  const scale = Math.max(1, Math.floor(size / 9));
   return (
-    <span className="risk-badge" style={{ width: size, height: size, ['--risk' as string]: r.color, fontSize: Math.round(size * (r.symbol.length > 1 ? 0.36 : 0.46)) }} title={r.label} aria-label={r.label} data-testid="risk-badge" data-risk={risk}>
-      <span>{r.symbol}</span>
+    <span className="risk-badge" style={{ width: 9 * scale, height: 6 * scale }} title={r.label} aria-label={r.label} data-testid="risk-badge" data-risk={tier}>
+      <img src={riskArrowUrl(r.color, scale)} className="pixelated" alt="" draggable={false} />
     </span>
   );
 }
@@ -662,7 +664,7 @@ const TalkActs = ({ children }: { children: ReactNode[] }) => {
 };
 
 /** Riesgo de traición en una palabra con su triángulo. */
-const TalkRisk = ({ risk }: { risk: RiskLevel }) => <span className="talk-risk" style={{ color: RISK[risk].color }}><RiskBadge risk={risk} size={20} />{RISK[risk].label}</span>;
+const TalkRisk = ({ tier }: { tier: RiskTier }) => <span className="talk-risk" style={{ color: RISK_TIER[tier].color }}><RiskBadge tier={tier} size={18} />{RISK_TIER[tier].label}</span>;
 
 function CaptiveModal({ mercId }: { mercId: string }) {
   const m = getMerc(mercId);
@@ -783,7 +785,7 @@ function RivalModal() {
   const [askAtk, setAskAtk] = useState(false);
   return (
     <TalkPanel sprite={w.sprite} name={w.name} nameTestId="rival-name" lineTestId="rival-line" testId="rival-modal"
-      side={<TalkRisk risk={rival.risk} />} onClose={onlyAlly ? undefined : () => actions.closeModal()} closeTestId="rival-close"
+      side={<TalkRisk tier={riskTier(rival)} />} onClose={onlyAlly ? undefined : () => actions.closeModal()} closeTestId="rival-close"
       line={askAtk ? `¿Atacar a ${first}? Lucharéis hasta que uno caiga o huya.` : line ?? (allied ? `${first}: «¿Qué pasa? Mantén los ojos abiertos.»` : `${first} te observa, la mano cerca del arma. No parece hostil… todavía.`)}>
       {conflict ? <AllyChoice target={{ kind: 'rival', name: w.name, risk: rival.risk }} /> : (
         askAtk ? (
@@ -1177,7 +1179,7 @@ function AllyChoice({ target }: { target: { kind: 'rival'; name: string; risk: R
   const cur = curMerc ? { name: curMerc.name, sprite: curMerc.sprite, tag: merc!.rescued ? 'Rescatado' : 'Contrato de Grizk' } : { name: getWanderer(rival.who).name, sprite: getWanderer(rival.who).sprite, tag: getWanderer(rival.who).title };
   const first = (n: string) => n.split(' ')[0];
   const newFirst = first(target.name), curFirst = first(cur.name);
-  const red = target.kind === 'rival' && (target.risk === 'high' || target.risk === 'hostile');
+  const red = target.kind === 'rival' && riskTier(rival) === 'high';
   const partLine = curMerc
     ? (merc!.rescued ? `${curFirst} sigue su propio camino y no llegará al Bastión.` : `${curFirst} vuelve al Bastión sano. Esta bajada del contrato se pierde, sin enfadar a Grizk.`)
     : `${curFirst} se lleva ya su parte del oro encontrado y se va sin rencor.`;

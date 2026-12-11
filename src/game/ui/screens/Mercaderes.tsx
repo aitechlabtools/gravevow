@@ -38,7 +38,6 @@ import { RepBar, ShopStock, ShopCard, VendorQuests, type VendorTarget, type Vend
 import { ScrapCart, RepairCart, workBlock, equippedRepairKeys, type WorkAct } from '../WorkCarts';
 import { InfirmaryPanel } from '../InfirmaryPanel';
 import { ContractsPanel } from '../ContractsPanel';
-import { DestroyPanel } from '../RefugePanels';
 import { ReceptionSection } from '../WorkshopPanels';
 import { ItemCard } from './ItemCard';
 import { SheetDrawer } from './Alijo';
@@ -48,6 +47,7 @@ import { sfx } from '../../audio';
 import { TutDot } from '../MiniTutorial';
 import { PixelIcon } from '../../../shared/community';
 import { VENDOR_TAB_ICONS, BASTION_SKYLINE, TAB_ICONS, BAG_ICON, SORT_ICON, EMPTY_ICON, TRASH_ICON, MARK_ALL_ICON } from '../kit/tabIcons';
+import { salvageBlock } from '../../../core/salvage';
 /** Compartido: dos cofres. */
 const SHARED_ICON = ['............', 'XXXXX..XXXXX', 'X...X..X...X', 'XXXXX..XXXXX', 'X.X.X..X.X.X', 'XXXXX..XXXXX', '............', '...XXXXXX...', '...X....X...', '...XXXXXX...', '...X.XX.X...', '...XXXXXX...'];
 
@@ -372,6 +372,7 @@ function sellBlock(p: Profile, vendor: VendorId, st: ItemStack, container: strin
   if (container === 'shared') return 'Lo del Compartido no se vende: pásalo antes a tu almacén.';
   if (st.locked) return 'Está protegido: quítale el candado para venderlo.';
   if (!buysThis(vendor, st.itemId, p)) return wrongBuyerText(VENDORS[vendor].name, p, st.itemId);
+  if (vendorSellPrice(vendor, st.itemId, st) <= 0) return 'No vale nada: nadie te lo compra.';
   return null;
 }
 
@@ -381,7 +382,6 @@ function SellGrids({ act = 'sell', sel, setSel, marks, setMarks, vendor, sale, o
   const layout = useLayout();
   const touchy = useIsTouch();
   const [tab, setTab] = useState<SellTab>('backpack');
-  const [destroy, setDestroy] = useState(false);
   const blockOf = (st: ItemStack, container: string) => (act === 'sell' ? sellBlock(profile, vendor, st, container) : workBlock(act, st, container));
   const [rar, setRar] = useState<string>('all');
   const [kind, setKind] = useState<Kind>('all');
@@ -419,9 +419,10 @@ function SellGrids({ act = 'sell', sel, setSel, marks, setMarks, vendor, sale, o
   };
   const keysFor = (pred: (st: ItemStack) => boolean) => {
     const sc = scopeIdx(); if (!sc) return [];
-    return sc.idx.filter((i) => { const st = profile[sc.container][i]; return !!st && !isCover(st) && !blockOf(st, sc.container) && pass(st) && pred(st); }).map((i) => `${sc.container}:${i}`);
+    return sc.idx.filter((i) => { const st = profile[sc.container][i]; return !!st && !isCover(st) && !blockOf(st, sc.container) && (act !== 'scrap' || !salvageBlock(st)) && pass(st) && pred(st); }).map((i) => `${sc.container}:${i}`);
   };
   // 03/12: marcar solo añade; para quitar marcas está la papelera
+  // 11/12: en el Desguace, «Marcar todo» solo marca lo que se puede desguazar (lo de solo destruir, a mano)
   const pick = (pred: (st: ItemStack) => boolean) => {
     // en Reparar, «Marcar todo» suma también lo que llevas puesto
     const ks = [...keysFor(pred), ...(act === 'repair' ? equippedRepairKeys(profile) : [])]; sfx('click');
@@ -447,9 +448,8 @@ function SellGrids({ act = 'sell', sel, setSel, marks, setMarks, vendor, sale, o
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
   });
   // 02/12: filtros y selección rápida con textos cortos; Limpiar como icono de papelera
-  const destroyModal = destroy && <Modal wide onClose={() => setDestroy(false)} testId="destroy-modal"><DestroyPanel /><button className="btn mt-3" style={{ minHeight: 44 }} onClick={() => setDestroy(false)}>Cerrar</button></Modal>;
   const tools = (
-    <div className="flex flex-wrap items-center shrink-0 sell-tools" style={{ gap: 6 }} data-testid="sell-tools">{destroyModal}
+    <div className="flex flex-wrap items-center shrink-0 sell-tools" style={{ gap: 6 }} data-testid="sell-tools">
       <div className="flex flex-1" style={{ gap: 6, minWidth: 120 }}>
             <select className="btn text-sm flex-1 min-w-0 !pl-2 !pr-3" style={{ minHeight: H, minWidth: 0 }} value={rar} onChange={(e) => setRar(e.target.value)} data-testid="filter-rarity" aria-label="Filtrar por rareza">
         <option value="all">Rareza</option>{RAR_ORDER.map((r) => <option key={r} value={r}>{RARITY_INFO[r].name}</option>)}
@@ -462,8 +462,7 @@ function SellGrids({ act = 'sell', sel, setSel, marks, setMarks, vendor, sale, o
       {tab !== 'shared' && <>
         <button className="btn icon-btn shrink-0" style={ib} onClick={() => pick(() => true)} data-testid="mark-all" {...hold('Marcar todo')} aria-label="Marcar todo" title={`Marcar todo lo que compra ${VENDORS[vendor].name} (${scope})`}><PixelIcon rows={MARK_ALL_ICON} size={20} color="currentColor" /></button>
       </>}
-      {act === 'scrap' && <button className="btn shrink-0 text-sm" style={{ minHeight: 44 }} onClick={() => { sfx('click'); setDestroy(true); }} data-testid="orik-mode-destroy" title="Destruir: quita para siempre lo que estorba">Destruir</button>}
-      <button className="btn icon-btn shrink-0" style={ib} disabled={!marks.length} onClick={() => { sfx('click'); setMarks([]); }} data-testid="mark-none" {...hold('Limpiar la cesta')} aria-label="Limpiar" title="Limpiar: quita todas las marcas"><PixelIcon rows={TRASH_ICON} size={18} color="currentColor" /></button>
+      <button className="btn icon-btn shrink-0" style={ib} disabled={!marks.length} onClick={() => { sfx('click'); setMarks([]); }} data-testid="mark-none" {...hold('Vaciar selección')} aria-label="Vaciar selección" title="Vaciar selección: quita todas las marcas (no destruye nada)"><PixelIcon rows={TRASH_ICON} size={18} color="currentColor" /></button>
     </div>
 </div>
   );

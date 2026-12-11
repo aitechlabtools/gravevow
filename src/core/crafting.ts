@@ -144,12 +144,6 @@ export function craft(p: Profile, recipeId: string, n: number, fine: boolean, se
   return { ok: true, crafted: { profile: taken, made, fineCount } };
 }
 
-/** ¿Cabe todo lo fabricado en la mochila? */
-export function fitsInBackpack(p: Profile, made: ItemStack[]): boolean {
-  let g = p.backpack;
-  for (const s of made) { const a = addToGrid(g, s, LAYOUTS.backpack); if (a.leftover) return false; g = a.grid; }
-  return true;
-}
 
 /** Coloca lo fabricado donde elige el jugador. Lo que no cabe pasa al almacén y, si tampoco, a la recepción. */
 /** 03/12: ¿cabe todo lo fabricado en la mochila? (fabricar ya no se desborda al almacén) */

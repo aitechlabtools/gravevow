@@ -142,6 +142,8 @@ export type DestroyRef = { container: 'backpack' | 'stash' | 'shared'; index: nu
 export function destroyBlock(stack: ItemStack): string | null {
   if (isCover(stack)) return 'Ahí no hay nada.';
   if (getItem(stack.itemId).id === 'gold_coins' || (stack.gold ?? 0) > 0) return 'El oro no se destruye: guárdalo o gástalo.';
+  // 11/12: el candado protege de vender, desguazar y destruir por error
+  if (stack.locked) return 'Está protegido: quítale el candado para destruirlo.';
   return null;
 }
 

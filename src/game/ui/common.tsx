@@ -4,12 +4,12 @@ import { GoldAmountPicker } from './GoldAmountPicker';
 import { SplitPicker } from './pointerDrag';
 import { canPocket, canRotate } from '../../core/inventory';
 import { useIsTouch } from '../../shared/device';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Loc } from '../../core/inventory';
 import { stackAt } from '../../core/inventory';
 import { getItem } from '../../core/data/items';
 import { buysThis, vendorSellPrice } from '../../core/economy';
-import { wrongBuyerText } from '../../core/sellRoutes';
+import { whoBuys, wrongBuyerText } from '../../core/sellRoutes';
 import { VENDORS } from '../../core/data/vendors';
 import type { Appearance, ClassId, Equipment } from '../../core/types';
 import { heroUrl, monsterUrl, iconUrl } from '../../shared/art';
@@ -17,12 +17,7 @@ import { actions, containersFor, getState, holdsToasts, useGame } from '../state
 import type { InvMode } from './inventory';
 import { ItemIcon } from './inventory';
 import { RARITY_INFO } from '../../core/data/items';
-import { combatLoadout } from '../../core/loadout';
-import { getSkill } from '../../core/data/skills';
-import { CLASSES } from '../../core/data/classes';
 import { wornSkin } from '../../core/skins';
-import { computeStats } from '../../core/stats';
-import { skillCost } from '../../config/progression';
 
 export function HeroSprite({ classId, appearance, equipment, skin, scale = 6, animate = true, pose = 'idle' as 'idle' | 'attack' | 'hurt', className = '' }: { classId: ClassId; appearance: Appearance; equipment?: Equipment; skin?: string | null; scale?: number; animate?: boolean; pose?: 'idle' | 'attack' | 'hurt'; className?: string }) {
   const [f, setF] = useState(0);
@@ -72,6 +67,13 @@ export function GoldAmount({ value, className = '' }: { value: number; className
 }
 
 export function Modal({ children, onClose, wide = false, testId, fit = false }: { children: ReactNode; onClose?: () => void; wide?: boolean; testId?: string; /** Ancho justo del contenido (rejillas alineadas). */ fit?: boolean }) {
+  // 11/12: Escape cierra la ventana (si se puede cerrar), como la ✕ o tocar fuera
+  const closeRef = useRef(onClose); closeRef.current = onClose;
+  useEffect(() => {
+    if (!onClose) return;
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); closeRef.current?.(); } };
+    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
+  }, [!!onClose]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 fade-in" data-modal onMouseDown={(e) => e.target === e.currentTarget && onClose?.()} data-testid={testId}>
       <div className={`panel panel-gold p-5 ${fit ? 'w-auto max-w-[calc(100%-2rem)]' : `${wide ? 'max-w-4xl' : 'max-w-lg'} w-[calc(100%-2rem)]`} max-h-[90vh] overflow-y-auto scroll-thin`}>{children}</div>
@@ -138,12 +140,14 @@ export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false, b
   if (inGrid && loc.container !== 'loot' && capacityOf(st) > 0 && (st.gold ?? 0) > 0 && mode !== 'merchant') btns.push(b('Sacar monedas', () => setPicker('withdraw'), 'btn-gold', 'act-withdraw'));
   if (inGrid && loc.container !== 'loot' && isCoins(st) && st.qty > 1 && mode !== 'merchant') btns.push(b('Dividir', () => setPicker('split'), '', 'act-split'));
   if (inGrid && loc.container !== 'loot' && !isCoins(st) && st.qty > 1 && mode !== 'merchant') btns.push(b('Dividir', () => setPicker('stack'), '', 'act-split-stack'));
-  const unsellable = isCoins(st) || (st.gold ?? 0) > 0;
+  // 11/12 (B10): lo que cuesta una moneda no vale nada al venderlo
+  const worthless = mode === 'merchant' && !isCoins(st) && vendorSellPrice(whoBuys(s.profile!, st.itemId), st.itemId, st) <= 0;
+  const unsellable = isCoins(st) || (st.gold ?? 0) > 0 || worthless;
   if (work && inGrid && (loc.container === 'backpack' || loc.container === 'stash' || loc.container === 'shared')) {
     if (work.block) btns.push(<span key="nowork" className="text-xs text-stone-400 self-center" data-testid="nowork-hint">{work.block}</span>);
     else if (onBasket) btns.push(b(inBasket ? 'En la cesta' : 'Añadir a la cesta', onBasket, 'btn-gold', 'act-basket', inBasket));
   }
-  if (!work && mode === 'merchant' && inGrid && unsellable && (loc.container === 'backpack' || loc.container === 'stash')) btns.push(<span key="nosell" className="text-xs text-stone-400 self-center">{isCoins(st) ? 'Las monedas ya son oro.' : 'Vacía el saco para venderlo.'}</span>);
+  if (!work && mode === 'merchant' && inGrid && unsellable && (loc.container === 'backpack' || loc.container === 'stash')) btns.push(<span key="nosell" className="text-xs text-stone-400 self-center">{isCoins(st) ? 'Las monedas ya son oro.' : worthless ? 'No vale nada: nadie te lo compra.' : 'Vacía el saco para venderlo.'}</span>);
   // Candado: protege el objeto de la venta y del desguace (mochila, almacén y compartido, en el Bastión)
   if ((mode === 'lobby' || mode === 'merchant') && inGrid && (loc.container === 'backpack' || loc.container === 'stash' || loc.container === 'shared') && !isCoins(st))
     btns.push(b(st.locked ? 'Quitar candado' : 'Proteger', () => actions.toggleLock(loc), '', 'act-lock'));
@@ -209,37 +213,4 @@ export function useHotkey(key: string, fn: () => void, enabled = true) {
 
 export { getState };
 
-const SOURCE_LABEL = { class: 'De clase · siempre disponible', weapon: 'Del arma', offhand: 'Defensiva' } as const;
 
-/** Habilidades disponibles con el equipo indicado, agrupadas: clase, arma y secundaria. */
-export function LoadoutPanel({ classId, equipment, compact = false }: { classId: ClassId; equipment: Equipment; compact?: boolean }) {
-  const equipped = useGame((s) => s.profile?.classSkills.equipped);
-  const level = useGame((s) => s.profile?.character.level ?? 1);
-  const maxMp = computeStats(classId, level, equipment).maxMp;
-  const kit = combatLoadout(classId, equipment, equipped);
-  const res = CLASSES[classId].resourceName.toLowerCase();
-  const hasOff = kit.groups.some((g) => g.source === 'offhand');
-  return (
-    <div className="space-y-3" data-testid="loadout">
-      {kit.groups.map((g) => (
-        <div key={g.source}>
-          <div className="text-xs text-stone-400 mb-1">{SOURCE_LABEL[g.source]} · <span className="text-stone-300">{g.label}</span></div>
-          {g.source === 'weapon' && (
-            <div className="flex gap-2 items-baseline"><span className="text-parchment">{kit.basicAttack.name}</span><span className="text-xs text-stone-400">ataque básico, sin coste</span></div>
-          )}
-          {g.skills.map((id) => {
-            const sk = getSkill(id);
-            return (
-              <div key={id} className="mt-0.5">
-                <span className={g.source === 'class' ? 'text-gold' : g.source === 'offhand' ? 'text-frost' : 'text-parchment'}>{sk.name}</span>
-                <span className="text-xs text-stone-400"> · {sk.cost ? `${skillCost(sk.cost, maxMp, CLASSES[classId].resource)} ${res}` : 'sin coste'}</span>
-                {!compact && <div className="font-body text-base text-stone-300 leading-snug">{sk.description}</div>}
-              </div>
-            );
-          })}
-        </div>
-      ))}
-      {!hasOff && <div className="text-xs text-stone-500 italic">Sin escudo ni tomo: no tienes habilidades defensivas.</div>}
-    </div>
-  );
-}

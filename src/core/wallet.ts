@@ -8,7 +8,6 @@ import { makeUid } from './rng';
 import { getItem } from './data/items';
 import { COIN_STACK, CONTAINER_CAPACITY, GOLD_SCALE } from '../config/gold';
 
-export const walletGold = (p: Pick<Profile, 'stash'>): number => gridGold(p.stash);
 export function syncGold<T extends Profile>(p: T): T { const g = gridGold(p.stash); return p.gold === g ? p : { ...p, gold: g }; }
 
 /** Quita `amount` monedas de la rejilla. Devuelve null si no hay bastante. */

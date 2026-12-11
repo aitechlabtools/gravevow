@@ -135,7 +135,7 @@ const list: ItemDef[] = [
   // ── Oro físico: sacos (ver config/gold.ts) ──
   { id: 'gold_coins', name: 'Monedas de oro', description: 'Oro del Bastión. Pesa: si lo llevas encima, lo arriesgas.', icon: 'coins', category: 'gold', rarity: 'common', value: 1, stack: 10 },
   { id: 'gold_pouch', name: 'Saquito de oro', description: 'Guarda hasta 50 monedas en una casilla. Cabe en el bolsillo seguro.', icon: 'pouch', category: 'container', rarity: 'common', value: 50, stack: 1 },
-  // Mejoras de mochila del Coleccionista (no son objetos: al comprarlas, la mochila crece para siempre)
+  // Mejoras de mochila (antes, del Coleccionista) (no son objetos: al comprarlas, la mochila crece para siempre)
   { id: 'backpack_basic', name: 'Mochila de cuero', description: '24 casillas (6×4). La que llevan todos los que bajan por primera vez.', icon: 'bag1', category: 'bag', rarity: 'common', value: 10, stack: 1 },
   { id: 'backpack_30', name: 'Mochila reforzada', description: '30 casillas (6×5). La mochila puesta no se pierde al morir.', icon: 'bag2', category: 'bag', rarity: 'uncommon', value: 1500, stack: 1 },
   { id: 'backpack_36', name: 'Mochila de explorador', description: '36 casillas (6×6). La mochila puesta no se pierde al morir.', icon: 'bag3', category: 'bag', rarity: 'rare', value: 6000, stack: 1 },

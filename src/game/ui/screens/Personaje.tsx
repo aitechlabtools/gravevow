@@ -2,7 +2,7 @@
 // que cambia mientras dura); centro el héroe con su círculo de rombos; derecha «Habilidades»: fichas pequeñas por mano, la fila
 // de hitos de clase (Nv 1·20·40·60·80) y abajo el detalle de lo elegido con coste y recarga grandes y «Equipar» o «Elegir».
 // En el móvil, el héroe y el panel de Habilidades; los atributos, con el botón «Atributos».
-// Los atributos, el desglose y la trayectoria están en Intendencia → «Ver detalles» (HeroDetails.tsx).
+// Los atributos, el desglose y la trayectoria están en el Alijo → «Ver detalles» (HeroDetails.tsx).
 // No cambia ninguna regla: los ataques salen de las armas y la habilidad de clase se elige en los hitos (core/classSkills.ts).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { actions, useGame } from '../../state/store';

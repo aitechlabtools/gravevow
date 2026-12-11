@@ -9,7 +9,7 @@ import { ITEMS } from '../src/core/data/items';
 import { SKILLS } from '../src/core/data/skills';
 import { CLASSES } from '../src/core/data/classes';
 import { CHEST_TABLES } from '../src/core/loot';
-import { MERCHANT_STOCK } from '../src/core/data/merchant';
+import { VENDORS } from '../src/core/data/vendors';
 import type { Equipment } from '../src/core/types';
 
 const eq = (items: Partial<Record<keyof Equipment, string>>): Equipment => {
@@ -75,8 +75,8 @@ describe('Requisitos de nivel', () => {
     const g = addToGrid(emptyGrid(4), { uid: 'x', itemId: 'dread_blade', qty: 1 }).grid;
     expect(countItem(g, 'dread_blade')).toBe(1);
   });
-  it('el mercader solo vende objetos de nivel 7 o menos', () => {
-    for (const id of MERCHANT_STOCK) expect(ITEMS[id].levelReq ?? 1, id).toBeLessThanOrEqual(7);
+  it('lo básico de las tiendas (sin reputación) es de nivel 7 o menos', () => {
+    for (const id of Object.values(VENDORS).flatMap((v) => v.stock.filter((s) => s.rank === 0).map((s) => s.itemId))) expect(ITEMS[id].levelReq ?? 1, id).toBeLessThanOrEqual(7);
   });
   it('los cofres del jefe dan objetos de nivel 5 a 8', () => {
     const gear = CHEST_TABLES.boss.entries.map((e) => ITEMS[e.itemId]).filter((d) => d?.slot);

@@ -129,18 +129,6 @@ export function QuestNote({ p, mode, selected, onOpen, showVendor = true }: { p:
   );
 }
 
-/** Hueco libre del tablón (llevas menos de 5): lleva al Bastión, donde los mercaderes dan encargos. */
-export function EmptySlot() {
-  return (
-    <div className="qnote empty" data-testid="quest-empty">
-      <span className="qn-hold"><Px src={nailIcon(2)} /></span>
-      <span className="flex-1 flex flex-col items-center justify-center gap-2 text-center px-3 py-3">
-        <span className="font-display text-[15px] text-stone-300 tracking-[0.06em] uppercase">Hueco libre</span>
-        <span className="qe-hint font-body text-[14px] text-stone-400 leading-snug">Acepta un encargo del tablón</span>
-      </span>
-    </div>
-  );
-}
 
 /** Detalle de una misión aceptada: descripción completa, progreso, recompensas y Fijar, Dejar y Cobrar/Entregar. */
 export function QuestDetail({ p, onClose, side = false }: { p: QuestProgress; onClose: () => void; side?: boolean }) {

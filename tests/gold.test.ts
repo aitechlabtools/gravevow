@@ -77,7 +77,7 @@ describe('Saquito y saco', () => {
     const q = { ...p, backpack: bp };
     expect(sell(q, 'backpack', 0).ok).toBe(false);
     expect(sell(q, 'backpack', 1).ok).toBe(false);
-    expect(sell(q, 'backpack', 2).ok).toBe(true);
+    expect(sell(q, 'backpack', 2, false, 'grizk').ok).toBe(true);
     expect(goldOf(bp[1])).toBe(3);
   });
   it('meter monedas en un saco lleno avisa', () => {

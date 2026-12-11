@@ -72,7 +72,7 @@ export const MINI_TUTORIALS: MiniTutorial[] = [
       { text: 'Bienvenido al **Bastión de Ceniza**. Soy el intendente: aquí arriba lo tienes todo, en estas pestañas.', target: 'lobby-nav' },
       { text: 'Empecemos por tu **Alijo**: tu equipo, tu mochila y el almacén. Haz clic en la pestaña.', touch: 'Empecemos por tu **Alijo**: tu equipo, tu mochila y el almacén. Toca la pestaña.', target: 'tab-stash', action: 'click' },
       { text: 'Lo que traes de abajo va en la **mochila**, y la mochila **se pierde si mueres**. El oro también **ocupa sitio**: las monedas sueltas llenan casillas. Elige un objeto para ver su ficha; arrástralo para moverlo y haz **doble clic** para la acción rápida.', touch: 'Lo que traes de abajo va en la **mochila**, y la mochila **se pierde si mueres**. El oro también **ocupa sitio**: las monedas sueltas llenan casillas. Toca un objeto para elegirlo y luego una casilla libre para moverlo; con **dos toques** abres su ficha y sus acciones.', target: 'alijo-backpack' },
-      { text: 'Los **saquitos** y **sacos** que vende Nira guardan muchas monedas en una sola casilla. Pulsa **Ordenar** (el icono de barras): mete el oro en ellos y coloca la mochila.', touch: 'Los **saquitos** y **sacos** que vende Nira guardan muchas monedas en una sola casilla. Toca **Ordenar** (el icono de barras): mete el oro en ellos y coloca la mochila.', target: 'sort-backpack', action: 'click' },
+      { text: 'Los **saquitos** y **sacos** que vende Grizk guardan muchas monedas en una sola casilla. Pulsa **Ordenar** (el icono de barras): mete el oro en ellos y coloca la mochila.', touch: 'Los **saquitos** y **sacos** que vende Grizk guardan muchas monedas en una sola casilla. Toca **Ordenar** (el icono de barras): mete el oro en ellos y coloca la mochila.', target: 'sort-backpack', action: 'click' },
       { text: 'Este es tu **bolsillo seguro**: lo que guardes ahí **no se pierde al morir**. Caben cosas pequeñas, como llaves o saquitos. Arrastra ahí lo más valioso antes de bajar.', touch: 'Este es tu **bolsillo seguro**: lo que guardes ahí **no se pierde al morir**. Caben llaves o saquitos: toca uno y luego una casilla del bolsillo.', target: 'alijo-pocket' },
       { text: 'Pulsa **Vaciar** (el icono de la flecha al cofre): todo lo que llevas pasa al almacén, donde está a salvo.', touch: 'Toca **Vaciar** (el icono de la flecha al cofre): todo lo que llevas pasa al almacén, donde está a salvo.', target: 'empty-backpack', action: 'click' },
       { text: 'Ahora, la pestaña **Bastión**. Haz clic en ella.', touch: 'Ahora, la pestaña **Bastión**. Tócala.', target: 'tab-merchants', action: 'click' },
@@ -361,7 +361,7 @@ function EXPEDITION_MINIS(): MiniTutorial[] {
       { text: 'Abre la mochila, elige la comida o la bebida y pulsa **Comer** o **Beber** (o doble clic). A cero, el hambre y la sed te hieren el tórax.', touch: 'Abre la mochila, toca dos veces la comida o la bebida y pulsa **Comer** o **Beber**. A cero, el hambre y la sed te hieren el tórax.', target: 'btn-inventory' },
     ] },
     { id: 'exp.merc-triangle', topic: 'combate', trigger: 'exp:merc-triangle', overModal: true, steps: [
-      { text: 'Fíjate en el **triángulo**. Naranja: dudoso. Rojo: te la jugará en cuanto pueda.', target: 'risk-badge' },
+      { text: 'Fíjate en el **triangulito** sobre su cabeza. **Verde**: de fiar. **Naranja**: dudoso. **Rojo**: te la jugará en cuanto pueda. Cambia de color: sube si no repartes o si cae malherido, y baja si le das su parte.', target: 'risk-badge' },
       { text: 'Puedes aliarte, dejarlo estar o atacarlo. Si os aliáis, repartir bien le quita ganas de traicionarte.' },
     ] },
     { id: 'exp.kael', topic: 'combate', trigger: 'exp:kael', overModal: true, steps: [
@@ -369,7 +369,7 @@ function EXPEDITION_MINIS(): MiniTutorial[] {
       { text: 'Si te alías con él, dale su parte de cada cofre y cada saco. Lo que no quieras, se lo queda.' },
     ] },
     { id: 'exp.ally-conflict', topic: 'combate', trigger: 'ally:conflict', overModal: true, steps: [
-      { text: 'Solo cabe **un aliado**. Ya te acompaña alguien: aquí decides.', target: 'ally-current' },
+      { text: 'Solo cabe **un aliado**. Ya te acompaña alguien: aquí decides.', target: 'ally-keep' },
       { text: '**Quedarte** con el tuyo, **separar caminos** (se despide y te unes al nuevo) o **traicionarle**: combate a muerte, y el nuevo no lo olvidará.', target: 'ally-choice' },
     ] },
     { id: 'exp.share', topic: 'combate', trigger: 'ally:share', overModal: true, steps: [
@@ -382,7 +382,7 @@ function EXPEDITION_MINIS(): MiniTutorial[] {
       { text: 'Acércate y recógelo antes de salir de esta zona: después se pierde.' },
     ] },
     { id: 'exp.kael-trust', topic: 'combate', trigger: 'kael:trust-down', steps: [
-      { text: '**Kael no olvida.** Cada traición le hace fiarse menos: su triángulo pasa a naranja y es más fácil que te la juegue.' },
+      { text: '**Kael no olvida.** Cada traición le hace fiarse menos: su triangulito pasa a naranja y es más fácil que te la juegue.' },
       { text: 'Extraed juntos y págale su parte para que recupere la confianza. Tres traiciones y será **hostil** para siempre.' },
     ] },
     { id: 'exp.elite', topic: 'combate', trigger: 'exp:elite', inCombat: true, steps: [

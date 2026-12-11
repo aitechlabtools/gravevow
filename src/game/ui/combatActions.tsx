@@ -1,7 +1,6 @@
 // Barra de acciones del combate: ataque, habilidades, objetos y acciones generales en una sola vista,
 // con iconos y una ficha al pasar el ratón (o al enfocar con el teclado).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useIsTouch } from '../../shared/device';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { TOUCH_CFG } from '../../config/touch';
 
 // En pantallas táctiles no existe «pasar el ratón»: un toque ejecuta y mantener pulsado enseña la ficha.
@@ -31,32 +30,14 @@ export function useLongPress(onLong: () => void, onEnd?: () => void) {
     },
   };
 }
-function useOpenTip(id: string) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const h = (e: Event) => { if ((e as CustomEvent).detail !== id) setOpen(false); };
-    window.addEventListener('tip-open', h);
-    return () => window.removeEventListener('tip-open', h);
-  }, [id]);
-  const show = () => { window.dispatchEvent(new CustomEvent('tip-open', { detail: id })); setOpen(true); };
-  return { open, show, hide: () => setOpen(false) };
-}
 import type { Combatant } from '../../core/combat';
 import { canUseSkill, cooldownLeft, costOf } from '../../core/combat';
 import { resourceGain } from '../../config/progression';
 import { getSkill } from '../../core/data/skills';
-import { getItem } from '../../core/data/items';
 import { STATUSES } from '../../core/statuses';
-import type { AttackDef, SkillDef } from '../../core/types';
-import { ItemIcon } from './inventory';
+import type { SkillDef } from '../../core/types';
 
 export type Source = 'basic' | 'class' | 'weapon' | 'offhand';
-const SOURCE: Record<Source, { label: string; color: string }> = {
-  basic: { label: 'Ataque básico', color: '#d9d3c1' },
-  class: { label: 'Clase', color: '#e8b33a' },
-  weapon: { label: 'Arma', color: '#a56bff' },
-  offhand: { label: 'Mano izquierda', color: '#8fa8c8' },
-};
 export const FX_COLOR: Record<string, string> = {
   fire: '#ff8a3a', frost: '#9fe3ff', dark: '#b07aff', holy: '#f8dc7a', poison: '#8fd14a', slash: '#ffffff', bite: '#ff6a5a', smash: '#d9d3c1', shield: '#8fa8c8',
 };
@@ -125,71 +106,6 @@ function modLine(m?: { cooldown: number; power: number }): string[] {
   return [`Mejorado por tu arma: ${parts.join(', ')}`];
 }
 
-export function attackSlot(a: AttackDef, onUse: () => void): Slot {
-  return { id: 'attack', key: '1', name: a.name, fx: a.fx ?? 'slash', source: 'basic', cost: 0, disabled: false, desc: 'El golpe de tu arma. Nunca se agota.', lines: [`Daño ${kindName(a.kind)} ×${a.power}`], onUse, testId: 'act-attack' };
-}
 
-function Tooltip({ s, res }: { s: Slot; res: string }) {
-  const src = SOURCE[s.source];
-  return (
-    <div className="absolute bottom-full left-0 mb-2 w-64 z-50 panel p-3 text-left pointer-events-none fade-in shadow-2xl" role="tooltip" style={{ borderColor: src.color }} data-testid="action-tooltip">
-      <div className="flex items-center gap-2">
-        <ActionIcon fx={s.fx} size={22} />
-        <div className="font-display text-parchment leading-tight">{s.name}</div>
-      </div>
-      <div className="text-[11px] mt-1" style={{ color: src.color }}>{src.label}{s.sourceLabel ? ` · ${s.sourceLabel}` : ''} · {s.cost ? `${s.cost} ${res.toLowerCase()}` : 'sin coste'}</div>
-      <div className="font-body text-stone-200 text-[15px] leading-snug mt-2">{s.desc}</div>
-      {s.lines.length > 0 && <ul className="mt-2 space-y-0.5 text-xs text-stone-300">{s.lines.map((l) => <li key={l}>· {l}</li>)}</ul>}
-      {s.reason && <div className="mt-2 text-xs text-[#ff7a6a]">{s.reason}</div>}
-    </div>
-  );
-}
 
-export function SlotTile({ s, res }: { s: Slot; res: string }) {
-  const tip = useOpenTip(s.id); const hover = tip.open;
-  const setHover = (v: boolean) => (v ? tip.show() : tip.hide());
-  const TOUCH = useIsTouch();
-  const lp = useLongPress(() => setHover(true), () => setHover(false));
-  const onTap = () => { if (lp.consume()) return; if (s.disabled) { if (TOUCH) setHover(!hover); return; } tip.hide(); s.onUse(); };
-  const src = SOURCE[s.source];
-  return (
-    <div className="relative" onMouseEnter={() => !TOUCH && setHover(true)} onMouseLeave={() => !TOUCH && setHover(false)}>
-      <button
-        className={`action-tile ${s.disabled ? 'is-off' : ''} ${hover && TOUCH ? 'is-armed' : ''}`} style={{ ['--src' as string]: src.color }}
-        {...lp.handlers} onClick={onTap} disabled={s.disabled && !TOUCH} aria-disabled={s.disabled} onFocus={() => !TOUCH && setHover(true)} onBlur={() => !TOUCH && setHover(false)}
-        aria-label={`${s.name}. ${s.desc}`} data-testid={s.testId}
-      >
-        <kbd className="absolute top-1 left-1 text-[10px] bg-black/50 px-1 leading-4">{s.key}</kbd>
-        {s.cost > 0 && <span className="absolute top-1 right-1 text-[10px] px-1 leading-4 bg-[#1d2c4a] text-[#9cc3ff]">{s.cost}</span>}
-        <ActionIcon fx={s.fx} />
-        <span className="text-[11px] leading-tight text-center mt-1 line-clamp-2">{s.name}</span>
-      </button>
-      {hover && <Tooltip s={s} res={res} />}
-    </div>
-  );
-}
 
-/** Botón pequeño de acción general (defender, objeto, huir) con ficha al pasar el ratón. */
-export function UtilBtn({ k, label, sub, icon, onClick, disabled, danger, tip, testId, itemId }: {
-  k: string; label: string; sub: string; icon?: string; itemId?: string; onClick: () => void; disabled?: boolean; danger?: boolean; tip: string; testId: string;
-}) {
-  const tipState = useOpenTip(testId); const hover = tipState.open;
-  const setHover = (v: boolean) => (v ? tipState.show() : tipState.hide());
-  const TOUCH = useIsTouch();
-  const lp = useLongPress(() => setHover(true), () => setHover(false));
-  const onTap = () => { if (lp.consume()) return; tipState.hide(); onClick(); };
-  return (
-    <div className="relative" onMouseEnter={() => !TOUCH && setHover(true)} onMouseLeave={() => !TOUCH && setHover(false)}>
-      <button className={`btn w-full flex items-center gap-2 text-left py-1.5 ${danger ? 'btn-danger' : ''} ${hover && TOUCH ? 'is-armed' : ''}`} {...lp.handlers} onClick={onTap} disabled={disabled} onFocus={() => !TOUCH && setHover(true)} onBlur={() => !TOUCH && setHover(false)} data-testid={testId}>
-        <kbd className="text-[10px] bg-black/40 px-1">{k}</kbd>
-        {itemId ? <ItemIcon itemId={itemId} size={20} /> : <ActionIcon fx={icon ?? 'shield'} size={20} color={danger ? '#ffb3a8' : undefined} />}
-        <span className="flex flex-col leading-tight"><span className="text-sm whitespace-nowrap">{label}</span><span className="text-[10px] opacity-70">{sub}</span></span>
-      </button>
-      {hover && (
-        <div className="absolute bottom-full left-0 mb-2 w-60 z-50 panel p-3 pointer-events-none fade-in font-body text-[15px] text-stone-200 leading-snug" role="tooltip">
-          <div className="font-display text-parchment mb-1">{itemId ? getItem(itemId).name : label}</div>{tip}
-        </div>
-      )}
-    </div>
-  );
-}

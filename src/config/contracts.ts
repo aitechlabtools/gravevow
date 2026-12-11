@@ -1,4 +1,4 @@
-// Contratos de mercenarios con Garra Roja. Precio = precio por expedición × expediciones × multiplicador.
+// Contratos de mercenarios con Grizk. Precio = precio por expedición × expediciones × multiplicador.
 export interface ContractOption { expeditions: number; mult: number }
 
 /** De 1 a 5 expediciones: cuanto más largo, más barato sale cada salida. */

@@ -417,10 +417,6 @@ export function tutorialFrozen(s: GameState = state): boolean {
   return true;
 }
 
-/** Id del paso del tutorial en curso (o null fuera del tutorial). */
-export function tutorialStepId(s: GameState = state): string | null {
-  return s.tutorial ? TUTORIAL_STEPS[s.tutorial.step]?.id ?? null : null;
-}
 
 /** Profundidad de la subzona actual (0 Afueras … 9 Trono) para la tirada de rareza. */
 export function subzoneDepth(): number {

@@ -12,7 +12,6 @@ import { getItem } from './data/items';
 import { EMPTY_LEFT_SPECIALS, EMPTY_RIGHT_SPECIALS, FISTS, basicAttackOf, isTwoHanded, itemSpecials } from './data/weapons';
 
 export { FISTS };
-export const FIST_SKILLS = EMPTY_RIGHT_SPECIALS;
 
 export interface SkillGroup {
   source: 'class' | 'weapon' | 'offhand';

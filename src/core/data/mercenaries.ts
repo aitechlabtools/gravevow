@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════
-// Mercenarios de Garra Roja. Tres por zona: dos se contratan con rango,
+// Mercenarios de Grizk. Tres por zona: dos se contratan con rango,
 // el tercero solo aparece como prisionero en su zona (al romper sus cadenas queda libre para siempre y se puede contratar).
 // Las estadísticas son de nivel 1; crecen con el nivel del combate como Kael.
 // ════════════════════════════════════════════════════════════════════
@@ -14,7 +14,7 @@ export interface MercDef {
   name: string;
   title: string;
   zone: ZoneId;
-  /** Rango con Garra Roja necesario para contratarlo. */
+  /** Rango con Grizk necesario para contratarlo. */
   rank: number;
   /** Solo se desbloquea rescatándolo de la mazmorra. */
   captive?: boolean;

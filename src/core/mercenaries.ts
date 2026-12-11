@@ -27,10 +27,6 @@ export interface MercState {
 }
 
 export const STANCE_NAME: Record<MercStance, string> = { aggressive: 'Agresivo', cautious: 'Prudente' };
-export const STANCE_DESC: Record<MercStance, string> = {
-  aggressive: 'Remata al enemigo más débil y apura la vida antes de beber poción.',
-  cautious: 'Se protege y se cura antes; a veces se defiende en lugar de atacar.',
-};
 
 /** Estadísticas base del mercenario (nivel 1) con el refuerzo de su zona. */
 export function mercBaseStats(m: MercDef) {

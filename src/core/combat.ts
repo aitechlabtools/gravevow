@@ -291,6 +291,8 @@ export function bombDamage(att: Combatant, def: Combatant, b: BombDef, rng: Rng)
   if (def.undead && b.undeadMult) dmg *= b.undeadMult;
   if (def.body) dmg *= ANATOMY.damageTaken;
   if (def.defending) dmg *= 0.5;
+  // 11/12 (B29): lo que debilita al enemigo vale también para las bombas (expuesto); tus estados de daño, no
+  if (def.exposed && def.exposed > 0) dmg *= EXPOSED_MULT;
   for (const st of def.statuses) { const m = STATUSES[st.id].damageTakenMult; if (m && st.turns > 0) dmg *= m; }
   return { amount: Math.max(1, Math.round(dmg)), crit };
 }
@@ -503,6 +505,8 @@ function unleash(s: CombatState, actor: Combatant, rng: Rng) {
   } else {
     const targets = mv.aoe ? [chosen, ...opponents(s, actor).filter((x) => x !== chosen)] : [chosen];
     for (const t of targets) {
+      // 11/12 (B28): Parpadeo esquiva también el ataque anunciado (todos sus golpes)
+      if (evaded(s, actor, t, mv.name)) continue;
       for (let h = 0; h < (mv.hits ?? 1) && alive(t); h++) {
         // Guardia o Bloqueo con escudo: los dos cuentan como defensa ante un ataque anunciado
         const guarded = t.defending || hasStatus(t, 'block');

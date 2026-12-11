@@ -35,7 +35,6 @@ import { questDef, isComplete, acceptQuest as acceptQuestCore, abandonQuest as a
 import { applyXp } from '../../core/stats';
 import { potionAmount, resourcePotionAmount } from '../../config/progression';
 import { makeUid, randomSeed } from '../../core/rng';
-import { vendorUnlocked } from '../../core/vendors';
 import { STATION_FX } from '../../config/stations';
 import { craft as craftItems, getRecipe, learnBlueprints, settlePendingJobs, storeCrafted, fitsBackpack } from '../../core/crafting';
 import { applyRune, type RuneLoc } from '../../core/runes';
@@ -62,8 +61,8 @@ import type { Bag, GameState, Screen } from './internals';
 
 import { buyInsurance, collectReforged, refundInsurance } from '../../core/insurance';
 import type { EquipSlot } from '../../core/types';
-export type { Screen, RosterEntry, Toast, CombatKind, CombatSession, LootSession, Modal, Bag, DungeonHud, TutorialRun, GameState } from './internals';
-export { getState, subscribe, useGame, getSave, getActiveCharacterId, toast, containersFor, holdsToasts, tutorialFrozen, dev, tutorialDoneOnDevice } from './internals';
+export type { Screen, RosterEntry, Bag, GameState } from './internals';
+export { getState, subscribe, useGame, getSave, toast, containersFor, holdsToasts, tutorialFrozen, dev, tutorialDoneOnDevice } from './internals';
 
 /** Carga un personaje. Un fogón, yunque o mezcla que quedó a medias (minijuegos retirados) se entrega ya terminado. */
 function compose(save: SaveData, id: string): Profile | null {
@@ -768,7 +767,6 @@ export const actions = {
   scrap(refs: SalvageRef[]) {
     const p = state.profile;
     if (!p || state.expedition) return;
-    if (!vendorUnlocked(p, 'orik')) return invError('Orik aún no ha llegado al Bastión.');
     const r = salvage(p, refs, randomSeed());
     if (!r.ok) return invError(r.error);
     sfx('equip');
@@ -781,7 +779,6 @@ export const actions = {
     const p = state.profile;
     if (!p || state.expedition) return;
     if (state.tutorial) return invError(TUTORIAL_BLOCK.item);
-    if (!vendorUnlocked(p, 'orik')) return invError('Orik aún no ha llegado al Bastión.');
     const r = destroyItems(p, refs);
     if (!r.ok) return invError(r.error);
     sfx('click');
@@ -819,7 +816,6 @@ export const actions = {
   reception(kind: 'withdraw' | 'sell' | 'scrap' | 'discard', index: number) {
     const p = state.profile;
     if (!p || state.expedition) return;
-    if (kind === 'scrap' && !vendorUnlocked(p, 'orik')) return invError('Orik aún no ha llegado al Bastión.');
     const r = kind === 'scrap' ? receptionSalvage(p, index, randomSeed()) : { withdraw: receptionWithdraw, sell: receptionSell, discard: receptionDiscard }[kind](p, index);
     if (!r.ok) return invError(r.error);
     sfx(kind === 'sell' ? 'coin' : kind === 'discard' ? 'click' : 'equip');

@@ -3,6 +3,7 @@ import { DECOR_SPRITES } from '../../core/dungeon';
 import Phaser from 'phaser';
 import * as Art from '../../shared/art';
 import { PAL } from '../../shared/palette';
+import { RISK_TIER } from '../../config/wanderers';
 import type { Appearance, ClassId, Equipment } from '../../core/types';
 
 /** Texturas del héroe según su equipo. Cada versión usa claves nuevas (hero{v}_0…3) para no tocar las que están en uso. */
@@ -55,15 +56,10 @@ export function registerTextures(scene: Phaser.Scene, subzone?: string) {
   add('glow_violet', Art.drawGlow(96, 'rgba(180,110,255,0.6)'));
   add('glow_kael', Art.drawGlow(56, 'rgba(110,240,160,0.55)'));
   add('mote', Art.drawGlow(4, 'rgba(255,230,200,0.9)'));
-  add('marker_ally', Art.drawMarker('#5fd19a', true));
-  add('marker_neutral', Art.drawMarker(PAL.gold2));
-  add('marker_hostile', Art.drawMarker(PAL.threat2));
   // Triángulos de riesgo de los mercenarios errantes (config/wanderers.ts)
-  add('risk_kael', Art.drawRiskMarker('#5fd19a', 'none'));
-  add('risk_low', Art.drawRiskMarker('#e8913a', 'one'));
-  add('risk_mid', Art.drawRiskMarker('#e8913a', 'two'));
-  add('risk_high', Art.drawRiskMarker('#c4283b', 'skull'));
-  add('risk_hostile', Art.drawRiskMarker('#ff3a3a', 'swords'));
+  // 11/12: aliados y errantes, un triángulo pequeño que apunta a su cabeza, del color de su riesgo de traición
+  for (const [k, v] of Object.entries(RISK_TIER)) add(`ally_${k}`, Art.drawRiskArrow(v.color));
+  add('ally_neutral', Art.drawRiskArrow(PAL.gold2));
   // 09/12: enemigo muy fuerte para ti (core/danger.ts)
   add('skull_red', Art.drawDangerSkull('#e0283b'));
   add('tut_arrow', Art.drawTutorialArrow());

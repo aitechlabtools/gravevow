@@ -81,9 +81,12 @@ const [,, url = 'http://localhost:5173/play/', out = 'taller', dev] = process.ar
   const gold0 = await G(() => window.__GRAVEVOW__.getState().profile.gold);
   await tap('[data-testid=reception-sell-0]'); await p.waitForTimeout(150);
   if (!((await G(() => window.__GRAVEVOW__.getState().profile.gold)) > gold0)) fail('vender desde recepción no dio oro');
-  await tap('[data-testid=reception-discard-0]'); await p.waitForTimeout(100);
+  // 11/12: descartar abre una ventana de confirmación (Cancelar no descarta)
+  await tap('[data-testid=reception-discard-0]'); await p.waitForSelector('[data-testid=confirm-discard]');
+  await tap('[data-testid=discard-cancel]'); await p.waitForTimeout(100);
   if ((await G(() => window.__GRAVEVOW__.getState().profile.reception.length)) !== 1) fail('se descartó sin confirmar');
-  await tap('[data-testid=reception-discard-0]'); await p.waitForTimeout(150);
+  await tap('[data-testid=reception-discard-0]'); await p.waitForSelector('[data-testid=confirm-discard]');
+  await tap('[data-testid=btn-confirm-discard]'); await p.waitForTimeout(150);
   if ((await G(() => window.__GRAVEVOW__.getState().profile.reception.length)) !== 0) fail('la recepción no se vació');
   if (await p.$('[data-testid=reception]')) fail('la recepción vacía sigue a la vista');
   console.log(dev || 'escritorio', 'errores', errs.length ? errs : 'ninguno');

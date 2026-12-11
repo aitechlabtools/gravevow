@@ -156,7 +156,7 @@ export const medicalActions = {
     return isDead(body);
   },
 
-  /** En el Bastión (Intendencia → Estado): trata una herida con tus propios objetos de la mochila, sin pagar a
+  /** En el Bastión (Estado): trata una herida con tus propios objetos de la mochila, sin pagar a
    *  Vesper. Aquí nadie te interrumpe, así que la cirugía termina al momento. */
   baseTreat(itemId: string, region: Region) {
     const p = state.profile;

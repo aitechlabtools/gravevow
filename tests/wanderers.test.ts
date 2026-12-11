@@ -139,3 +139,22 @@ describe('Su parte en el portal', () => {
   });
 });
 
+
+import { riskTier as tierOf, woundedDistrust as wounded, initialRival as initRival } from '../src/core/social';
+import { makeRng as rngOf } from '../src/core/rng';
+describe('11/12: triangulito de riesgo (verde, naranja, rojo) que cambia', () => {
+  it('Kael de confianza verde; errante de la Mazmorra naranja; del Infierno rojo; contrato de Grizk verde', () => {
+    expect(tierOf(initRival('kael', 'kael'))).toBe('low');
+    expect(tierOf(initRival('x', 'low'))).toBe('mid');
+    expect(tierOf(initRival('x', 'high'))).toBe('high');
+    expect(tierOf({ ...initRival('merc:a', 'high') })).toBe('low');
+  });
+  it('malherido se fía menos (sube) y al curarse vuelve a bajar', () => {
+    const r = { ...initRival('kael', 'kael'), disposition: 'allied' as const, hp: 100 };
+    const w = wounded({ ...r, hp: 10 }, 100, rngOf(1));
+    expect(w.chance).toBeCloseTo(r.chance + 0.1);
+    expect(tierOf(w)).toBe('mid');
+    const h = wounded({ ...w, hp: 90 }, 100, rngOf(1));
+    expect(h.chance).toBeCloseTo(r.chance);
+  });
+});

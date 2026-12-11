@@ -37,7 +37,6 @@ export type InvMode = 'lobby' | 'merchant' | 'dungeon';
 /** Venta: filtro de la barra de herramientas. Lo que no pasa se apaga (nada cambia de sitio). */
 export const SellFilter = createContext<((s: ItemStack) => boolean) | null>(null);
 
-export const DRAG_MIME = 'application/x-gravevow';
 
 export function ItemIcon({ itemId, size = 36 }: { itemId: string; size?: number }) {
   const def = getItem(itemId);
@@ -126,7 +125,7 @@ export function ItemTooltip({ stack, equipment, mode }: { stack: ItemStack; equi
       )}
       <div className="flex justify-between mt-2 text-xs text-gold">
         <span>Valor: {def.value * stack.qty} oro</span>
-        {mode === 'merchant' && buyerNow && <span>Venta: {vendorSellPrice(activeV && buyerNow === activeV ? activeV : buyerNow, def.id, stack)}{stack.qty > 1 ? ' c/u' : ''}</span>}
+        {mode === 'merchant' && buyerNow && (() => { const v = vendorSellPrice(activeV && buyerNow === activeV ? activeV : buyerNow, def.id, stack); return <span>{v > 0 ? <>Venta: {v}{stack.qty > 1 ? ' c/u' : ''}</> : 'No vale nada al venderlo'}</span>; })()}
       </div>
       {mode === 'merchant' && activeV && buyerNow && (
         <div className="mt-2 pt-2 border-t border-stone-600 text-[13px]" data-testid="tooltip-sells">

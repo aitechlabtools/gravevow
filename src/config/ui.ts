@@ -55,7 +55,3 @@ export function useLayout(): Layout {
   return l;
 }
 
-/** Valor de una medida para el formato actual. */
-export function sized<T>(v: Record<Layout, T>, layout: Layout): T {
-  return v[layout];
-}

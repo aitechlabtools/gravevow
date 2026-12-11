@@ -6,7 +6,6 @@
 import type { ItemDef, ItemStack, Rarity, Stats } from '../types';
 import { STAT_KEYS } from '../types';
 import { qualityStats } from '../forge';
-import { RARITY_INFO } from './items';
 import { RUNES } from './runes';
 
 export const RARITY_ORDER: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
@@ -72,9 +71,6 @@ export function stackName(stack: ItemStack, def: ItemDef): string {
   return sfx.length ? `${def.name} ${sfx.join(' ')}` : def.name;
 }
 
-export function rarityColor(r: Rarity): string {
-  return RARITY_INFO[r].color;
-}
 
 /** Atributos que dan las runas grabadas (bloque 2). */
 export function runeAffixes(stack: ItemStack): string[] {

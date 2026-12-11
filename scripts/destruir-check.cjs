@@ -1,4 +1,4 @@
-// 13/11: destruir en el taller de Orik (recluta directo, montón con cantidad, valioso manteniendo pulsado),
+// 13/11: destruir en el Desguace de Orik (11/12: botón rojo abajo, ventana de confirmación, candado),
 // dividir montones con el selector común y dar parte de un montón al aliado, y cuerpo del aliado caído.
 // Uso: node scripts/destruir-check.cjs http://localhost:5173/play/ salida [dispositivo]
 const { chromium, devices } = require('playwright');
@@ -29,7 +29,8 @@ fs.mkdirSync(out, { recursive: true });
   await tap('[data-testid=tab-stash]');
   if (await p.$('[data-testid=alijo-seg] [data-testid=seg-storage]')) await tap('[data-testid=alijo-seg] [data-testid=seg-storage]');
   await p.waitForSelector(`[data-testid=slot-stash-${await at('iron_ore')}]`);
-  await tap(`[data-testid=slot-stash-${await at('iron_ore')}]`);
+  // con ratón, las acciones del objeto salen con el botón derecho
+  if (dev) await tap(`[data-testid=slot-stash-${await at('iron_ore')}]`); else await p.click(`[data-testid=slot-stash-${await at('iron_ore')}]`, { button: 'right' });
   await tap('[data-testid=act-split-stack]');
   // 01/12: dividir usa la ventana mínima (icono con la cantidad, barra y OK)
   await p.waitForSelector('[data-testid=split-picker]');
@@ -41,38 +42,47 @@ fs.mkdirSync(out, { recursive: true });
   ok(JSON.stringify(piles) === '[1,5]', `dividir separa 1 de 6 sin crear ni perder: ${piles}`);
   ok(!(await p.$('[data-testid=act-destroy]')), 'en la Intendencia no hay botón de destruir');
 
-  // ── 2. Destruir en el taller de Orik ──
+  // ── 2. Destruir en el Desguace de Orik (11/12: dos botones abajo y ventana de confirmación) ──
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   await tap('[data-testid=tab-merchants]'); await p.waitForSelector('[data-testid=vendor-orik]'); await tap('[data-testid=vendor-orik]');
   await tap('[data-testid=vendor-view-scrap]');
-  await tap('[data-testid=orik-mode-destroy]'); await p.waitForSelector('[data-testid=destroy]');
-  await tall('[data-testid=orik-mode-destroy]', 'Pestaña Destruir');
-  // Recluta: sin confirmación extra
-  await tap(`[data-testid=destroy-stash-${await at('recruit_sword')}]`);
+  ok(!(await p.$('[data-testid=orik-mode-destroy]')), 'ya no hay «Destruir» en la barra de arriba');
+  ok((await p.getAttribute('[data-testid=mark-none]', 'aria-label')) === 'Vaciar selección', 'la papelera se llama «Vaciar selección»');
+  ok(await p.$eval('[data-testid=destroy-go]', (e) => e.disabled) && await p.$eval('[data-testid=scrap-go]', (e) => e.disabled), 'sin selección, Destruir y Desguazar desactivados');
+  const markStash = (id) => G((id) => { const i = window.__GRAVEVOW__.getState().profile.stash.findIndex((x) => x && x.itemId === id); window.dispatchEvent(new CustomEvent('cr-drop-sell', { detail: { kind: 'grid', container: 'stash', index: i } })); }, id);
+  // Recluta: se puede marcar (solo destruir) y Desguazar sigue desactivado
+  await markStash('recruit_sword'); await p.waitForTimeout(200);
+  ok(!!(await p.$('[data-testid=row-destroy-only]')), 'el equipo de recluta sale como «Solo destruir»');
+  ok(await p.$eval('[data-testid=scrap-go]', (e) => e.disabled), 'Desguazar desactivado si nada se puede desguazar');
   await tall('[data-testid=destroy-go]', 'Destruir');
-  await tap('[data-testid=destroy-go]');
-  ok(await count('recruit_sword') === 0, 'el equipo de recluta se destruye con un toque');
-  // Montón: elegir 2 de 5, con confirmación normal (dos toques)
-  const pi = await at('health_potion');
-  await tap(`[data-testid=destroy-stash-${pi}]`);
-  await p.waitForSelector(`[data-testid=destroy-qty-stash-${pi}-picker]`);
-  await tap(`[data-testid=destroy-qty-stash-${pi}-half]`);
-  ok((await p.textContent(`[data-testid=destroy-qty-stash-${pi}-value]`)).trim() === '2', 'Mitad de 5 = 2');
+  const db = await (await p.$('[data-testid=destroy-go]')).boundingBox(), sb = await (await p.$('[data-testid=scrap-go]')).boundingBox();
+  ok(Math.abs(db.height - sb.height) < 1 && Math.abs(db.y - sb.y) < 1 && sb.x - (db.x + db.width) >= 12, 'los dos botones en la misma fila, mismo alto y separados');
+  // La ventana no se salta: Cancelar, ✕, Escape y tocar fuera no destruyen
+  for (const how of ['cancel', 'x', 'esc', 'fuera']) {
+    await tap('[data-testid=destroy-go]'); await p.waitForSelector('[data-testid=confirm-destroy]');
+    if (how === 'cancel') await tap('[data-testid=destroy-cancel]');
+    if (how === 'x') await tap('[data-testid=destroy-x]');
+    if (how === 'esc') await p.keyboard.press('Escape');
+    if (how === 'fuera') { const bb = await p.$eval('[data-testid=confirm-destroy]', (e) => { const r = e.getBoundingClientRect(); const pan = e.firstElementChild.getBoundingClientRect(); return [Math.round((r.left + pan.left) / 2), Math.round(r.top + r.height / 2)]; }); if (dev) await p.touchscreen.tap(bb[0], bb[1]); else await p.mouse.click(bb[0], bb[1]); }
+    await p.waitForTimeout(250);
+    ok(await count('recruit_sword') === 1 && !(await p.$('[data-testid=confirm-destroy]')), `cerrar con ${how} no destruye`);
+  }
+  await tap('[data-testid=destroy-go]'); await p.waitForSelector('[data-testid=confirm-destroy]');
+  ok(await p.evaluate(() => document.activeElement?.getAttribute('data-testid')) === 'destroy-cancel', 'el foco empieza en Cancelar');
   await p.screenshot({ path: `${out}/destruir.png` });
-  await tap('[data-testid=destroy-go]');
-  ok(await count('health_potion') === 5, 'el primer toque solo pide confirmar');
-  ok(/¿Seguro\?/.test(await p.textContent('[data-testid=destroy-go]')), 'pide «¿Seguro?»');
-  await tap('[data-testid=destroy-go]');
-  ok(await count('health_potion') === 3, 'se destruyen 2 y quedan 3');
-  // Legendario: mantener pulsado
-  await tap(`[data-testid=destroy-stash-${await at('belzar_chain')}]`);
-  ok(!!(await p.$('[data-testid=destroy-hold]')), 'lo valioso pide mantener pulsado');
-  await tap('[data-testid=destroy-hold]');
-  await p.waitForTimeout(300);
-  ok(await count('belzar_chain') === 1, 'un toque corto no destruye lo valioso');
-  const hb = await (await p.$('[data-testid=destroy-hold]')).boundingBox();
-  await p.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await p.mouse.down(); await p.waitForTimeout(1300); await p.mouse.up();
-  await p.waitForTimeout(200);
-  ok(await count('belzar_chain') === 0, 'manteniendo pulsado 1 s se destruye');
+  await tap('[data-testid=btn-confirm-destroy]');
+  ok(await count('recruit_sword') === 0, 'confirmando, el equipo de recluta se destruye');
+  // Lo valioso: aviso destacado en la ventana
+  await markStash('belzar_chain'); await p.waitForTimeout(200);
+  await tap('[data-testid=destroy-go]'); await p.waitForSelector('[data-testid=confirm-destroy]');
+  ok(!!(await p.$('[data-testid=destroy-warning]')), 'lo valioso sale con un aviso destacado');
+  await tap('[data-testid=btn-confirm-destroy]');
+  ok(await count('belzar_chain') === 0, 'y se destruye al confirmar');
+  // Con candado no se puede marcar ni destruir
+  await G(() => { const g = window.__GRAVEVOW__, pr = g.getState().profile; g.setState({ profile: { ...pr, stash: pr.stash.map((x) => (x && x.itemId === 'health_potion' ? { ...x, locked: true } : x)) } }); });
+  await markStash('health_potion'); await p.waitForTimeout(200);
+  ok(!(await p.$('[data-testid=work-row]')), 'lo protegido con candado no se marca para destruir');
+  ok((await count('health_potion')) === 5, 'y sigue ahí');
   ok((await G(() => document.documentElement.scrollWidth - innerWidth)) <= 1, 'no se sale de la pantalla');
 
   // ── 3. Dar parte de un montón a Kael y su cuerpo al caer ──

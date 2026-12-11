@@ -13,7 +13,6 @@ const MARK = /\{([^{}|]*)\|([^{}|]*)\}/g;
  *  para que los textos que salen por avisos, registro, diálogos y tutoriales concuerden sin pasarlo a mano. */
 let current: Sex = 'm';
 export function setTextSex(sex: Sex | undefined) { current = sex ?? 'm'; }
-export function textSex(): Sex { return current; }
 
 /** Resuelve las marcas {masculino|femenino}. Sin sexo, usa el del personaje en juego. */
 export function g(text: string, sex: Sex | undefined = current): string {

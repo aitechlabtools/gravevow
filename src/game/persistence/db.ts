@@ -114,19 +114,6 @@ export async function loadProfile(): Promise<Profile | null> {
   }
 }
 
-export async function saveProfile(p: Profile): Promise<void> {
-  const data = JSON.parse(JSON.stringify(p));
-  try {
-    if (hasIdb()) return await idbSet(KEY, data);
-  } catch (e) {
-    console.warn('No se pudo guardar en IndexedDB', e);
-  }
-  try {
-    localStorage.setItem(LS_PREFIX + KEY, JSON.stringify(data));
-  } catch {
-    /* sin almacenamiento disponible */
-  }
-}
 
 export async function deleteProfile(): Promise<void> {
   // También la copia con el nombre antiguo: si no, volvería a aparecer al recargar.
@@ -210,11 +197,6 @@ export function saveRunSync(charId: string, run: unknown): void {
 }
 export async function clearRun(charId: string): Promise<void> { await rawDel(runKey(charId)); }
 
-/** Borra la partida entera (todos los personajes y la cuenta) y el perfil antiguo. */
-export async function deleteSave(): Promise<void> {
-  await rawDel(SAVE_KEY);
-  await deleteProfile();
-}
 
 export async function saveUndo(s: SaveData): Promise<void> { await rawSet(UNDO_KEY, { at: Date.now(), save: s }); }
 export async function loadUndo(): Promise<{ at: number; save: SaveData } | null> {

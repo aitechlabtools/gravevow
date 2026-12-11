@@ -38,10 +38,6 @@ export function EmailInline() {
   return <button type="button" className="legal-reveal-inline" onClick={revealData} data-testid="reveal-inline">nuestro correo (pulsa para verlo)</button>;
 }
 
-/** Dato que debe rellenar el titular. Muy visible a propósito. */
-export function Ph({ children }: { children: string }) {
-  return <mark className="legal-ph" data-placeholder>{children}</mark>;
-}
 
 export function LegalPage({ title, intro, updated, sections }: { title: string; intro: ReactNode; updated: string; sections: LegalSection[] }) {
   return (

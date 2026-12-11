@@ -1,4 +1,5 @@
-import { vendorUnlocked, migrateReputation } from '../src/core/vendors';
+import { migrateReputation } from '../src/core/vendors';
+import { buyerOf, sellable } from '../src/core/sellRoutes';
 import { withGold } from './helpers';
 import { describe, expect, it } from 'vitest';
 import { VENDORS, VENDOR_ORDER } from '../src/core/data/vendors';
@@ -35,8 +36,8 @@ describe('Vendedores y reputación', () => {
   });
   it('lo bueno pide rango: sin reputación no te lo venden', () => {
     const p = withGold(createProfile('A', 'warrior', { cloak: 0, skin: 0 }), 10_000);
-    expect(buy(p, 'bone_key', 'vesper').ok).toBe(false);
-    expect(buy({ ...p, reputation: { vesper: 300 } }, 'bone_key', 'vesper').ok).toBe(true);
+    expect(buy(p, 'bone_key', 'grizk').ok).toBe(false);
+    expect(buy({ ...p, reputation: { grizk: 300 } }, 'bone_key', 'grizk').ok).toBe(true);
     expect(buy(p, 'bone_key', 'nira').ok).toBe(false);
   });
 });
@@ -106,17 +107,11 @@ describe('Aviso de misiones listas', () => {
 });
 
 describe('Fase 5b: los ocho mercaderes del Bastión', () => {
-  it('parte 2.1: todos los mercaderes están en el Bastión desde el principio', () => {
-    const p = createProfile('A', 'warrior', { cloak: 0, skin: 0 });
-    expect(VENDOR_ORDER.every((v) => vendorUnlocked(p, v))).toBe(true);
-  });
-  it('quien ya tenía un mercenario rescatado conserva a Grizk', () => {
-    const p = createProfile('A', 'warrior', { cloak: 0, skin: 0 });
-    expect(vendorUnlocked({ ...p, mercsRescued: ['x'] }, 'grizk')).toBe(true);
+  it('11/12: cada mercader vende solo lo de su oficio (lo mismo que compra)', () => {
+    for (const v of VENDOR_ORDER) for (const s of VENDORS[v].stock) if (sellable(s.itemId)) expect(buyerOf(s.itemId), `${v} vende ${s.itemId}`).toBe(v);
   });
   it('lo básico nunca falta: ración, agua, pociones, vendas, armas de ambas clases, saquitos y kit de reparación', () => {
-    const p = createProfile('A', 'warrior', { cloak: 0, skin: 0 });
-    const open = VENDOR_ORDER.filter((v) => vendorUnlocked(p, v)).flatMap((v) => VENDORS[v].stock.filter((s) => s.rank === 0).map((s) => s.itemId));
+    const open = VENDOR_ORDER.flatMap((v) => VENDORS[v].stock.filter((s) => s.rank === 0).map((s) => s.itemId));
     for (const id of ['ration', 'water', 'health_potion', 'mana_potion', 'focus_tonic', 'bandage', 'iron_sword', 'apprentice_staff', 'gold_pouch', 'gold_sack', 'repair_kit', 'miner_pick']) expect(open, id).toContain(id);
   });
   it('la reputación de Orvel pasa a Nira y la de Garra Roja a Grizk; la del Coleccionista se pierde', () => {

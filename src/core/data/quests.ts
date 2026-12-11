@@ -41,6 +41,12 @@ export const QUESTS: QuestDef[] = [
   { id: 'q_garra_knight', vendor: 'garth', name: 'Duelo con un muerto', description: 'Derrota al Caballero del sepulcro.', type: 'kill', target: 'tomb_knight', count: 1, reward: { gold: 30, xp: 900, rep: 160 }, minLevel: 30 },
   { id: 'q_garra_hounds', vendor: 'garth', name: 'Perrera del abismo', description: 'Derrota a 6 canes del abismo.', type: 'kill', target: 'abyss_hound', count: 6, reward: { gold: 50, xp: 2200, rep: 180 }, minLevel: 60 },
   { id: 'q_garra_warden', vendor: 'garth', name: 'El carcelero', description: 'Derrota al Carcelero de cadenas.', type: 'kill', target: 'chain_warden', count: 1, reward: { gold: 60, xp: 2500, rep: 220 }, minLevel: 60 },
+  // ── Grizk, coleccionista y contratista (11/12): tesoros para su colección y botín que mover ──
+  { id: 'q_grizk_chalice', vendor: 'grizk', name: 'Para la vitrina', description: 'Entrega 1 cáliz dorado.', type: 'deliver', target: 'golden_chalice', count: 1, reward: { gold: 6, xp: 60, rep: 80 } },
+  { id: 'q_grizk_broker', vendor: 'grizk', name: 'Comisión del corredor', description: 'Extrae botín por valor de 60 monedas o más en una expedición.', type: 'extract_value', count: 60, reward: { gold: 10, xp: 90, rep: 90 } },
+  { id: 'q_grizk_gems', vendor: 'grizk', name: 'Brillo rojo', description: 'Entrega 2 gemas de sangre.', type: 'deliver', target: 'blood_gem', count: 2, reward: { gold: 12, xp: 80, rep: 100 }, repeatable: true },
+  { id: 'q_grizk_skulls', vendor: 'grizk', name: 'Nobleza dorada', description: 'Entrega 2 cráneos dorados.', type: 'deliver', target: 'gilded_skull', count: 2, reward: { gold: 30, xp: 700, rep: 150 }, minLevel: 30, repeatable: true },
+  { id: 'q_grizk_crown', vendor: 'grizk', name: 'La corona rota', description: 'Entrega 1 fragmento de corona infernal.', type: 'deliver', target: 'infernal_crown_shard', count: 1, reward: { gold: 70, xp: 2200, rep: 220 }, minLevel: 60, repeatable: true },
   // ── Maese Brand ──
   { id: 'q_brand_mine', vendor: 'brand', name: 'Manos a la roca', description: 'Pica 4 vetas de mineral (necesitas un pico).', type: 'mine', count: 4, reward: { gold: 7, xp: 60, rep: 60 }, repeatable: true },
   { id: 'q_brand_bone', vendor: 'brand', name: 'Polvo para el temple', description: 'Entrega 10 de polvo de hueso.', type: 'deliver', target: 'bone_dust', count: 10, reward: { gold: 6, xp: 50, rep: 40 }, repeatable: true },

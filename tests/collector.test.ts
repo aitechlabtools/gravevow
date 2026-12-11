@@ -22,7 +22,7 @@ describe('Grizk', () => {
   it('mochilas: comprar una más grande te la pone y la vieja pasa a tu mochila como objeto', () => {
     let p = withGold(lvl(createProfile('A', 'warrior', { cloak: 0, skin: 0 })), 1000);
     expect(p.bag.itemId).toBe('backpack_basic');
-    const r = buy(p, 'backpack_30', 'grizk');
+    const r = buy(p, 'backpack_30', 'nira');
     expect(r.ok).toBe(true);
     if (!r.ok) return; p = r.profile;
     expect(p.bag.itemId).toBe('backpack_30');
@@ -31,7 +31,7 @@ describe('Grizk', () => {
   });
   it('cambiar de mochila: a una más pequeña solo con las últimas casillas vacías', () => {
     let p = withGold(lvl(createProfile('A', 'warrior', { cloak: 0, skin: 0 })), 1000);
-    const r = buy(p, 'backpack_36', 'grizk');
+    const r = buy(p, 'backpack_36', 'nira');
     if (!r.ok) throw new Error(r.error); p = r.profile;
     const i = p.backpack.findIndex((x) => x?.itemId === 'backpack_basic');
     p.backpack[35] = { uid: 'z', itemId: 'iron_sword', qty: 1 };
@@ -46,17 +46,17 @@ describe('Grizk', () => {
   });
   it('la mochila puesta no se pierde al morir', () => {
     let p = withGold(lvl(createProfile('A', 'warrior', { cloak: 0, skin: 0 })), 1000);
-    const r = buy(p, 'backpack_30', 'grizk'); if (!r.ok) throw new Error(r.error); p = r.profile;
+    const r = buy(p, 'backpack_30', 'nira'); if (!r.ok) throw new Error(r.error); p = r.profile;
     const { profile, expedition } = startExpedition(p, 0);
     const d = endExpedition(profile, expedition, 'died', 1);
     expect(d.profile.bag.itemId).toBe('backpack_30');
     expect(d.profile.backpack).toHaveLength(30);
   });
-  it('compra joyas y tesoros (cálices, gemas, anillos, amuletos) y paga mejor; lo demás, no', () => {
+  it('compra joyas y tesoros que no se equipan (cálices, gemas) y paga mejor; lo demás, no', () => {
     const p0 = createProfile('A', 'warrior', { cloak: 0, skin: 0 });
     expect(buysThis('grizk', 'golden_chalice', p0)).toBe(true);
     expect(buysThis('grizk', 'blood_gem', p0)).toBe(true);
-    expect(buysThis('grizk', 'copper_ring', p0)).toBe(true);
+    expect(buysThis('grizk', 'copper_ring', p0)).toBe(false); // 11/12: los anillos que se equipan, Eldrin
     expect(buysThis('grizk', 'iron_sword', p0)).toBe(false);
     expect(vendorSellPrice('grizk', 'golden_chalice')).toBeGreaterThan(sellPrice('golden_chalice'));
     const p = withGold(lvl(createProfile('A', 'warrior', { cloak: 0, skin: 0 })), 0);

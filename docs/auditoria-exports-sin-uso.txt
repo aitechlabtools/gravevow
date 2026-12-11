@@ -1,0 +1,134 @@
+133 modules with unused exports
+src/config/contracts.ts: ContractOption
+src/config/craftDrops.ts: MaterialDrop
+src/config/damage.ts: PROFILE_NAME, MATERIAL_NAME, MATERIAL_HINT
+src/config/food.ts: FoodDef
+src/config/gold.ts: COLLECTOR_BUYS
+src/config/music.ts: Layer
+src/config/progression.ts: POTION_MIN_PCT, RESOURCE_COST_REF, RESOURCE_GAIN_REF, RESOURCE_POTION_PCT
+src/config/recruit.ts: RecruitKit
+src/config/reputation.ts: RepRank
+src/config/stations.ts: StationLevel
+src/config/subzones.ts: OVERLEVEL_PENALTY, SUBZONE_GROWTH_PER_LEVEL
+src/config/touch.ts: TouchSize, touchSizeFor
+src/config/ui.ts: Layout, layoutFor, sized
+src/config/wanderers.ts: BETRAY_PORTAL_DIST, KaelTrust
+src/core/allyBody.ts: BODY_POTION
+src/core/anatomy.ts: BleedLevel, RegionState, Wounds, LIMBS, ARMS, LEGS, isVital, DamageResult, bodyAtPct, Injury, Urgency
+src/core/armor.ts: bodyThreats
+src/core/backup.ts: BACKUP_FORMAT, BACKUP_VERSION, GAME_VERSION, CODE_PREFIX, BackupFile, ParsedBackup, ERR_NEWER, BACKUP_REMIND_DAYS, BACKUP_REMIND_EXPEDITIONS
+src/core/bag.ts: bagSize, isBag, BagResult
+src/core/bestiary.ts: BestiaryRecord
+src/core/carry.ts: unitWeight, gridWeight, equipmentWeight, Carried, carryCapacity, round1
+src/core/classSkills.ts: lockedClassSkills
+src/core/combat.ts: Fx, Intent, Outcome, alive, hasStatus, DamageRoll, tickCooldowns
+src/core/crafting.ts: STATION_NAMES, available, Crafted, fitsInBackpack
+src/core/damage.ts: Attacker, profileOf, hitsVitals
+src/core/dungeon.ts: TileType, Blocker
+src/core/dungeonGen.ts: GenOptions, DEFAULT_MAP
+src/core/durability.ts: WEAR_SLOTS, WearLevel, WearNotice
+src/core/economy.ts: EconomyResult
+src/core/expedition.ts: EXPEDITION_DURATION_MS, EXTRACTION_XP, carriedCounts
+src/core/exploration.ts: OPTIONAL_PREFIX
+src/core/forge.ts: materialsFor, forgeBlock, forgeCost
+src/core/gender.ts: textSex
+src/core/gold.ts: GoldResult
+src/core/insurance.ts: Reforged, stackValue, validSlots
+src/core/inventory.ts: COVER_ID, findPlace, freeSlots, POCKET_ERROR, EquipContext, TransferResult, NO_ROOM_FOR_OLD
+src/core/loadout.ts: FISTS, FIST_SKILLS, SkillGroup, Loadout
+src/core/loot.ts: LootEntry, LootResult, SUBZONE_ITEM_WEIGHT
+src/core/mercenaries.ts: MercResult, STANCE_DESC, MercOutcome
+src/core/mining.ts: VeinDef
+src/core/needs.ts: NeedMods, worstNeed, NeedsTick
+src/core/profile.ts: STARTING_GOLD, isRecruit
+src/core/quests.ts: ExpeditionOutcomeForQuests, questTier
+src/core/refuge.ts: RefugeState, Prep, stationBatch
+src/core/repair.ts: RepairJob
+src/core/salvage.ts: SalvageInfo, salvageNote
+src/core/save.ts: SAVE_FORMAT, OLD_SAVE_FORMAT, AccountData, CharacterSave, firstFreeSlot, mostRecent, saveSummary
+src/core/sellRoutes.ts: TRADE, BUYER_TAG
+src/core/share.ts: Payment
+src/core/social.ts: Disposition, EncounterRoll, ShareVerdict, ShareInput, BetrayalContext, weakMoment
+src/core/stashPages.ts: PageResult
+src/core/stats.ts: emptyStats, equipmentBonus
+src/core/statuses.ts: StatusDef
+src/core/types.ts: StatusApplication, ProfileStats, Contract
+src/core/wallet.ts: walletGold, WalletResult
+src/core/workshop.ts: WorkshopJob
+src/core/data/altars.ts: PactDef
+src/core/data/appearance.ts: LookOption
+src/core/data/chests.ts: ChestType
+src/core/data/classes.ts: ClassDef
+src/core/data/crafting.ts: ARMORY_RESULTS, BENCH_RESULTS, assignStation
+src/core/data/intents.ts: MoveKind, MoveDef
+src/core/data/rarity.ts: RarityRule, AffixDef, rarityStatFactor, rarityColor, runeAffixes, RARITY_ROLL, RarityContext, rollRarity
+src/core/data/refuge.ts: ModuleDef, Heat, HEAT_NAME, COOK_EVENTS, DishRecipe, getDish
+src/core/data/runes.ts: RuneDef
+src/core/data/skills.ts: COOLDOWNS, COST_WITH_COOLDOWN
+src/core/data/skins.ts: Currency, SkinBody, Pose, Anchor, FRONT_ANCHORS, BACK_ANCHOR, ATTACK_LIFT
+src/core/data/subzoneItems.ts: ITEM_CURVES, REUSED_BY_SUBZONE
+src/core/data/tutorial.ts: TutorialTarget, tutorialStepIndex
+src/core/data/tutorials.ts: TutStep
+src/core/data/vendors.ts: PlaceId, VendorDef, isVendorId
+src/core/data/wanderers.ts: WandererLines, WandererDef
+src/core/data/weapons.ts: FamilyDef, FAMILIES
+src/core/data/workshop.ts: Station, Move, StationDef, STATIONS, AlchemyRecipe, ALCHEMY, CareRecipe, CARE, getCare
+src/core/data/zones/index.ts: SubzoneDef
+src/game/audio.ts: setVolume, Sfx
+src/game/engine/DungeonScene.ts: iso, fromIso, Interactable
+src/game/music/director.ts: stopMusic
+src/game/music/engine.ts: Graph
+src/game/persistence/db.ts: loadProfile, saveProfile, deleteProfile, deleteSave
+src/game/state/bus.ts: BusEvents
+src/game/state/internals.ts: syncSave, rosterOf, scheduleSave, tutorialStepId, TUTORIAL_FLAG
+src/game/state/medicalActions.ts: quickTreatment
+src/game/state/run.ts: SavedRun, saveRunNow
+src/game/state/store.ts: Screen, Toast, CombatKind, CombatSession, LootSession, Modal, Bag, DungeonHud, TutorialRun, GameState, getSave, getActiveCharacterId
+src/game/ui/BodyFigure.tsx: regionColor, regionStatus, BlockBody
+src/game/ui/BodyGlass.tsx: GLASS_VIEWBOX, partColor, WoundSev
+src/game/ui/CarryBar.tsx: HudLoad
+src/game/ui/CureOffer.tsx: CureButton, CureOffer
+src/game/ui/DungeonScreen.tsx: RiskBadge
+src/game/ui/EstadoParts.tsx: statusMarks
+src/game/ui/ExpeditionMinis.tsx: useExpeditionMinis
+src/game/ui/HeroStats.tsx: StatSource, statSources, SkillBoost, LevelBar
+src/game/ui/Lobby.tsx: LobbyTab
+src/game/ui/MiniTutorial.tsx: useTutBadge
+src/game/ui/NeedsBars.tsx: foodsIn, needState, NeedsStrip, NeedsDots, NeedsPanel
+src/game/ui/QuestNotes.tsx: Rewards, Progress, QuestNote, EmptySlot, QuestDetail, QuestDetailOverlay, BoardNotes
+src/game/ui/RefugePanels.tsx: Dishes, ScrapPanel, HoldButton, DestroyPanel
+src/game/ui/RepairPanel.tsx: RepairPanel
+src/game/ui/Settings.tsx: SettingsTab, GAME_VERSION
+src/game/ui/StashPanel.tsx: SHARED_COLOR
+src/game/ui/StationPanels.tsx: GoTo, StationCard, LevelMarks, StationTile
+src/game/ui/TitleScreen.tsx: Logo
+src/game/ui/WorkshopPanels.tsx: Needs
+src/game/ui/combatActions.tsx: Source, attackSlot, SlotTile, UtilBtn
+src/game/ui/combatZones.ts: ZoneId, Zone
+src/game/ui/common.tsx: getState, LoadoutPanel
+src/game/ui/inventory.tsx: DRAG_MIME, statLine, ItemTooltip, openDeskSheet
+src/game/ui/mapArt.ts: MAP_W, MAP_H, MAP_NODES, MAP_BANDS, mapArtUrl
+src/game/ui/pointerDrag.tsx: DropTarget, DragState, TOUCH_LIFT
+src/game/ui/stationArt.ts: StationArtId
+src/game/ui/uiIcons.ts: lockIcon
+src/game/ui/kit/index.ts: SubHead, IconSegOption, ScaleKey, ItemSlot, GridView, ItemIcon, Bar, QtyPicker
+src/game/ui/screens/ElegirPersonaje.tsx: lastPlayedLabel
+src/game/ui/screens/Jugar.tsx: QuickTarget
+src/game/ui/screens/Mercaderes.tsx: STATION_OF
+src/game/ui/screens/Misiones.tsx: QUESTS_HELP
+src/game/ui/screens/Personaje.tsx: CostChips
+src/landing/App.tsx: ALPHA_NOTE
+src/landing/discord.tsx: DISCORD_COPY
+src/landing/hooks.tsx: Hook, HOOKS, KEY_POINTS, KeyPoints
+src/landing/mechanics.tsx: MECH_GROUPS, MechanicsGrid, ALLIES, AlliesBlock
+src/landing/roadmap.ts: RoadmapColumn
+src/landing/sections.tsx: VARKHOLLOW
+src/landing/site.tsx: DiscordButton, LEGAL_LINKS
+src/legal/LegalPage.tsx: Ph
+src/legal/texts.tsx: PageDef
+src/shared/consent.ts: GTM_ID, openConsent
+src/shared/device.ts: isMobileLike, subscribeTouch, playUrl, shareGameLink
+src/shared/fullscreen.ts: isBrowserFullscreen, exitFullscreen
+src/shared/gearLook.ts: GearLook
+src/shared/vendorDetail.ts: DetailRect
+vite.config.ts: default

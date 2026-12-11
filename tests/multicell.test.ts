@@ -91,7 +91,7 @@ describe('Objetos de 2×2 (el saco de oro)', () => {
     expect(c2.backpack.every((x) => !x)).toBe(true);
     let p = createProfile('A', 'warrior', { cloak: 0, skin: 0 });
     p = { ...p, backpack: g };
-    const s = sell(p, 'backpack', 7);
+    const s = sell(p, 'backpack', 7, false, 'grizk');
     expect(s.ok).toBe(true);
     if (s.ok) expect(s.profile.backpack.every((x) => !x)).toBe(true);
     expect(stackAt(cont({ backpack: g }), { kind: 'grid', container: 'backpack', index: 7 })?.itemId).toBe('gold_sack');

@@ -5,7 +5,7 @@ import { GOLD_SCALE } from '../config/gold';
 // solo actúa en un momento de debilidad, nunca en el primer minuto, y siempre avisa antes. El reparto de cofres
 // cambia el riesgo y vuelve a tirar el dado. Valores en config/wanderers.ts.
 // ════════════════════════════════════════════════════════════════════
-import { BETRAY_MIN_ALLIED_MS, ENCOUNTER_CHANCE, HOSTILE_CHANCE, HOSTILE_FROM_SUBZONE, KAEL_CHANCE, KAEL_GUARANTEE_AFTER, RISK, ROB_CHANCE, GOLD_SHARE, GOLD_SHARE_FAIR, GOLD_SHARE_GREEDY, SHARE_FAIR_DELTA, SHARE_FAIR_RATIO, SHARE_GREEDY_DELTA, ZONE_RISK, WITNESS_DISTRUST, KAEL_TRUST, type RiskLevel } from '../config/wanderers';
+import { RISK_TIER, WOUNDED_DISTRUST, BETRAY_LOW_HP, type RiskTier, BETRAY_MIN_ALLIED_MS, ENCOUNTER_CHANCE, HOSTILE_CHANCE, HOSTILE_FROM_SUBZONE, KAEL_CHANCE, KAEL_GUARANTEE_AFTER, RISK, ROB_CHANCE, GOLD_SHARE, GOLD_SHARE_FAIR, GOLD_SHARE_GREEDY, SHARE_FAIR_DELTA, SHARE_FAIR_RATIO, SHARE_GREEDY_DELTA, ZONE_RISK, WITNESS_DISTRUST, KAEL_TRUST, type RiskLevel } from '../config/wanderers';
 import { getWanderer, wanderersOf } from './data/wanderers';
 import type { SubzoneDef } from './data/subzones';
 import type { Rng } from './rng';
@@ -42,6 +42,8 @@ export interface RivalState {
   paid?: number;
   /** Te negaste a pagarle su parte en el portal (traición menos grave para la confianza de Kael). */
   refused?: boolean;
+  /** Está malherido y se fía menos (11/12). */
+  wounded?: boolean;
   /** Te vio traicionar a tu aliado anterior para quedarse con él: se fía menos (👁). */
   witnessed?: boolean;
 }
@@ -51,6 +53,25 @@ export function noRival(): RivalState {
 }
 
 /** Errante recién encontrado. `hostile`: de los que atacan al verte (Infierno profundo). */
+/** 11/12: nivel de riesgo que se ve (color del triángulo y texto). Hostil o huyendo: alto. Contrato de Grizk: bajo. */
+export function riskTier(r: Pick<RivalState, 'chance' | 'who' | 'disposition'>): RiskTier {
+  if (r.disposition === 'hostile' || r.disposition === 'fleeing') return 'high';
+  if (r.who.startsWith('merc:')) return 'low';
+  return r.chance < RISK_TIER.low.below ? 'low' : r.chance < RISK_TIER.mid.below ? 'mid' : 'high';
+}
+
+/** 11/12: si tu aliado cae malherido se fía menos (sube su riesgo y vuelve a tirar el dado); al curarse, baja. */
+export function woundedDistrust(r: RivalState, maxHp: number, rng: Rng): RivalState {
+  if (r.disposition !== 'allied' || r.who.startsWith('merc:') || maxHp <= 0) return r;
+  const low = r.hp > 0 && r.hp / maxHp < BETRAY_LOW_HP;
+  if (low && !r.wounded) {
+    const chance = Math.min(1, r.chance + WOUNDED_DISTRUST);
+    return { ...r, wounded: true, chance, traitor: r.warned ? r.traitor : r.traitor || rng.chance(WOUNDED_DISTRUST) };
+  }
+  if (!low && r.wounded) return { ...r, wounded: false, chance: Math.max(0, r.chance - WOUNDED_DISTRUST) };
+  return r;
+}
+
 export function initialRival(who = 'kael', risk: RiskLevel = 'kael', hostile = false): RivalState {
   const w = getWanderer(who);
   return {

@@ -21,6 +21,7 @@ import { rollLoot, adaptDrops } from '../../core/loot';
 import { enemyCraftDrops, subzoneTier } from '../../core/craftDrops';
 import { makeRng, makeUid, randomSeed } from '../../core/rng';
 import { getWanderer } from '../../core/data/wanderers';
+import { woundedDistrust } from '../../core/social';
 import { bus } from './bus';
 import { mercBaseStats, mercCombatant, mercHpBack } from '../../core/mercenaries';
 import { getMerc } from '../../core/data/mercenaries';
@@ -82,7 +83,7 @@ export const combatActions = {
       const refused = kind === 'betrayal-by-rival' && s.rival.betrayedBy === 'player';
       if (kind === 'betrayal-by-rival' && s.rival.disposition !== 'fleeing' && !refused) player.statuses.push({ id: 'bleed', turns: 2 });
       list.push(rc);
-      // Tu mercenario de Garra Roja siempre te defiende
+      // Tu mercenario de Grizk siempre te defiende
       if (s.merc?.alive) list.splice(1, 0, mercCombatant(s.merc, 'A', combatLevel()));
       title = kind === 'hostile' ? `Combate hostil: ${name}` : kind === 'betrayal-by-player' ? `Traición: atacas a ${name} por sorpresa` : s.rival.disposition === 'fleeing' ? `¡Alcanzas a ${name}!` : refused ? `¡${name} viene a por su parte!` : `¡${name} te traiciona!`;
       // Traiciones: no hay huida posible. Solo el combate hostil (atacar a un neutral o un errante hostil) permite escapar.
@@ -152,7 +153,7 @@ export const combatActions = {
     exp.cooldowns = { ...(pl.cooldowns ?? {}) };
     let rival = s.rival;
     const rc = next.combatants.find((c) => c.id === 'rival');
-    if (rc) rival = { ...rival, hp: rivalHpBack(rc.hp, combatLevel()), potions: rc.potions };
+    if (rc) rival = woundedDistrust({ ...rival, hp: rivalHpBack(rc.hp, combatLevel()), potions: rc.potions }, getWanderer(rival.who).stats.maxHp, makeRng(randomSeed()));
     let merc = s.merc;
     const mc = next.combatants.find((c) => c.id === 'merc');
     if (mc && merc) merc = { ...merc, hp: mercHpBack(mc.hp, combatLevel()), potions: mc.potions };

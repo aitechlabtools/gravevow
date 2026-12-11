@@ -85,7 +85,3 @@ export function zonesShort(ref: string): string {
   return l.arms === 0 ? 'Piernas' : l.legs === 0 ? 'Brazos' : 'Brazos y piernas';
 }
 
-/** ¿Alcanza zonas vitales en esta subzona? (icono de la ficha). */
-export function hitsVitals(ref: string, boss: boolean, depth: number): boolean {
-  return vitalChance({ ref, boss }, depth) > 0;
-}

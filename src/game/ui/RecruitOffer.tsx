@@ -1,5 +1,5 @@
 // Equipo de recluta a mano (Bloque 1, fase 9): el intendente lo ofrece gratis mientras te falte arma o armadura,
-// una vez por cada vuelta al Bastión. Sale en Intendencia → Equipo.
+// una vez por cada vuelta al Bastión. Sale en el Alijo.
 import { actions, useGame } from '../state/store';
 import { recruitGaps } from '../../core/profile';
 

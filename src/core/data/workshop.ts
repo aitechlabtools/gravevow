@@ -19,15 +19,6 @@ export interface StationDef {
   round: number;
 }
 
-export const STATIONS: Record<Station, StationDef> = {
-  forge: { reading: 'El metal marca', unit: '°', moves: { up: 'Avivar el fuelle', hold: 'Golpear', down: 'Dejar que respire' }, spread: 160, round: 10 },
-  alchemy: { reading: 'La mezcla marca', unit: ' de densidad', moves: { up: 'Añadir reactivo', hold: 'Remover', down: 'Diluir con agua' }, spread: 30, round: 1 },
-};
-
-/** Franjas de la forja: las armas y las piezas de protección se trabajan a temperaturas distintas. */
-export const FORGE_BANDS = { weapon: [820, 900], armor: [760, 840] } as const;
-/** Golpes (pasos) del yunque: un arma pide tres; una pieza de protección, cuatro. */
-export const FORGE_STEPS = { weapon: 3, armor: 4 } as const;
 
 export interface AlchemyRecipe {
   id: string;
@@ -59,10 +50,5 @@ export const CARE: CareRecipe[] = [
 export function getAlchemy(id: string): AlchemyRecipe {
   const r = ALCHEMY.find((x) => x.id === id);
   if (!r) throw new Error(`Receta de alquimia desconocida: ${id}`);
-  return r;
-}
-export function getCare(id: string): CareRecipe {
-  const r = CARE.find((x) => x.id === id);
-  if (!r) throw new Error(`Preparación desconocida: ${id}`);
   return r;
 }

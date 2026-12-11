@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { actions, useGame } from '../state/store';
 import { refugeOf } from '../../core/refuge';
-import { needsConfirm, salvageBlock, salvageInfo, sumItems } from '../../core/salvage';
+import { destroyBlock, destroyNeedsHold, needsConfirm, salvageInfo, sumItems } from '../../core/salvage';
+import { PixelIcon } from '../../shared/community';
+import { TAB_ICONS, VENDOR_TAB_ICONS } from './kit/tabIcons';
 import { repairJobs, type RepairRef } from '../../core/repair';
 import { durability, maxDurability, wearLevel } from '../../core/durability';
 import { WEAR_COLOR } from '../../config/durability';
@@ -21,7 +23,9 @@ export type WorkAct = 'sell' | 'scrap' | 'repair';
 /** ¿Se puede marcar para desguazar o reparar? (null = sí; si no, el motivo). */
 export function workBlock(act: 'scrap' | 'repair', st: ItemStack, container: string): string | null {
   if (container === 'shared') return 'Lo del Compartido no se toca aquí: pásalo antes a tu almacén.';
-  if (act === 'scrap') return salvageBlock(st);
+  // 11/12: en el Desguace se marca todo lo que se puede destruir (también el equipo de recluta y lo que Orik no
+  // aprovecha); Desguazar solo se aplica a lo que se puede desguazar
+  if (act === 'scrap') return destroyBlock(st);
   if (isCover(st) || maxDurability(st) <= 0) return 'Esto no se gasta: no hace falta repararlo.';
   if (durability(st) >= maxDurability(st)) return 'Está entero: no hace falta repararlo.';
   return null;
@@ -72,40 +76,81 @@ function MatLine({ items, chance }: { items: { itemId: string; qty: number; chan
   );
 }
 
-/** Cesta del desguace: lo marcado; abajo, lo que sale seguro y lo posible, y «Desguazar» (siempre con confirmación). */
+/** Cesta del desguace: lo marcado; abajo, lo que sale seguro y lo posible, y dos botones (11/12):
+ *  DESTRUIR (rojo, con ventana que no se puede saltar) y DESGUAZAR (dorado, con su confirmación de siempre). */
 export function ScrapCart({ marks, setMarks, small, dropProps }: { marks: string[]; setMarks: (m: string[]) => void; small: boolean; dropProps: Record<string, unknown> }) {
   const profile = useGame((s) => s.profile)!;
   const bench = refugeOf(profile).bench;
-  const [confirm, setConfirm] = useState(false);
-  const rows = rowsOf(profile, marks).map((r) => ({ ...r, info: salvageInfo(r.st, bench) })).filter((r) => !!r.info) as (ReturnType<typeof rowsOf>[number] & { info: NonNullable<ReturnType<typeof salvageInfo>> })[];
+  const [confirm, setConfirm] = useState<null | 'scrap' | 'destroy'>(null);
+  const all = rowsOf(profile, marks).map((r) => ({ ...r, info: salvageInfo(r.st, bench) }));
+  const rows = all.filter((r) => !!r.info) as (ReturnType<typeof rowsOf>[number] & { info: NonNullable<ReturnType<typeof salvageInfo>> })[];
   const safe = sumItems(rows.map((r) => r.info.safe));
   const possible = rows.flatMap((r) => r.info.possible);
   const risky = rows.filter((r) => needsConfirm(r.st));
   const go = () => {
     actions.scrap(rows.map((r) => ({ container: r.container as 'backpack' | 'stash', index: r.index })));
-    setMarks([]); setConfirm(false);
+    setMarks(marks.filter((k) => !rows.some((r) => r.k === k))); setConfirm(null);
   };
+  const destroy = () => {
+    actions.destroy(all.map((r) => ({ container: r.container as 'backpack' | 'stash', index: r.index })));
+    setMarks([]); setConfirm(null);
+  };
+  // Aviso destacado al destruir: raro o mejor, mejor que lo que llevas puesto, o asegurado
+  const insured = new Set((profile.insuredPaid ?? []).map((x) => x.uid));
+  const valuable = all.map((r) => ({ r, why: insured.has(r.st.uid) ? 'asegurado' : destroyNeedsHold(profile, r.st) ? (needsConfirm(r.st) ? 'raro' : 'mejor que lo que llevas') : null })).filter((x) => !!x.why);
+  const H = small ? 44 : 48;
   return (
     <div className="flex flex-col min-h-0 h-full" data-testid="scrap">
       <div className="sell-drop border-2 border-dashed border-stone-700 p-2 min-h-[64px] flex-1 overflow-y-auto scroll-thin" style={{ flexBasis: 0 }} {...dropProps} data-testid="scrap-drop">
-        {rows.length ? <ul className="text-[14px]">{rows.map((r) => (
+        {all.length ? <ul className="text-[14px]">{all.map((r) => (
           <Row key={r.k} st={r.st} small={small} onRemove={() => setMarks(marks.filter((x) => x !== r.k))}>
-            {!small && r.info.safe.length > 0 && <span className="shrink-0 text-[13px]"><MatLine items={r.info.safe} /></span>}
+            {r.info ? (!small && r.info.safe.length > 0 && <span className="shrink-0 text-[13px]"><MatLine items={r.info.safe} /></span>)
+              : <span className="shrink-0 text-[12px] uppercase tracking-[0.08em]" style={{ color: '#ff8a7a' }} data-testid="row-destroy-only">Solo destruir</span>}
           </Row>))}</ul>
           : <Empty text="Toca objetos para marcarlos o arrástralos aquí." />}
       </div>
-      <Foot label="Desguazar" on={rows.length > 0} onGo={() => { sfx('click'); setConfirm(true); }} small={small} testId="scrap-go">
+      <div className={`sale-foot shrink-0 border-t border-stone-700 ${small ? 'mt-1 pt-1' : 'mt-2 pt-2'}`}>
         <div className={`flex flex-col gap-1 ${small ? 'text-[12px]' : 'text-[13px]'}`} data-testid="scrap-summary">
           <div className="flex items-center gap-2"><span className="text-[12px] uppercase tracking-[0.12em] text-stone-400 w-16 shrink-0">Seguro</span>{safe.length ? <MatLine items={safe} /> : <span className="text-stone-500">—</span>}</div>
           <div className="flex items-center gap-2"><span className="text-[12px] uppercase tracking-[0.12em] text-stone-400 w-16 shrink-0">Posible</span>{possible.length ? <MatLine items={possible} chance /> : <span className="text-stone-500">—</span>}</div>
         </div>
-      </Foot>
-      {confirm && (
-        <Modal onClose={() => setConfirm(false)} testId="confirm-scrap">
+        <div className={`grid grid-cols-2 ${small ? 'mt-1' : 'mt-2'}`} style={{ gap: 16 }}>
+          <button className={`btn ${all.length ? 'btn-danger' : ''} font-display uppercase tracking-[0.08em] flex items-center justify-center gap-2`} style={{ minHeight: H }} disabled={!all.length}
+            onClick={() => { sfx('click'); setConfirm('destroy'); }} data-testid="destroy-go"><PixelIcon rows={TAB_ICONS.bestiary} size={small ? 18 : 24} color="currentColor" />Destruir</button>
+          <button className={`btn ${rows.length ? 'btn-gold' : ''} font-display uppercase tracking-[0.08em] flex items-center justify-center gap-2`} style={{ minHeight: H }} disabled={!rows.length}
+            onClick={() => { sfx('click'); setConfirm('scrap'); }} data-testid="scrap-go"><PixelIcon rows={VENDOR_TAB_ICONS.repair} size={small ? 18 : 24} color="currentColor" />Desguazar</button>
+        </div>
+      </div>
+      {confirm === 'scrap' && (
+        <Modal onClose={() => setConfirm(null)} testId="confirm-scrap">
           <h2 className="panel-title text-lg mb-2">¿Desguazar {rows.length === 1 ? 'esto' : `estos ${rows.length}`}?</h2>
+          {rows.length < all.length && <p className="font-body text-base text-stone-300">Lo que es solo para destruir se queda marcado: Orik no saca nada de ello.</p>}
           {risky.length > 0 && <p className="font-body text-lg" style={{ color: '#e0a060' }}>Se pierden para siempre: {risky.slice(0, 3).map((r) => getItem(r.st.itemId).name).join(', ')}{risky.length > 3 ? '…' : ''}.</p>}
           <div className="grid grid-cols-2 gap-2 mt-4"><button className="btn btn-gold" style={{ minHeight: 44 }} onClick={go} data-testid="btn-confirm-scrap">Desguazar</button>
-            <button className="btn" style={{ minHeight: 44 }} onClick={() => setConfirm(false)}>Cancelar</button></div>
+            <button className="btn" style={{ minHeight: 44 }} onClick={() => setConfirm(null)}>Cancelar</button></div>
+        </Modal>
+      )}
+      {confirm === 'destroy' && (
+        <Modal onClose={() => setConfirm(null)} testId="confirm-destroy">
+          <div className="flex flex-col" style={{ maxHeight: 'calc(100dvh - 72px)' }}>
+            <div className="flex items-start gap-2">
+              <h2 className="panel-title text-lg mb-2 flex-1">¿Destruir {all.length === 1 ? 'este objeto' : `estos ${all.length} objetos`}?</h2>
+              <button className="qbtn x shrink-0" style={{ width: 44, height: 44, fontSize: 18 }} onClick={() => setConfirm(null)} aria-label="Cerrar" data-testid="destroy-x">✕</button>
+            </div>
+            <ul className="min-h-0 overflow-y-auto scroll-thin my-1" style={{ flex: '1 1 auto' }} data-testid="destroy-list">
+              {all.map((r) => { const def = getItem(r.st.itemId); return (
+                <li key={r.k} className="flex items-center gap-3 border-b border-stone-800" style={{ minHeight: 40 }}>
+                  <ItemIcon itemId={r.st.itemId} size={24} /><span className="flex-1 truncate" style={{ color: RARITY_INFO[stackRarity(r.st, def)].color }}>{def.name}</span><span className="text-stone-400">×{r.st.qty}</span>
+                </li>); })}
+            </ul>
+            <p className="font-body text-base text-stone-300">Se perderán para siempre y no obtendrás materiales.</p>
+            {valuable.length > 0 && <div className="font-body text-base mt-2 px-3 py-2" style={{ border: '1px solid #c4283b', background: '#c4283b1f', color: '#ff8a7a' }} data-testid="destroy-warning">
+              ⚠ Incluye objetos valiosos: {valuable.map((x, i) => <span key={x.r.k}>{i ? ', ' : ''}<b>{getItem(x.r.st.itemId).name}</b> ({x.why})</span>)}.</div>}
+            <div className="grid grid-cols-2 gap-3 mt-4">
+              <button className="btn" style={{ minHeight: 44 }} autoFocus onClick={() => setConfirm(null)} data-testid="destroy-cancel">Cancelar</button>
+              <button className="btn btn-danger flex items-center justify-center gap-2" style={{ minHeight: 44 }} onClick={destroy} data-testid="btn-confirm-destroy"><PixelIcon rows={TAB_ICONS.bestiary} size={18} color="currentColor" />Destruir</button>
+            </div>
+          </div>
         </Modal>
       )}
     </div>

@@ -24,6 +24,7 @@ import { getPact, pactPrice } from '../../core/data/altars';
 import { CLASSES } from '../../core/data/classes';
 import { EXPLORE_SECONDS, TRAP_DAMAGE } from '../../config/exploration';
 import type { DoorLock } from '../../core/dungeon';
+import { riskTier } from '../../core/social';
 import { keepWorld, setWorldProvider, takeResumeWorld, type RunWorld } from '../state/run';
 
 // ════════════════════════════════════════════════════════════════════
@@ -209,6 +210,9 @@ export class DungeonScene extends Phaser.Scene {
 
     // Si cambia el equipo durante la expedición, el personaje cambia de aspecto al momento
     this.unsub.push(subscribe(() => this.refreshHeroLook()));
+    // 11/12: el color del triángulo del aliado sigue a su riesgo en cada momento (repartos, heridas)
+    let lastRisk = '';
+    this.unsub.push(subscribe(() => { const t = riskTier(getState().rival); if (t !== lastRisk) { lastRisk = t; this.refreshRival(); } }));
     this.unsub.push(
       bus.on('combat-ended', (p) => this.onCombatEnded(p)),
       bus.on('rival-changed', () => this.refreshRival()),
@@ -381,7 +385,7 @@ export class DungeonScene extends Phaser.Scene {
       case 'captive': {
         if (getState().expedition?.released?.includes(e.mercId)) break;
         const m = this.makeMob(getMerc(e.mercId).sprite, 4, cx, cy);
-        m.marker = this.add.image(0, 0, 'marker_neutral').setDepth(99980);
+        m.marker = this.add.image(0, 0, 'ally_neutral').setDepth(99980);
         const chains = this.add.image(c.x, c.y + 1, 'chains').setDepth(depthAt(cx, cy) + 1.5);
         this.captive = { ...m, mercId: e.mercId, chains };
         break;
@@ -391,7 +395,7 @@ export class DungeonScene extends Phaser.Scene {
         const rs = getState().rival;
         if (!rs.who) break;
         const m = this.makeMob(getWanderer(rs.who).sprite, 4, cx, cy);
-        m.marker = this.add.image(0, 0, `risk_${rs.risk}`).setDepth(99980);
+        m.marker = this.add.image(0, 0, `ally_${riskTier(rs)}`).setDepth(99980);
         this.rival = { ...m, gone: false, leaving: false };
         // Kael lleva una linterna verde: se le distingue de lejos
         if (rs.who === 'kael') this.kaelGlow = this.add.image(c.x, c.y - 10, 'glow_kael').setBlendMode(Phaser.BlendModes.ADD).setDepth(99990).setAlpha(0.8);
@@ -558,8 +562,9 @@ export class DungeonScene extends Phaser.Scene {
     m.sprite.setDepth(depthAt(m.x, m.y) + 2);
     m.shadow.setDepth(depthAt(m.x, m.y) + 1);
     // 11/12: el triángulo de aliado (textura pequeña) un píxel más arriba
-    const key = m.marker?.texture.key, ally = key === 'marker_ally' || key === 'risk_kael';
-    m.marker?.setPosition(p.x, p.y - 26 * m.scale - m.lift - (key === 'risk_kael' ? 3 : ally ? 1 : 0)).setDepth(99980);
+    // 11/12: el triángulo de los aliados (pequeño, hacia abajo) va 3 px más arriba, separado de la cabeza
+    const ally = m.marker?.texture.key.startsWith('ally_');
+    m.marker?.setPosition(p.x, p.y - 26 * m.scale - m.lift - (ally ? 3 : 0)).setDepth(99980);
     const flyer = m.tex in FLYER_SPECS;
     if (m.moving || flyer) m.animT += dt * (flyer ? 9 : 7);
     else m.animT = 0;
@@ -848,12 +853,12 @@ export class DungeonScene extends Phaser.Scene {
         const c = this.captive;
         this.captive = null;
         this.tweens.add({ targets: c.chains, alpha: 0, duration: 500, onComplete: () => c.chains.destroy() });
-        c.marker?.setTexture('marker_ally');
+        c.marker?.setTexture('ally_low');
         this.merc = { ...c, gone: false };
         this.cameras.main.flash(180, 255, 230, 160);
       } else if (this.player) {
         const m = this.makeMob(getMerc(st.id).sprite, 4, this.player.x, this.player.y);
-        m.marker = this.add.image(0, 0, 'marker_ally').setDepth(99980);
+        m.marker = this.add.image(0, 0, 'ally_low').setDepth(99980);
         this.merc = { ...m, gone: false };
       }
     } else if (!st?.alive && this.merc && !this.merc.gone) {
@@ -883,7 +888,7 @@ export class DungeonScene extends Phaser.Scene {
       return;
     }
     const rs = getState().rival;
-    r.marker?.setTexture(d === 'hostile' || d === 'fleeing' ? 'risk_hostile' : `risk_${rs.risk}`);
+    r.marker?.setTexture(`ally_${riskTier(rs)}`);
   }
 
   refreshBags() {

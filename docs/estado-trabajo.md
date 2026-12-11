@@ -1141,3 +1141,13 @@ bienvenida explica ficha, arrastrar y doble clic (antes iba en la barra). Captur
 - 04/12 g161: inventory.lastAltVia() distingue Shift+clic de clic derecho; Ctrl/Cmd+clic → toggleLock en ItemSlot; Alijo deskMode/deskSheet; Settings KEYS_STASH.
 - 04/12 g175: inventory.ItemSlot intercepta doble clic (deskUse) y clic derecho (openDeskSheet) si layout desktop y puntero ratón; nuevo DeskSheet.tsx montado en Lobby y DungeonScreen.
 - 11/12 g266: Heridas ↔ cuerpo. BodyGlass.woundSev (grave: sangrado grave, fractura, inutilizada; leve: sangrado leve) y WOUND_COLOR: el contorno de cada parte (en todos los cuerpos: Estado, mazmorra, combate, HUD) marca la herida; el relleno sigue siendo la vida. BodyMap: icono de la herida más grave + número si hay varias, «D»/«I» bajo los pies, zona pulsable con borde invisible de 12, prop `sel` (borde dorado discontinuo). StatusAlerts: props `sel`/`onSel`, aviso elegido con contorno dorado y «Parte · Sana». Selección compartida en DungeonStatus (mazmorra y combate) y Alijo (Estado del Bastión). Con una cura elegida, tocar la parte la aplica como antes. Testids body-wound-<r> (data-sev), body-sel-<r>, alert-sana. Maquetas y capturas reales en mockups/estado-heridas-cuerpo.
+
+## 11/12 · Desguace de Orik: Destruir y Desguazar abajo
+- Fuera el botón «Destruir» de la barra de arriba (y la ventana aparte `DestroyPanel`). La papelera se llama «Vaciar selección»: solo quita las marcas.
+- Abajo, dos botones en la misma fila, mismo alto y separados 16 px: DESTRUIR (rojo `btn-danger`, calavera) y DESGUAZAR (dorado, martillo). Sin selección, desactivados.
+- En el Desguace se marca todo lo que se puede destruir: también el equipo de recluta y lo que Orik no aprovecha (sale «Solo destruir»). DESGUAZAR solo se aplica a lo desguazable (lo demás se queda marcado) y se desactiva si no hay nada desguazable. «Marcar todo» solo marca lo desguazable.
+- Ventana «¿Destruir…?» (`confirm-destroy`): lista con icono, nombre y cantidad (scroll solo en la lista), «Se perderán para siempre y no obtendrás materiales», aviso rojo si hay algo raro o mejor, mejor que lo que llevas o asegurado; Cancelar (foco) y Destruir. Se cierra sin destruir con Cancelar, ✕, Escape o tocando fuera. Destruir el montón entero (ya no hay elegir cantidad ni mantener pulsado).
+- El candado protege también de destruir (`destroyBlock`).
+- Recepción de excedentes: «Descartar» abre una ventana de confirmación (`confirm-discard`).
+- Todas las ventanas (`Modal`) se cierran con Escape si se pueden cerrar.
+- `src/game/ui/RefugePanels.tsx` ya no se usa: bórralo.

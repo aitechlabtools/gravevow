@@ -208,6 +208,7 @@ Todo está en un sitio: `src/config/ui.ts` (para el código) y el bloque «Base 
   - cada opción lleva su consecuencia en una línea, con botones de 44 px o más;
   - con riesgo muy alto, aviso rojo antes de las opciones.
 - **HUD:** una sola tarjeta de aliado con retrato de 36 px, nombre, triángulo (o «⛨ Contrato de Grizk» / «Rescatado»), 👁 si te vio traicionar, y su vida.
+- **11/12 · Triangulito de riesgo:** todos los aliados (errantes, Kael, mercenarios de contrato y rescatados) llevan sobre la cabeza un triángulo pequeño hacia abajo, verde, naranja o rojo según su riesgo de traición en ese momento (cambia con los repartos y si cae malherido). El mismo triangulito sustituye al triángulo con símbolo y al «⛨» en el HUD, las tiras del móvil y la conversación; la conversación mantiene el texto «Riesgo bajo/medio/alto».
 
 ## Menú principal (14/11)
 `TitleScreen.tsx`, estilos `.tm*` y `.gm*` en `game.css`. Columna izquierda: logo arriba, menú abajo (entradas `.gm-it`, la elegida con `.on`: dorado y rombo rojo; flechas y Enter), enlaces externos en `.gm-links` y aviso de la alpha al pie. Derecha: `Diorama` con `fill="#040308"` sobre el mismo negro, con máscara en los bordes. Maquetas: `mockups/menu-principal/index.html`.
@@ -365,3 +366,10 @@ Todo a la vista, sin pestañas (`screens/Personaje.tsx`). Escritorio 22/44/34 y 
 - En el cuerpo grande, el icono de la herida más grave (los mismos píxeles de la lista) en el centro de la parte, y un número dorado si hay varias.
 - Selección en los dos sentidos: tocar una parte resalta sus avisos (o «Parte · Sana»); tocar un aviso resalta su parte con borde dorado discontinuo. Con una cura elegida, tocar la parte la aplica (dorado y «+» de cura mandan).
 - Zonas pulsables de al menos 44 px: cada parte lleva un borde invisible más ancho que el dibujo.
+
+## 11/12 · Desguace: dos acciones abajo
+- Barra de arriba: Rareza, Tipo, Marcar todo (solo lo desguazable) y la papelera «Vaciar selección» (no destruye).
+- Pie: SEGURO y POSIBLE, y debajo DESTRUIR (rojo, calavera) | DESGUAZAR (dorado, martillo), mismo alto (44 px en móvil, 48 en el resto) y 16 px de separación.
+- DESTRUIR siempre pregunta en una ventana que no se salta; DESGUAZAR mantiene su confirmación.
+- Lo que solo se puede destruir sale en la lista con «Solo destruir».
+- Las acciones irreversibles con objetos (destruir, descartar) se confirman en una ventana con Cancelar a la izquierda (foco) y la acción en rojo a la derecha.

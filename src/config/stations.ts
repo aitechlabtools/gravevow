@@ -156,7 +156,7 @@ export const MATERIAL_SOURCES: Record<string, { text: string; go?: { vendor: Ven
   arcane_shard: { text: 'Desguaza báculos, tomos, varitas, orbes y joyas en el taller de Orik.', go: { vendor: 'orik', view: 'scrap' } },
   cave_mushroom: { text: 'Garth las vende en su cocina.', go: { vendor: 'garth', view: 'shop' } },
   water: { text: 'Garth la vende en su cocina.', go: { vendor: 'garth', view: 'shop' } },
-  bone_dust: { text: 'Esqueletos y bichos de S1 a S3; Orik y Brand lo venden.', go: { vendor: 'orik', view: 'shop' } },
+  bone_dust: { text: 'Esqueletos y bichos de S1 a S3; Orik lo vende.', go: { vendor: 'orik', view: 'shop' } },
   copper_ore: { text: 'Vetas de cobre de la Mazmorra (S1 a S3), con pico.', go: { vendor: 'orik', view: 'shop' } },
   iron_ore: { text: 'Vetas de hierro de la Mazmorra y la Cripta (S1 a S6), con pico.', go: { vendor: 'orik', view: 'shop' } },
   silver_ore: { text: 'Vetas de plata de la Cripta (S4 a S6), con pico.', go: { vendor: 'orik', view: 'shop' } },

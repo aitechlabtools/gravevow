@@ -130,16 +130,3 @@ export function itemsOfSubzone(sub: string): ItemDef[] {
   return SUBZONE_ITEMS.filter((i) => i.sub === sub);
 }
 
-/** Armas y equipo que ya existían, repartidos por subzona (ver docs/plan-combate.md, 5.3). */
-export const REUSED_BY_SUBZONE: Record<SubzoneId, string[]> = {
-  afueras: ['rusty_sword', 'iron_sword', 'battle_axe', 'apprentice_staff', 'ember_staff', 'wooden_shield', 'iron_shield', 'arcane_tome'],
-  castillo: ['tempered_sword', 'tempered_axe', 'knight_sword', 'executioner_axe', 'cavern_staff', 'frost_staff', 'bastion_shield'],
-  calabozos: ['dread_blade', 'bonereaver', 'runic_staff', 'eclipse_grimoire'],
-  osario: ['sepulchral_sword', 'headsman_axe', 'ossuary_staff'],
-  catacumbas: ['gravewarden_blade', 'silver_forged_sword', 'ecto_staff', 'requiem_staff', 'headstone_shield', 'bone_bulwark', 'funeral_grimoire'],
-  panteon: ['requiem_axe', 'shroud_staff'],
-  carmesi: ['obsidian_sword', 'sulfur_staff', 'demonscale_shield', 'burning_tome'],
-  puertas: ['chain_axe', 'obsidian_greatblade', 'brimstone_scepter'],
-  rios: ['hellforged_blade', 'abyss_scepter'],
-  trono: [],
-};

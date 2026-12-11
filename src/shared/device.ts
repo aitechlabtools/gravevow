@@ -1,15 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-/**
- * ¿Es un dispositivo táctil sin ratón o una pantalla muy pequeña?
- * Utilidades de dispositivo: detectar pantallas táctiles y compartir el enlace del juego.
- */
-export function isMobileLike(): boolean {
-  if (typeof window === 'undefined') return false;
-  const mq = (q: string) => window.matchMedia?.(q).matches ?? false;
-  const touchOnly = mq('(pointer: coarse)') && !mq('(any-pointer: fine)');
-  return touchOnly || window.innerWidth < 760;
-}
+/** Utilidades de dispositivo: detectar pantallas táctiles y el enlace del juego. */
 
 // ── Modo táctil en vivo ────────────────────────────────────────────────────────
 // Antes se decidía una sola vez al cargar y se descartaban las pantallas táctiles que además
@@ -53,20 +44,6 @@ export function playUrl(): string {
   return new URL('./play/', window.location.href.replace(/play\/?.*$/, '')).href;
 }
 
-/** Comparte o copia el enlace del juego. Devuelve el mensaje para el usuario. */
-export async function shareGameLink(): Promise<string> {
-  const url = playUrl();
-  try {
-    if (navigator.share) {
-      await navigator.share({ title: 'Gravevow · Alpha', text: 'Juega gratis la alpha de Gravevow:', url });
-      return 'Enlace compartido.';
-    }
-    await navigator.clipboard.writeText(url);
-    return 'Enlace copiado. Pégalo en el navegador de tu ordenador.';
-  } catch {
-    return url;
-  }
-}
 
 /** iPhone o iPad con Safari (o cualquier navegador de iOS, que usan el mismo motor): pueden borrar los datos tras 7 días sin visitar la web. */
 export function isIosSafari(): boolean {

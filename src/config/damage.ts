@@ -27,7 +27,6 @@ export const DAMAGE_BY_FX: Record<string, DamageType> = { slash: 'cut', bite: 'b
 /** Perfil de una criatura: decide a qué zonas apunta. */
 export type ZoneProfile = 'crawler' | 'flyer' | 'humanoid' | 'beast' | 'large';
 
-export const PROFILE_NAME: Record<ZoneProfile, string> = { crawler: 'Rastrera', flyer: 'Voladora', humanoid: 'Humanoide', beast: 'Bestia', large: 'Grande' };
 
 /** Reparto de los golpes que NO van a una zona vital: brazos y piernas (cada lado la mitad). */
 export const PROFILE_LIMBS: Record<ZoneProfile, { arms: number; legs: number }> = {
@@ -54,19 +53,11 @@ export const HEAD_STUN_BLUNT = 0.25;
 
 /** Material de una pieza de armadura y cómo protege según el tipo de daño (multiplica su protección). */
 export type ArmorMaterial = 'cloth' | 'leather' | 'mail' | 'plate';
-export const MATERIAL_NAME: Record<ArmorMaterial, string> = { cloth: 'Tela', leather: 'Cuero', mail: 'Malla', plate: 'Placas' };
 export const MATERIAL_RESIST: Record<ArmorMaterial, Partial<Record<DamageType, number>>> = {
   cloth: { cut: 0.8, pierce: 0.8, bite: 0.8 },
   leather: { cut: 0.8, pierce: 0.8, bite: 0.8 },
   mail: { cut: 1.2, pierce: 1.2, bite: 1.2, blunt: 0.7 },
   plate: {},
-};
-/** Frase de la ficha del objeto. */
-export const MATERIAL_HINT: Record<ArmorMaterial, string> = {
-  cloth: 'Tela: protege poco de cortes y mordiscos.',
-  leather: 'Cuero: protege poco de cortes y mordiscos.',
-  mail: 'Malla: buena contra cortes y mordiscos, floja contra golpes.',
-  plate: 'Placas: protege igual de todo.',
 };
 /** Material de las piezas que no se deduce bien por su nombre. */
 export const MATERIAL_OVERRIDE: Record<string, ArmorMaterial> = { padded_tunic: 'cloth', worn_boots: 'leather', gauntlets: 'plate' };

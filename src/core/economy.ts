@@ -3,7 +3,7 @@ import type { ItemStack } from './types';
 import type { Profile } from './types';
 import { getItem } from './data/items';
 import { SELL_RATIO } from './data/merchant';
-import { vendorUnlocked } from './vendors';
+import './vendors'; // añade los planos raros a las tiendas
 import { VENDORS, type VendorId } from './data/vendors';
 import { REP_RANKS, rankOf } from '../config/reputation';
 import { addToGrid, anchorIndex, cloneGrid, isCover, LAYOUTS, removeAt } from './inventory';
@@ -28,7 +28,6 @@ export function sellPrice(itemId: string, stack?: Pick<ItemStack, 'rarity' | 'af
 }
 
 export function buy(p: Profile, itemId: string, vendorId: VendorId = 'nira'): EconomyResult {
-  if (!vendorUnlocked(p, vendorId)) return { ok: false, error: `${VENDORS[vendorId].name} aún no ha llegado al Bastión.` };
   const entry = VENDORS[vendorId].stock.find((s) => s.itemId === itemId);
   if (!entry) return { ok: false, error: 'Este vendedor no vende eso.' };
   const rep = p.reputation?.[vendorId] ?? 0;
@@ -61,8 +60,19 @@ export function buysThis(vendor: VendorId, itemId: string, p: Pick<Profile, 'ref
 /** Precio que paga ese mercader: el especialista, un 10 % más; Grizk, su ×1,25; Nira por cuenta de otro, el de siempre. */
 export function vendorSellPrice(vendor: VendorId, itemId: string, stack?: Pick<ItemStack, 'rarity' | 'affixes'>): number {
   const base = sellPrice(itemId, stack);
-  if (vendor === 'grizk') return Math.max(1, Math.round(base * COLLECTOR_PRICE_MULT));
-  return buyerOf(itemId) === vendor ? Math.max(1, Math.round(base * SPECIALIST_BONUS)) : base;
+  const price = vendor === 'grizk' ? Math.max(1, Math.round(base * COLLECTOR_PRICE_MULT))
+    : buyerOf(itemId) === vendor ? Math.max(1, Math.round(base * SPECIALIST_BONUS)) : base;
+  return belowBuy(price, itemId, stack);
+}
+
+/** Lo que se vende en alguna tienda (un objeto se compra al precio más bajo, con la mejor reputación). */
+const ON_SALE = new Set(Object.values(VENDORS).flatMap((v) => v.stock.map((s) => s.itemId)));
+/** 11/12 (B10): vender da siempre menos que comprar. Un objeto tal como se compra (sin rareza mejor ni atributos)
+ *  se paga, como mucho, una moneda menos que su precio más barato; lo que cuesta 1 no se compra (0). */
+function belowBuy(price: number, itemId: string, stack?: Pick<ItemStack, 'rarity' | 'affixes'>): number {
+  if (!ON_SALE.has(itemId)) return price;
+  if ((stack?.rarity && stack.rarity !== getItem(itemId).rarity) || stack?.affixes?.length) return price;
+  return Math.min(price, buyPrice(itemId, Number.MAX_SAFE_INTEGER) - 1);
 }
 
 /** Vende una unidad (o toda la pila si all=true) desde la mochila o el almacén. */
@@ -78,7 +88,9 @@ export function sell(p: Profile, container: 'backpack' | 'stash', index: number,
   if (s.locked) return { ok: false, error: 'Está protegido: quítale el candado para venderlo.' };
   const qty = all ? s.qty : Math.max(1, Math.min(s.qty, Math.floor(n)));
   if (!buysThis(vendor, s.itemId, p)) return { ok: false, error: wrongBuyerText(VENDORS[vendor].name, p, s.itemId) };
-  const gain = vendorSellPrice(vendor, s.itemId, s) * qty;
+  const unit = vendorSellPrice(vendor, s.itemId, s);
+  if (unit <= 0) return { ok: false, error: 'No vale nada: cuesta una moneda nueva y nadie te la paga de vuelta.' };
+  const gain = unit * qty;
   if (s.qty - qty <= 0) removeAt(grid, index);
   else grid[index] = { ...s, qty: s.qty - qty };
   // El oro de la venta entra en el almacén (primero en los sacos con hueco). Sin sitio, la venta no se hace.

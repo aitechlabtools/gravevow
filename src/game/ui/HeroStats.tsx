@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useGame } from '../state/store';
 import { CLASSES, STAT_LABELS } from '../../core/data/classes';
-import { computeStats, baseStats, xpForNextLevel } from '../../core/stats';
+import { computeStats, baseStats } from '../../core/stats';
 import { STAT_KEYS, type Profile, type Stats } from '../../core/types';
 import { getItem } from '../../core/data/items';
 import { getSkill } from '../../core/data/skills';
@@ -41,19 +41,6 @@ export function classBoostOf(p: Profile, id: string | null, inUse: boolean): Ski
 /** 05/12: lo que cambia una habilidad de clase en los atributos mientras dura (solo los que suben o bajan de número). */
 export interface SkillBoost { name: string; turns: number; to: Partial<Record<keyof Stats, number>>; inUse: boolean }
 
-export function LevelBar({ compact }: { compact?: boolean }) {
-  const ch = useGame((s) => s.profile!.character);
-  const need = xpForNextLevel(ch.level);
-  return (
-    <div className="font-body" data-testid="hero-level">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className={`font-display text-parchment ${compact ? 'text-[15px]' : 'text-lg'}`}>Nivel {ch.level}</span>
-        <span className="text-[12px] text-stone-400">{ch.xp} / {need} XP</span>
-      </div>
-      <div className="h-1.5 bg-stone-800 mt-1"><div className="h-full bg-arcane" style={{ width: `${Math.min(100, (ch.xp / need) * 100)}%` }} /></div>
-    </div>
-  );
-}
 
 /** preview: diferencia por atributo si te pusieras la pieza elegida (verde sube, rojo baja). */
 export function HeroStats({ preview, boost: boost0 }: { preview?: Partial<Record<keyof Stats, number>>; boost?: SkillBoost | null } = {}) {

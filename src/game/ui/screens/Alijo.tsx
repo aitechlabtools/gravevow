@@ -1,4 +1,4 @@
-// Intendencia (antes «Alijo»). Vista «Equipo»: Aventurero · Equipo (equipamiento, mochila y bolsillo seguro) · Almacén.
+// Alijo (pestaña «Alijo») y Estado (pestaña «Estado»). Vista de equipo: Aventurero · Equipo (equipamiento, mochila y bolsillo seguro) · Almacén.
 // Vista «Estado»: heridas y necesidades con la mochila al lado; curarte con tus objetos sin pagar a Vesper.
 // Mover objetos: arrastrar (ordenador), o tocar un objeto (se abre su ficha) y después tocar una casilla libre.
 // En móvil no caben las tres columnas: segmentos «Equipo», «Almacén» y «Estado».
@@ -20,18 +20,14 @@ import { Modal, useHotkey } from '../common';
 import type { EquipSlot, ItemStack } from '../../../core/types';
 import { CarryBar } from '../CarryBar';
 import { ItemSlot, GridView, BagLockedCells, LockGlyph, SLOT_LABELS, highlightItems, compareWithEquipped, lastAltVia, type InvMode } from '../inventory';
-import { PlayerSprite } from '../common';
-import { Panel, Segmented, IconSeg, usePixelScale } from '../kit';
-import { BodyPanel, usefulOn } from '../BodyFigure';
+import { Panel, IconSeg } from '../kit';
+import { usefulOn } from '../BodyFigure';
 import { BodyMap, StatusAttrs, StatusNeeds, StatusTop } from '../EstadoParts';
 import { StatusAlerts } from '../StatusAlerts';
 import type { Region } from '../../../config/anatomy';
-import { NeedsPanel } from '../NeedsBars';
 import { needsOf } from '../../../core/needs';
-import { CureOffer, useCure } from '../CureOffer';
 import { RecruitOffer } from '../RecruitOffer';
 import { baseBody } from '../../state/medicalActions';
-import { bodyHp } from '../../../core/anatomy';
 import { useLayout } from '../../../config/ui';
 import { ItemCard } from './ItemCard';
 import { PixelIcon } from '../../../shared/community';
@@ -42,7 +38,7 @@ const WOUNDS_ICON = ['.....XX.....', '.....XX.....', '....XXXX....', '....XXXX..
 const SIDE_ICONS: Record<string, string[]> = { gear: HELM, storage: TAB_ICONS.stash, status: VENDOR_TAB_ICONS.infirmary };
 import { sfx } from '../../audio';
 import { SkinSlot, SkinPicker } from './Atuendos';
-import { HeroStats, LevelBar } from '../HeroStats';
+import { HeroStats } from '../HeroStats';
 import { SkillArc, useKit } from './Personaje';
 import type { Stats } from '../../../core/types';
 import { xpForNextLevel } from '../../../core/stats';
@@ -125,11 +121,6 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
       <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={(l, st) => deskMode ? openDesk(l) : quickFromBag(l, st)} onAlt={altFor('stash')} /><BagLockedCells used={profile.backpack.length} />
     </div>
   );
-  const pocket = (
-    <div className="mt-3" data-testid="alijo-pocket">
-      <div className="flex items-center gap-3"><GridView grid={profile.pocket} container="pocket" cols={3} {...grids} onQuick={(l) => { actions.quickMove(l, 'backpack'); clear(); }} /><span className="pocket-lock text-gold" title="Bolsillo seguro: no se pierde al morir" aria-label="Bolsillo seguro" data-testid="pocket-gold"><LockGlyph /></span></div>
-    </div>
-  );
   // El almacén tiene 8 columnas en todos los formatos (los objetos de 2×2 necesitan la misma forma siempre)
   const selStack = sel?.kind === 'grid' ? (() => { const gr = sel.container === 'shared' ? profile.shared : sel.container === 'backpack' || sel.container === 'stash' || sel.container === 'pocket' ? profile[sel.container] : null; return gr?.[sel.index] ?? null; })() : null;
   const cmp = selStack ? compareWithEquipped(selStack, profile.equipment) : null;
@@ -157,7 +148,6 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
   );
   const deskDrawer = <SheetDrawer open={deskMode && !!deskSheet} onClose={() => setDeskSheet(null)}>{deskSheet && <ItemCard loc={deskSheet} mode={MODE} onClear={() => { setDeskSheet(null); clear(); }} stacked />}</SheetDrawer>;
   const card = <ItemCard loc={sel} mode={MODE} onClear={clear} compact={phone} stacked={(phone && view !== 'status') || (!phone && view === 'gear')} />;
-  const status = <StatusView withNeeds={phone} />;
   const [src, setSrc] = useState<'backpack' | 'stash'>('backpack');
   // 05/12: la mochila de Estado ocupa justo el ancho útil (sin pasarse bajo la barra ni scroll lateral)
   const bagBox = useRef<HTMLDivElement>(null);
@@ -263,7 +253,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
               <div className="flex-1 min-h-0 flex items-center justify-center estado-doll"><BodyMap body={body} shown={shown} onPick={onPart} sel={part} /></div>
               <StatusNeeds body={body} />
             </div>
-          ) : mode === 'wounds' ? <div className="flex-1 min-h-0 overflow-y-auto scroll-thin pr-1" data-testid="estado-wounds"><StatusAlerts body={body} needs={needsOf(profile.needs)} pact={null} sel={part} onSel={setPart} /></div>
+          ) : mode === 'wounds' ? <div className="flex-1 min-h-0 overflow-y-auto scroll-thin pr-1" data-testid="estado-wounds"><StatusAlerts body={body} needs={needsOf(profile.needs)} pact={null} sel={part} onSel={(r) => { setPart(r); if (r) setPhoneStat('body'); }} /></div>
           : <div className="flex-1 min-h-0 overflow-y-auto scroll-thin pr-1 al-stats-tight"><StatusAttrs body={body} /></div>}
         </div>
         <div className="panel ui-panel min-h-0 flex flex-col p-2 shrink-0" style={{ width: 'calc(44px * 8 + 28px)', ['--slot' as string]: '44px', ['--slot-big' as string]: '44px' }}>
@@ -288,58 +278,8 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
     );
   }
 
-  if (phone) {
-    // Fase 3: pestañas en columna de iconos a la izquierda y ficha fija a la derecha (no tapa nada)
-    const opts = [{ id: 'gear', label: 'Equipo' }, { id: 'storage', label: 'Almacén' }] as const;
-    const tabs = (
-      <div className="vtabs-col alijo-side" role="tablist" aria-orientation="vertical" data-testid="alijo-seg">
-        {opts.map((o) => (
-          <button key={o.id} role="tab" aria-selected={view === o.id} aria-label={o.label} title={o.label} onClick={() => { setView(o.id); setSel(null); sfx('click'); }} data-testid={`seg-${o.id}`}>
-            <PixelIcon rows={SIDE_ICONS[o.id]} size={24} color={view === o.id ? '#1a1206' : 'currentColor'} />
-          </button>
-        ))}
-      </div>
-    );
-    const sheet = (
-      <Panel className="min-h-0 alijo-sheet" bodyClassName="overflow-y-auto scroll-thin" testId="item-sheet">
-        {sel ? <div className="relative"><button className="btn icon-btn absolute right-0 top-0" onClick={clear} aria-label="Cerrar la ficha">✕</button>{card}</div>
-          : <div className="h-full flex flex-col items-center justify-center text-center text-muted gap-2 px-2"><span className="font-display text-sm tracking-wide">{opts.find((o) => o.id === view)?.label}</span><span className="text-sm">Toca un objeto para ver su ficha aquí.</span></div>}
-      </Panel>
-    );
-    return (
-      <div className="h-full flex" style={{ padding: '0 max(var(--pad), env(safe-area-inset-right)) var(--pad) max(var(--pad), env(safe-area-inset-left))', gap: 'var(--gap)' }} data-testid={section === 'status' ? 'screen-estado' : 'screen-stash'}>
-        {section !== 'status' && tabs}
-        <div className="flex-1 min-w-0 min-h-0 flex" style={{ gap: 'var(--gap)' }}>
-          {view === 'status' ? (
-            <>
-              <Panel className="min-h-0 flex-[3]" bodyClassName="overflow-y-auto scroll-thin body-cq">{status}</Panel>
-              <Panel className="min-h-0 flex-[2]" bodyClassName="overflow-y-auto scroll-thin"><CureBag grids={grids} quick={quickFromBag} onStash={(l) => { actions.quickMove(l, 'stash'); clear(); }} /></Panel>
-            </>
-          ) : view === 'gear' ? (
-            <>
-              <Panel className="min-h-0 shrink-0" bodyClassName="overflow-y-auto scroll-thin flex flex-col items-center"><div className="w-full" style={{ ['--slot' as string]: '44px', ['--slot-big' as string]: '44px', width: 270 }} data-testid="alijo-hero"><RecruitOffer /><CharacterEquip sel={sel} onSelect={onSelect} onEmpty={onEmpty} onDone={clear} onSkin={() => setPicker(true)} compact /></div></Panel>
-              <Panel className="min-h-0 shrink-0" bodyClassName="overflow-y-auto scroll-thin">{backpack}{pocket}</Panel>
-              {sheet}
-            </>
-          ) : (
-            <>
-              {storage}
-              {sel ? sheet : <Panel className="min-h-0 shrink-0" bodyClassName="overflow-y-auto scroll-thin">{backpack}</Panel>}
-            </>
-          )}
-        </div>
-        {pickerModal}
-        {view === 'status' && sel && (
-          <div className="absolute left-0 right-0 bottom-0 z-30 panel panel-gold p-3" data-testid="item-sheet-status">
-            <button className="btn icon-btn absolute right-2 top-2" onClick={clear} aria-label="Cerrar la ficha">✕</button>
-            <div className="pr-12">{card}</div>
-          </div>
-        )}
-      </div>
-    );
-  }
+  // 11/12 (B18): en el móvil ya se ha devuelto la pantalla antes (equipo o Estado); aquí solo escritorio y tableta
 
-  const side = layout === 'tablet' ? 256 : compact ? 280 : 340;
   const deskSeg = null; // 25/11: sin selector Equipo / Heridas (Heridas es ahora el apartado Estado)
   const padX = { padding: '0 max(var(--pad), env(safe-area-inset-right)) var(--pad) max(var(--pad), env(safe-area-inset-left))', gap: 'var(--gap)' } as const;
   if (view !== 'gear' && !phone) {
@@ -380,19 +320,6 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
             {sel && !pick && !deskMode && <div className="panel p-3 mt-3">{card}</div>}
             {deskDrawer}
           </Panel>
-        </div>
-        {pickerModal}
-      </div>
-    );
-  }
-  if (view !== 'gear') {
-    return (
-      <div className="h-full flex flex-col" data-testid="screen-estado" style={padX}>
-        {deskSeg}
-        <div className="flex-1 min-h-0 grid" style={{ gridTemplateColumns: `${side}px minmax(0,1fr) ${layout === 'tablet' ? 300 : 360}px`, gap: 'var(--gap)' }}>
-          <Panel title={g("{Aventurero|Aventurera}")} className="min-h-0" bodyClassName="overflow-y-auto scroll-thin flex flex-col" testId="alijo-hero"><HeroColumn needs /></Panel>
-          <Panel title="Estado físico" className="min-h-0" bodyClassName="overflow-y-auto scroll-thin flex flex-col">{status}</Panel>
-          <Panel title="Mochila" className="min-h-0" bodyClassName="overflow-y-auto scroll-thin"><CureBag grids={grids} quick={quickFromBag} onStash={(l) => { actions.quickMove(l, 'stash'); clear(); }} />{sel && <div className="panel p-3 mt-3">{card}</div>}</Panel>
         </div>
         {pickerModal}
       </div>
@@ -509,90 +436,12 @@ function EquipDoll({ sel, onSelect, onEmpty, onDone, onSkin, onOpen }: { sel: Lo
 }
 
 /** Personaje en el centro con el equipo alrededor (arma, manos, pies, anillo | cabeza, torso, secundaria, amuleto), atuendo y mochila debajo, y atributos. */
-function CharacterEquip({ sel, onSelect, onEmpty, onDone, onSkin, compact }: { sel: Loc | null; onSelect: (l: Loc) => void; onEmpty: (l: Loc) => void; onDone: () => void; onSkin: () => void; compact?: boolean }) {
-  const prof = useGame((s) => s.profile!);
-  const eq = prof.equipment;
-  // El personaje llena el arco: escala entera según el alto y el ancho que quedan entre las dos columnas de ranuras
-  const archRef = useRef<HTMLDivElement | null>(null);
-  const [arch, setArch] = useState({ w: 0, h: 0 });
-  useEffect(() => {
-    const el = archRef.current; if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(([e]) => setArch({ w: e.contentRect.width, h: e.contentRect.height })); ro.observe(el); return () => ro.disconnect();
-  }, []);
-  const scale = arch.h ? Math.max(2, Math.min(Math.floor((arch.h - 24) / 26), Math.floor((arch.w - 8) / 26))) : 4;
-  const selItem = sel?.kind === 'grid' ? (() => { const g = sel.container === 'shared' ? prof.shared : sel.container === 'backpack' || sel.container === 'stash' || sel.container === 'pocket' ? prof[sel.container] : null; return g?.[sel.index]?.itemId; })() : undefined;
-  const slot = (s: EquipSlot) => (
-    <div className="flex flex-col items-center gap-0.5" key={s}>
-      <ItemSlot stack={eq[s]} loc={{ kind: 'equip', slot: s }} equipment={eq} mode={MODE} placeholderIcon={SLOT_ICON[s]} label={SLOT_LABELS[s]}
-        selected={sel?.kind === 'equip' && sel.slot === s} awaiting={!!sel} onSelect={onSelect} onEmpty={onEmpty} movingItemId={selItem}
-        onQuick={(l) => { actions.unequip(l); onDone(); }} onAlt={(l) => { actions.unequip(l); onDone(); }} />
-      <span className="text-[12px] text-stone-300">{SLOT_LABELS[s]}</span>
-    </div>
-  );
-  return (
-    <div className="flex flex-col" data-testid="equipment">
-      <div className={`text-center font-display text-gold ${compact ? 'text-[13px]' : ''}`} data-testid="hero-level">{className(prof.character.classId, prof.character.appearance.sex)} · Nivel {prof.character.level}</div>
-      <div className={`mx-auto mt-1 w-3/4 ${compact ? 'mb-1.5' : 'mb-3'}`} title={`${prof.character.xp} / ${xpForNextLevel(prof.character.level)} XP`}><div className="h-1.5 bg-stone-800"><div className="h-full bg-arcane" style={{ width: `${Math.min(100, (prof.character.xp / xpForNextLevel(prof.character.level)) * 100)}%` }} /></div><div className="text-center text-[12px] text-stone-400 mt-0.5">{prof.character.xp} / {xpForNextLevel(prof.character.level)} XP</div></div>
-      <div className={`flex items-center justify-center ${compact ? 'gap-1.5' : 'gap-3'}`}>
-        <div className="flex flex-col gap-1.5">{(['mainHand', 'gloves', 'boots', 'ring'] as EquipSlot[]).map(slot)}</div>
-        <div ref={archRef} className="ui-arch flex-1 min-w-0 self-stretch flex items-end justify-center overflow-hidden" style={{ maxWidth: 340, minWidth: compact ? 96 : undefined }}><div className={compact ? 'pb-1' : 'pb-3'}><PlayerSprite scale={scale} /></div></div>
-        <div className="flex flex-col gap-1.5">{(['helmet', 'armor', 'offHand', 'amulet'] as EquipSlot[]).map(slot)}</div>
-      </div>
-      <div className="flex justify-center gap-6 mt-2"><div className="flex flex-col items-center gap-0.5"><SkinSlot onClick={onSkin} /></div><BagSlot sel={sel} onDone={onDone} /></div>
-      <div className="mt-3 border-t border-stone-700 pt-2"><div className="ins-cap mb-1" style={{ color: '#e8b33a' }}>Atributos</div><HeroStats /></div>
-    </div>
-  );
-}
 
-function HeroColumn({ needs }: { needs?: boolean }) {
-  const profile = useGame((s) => s.profile)!;
-  const scale = usePixelScale('heroSm');
-  return (
-    <>
-      <div className="mb-3 shrink-0"><LevelBar /></div>
-      <div className="ui-arch mx-auto w-full shrink-0" style={{ height: 26 * scale + 40 }}><div className="pb-3"><PlayerSprite scale={scale} /></div></div>
-      <div className="text-center font-display text-gold mt-3">◆ {className(profile.character.classId, profile.character.appearance.sex)} ◆</div>
-      {/* En «Estado» no van las estadísticas: así las necesidades suben y se ven sin desplazar */}
-      {!needs && <div className="mt-2"><HeroStats /></div>}
-      {needs && <LifeBar />}
-      {needs && <div className="needs-side mt-3"><NeedsPanel needs={needsOf(profile.needs)} backpack={profile.backpack} onShowFood={highlightItems} atBase note="El catre está en el Bastión, con Grizk." /></div>}
-    </>
-  );
-}
 
 
 /** Vida total del cuerpo (apartado Estado), encima de las necesidades. */
-function LifeBar() {
-  const profile = useGame((s) => s.profile)!;
-  const b = baseBody(profile), hp = bodyHp(b);
-  return (
-    <div className="panel p-2 mt-3" data-testid="hero-life">
-      <div className="flex justify-between text-sm"><span className="font-display text-parchment">Vida</span><span>{hp}/{b.total}</span></div>
-      <div className="h-1.5 bg-stone-800 mt-1"><div className="h-full" style={{ width: `${Math.min(100, hp / Math.max(1, b.total) * 100)}%`, background: '#6fae5a' }} /></div>
-    </div>
-  );
-}
 
 /** Mochila en Estado: filtro Todo / Curación (apaga lo que no cura), carga y ordenar. */
-function CureBag({ grids, quick, onStash }: { grids: Record<string, unknown>; quick: (l: Loc, s: ItemStack) => void; onStash: (l: Loc) => void }) {
-  const profile = useGame((s) => s.profile)!;
-  const touchy = useIsTouch();
-  const cures = [...new Set(profile.backpack.filter((x): x is ItemStack => !!x && !isCover(x)).map((x) => x.itemId))].filter((id) => { const u = getItem(id).use; return u?.kind === 'treat' || u?.kind === 'heal'; });
-  // Herido y con algo que cure: abre ya en «Curación»; sano, en «Todo» (25/11)
-  const [only, setOnly] = useState<'all' | 'cure'>(() => (profile.wounds && cures.length ? 'cure' : 'all'));
-  const dimCss = only === 'cure' ? `.bag-cure .slot[data-item]:not([data-item=""])${cures.map((id) => `:not([data-item="${id}"])`).join('')}{opacity:.25}` : '';
-  return (
-    <div data-testid="alijo-backpack" className={only === 'cure' ? 'bag-cure' : ''}>
-      {dimCss && <style>{dimCss}</style>}
-      <div className="flex items-center justify-between mb-2"><span className="font-display text-parchment">Mochila · {profile.backpack.filter(Boolean).length}/{profile.backpack.length}</span></div>
-      <div className="mb-2" style={{ paddingLeft: 6 }}><Segmented full options={[{ id: 'all', label: 'Todo' }, { id: 'cure', label: `Curación${cures.length ? ` · ${cures.length}` : ''}` }]} value={only} onChange={(v) => { sfx('click'); setOnly(v); }} testId="bag-filter" /></div>
-      <GridView grid={profile.backpack} container="backpack" cols={6} {...(grids as object)} onQuick={quick} onAlt={onStash} /><BagLockedCells used={profile.backpack.length} />
-      <CarryBar className="mt-2 carry-fit" />
-      <button className="btn text-xs mt-2 carry-fit" style={{ minHeight: touchy ? 44 : 34 }} onClick={() => actions.sortContainer('backpack')} data-testid="sort-backpack">Ordenar mochila</button>
-      <p className="text-[12px] text-stone-400 mt-2">{touchy ? 'Toca' : 'Elige'} un objeto curativo y luego la parte del cuerpo para tratar una lesión.</p>
-    </div>
-  );
-}
 
 /** Casilla de la mochila puesta: nunca está vacía y no se pierde al morir. Suelta otra mochila aquí (o tócala y toca aquí) para cambiarla. */
 function BagSlot({ sel, onDone }: { sel: Loc | null; onDone: () => void }) {
@@ -619,7 +468,7 @@ function BagSlot({ sel, onDone }: { sel: Loc | null; onDone: () => void }) {
           <h2 className="panel-title text-lg mb-2">{def.name}</h2>
           <p className="font-body text-lg">{def.description}</p>
           <p className="text-sm text-heal mt-2">Tu mochila tiene {profile.backpack.length} casillas. La mochila puesta no se pierde al morir.</p>
-          <p className="text-xs text-stone-400 mt-2">Para cambiarla, suelta otra mochila en esta casilla (o tócala y luego toca aquí). Grizk vende mochilas más grandes, y puedes pasarle una a otro personaje por la página «Compartido».</p>
+          <p className="text-xs text-stone-400 mt-2">Para cambiarla, suelta otra mochila en esta casilla (o tócala y luego toca aquí). Nira vende mochilas más grandes, y puedes pasarle una a otro personaje por la página «Compartido».</p>
           <button className="btn mt-4" style={{ minHeight: 44 }} onClick={() => setInfo(false)}>Cerrar</button>
         </Modal>
       )}
@@ -627,21 +476,7 @@ function BagSlot({ sel, onDone }: { sel: Loc | null; onDone: () => void }) {
   );
 }
 
-/** Vista «Estado» de la Intendencia: heridas (curables con lo que llevas en la mochila) y necesidades (comer y beber). */
-function StatusView({ withNeeds }: { withNeeds?: boolean }) {
-  const profile = useGame((s) => s.profile)!;
-  const body = baseBody(profile);
-  const cure = useCure();
-  return (
-    <div className="flex-1 min-h-0 flex flex-col status-wrap" data-testid="intendencia-status">
-      {cure && <div className="mb-3 status-center"><CureOffer /></div>}
-      <BodyPanel body={body} backpack={profile.backpack} onTreat={(id, r) => actions.baseTreat(id, r)} onHeal={(id) => actions.baseHeal(id)} full
-        note={cure ? 'Toca una parte para ver qué le pasa y curarla con lo que llevas, o arrastra una venda, una férula o una poción hasta ella.' : undefined}>
-        {withNeeds && <NeedsPanel needs={needsOf(profile.needs)} body={body} backpack={profile.backpack} onShowFood={highlightItems} atBase note="El catre está en el Bastión, con Grizk." />}
-      </BodyPanel>
-    </div>
-  );
-}
+/** Vista «Estado»: heridas (curables con lo que llevas en la mochila) y necesidades (comer y beber). */
 
 /** Móvil: el héroe en el arco de habilidades (como en escritorio), con «Clase · Nivel» y la experiencia. */
 function PhoneHero() {

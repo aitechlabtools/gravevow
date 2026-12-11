@@ -13,7 +13,7 @@ import { SLOT_LABELS, compareWithEquipped } from './inventory';
 import { SheetHead, SheetStats } from './ItemSheet';
 import { stationArtUrl, STATION_ART_W, STATION_ART_H } from './stationArt';
 import { MATERIAL_SOURCES } from '../../config/stations';
-import { VENDORS, type VendorId } from '../../core/data/vendors';
+import { type VendorId } from '../../core/data/vendors';
 import { getItem, RARITY_INFO } from '../../core/data/items';
 import { craftBlock, fineChance, maxCraftable, needs, recipeLock, stationLevel, stationRecipes, batchLimit, recipeFor } from '../../core/crafting';
 import type { CraftRecipe, CraftStation } from '../../core/data/crafting';
@@ -62,58 +62,7 @@ function CostLines({ id, onGo, hints = true }: { id: ModuleId; onGo?: GoTo; hint
   );
 }
 
-/** Tarjeta de una estación: en ruinas, reconstruida o al máximo, con su encargado y el botón para reconstruirla o mejorarla. */
-export function StationCard({ id, onGo, onEnter }: { id: ModuleId; onGo?: GoTo; onEnter?: (id: ModuleId) => void }) {
-  const profile = useGame((s) => s.profile)!;
-  const m = MODULES[id];
-  const lvl = refugeOf(profile)[id];
-  const next = m.levels[lvl + 1];
-  const block = next ? upgradeBlock(profile, id) : null;
-  const by = VENDORS[m.by];
-  const locked = lvl < 1;
-  const enter = onEnter && !locked && id !== 'cot';
-  return (
-    <div className={`panel p-3 flex flex-col gap-2 ${locked ? 'border-dashed' : ''}`} style={locked ? { background: 'repeating-linear-gradient(135deg,#121016 0 8px,#15131a 8px 16px)' } : undefined} data-testid={`module-${id}`}>
-      <div className="flex items-center gap-2">
-        <span className="text-xl" style={locked ? { filter: 'grayscale(1)', opacity: 0.6 } : undefined}>{m.icon}</span>
-        <span className={`font-display tracking-[0.08em] ${locked ? 'text-stone-400' : 'text-parchment'}`}>{m.name}</span>
-        <span className="ml-auto text-[12px] text-stone-400 whitespace-nowrap" data-testid={`module-level-${id}`}>{locked ? 'En ruinas' : `Nivel ${lvl}/3`}</span>
-      </div>
-      {!locked && <div className="flex gap-1">{[1, 2, 3].map((k) => <i key={k} className="block h-1.5 w-4" style={{ background: k <= lvl ? '#e8b33a' : '#3a3530' }} />)}</div>}
-      <div className="text-sm text-stone-300">{locked ? m.purpose : <><span className="text-gold">{m.levels[lvl].name}.</span> {m.levels[lvl].effect}</>}</div>
-      {locked && <div className="text-[12px] text-stone-400 italic">Mientras tanto: {m.fallback}</div>}
-      <div className="text-[12px] text-stone-400">Encargado: <span style={{ color: by.color }}>{by.name}</span></div>
-      {id === 'cot' && (
-        <button className="btn" style={BTN} disabled={needsOf(profile.needs).rest >= 100 && !canSleepForPrep(profile)} onClick={() => { actions.sleepCot(); sfx('click'); }} data-testid="btn-cot">
-          {canSleepForPrep(profile) ? 'Dormir · bajarás descansado' : `Dormir · Descanso ${Math.round(needsOf(profile.needs).rest)}`}
-        </button>
-      )}
-      {enter && <button className="btn btn-gold" style={BTN} onClick={() => { sfx('click'); onEnter!(id); }} data-testid={`enter-${id}`}>Entrar</button>}
-      {next ? (
-        <div className="border-t border-stone-800 pt-2 mt-auto flex flex-col gap-2">
-          <div className="text-sm"><span className="text-stone-400">{locked ? 'Reconstrucción' : `Nivel ${lvl + 1}`}: </span><span className="text-parchment">{next.name}.</span> <span className="text-stone-300">{next.effect}</span></div>
-          <CostLines id={id} onGo={onGo} hints={locked || id === 'cot'} />
-          <button className="btn btn-gold" style={BTN} disabled={!!block} onClick={() => actions.upgradeModule(id)} data-testid={`upgrade-${id}`}>
-            {locked ? 'Reconstruir' : '▲ Mejorar'}
-          </button>
-        </div>
-      ) : <div className="text-xs text-gold mt-auto" data-testid={`upgrade-max-${id}`}>Nivel 3/3 · está al máximo.</div>}
-    </div>
-  );
-}
 
-/** El botón único de una estación: «Reconstruir» si está en ruinas, «Usar» si ya está en pie (mejorar va dentro de Usar). */
-function useStationMain(id: ModuleId, onUse: (id: ModuleId) => void, onDetails: (id: ModuleId) => void) {
-  const profile = useGame((s) => s.profile)!;
-  const lvl = refugeOf(profile)[id];
-  if (lvl < 1) {
-    const block = upgradeBlock(profile, id);
-    // Si ya se puede pagar, se reconstruye al momento (dorado); si no, el detalle dice qué falta (secundario)
-    return { label: 'Reconstruir', gold: !block, disabled: false, testId: `ask-${id}`,
-      run: () => { sfx('click'); if (block) onDetails(id); else actions.upgradeModule(id); } };
-  }
-  return { label: 'Usar', gold: true, disabled: false, testId: `enter-${id}`, run: () => { sfx('click'); onUse(id); } };
-}
 
 /** Marcas de nivel (en el sitio de la reputación de los mercaderes). */
 export function LevelMarks({ lvl, testId }: { lvl: number; testId?: string }) {
@@ -141,34 +90,6 @@ export function StationArt({ id, scale, badge = true }: { id: ModuleId; scale: n
   );
 }
 
-/**
- * Tarjeta de estación con el formato de los mercaderes: nombre, arte, nivel, encargado, marcas y un solo botón
- * («Reconstruir» o «Usar»). Tocar la tarjeta hace lo mismo que el botón, salvo en ruinas, que abre lo que pide la reconstrucción.
- */
-export function StationTile({ id, onUse, onDetails }: { id: ModuleId; onUse: (id: ModuleId) => void; onDetails: (id: ModuleId) => void }) {
-  const profile = useGame((s) => s.profile)!;
-  const scale = usePixelScale('vendor');
-  const phone = useLayout() === 'phone';
-  const m = MODULES[id];
-  const lvl = refugeOf(profile)[id];
-  const by = VENDORS[m.by];
-  const main = useStationMain(id, onUse, onDetails);
-  return (
-    <Card title={m.name} testId={`module-${id}`} tutDot={lvl >= 1} art={<StationArt id={id} scale={scale} />} className="cursor-pointer"
-      onClick={() => { if (lvl < 1) { sfx('click'); onDetails(id); } else main.run(); }}>
-      <div className={`text-center text-[12px] uppercase tracking-[0.12em] ${lvl < 1 ? 'text-stone-500' : 'text-gold'}`} data-testid={`module-level-${id}`}>
-        {lvl < 1 ? 'En ruinas' : lvl >= 3 ? 'Nivel 3/3 · máximo' : `Nivel ${lvl}/3`}
-      </div>
-      <div className="text-center text-[12px]" style={{ color: by.color }}>Encargado: {by.name}</div>
-      {!phone && <div className="text-center text-[12px] text-stone-400 leading-snug">{m.purpose}</div>}
-      <LevelMarks lvl={lvl} />
-      <div className="mt-auto flex flex-col gap-1">
-        <button className={`btn w-full font-display tracking-[0.12em] uppercase ${main.gold ? 'btn-gold' : ''}`} style={{ minHeight: 'max(44px, var(--btn-h))' }}
-          disabled={main.disabled} onClick={(e) => { e.stopPropagation(); main.run(); }} data-testid={main.testId}>{main.label}</button>
-      </div>
-    </Card>
-  );
-}
 
 /** Presentación de la estación en su detalle: nombre, arte, estado y marcas de nivel. Sin acciones: la única va a la derecha, junto a sus requisitos. */
 function StationPresent({ id }: { id: ModuleId }) {

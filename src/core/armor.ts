@@ -57,14 +57,6 @@ export function injuryMods(fx: string | undefined): { bleed: number; fracture: n
   return INJURY_BY_FX[fx ?? 'default'] ?? INJURY_BY_FX.default;
 }
 
-/** Estados de cuerpo que puede causar una criatura (para su ficha), según sus golpes y habilidades. */
-export function bodyThreats(fxs: (string | undefined)[], appliesBleed: boolean): ('bleed' | 'fracture')[] {
-  const m = fxs.map(injuryMods);
-  const out: ('bleed' | 'fracture')[] = [];
-  if (appliesBleed || m.some((x) => x.bleed >= 0.5)) out.push('bleed');
-  if (m.some((x) => x.fracture >= 1)) out.push('fracture');
-  return out;
-}
 
 /** Tipos de daño físico de una criatura (golpe básico primero, sin repetir). */
 export function enemyDamageTypes(enemyId: string): DamageType[] {

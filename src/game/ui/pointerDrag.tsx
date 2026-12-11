@@ -24,7 +24,7 @@ export type DropTarget =
   | { type: 'ally'; lootId: string }
   /** Zona de venta del mercader: el objeto queda marcado para vender (Mercaderes escucha «cr-drop-sell»). */
   | { type: 'sell' }
-  /** Una parte del cuerpo (Intendencia → Estado): curar con el objeto que se suelta (BodyPanel escucha «cr-drop-body»). */
+  /** Una parte del cuerpo (Estado): curar con el objeto que se suelta (BodyPanel escucha «cr-drop-body»). */
   | { type: 'body'; region: string };
 
 export interface DragState {

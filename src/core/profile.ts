@@ -184,10 +184,6 @@ export function recruitGaps(p: Profile): boolean {
   return !p.equipment.mainHand || !p.equipment.armor;
 }
 
-/** ¿Es equipo de recluta? (prestado: no se vende, no se desguaza, no se pierde al morir). */
-export function isRecruit(itemId: string): boolean {
-  return !!getItem(itemId).recruit;
-}
 
 /**
  * Equipo de recluta: rellena solo las ranuras vacías del kit de la clase (si ya tienes una pieza de recluta

@@ -227,7 +227,7 @@ export interface Settings {
 
 export type MercStance = 'aggressive' | 'cautious';
 
-/** Contrato en vigor con un mercenario de Garra Roja. */
+/** Contrato en vigor con un mercenario de Grizk. */
 export interface Contract {
   mercId: string;
   /** Expediciones que quedan (incluida la próxima). */
@@ -264,7 +264,7 @@ export interface Profile {
   skins: { owned: string[]; equipped: string | null };
   /** Contrato de mercenario en vigor (máximo uno). */
   contract: Contract | null;
-  /** Mercenarios rescatados de la mazmorra: ya se pueden contratar con Garra Roja. */
+  /** Mercenarios rescatados de la mazmorra: ya se pueden contratar con Grizk. */
   mercsRescued: string[];
   /** Rescatados que aún tienen el descuento del primer contrato. */
   mercDiscounts: string[];

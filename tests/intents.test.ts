@@ -226,3 +226,30 @@ describe('Fase 8: catálogo', () => {
     }
   });
 });
+
+describe('11/12 (B28): Parpadeo esquiva el ataque anunciado', () => {
+  it('con «evade» puesto, el golpe anunciado falla entero y se gasta el estado', () => {
+    let s = toPlayer(createCombat([hero('warrior'), foe('bandit', ['heavy_blow'])], 11));
+    for (let g = 0; g < 6 && !getCombatant(s, 'e').intent; g++) s = toPlayer(performAction(s, { type: 'attack', targetId: 'e' }));
+    s = performAction(s, { type: 'defend' });
+    const me = getCombatant(s, 'player'); me.statuses = [...me.statuses, { id: 'evade', turns: 2 } as never];
+    const hp0 = me.hp;
+    s = runAITurn(s);
+    const after = getCombatant(s, 'player');
+    expect(after.hp).toBe(hp0);
+    expect(after.statuses.some((x) => x.id === 'evade')).toBe(false);
+    expect(s.log.some((l) => l.includes('se desvanece'))).toBe(true);
+  });
+});
+
+import { bombDamage } from '../src/core/combat';
+import { BOMBS } from '../src/config/bombs';
+describe('11/12 (B29): las bombas aprovechan «expuesto», no tus estados de daño', () => {
+  it('contra un enemigo expuesto hacen más; con Grito de guerra, lo mismo', () => {
+    const me = hero('warrior'); const e = foe('bandit', ['heavy_blow']);
+    const b = Object.values(BOMBS)[0];
+    const base = bombDamage(me, e, b, makeRng(5)).amount;
+    expect(bombDamage(me, { ...e, exposed: 1 }, b, makeRng(5)).amount).toBeGreaterThan(base);
+    expect(bombDamage({ ...me, statuses: [{ id: 'empower', turns: 3 } as never] }, e, b, makeRng(5)).amount).toBe(base);
+  });
+});

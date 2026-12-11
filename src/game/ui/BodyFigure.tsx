@@ -161,14 +161,12 @@ function fixHint(k: WoundKind, t: Treatment): string {
  * parte elegida con cada lesión y lo que la cura (lo que llevas, con «Usar»; lo que no, dice quién lo vende) y,
  * debajo, las necesidades (`children`).
  */
-export function BodyPanel({ body, backpack, onTreat, onHeal, surgery, note, combat, full, children }: {
+export function BodyPanel({ body, backpack, onTreat, onHeal, surgery, note, full, children }: {
   body: Body; backpack?: Grid; onTreat?: (itemId: string, region: Region) => void;
   /** Pociones de vida (Estado, en el Bastión): curan el cuerpo entero. */
   onHeal?: (itemId: string) => void;
   surgery?: { region: Region; left: number } | null; note?: string;
-  /** En combate, curar gasta el turno. */
-  combat?: boolean;
-  /** Ocupa todo el alto disponible (Intendencia → Estado). */
+  /** Ocupa todo el alto disponible (Estado). */
   full?: boolean;
   children?: ReactNode;
 }) {
@@ -315,7 +313,6 @@ export function BodyPanel({ body, backpack, onTreat, onHeal, surgery, note, comb
               <ItemIcon itemId={potion} size={18} />{getItem(potion).name} · devuelve vida, no cierra heridas
             </button>
           )}
-          {combat && canTreat && wounds.length > 0 && <p className="wound-turn">Curar gasta tu turno.</p>}
         </div>
         {others.length > 0 && (
           <div className="body-others" data-testid="body-others">

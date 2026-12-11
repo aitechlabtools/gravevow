@@ -46,10 +46,6 @@ export const nailIcon = (s = 3) => draw(['.ooo.', 'oaAao', 'oAhAo', 'oaAao', '.o
 export const pinIcon = (s = 3) => draw([
   '..ooooo..', '.oaaaaao.', 'oaahaaaAo', 'oahhaaaAo', 'oaaaaaaAo', '.oaaaaAo.', '..ooooo..', '....o....', '....o....', '....o....',
 ], { o: O, a: '#c4283b', A: '#7a1c22', h: '#ff8f8f' }, s);
-// Candado de la información bloqueada
-export const lockIcon = (s = 3) => draw([
-  '..ooo..', '.oaaao.', '.oo.oo.', '.oo.oo.', 'ooooooo', 'ogggggo', 'oggoggo', 'oggoggo', 'ogggggo', 'ooooooo',
-], { o: O, a: '#8a8178', g: '#9a6b1a' }, s);
 // Corona pequeña de los jefes (marco)
 export const crownIcon = (s = 3) => draw([
   'o..o..o', 'oaoaoao', 'oaaaaao', 'oayaRao', 'oaaaaao', 'ooooooo',

@@ -140,9 +140,6 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     touch: 'Así acaban muchas alianzas aquí abajo. Llega al **portal**, toca **Usar** y no te muevas hasta que se llene. Si caes antes, pierdes lo que llevas.' },
 ];
 
-export function tutorialStepIndex(id: string): number {
-  return TUTORIAL_STEPS.findIndex((s) => s.id === id);
-}
 
 /** Lo que se lleva el jugador al terminar el tutorial, además de lo que encontró. */
 export const TUTORIAL_REWARD = { gold: 10, items: [{ itemId: 'health_potion', qty: 3 }, { itemId: 'leather_gloves', qty: 1 }] };

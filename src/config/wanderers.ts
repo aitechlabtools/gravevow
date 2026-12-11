@@ -16,6 +16,19 @@ export const RISK: Record<RiskLevel, { color: string; symbol: string; label: str
   hostile: { color: '#ff3a3a', symbol: '⚔', label: 'Hostil: ataca al verte', chance: 1 },
 };
 
+/**
+ * 11/12: lo que ve el jugador. Sobre la cabeza de cada aliado, un triángulo pequeño apuntándole, del color de su
+ * riesgo de traición AHORA (cambia con los repartos y si cae malherido). Mercenarios de contrato y rescatados: verde.
+ */
+export type RiskTier = 'low' | 'mid' | 'high';
+export const RISK_TIER: Record<RiskTier, { color: string; label: string; below: number }> = {
+  low: { color: '#5fd19a', label: 'Riesgo bajo', below: 0.15 },
+  mid: { color: '#e8913a', label: 'Riesgo medio', below: 0.35 },
+  high: { color: '#c4283b', label: 'Riesgo alto', below: Infinity },
+};
+/** Aliado malherido (vida por debajo de BETRAY_LOW_HP): se fía menos y su riesgo sube esto (y baja al curarse). */
+export const WOUNDED_DISTRUST = 0.1;
+
 /** Riesgo de cada zona para los errantes que no son Kael. */
 export const ZONE_RISK: Record<ZoneId, RiskLevel> = { mazmorra: 'low', cripta: 'mid', infierno: 'high' };
 
@@ -46,7 +59,6 @@ export const SHARE_SINGLE_MIN_RARITY: 'rare' | 'epic' | 'legendary' = 'rare';
 /** Cuándo puede actuar un traidor: nunca antes de este tiempo de alianza, y solo en un momento de debilidad. */
 export const BETRAY_MIN_ALLIED_MS = 60_000;
 export const BETRAY_LOW_HP = 0.4;
-export const BETRAY_PORTAL_DIST = 5;
 
 /** En el Infierno, al traicionar, a veces roba y huye hacia el portal en lugar de atacar. */
 export const ROB_CHANCE: Record<ZoneId, number> = { mazmorra: 0, cripta: 0, infierno: 0.5 };
@@ -55,7 +67,7 @@ export const ROB_ITEMS: [number, number] = [1, 2];
 // ── Un solo aliado (13/11) ──────────────────────────────────────────────
 /** Si te ve traicionar a tu aliado anterior, el nuevo se fía menos: su probabilidad de traición sube esto (👁 en su triángulo). */
 export const WITNESS_DISTRUST = 0.15;
-/** Reputación con Grizk (Garra Roja) por lo que haces con sus mercenarios y prisioneros. */
+/** Reputación con Grizk por lo que haces con sus mercenarios y prisioneros. */
 export const GRIZK_REP = {
   /** Traicionar a un mercenario contratado: el contrato se rompe. */
   betrayContract: -150,

@@ -310,7 +310,3 @@ function num(v: unknown, d: number): number {
   return typeof v === 'number' && Number.isFinite(v) ? v : d;
 }
 
-/** Resumen corto (para la selección de personaje y para enseñar qué hay en una copia). */
-export function saveSummary(save: SaveData) {
-  return save.characters.map((c) => ({ id: c.id, slot: c.slot, name: c.character.name, classId: c.character.classId, level: c.character.level, gold: c.gold, lastPlayedAt: c.lastPlayedAt }));
-}

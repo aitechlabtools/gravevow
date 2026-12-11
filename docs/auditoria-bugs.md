@@ -10,7 +10,11 @@ Copia revisada: la de trabajo, sincronizada con el PC hasta g269.
   - B23 se deja como está. Al revisarlo, añadir una página gratis es la misma regla que ya usa `sanitizeProfile` («nunca se pierde nada»), así que no es un bug.
 - **Bloque 2 (inventario y consumibles): hecho en g271.** Arreglados B03, B04, B08 y B22.
 - **Bloque 3 (seguro y misiones): hecho en g272.** Arreglados B05, B07 y B26.
-- Bloques 4 a 6: pendientes, en orden.
+- **Bloque 4 (economía y oficios): hecho en g273.** Arreglados B10, B11, B12, B17 y B19.
+- **Bloque 5 (marcador de riesgo de los aliados): hecho en g274.** Arreglados B09, B15 y B27.
+- **Bloque 6 (limpieza): hecho en g276.** Arreglados B13, B18, B20, B21 y B25.
+  - B16: estos archivos sin uso los tienes que borrar tú: `src/landing/mechanics.tsx`, `src/game/ui/mapArt.ts`, `src/game/ui/ForgePanel.tsx`, `src/game/ui/RepairPanel.tsx` y `src/game/ui/RefugePanels.tsx` (este último quedó sin uso en g275).
+- **Auditoría completa:** los 27 hallazgos quedan resueltos (B23 sin cambios, por decisión).
 
 ## Resumen
 
@@ -393,3 +397,102 @@ Copia revisada: la de trabajo, sincronizada con el PC hasta g269.
 6. **B12.** ¿Cómo se presenta Grizk: prestamista de mercenarios, joyero o ambas cosas? ¿Debe vender alguna joya?
 7. **B15.** ¿Se quita el ✓ de Kael en todas partes?
 8. **B27.** ¿Se mantiene la etiqueta de riesgo («Riesgo medio») en la conversación con el errante, o solo el triángulo?
+
+## Ampliación (11/12): revisión a fondo y código muerto
+
+### Revisión a fondo
+
+He revisado los sistemas que antes solo miré por encima. Además de leer el código, he hecho comprobaciones automáticas, sin cambiar nada:
+
+| Sistema | Comprobación | Resultado |
+|---|---|---|
+| Habilidades | Para todas las habilidades: «(xN)», porcentajes y turnos del texto frente a sus datos y los de sus estados | Todo cuadra. Meditación y Sifón dicen «cerca del 40 %» y «cerca del 20 %», y es correcto porque el maná que dan se escala con el máximo. |
+| Mazmorras | 40 semillas por subzona, con y sin errante y prisionero, pasadas por `validateDungeon` | Ningún problema y ninguna entidad repetida en la misma casilla. |
+| Bestiario | Si sale cada enemigo con vida mayor que 0 | Salen todos. |
+| Crafteo | Recetas (resultado, plano, nivel de estación, cantidades) y si cada objeto del juego se puede conseguir | Todo correcto. Cuatro runas parecían no tener origen, pero se fabrican en el atril (`data/runes.ts`). |
+| Fórmulas de daño | Lectura de `rollDamage` y `bombDamage` | Dos hallazgos (B28 y B29). |
+| Crítico y esquiva | Valores máximos posibles | Sin tope (B30). |
+
+**B28 · Combate · Media · Bug** · *No lo toco: es lógica de combate, necesita tu permiso*
+- **Ubicación:** `src/core/combat.ts`, los ataques anunciados de los enemigos (líneas ~495-512, `rollDamage` sin `evaded`).
+- **Qué pasa:** Parpadeo dice «Esquivas el próximo ataque». El estado `evade` se comprueba en los ataques normales y en las habilidades, pero **no en los ataques anunciados de los enemigos** (los que preparan durante varios turnos), que es justo cuando más sirve.
+- **Propuesta:** comprobar `evaded()` también ahí, como en las líneas 645 y 679.
+- **¿Decisión?** Sí: ¿arreglo que Parpadeo esquive también los ataques anunciados?
+- **Esfuerzo:** Pequeño.
+
+**B29 · Combate · Baja · Incongruencia** · *Por decidir*
+- **Ubicación:** `src/core/combat.ts`, `bombDamage` frente a `rollDamage`.
+- **Qué pasa:** las bombas no aplican tus estados de daño (Grito de guerra, Concentración, etc.) ni la marca de «expuesto» del enemigo; los ataques sí.
+- **¿Decisión?** Sí: ¿las bombas deben beneficiarse de esos estados?
+- **Esfuerzo:** Pequeño.
+
+**B30 · Combate · Baja · Riesgo**
+- **Qué pasa:** el crítico y la esquiva no tienen tope. Con las clases jugables no llega a ser un problema: el crítico máximo ronda el 40 % y la esquiva el 18 %. Pero el pícaro (no jugable) sube 1 de crítico por nivel y superaría el 100 % antes del nivel 100.
+- **Propuesta:** un tope (por ejemplo, 75 %) si algún día se activa el pícaro.
+- **¿Decisión?** No por ahora.
+
+### Código muerto (búsqueda automática con `ts-unused-exports`)
+
+- **Lista completa:** `docs/auditoria-exports-sin-uso.txt`, con 340 exportaciones sin usar fuera de su archivo en 133 archivos.
+- **Tipos (117):** no pesan en el juego. Basta con dejar de exportarlos cuando se toque cada archivo.
+- **Valores sin uso ni dentro de su propio archivo (73):** son código muerto de verdad y se pueden borrar. No los he borrado: espero tu permiso. Ninguno se usa en las pruebas ni en los scripts. Algunos de `store.ts` y `kit/index.ts` son tipos o reexportaciones.
+
+- `src/config/damage.ts`: PROFILE_NAME, MATERIAL_NAME, MATERIAL_HINT
+- `src/config/gold.ts`: COLLECTOR_BUYS
+- `src/config/ui.ts`: sized
+- `src/config/wanderers.ts`: BETRAY_PORTAL_DIST
+- `src/core/anatomy.ts`: bodyAtPct
+- `src/core/armor.ts`: bodyThreats
+- `src/core/crafting.ts`: fitsInBackpack
+- `src/core/damage.ts`: hitsVitals
+- `src/core/data/rarity.ts`: rarityColor
+- `src/core/data/refuge.ts`: HEAT_NAME, COOK_EVENTS, getDish
+- `src/core/data/subzoneItems.ts`: REUSED_BY_SUBZONE
+- `src/core/data/tutorial.ts`: tutorialStepIndex
+- `src/core/data/vendors.ts`: isVendorId
+- `src/core/data/workshop.ts`: STATIONS, getCare
+- `src/core/forge.ts`: forgeBlock
+- `src/core/gender.ts`: textSex
+- `src/core/inventory.ts`: freeSlots
+- `src/core/loadout.ts`: FIST_SKILLS
+- `src/core/mercenaries.ts`: STANCE_DESC
+- `src/core/profile.ts`: isRecruit
+- `src/core/refuge.ts`: stationBatch
+- `src/core/save.ts`: saveSummary
+- `src/core/sellRoutes.ts`: TRADE, BUYER_TAG
+- `src/core/wallet.ts`: walletGold
+- `src/game/music/director.ts`: stopMusic
+- `src/game/persistence/db.ts`: saveProfile, deleteSave
+- `src/game/state/internals.ts`: tutorialStepId
+- `src/game/state/store.ts`: Toast, CombatKind, CombatSession, LootSession, Modal, DungeonHud, TutorialRun, getActiveCharacterId
+- `src/game/ui/CarryBar.tsx`: HudLoad
+- `src/game/ui/CureOffer.tsx`: CureOffer
+- `src/game/ui/HeroStats.tsx`: LevelBar
+- `src/game/ui/NeedsBars.tsx`: NeedsDots, NeedsPanel
+- `src/game/ui/QuestNotes.tsx`: EmptySlot
+- `src/game/ui/RefugePanels.tsx`: Dishes, ScrapPanel
+- `src/game/ui/RepairPanel.tsx`: RepairPanel
+- `src/game/ui/StationPanels.tsx`: StationCard, StationTile
+- `src/game/ui/WorkshopPanels.tsx`: Needs
+- `src/game/ui/combatActions.tsx`: attackSlot, SlotTile, UtilBtn
+- `src/game/ui/common.tsx`: LoadoutPanel
+- `src/game/ui/inventory.tsx`: DRAG_MIME
+- `src/game/ui/kit/index.ts`: SubHead, IconSegOption, ScaleKey, ItemSlot, GridView, ItemIcon, Bar
+- `src/game/ui/mapArt.ts`: mapArtUrl
+- `src/game/ui/uiIcons.ts`: lockIcon
+- `src/landing/mechanics.tsx`: MechanicsGrid, AlliesBlock
+- `src/legal/LegalPage.tsx`: Ph
+- `src/shared/device.ts`: isMobileLike, shareGameLink
+
+## Decisiones (ampliación)
+
+9. **B28:** ¿arreglo que Parpadeo esquive también los ataques anunciados de los enemigos?
+10. **B29:** ¿las bombas deben aprovechar tus estados de daño y la marca de «expuesto»?
+11. **Código muerto:** ¿borro los 73 valores sin uso de la lista?
+
+### Resuelto (g278)
+- **B28 arreglado:** Parpadeo también esquiva el ataque anunciado de los enemigos, entero (todos sus golpes). Prueba en `tests/intents.test.ts`.
+- **Código muerto borrado:** las 67 piezas sin uso fuera de los cinco archivos que tienes que borrar tú, y lo que se quedó sin uso al quitarlas (importaciones y pequeñas funciones internas).
+- **B29 arreglado (g279):** las bombas aprovechan la marca de «expuesto» del enemigo (como el resto de lo que le debilita); tus estados de daño no, por decisión.
+- Los cinco archivos sin uso, borrados.
+

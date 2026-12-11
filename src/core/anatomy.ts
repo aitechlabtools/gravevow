@@ -196,13 +196,6 @@ export function healBody(b: Body, amount: number): { body: Body; healed: number 
   return { body: out, healed };
 }
 
-/** Pone toda la vida a una parte del máximo (tutorial y pruebas). Las regiones conservan su proporción. */
-export function bodyAtPct(b: Body, pct: number): Body {
-  const out = cloneBody(b);
-  const m = regionMaxes(b.total);
-  for (const r of REGIONS) out.parts[r].hp = Math.max(1, Math.min(m[r], Math.round(m[r] * pct)));
-  return out;
-}
 
 // ── Lesiones ──
 

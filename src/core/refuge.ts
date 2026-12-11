@@ -15,7 +15,6 @@ import { sellPrice } from './economy';
 import { earnGoldSafe, spendGold } from './wallet';
 import { VENDORS, type VendorId } from './data/vendors';
 import { STATION_FX } from '../config/stations';
-import { CRAFT_CFG } from '../config/crafting';
 import { makeUid } from './rng';
 
 export type Result = { ok: true; profile: Profile; note?: string } | { ok: false; error: string };
@@ -179,10 +178,6 @@ export function upgradeModule(p: Profile, id: ModuleId): Result {
   return { ok: true, profile: { ...paid.profile, refuge: { ...ref, [id]: lvl } }, note: `${VENDORS[m.by].name}: ${m.lines[lvl - 1]}` };
 }
 
-/** Lote máximo de la estación según su nivel (5, 10 o 20). */
-export function stationBatch(p: Pick<Profile, 'refuge'>, id: ModuleId): number {
-  return Math.max(1, CRAFT_CFG.batch[refugeOf(p)[id]] ?? 1);
-}
 
 /** Dormir en el catre: con el catre mejorado (nivel 2 o 3), además, preparación de Descanso. */
 /** Lo que cobra Grizk por una noche en el Catre (según su nivel). */

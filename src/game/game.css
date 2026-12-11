@@ -441,9 +441,9 @@ html{-webkit-tap-highlight-color:transparent}
 .subzone-num { transform: none; border-radius: 2px; }
 
 /* Triángulo de riesgo de traición de los mercenarios errantes */
-.risk-badge { position: relative; display: inline-grid; place-items: end center; flex: none; }
-.risk-badge::before { content: ""; position: absolute; inset: 0; background: var(--risk); clip-path: polygon(50% 0, 100% 100%, 0 100%); filter: drop-shadow(0 0 1px #000); }
-.risk-badge span { position: relative; color: #0b0a0f; font-weight: 800; line-height: 1; padding-bottom: 8%; font-family: system-ui, sans-serif; }
+/* 11/12: triángulo pequeño hacia abajo (imagen de píxeles, escala entera), el mismo que el aliado lleva en la cabeza */
+.risk-badge { position: relative; display: inline-block; flex: none; line-height: 0; }
+.risk-badge img { display: block; width: 100%; height: 100%; }
 
 /* Tutorial: cartel con el paso actual y el botón que hay que pulsar resaltado */
 .tut-guide { position: absolute; left: 50%; transform: translateX(-50%); top: 84px; z-index: 25; max-width: min(560px, calc(100vw - 2 * var(--pad, 12px))); padding: 10px 16px; pointer-events: none; text-align: center; font-size: 17px; }
@@ -557,7 +557,6 @@ html.is-touch .tut-guide { top: auto; bottom: max(8px, env(safe-area-inset-botto
 .wound-opt .btn.go{border-color:#5fd19a;background:#173426;color:#c9f5df}
 .wound-miss{display:flex;align-items:center;gap:4px;font-size:12px;color:#8c8693;margin-top:4px}
 .wound-lock{font-size:12px;color:#e8b33a;margin-top:4px}
-.wound-turn{font-size:12px;color:#e8752b;margin-top:6px}
 .body-others{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:12px;margin-top:6px}
 .body-other{font:inherit;font-size:12px;color:#e9e1cc;background:#1c1b22;border:1px solid #3a3741;padding:2px 6px;min-height:28px;cursor:pointer}
 .is-touch .body-other{min-height:44px}

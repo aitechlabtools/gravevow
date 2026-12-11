@@ -1,6 +1,6 @@
 // ════════════════════════════════════════════════════════════════════
 // Mercenarios errantes: NPCs que encuentras dentro de la mazmorra y que pueden acompañarte esa expedición.
-// No son los de Garra Roja (esos se contratan en el refugio y nunca traicionan). Todo editable.
+// No son los de Grizk (esos se contratan en el refugio y nunca traicionan). Todo editable.
 // El aspecto provisional está en shared/art.ts → MONSTER_SPECS con la clave de `sprite`.
 // ════════════════════════════════════════════════════════════════════
 import { g } from '../gender';
