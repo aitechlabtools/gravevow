@@ -1151,3 +1151,24 @@ bienvenida explica ficha, arrastrar y doble clic (antes iba en la barra). Captur
 - Recepción de excedentes: «Descartar» abre una ventana de confirmación (`confirm-discard`).
 - Todas las ventanas (`Modal`) se cierran con Escape si se pueden cerrar.
 - `src/game/ui/RefugePanels.tsx` ya no se usa: bórralo.
+
+## 11/12 · Sprites únicos, fase 1: curas, comida y bebida
+- 16 formas nuevas en `ICON_SHAPES` (frascos redondo, alto, cónico y calabacino; tarro, cápsula, rollo de venda, torniquete; hatillo, manzana, cecina, cuña de queso, jarra, taza, cuenco con cuchara y olla). Se quedan férula, maletín de cirugía, odre y pan duro.
+- Las claves de `ICONS` no cambian (las partidas guardadas no se tocan). La Sangre de demonio pasa a su propia clave `demon_blood` con el frasco antiguo, hasta la fase 2.
+- `IconVariant.x` (letras de más) y `GLASS_SHAPES` en `drawIcon`.
+- Inventario de todos los objetos en `docs/sprites-unicos-inventario.md`; mockups y capturas reales en `mockups/sprites-unicos/fase-1` (`real/`).
+
+## 11/12 · Sprites únicos, fase 2: materiales
+- 33 formas nuevas en `ICON_SHAPES` (minerales, lingotes, cuero, tela, cristales, polvos, restos y cocina). Se quedan mena y lingote de hierro, chatarra, asta, cristal tallado, polvo de hueso, ala, pergamino, carne y setas.
+- Claves propias para los que compartían icono: `obsidian_shard`, `sulfur`, `ectoplasm`, `ancient_bone`, `blessed_silver` y `flour_sack` (cambia solo el campo `icon`; la vieja `flour` se borra). `demon_blood` pasa a tubo de ensayo.
+- Capturas reales en `mockups/sprites-unicos/fase-2/real` (mochila y Alijo en dos tandas, Garth y Nira).
+
+## 11/12 · Sprites únicos, fase 3: armas y armaduras
+- 122 formas nuevas en `ICON_SHAPES`, una por objeto y con la misma clave que su id; cada objeto apunta a su propia clave en `ICONS` (cambia solo el campo `icon` en `items.ts`, `subzoneItems.ts`, `forge.ts`, `cripta.ts` e `infierno.ts`). Se queda la Cadena de Belzar (`chain`).
+- Las claves antiguas (`sword`, `helm`, `tunic`…) siguen para las casillas vacías del equipo y otros usos de la interfaz.
+- Capturas reales en `mockups/sprites-unicos/fase-3/real` (mochila y Alijo con armas y con armaduras; Brand, Valerius y Nira).
+
+## 11/12 · Sprites únicos, fase 4 (última): joyas, runas, bombas, llaves, herramientas, mochilas y planos
+- 33 formas nuevas con clave igual al id. Se quedan cáliz dorado, moneda antigua, llave de la cripta, pico de minero, saquito, saco y monedas de oro.
+- Planos: icono `bp:<clave del resultado>` (`bpg:` para los legendarios); `drawIcon` los pasa a `drawBlueprint` (hoja azul o dorada con la silueta del resultado: contorno claro y detalles en dos tonos). Los 87 salen distintos.
+- Con esto ningún objeto comparte sprite con otro. Capturas reales en `mockups/sprites-unicos/fase-4/real` (mochila con objetos y con planos; Grizk, Eldrin, Brand y Valerius).

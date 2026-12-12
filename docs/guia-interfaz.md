@@ -373,3 +373,22 @@ Todo a la vista, sin pestañas (`screens/Personaje.tsx`). Escritorio 22/44/34 y 
 - DESTRUIR siempre pregunta en una ventana que no se salta; DESGUAZAR mantiene su confirmación.
 - Lo que solo se puede destruir sale en la lista con «Solo destruir».
 - Las acciones irreversibles con objetos (destruir, descartar) se confirman en una ventana con Cancelar a la izquierda (foco) y la acción en rojo a la derecha.
+
+## Iconos de objetos: un sprite por objeto (11/12)
+- Cada objeto tiene su propio sprite, reconocible por la **forma** y no solo por el color. Dos calidades de la misma familia cambian también de forma.
+- Método: plantilla de 12 × 12 en `ICON_SHAPES` (`shared/art.ts`) y variante de color en `ICONS`; contorno automático de 1 px, colores planos de `palette.ts` y escala entera (×3 = 36 px en la casilla). Letras de más con `x: { G: … }`. Formas de cristal en `GLASS_SHAPES` (la `w` pasa a vidrio claro).
+- Antes de añadir un objeto, comprueba en gris y a 36 px que no se confunde con otro de su familia.
+- **Curas que se beben:** cristal con corcho; la forma del frasco dice qué cura (redondo vida, alto maná, cónico tónico, calabacino antídoto).
+- **Curas que se aplican:** sin cristal; blanco hueso o cuero con una marca roja (venda en rollo, tarro de ungüento, torniquete en anillo, férula, maletín).
+- **Comida:** forma del alimento, nunca cristal ni corcho. **Bebida:** recipiente opaco de piel, barro o madera (odre, jarra, taza). **Platos del Bastión:** recipiente con vapor o cuchara.
+- **Materiales** (fase 2): mineral en bruto = roca gris oscura con el metal asomando; lingote = barra limpia con silueta propia por metal (más calidad, más elaborado); cuero = marrón trabajado de forma distinta (retales, rollo atado, piel tendida, correa, empuñadura); tela = clara y blanda (jirón, pila, paño colgado, carrete); cristales = puntas y facetas (esquirla, lasca, racimo, cubo, gema); polvos y restos = montón, terrones, cuerno, hueso, mancha, tubo de ensayo; cocina = el recipiente o la planta tal cual, nunca cristal.
+- **Armas** (fase 3): la silueta dice el tipo (espada en diagonal con guarda, mandoble más largo, daga corta, hacha de mango vertical, maza o martillo con cabeza arriba, lanza de asta larga, bastón con remate, varita corta) y los detalles dicen el objeto (largo y ancho de hoja, guarda, pomo, muescas, acanaladura, sierra, brillo; cabeza del hacha o la maza; remate del bastón). Un arma nueva debe usar una combinación de piezas que no exista ya.
+- **Secundarias:** escudo con forma propia; tomo con su portada; orbe en su peana; antorcha o farol.
+- **Armaduras:** cabeza = capucha, yelmo con rendija, corona, máscara o sombrero, con un adorno propio; torso = jubón, cota, túnica o coraza (la calidad añade hombreras, cruces, pinchos o brillo); manos = guante, brazal, guantelete o garras; pies = bota, zapato, bota de cieno, con alas, hebillas o brasas.
+- Cada arma y pieza de armadura tiene su clave de icono igual a su id.
+- **Joyas (Grizk):** anillo = aro con un remate propio (gema, llama, velo, coral, calavera, eslabón roto); amuleto = cordón en V con su colgante. **Valiosos:** oro y piezas sueltas.
+- **Runas (Eldrin):** piedra de forma propia con su glifo en color.
+- **Bombas:** siempre con mecha o trapo encendido, para no confundirlas con pociones.
+- **Llaves:** misma caña; cabeza y dientes propios. **Mochilas:** se distinguen por hebillas y petate.
+- **Planos:** no se dibujan. Su icono es `bp:<icono del resultado>` (o `bpg:` si es legendario) y `drawBlueprint` en `shared/art.ts` pinta la hoja con la silueta del objeto que fabrica. Un plano nuevo solo necesita ese campo.
+- Regla general: un objeto nuevo lleva su propia clave de icono (igual a su id) y una forma que no exista ya. (propuestas en `mockups/sprites-unicos/`). Planos: pergamino con la miniatura de lo que fabrican, compuesto por código.

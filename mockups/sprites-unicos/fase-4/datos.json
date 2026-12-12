@@ -1,0 +1,891 @@
+[
+ {
+  "id": "copper_ring",
+  "name": "Anillo de cobre",
+  "fam": "Anillos",
+  "what": "Deja la piel verde.",
+  "changed": true
+ },
+ {
+  "id": "ring_of_embers",
+  "name": "Anillo de ascuas",
+  "fam": "Anillos",
+  "what": "Tibio al tacto, siempre.",
+  "changed": true
+ },
+ {
+  "id": "veiled_ring",
+  "name": "Anillo de la Reina Velada",
+  "fam": "Anillos",
+  "what": "Quien lo lleva oye un lamento lejano.",
+  "changed": true
+ },
+ {
+  "id": "ember_ring",
+  "name": "Anillo de brasa",
+  "fam": "Anillos",
+  "what": "Nunca se enfría. Tu dedo, tampoco.",
+  "changed": true
+ },
+ {
+  "id": "broken_shackles",
+  "name": "Grilletes rotos",
+  "fam": "Anillos",
+  "what": "Un anillo hecho con el eslabón que no aguantó.",
+  "changed": true
+ },
+ {
+  "id": "black_coral_ring",
+  "name": "Anillo de coral negro",
+  "fam": "Anillos",
+  "what": "Coral de un mar que no está aquí.",
+  "changed": true
+ },
+ {
+  "id": "condemned_ring",
+  "name": "Anillo del condenado",
+  "fam": "Anillos",
+  "what": "Lo llevaba alguien que pidió clemencia. No la hubo.",
+  "changed": true
+ },
+ {
+  "id": "bone_amulet",
+  "name": "Amuleto de hueso",
+  "fam": "Amuletos",
+  "what": "Protege de lo que viene de abajo.",
+  "changed": true
+ },
+ {
+  "id": "heart_of_umbravel",
+  "name": "Corazón de Umbravel",
+  "fam": "Amuletos",
+  "what": "Late. Despacio. Contigo.",
+  "changed": true
+ },
+ {
+  "id": "reliquary_amulet",
+  "name": "Amuleto relicario",
+  "fam": "Amuletos",
+  "what": "Dentro hay un dedo. De un santo, dicen.",
+  "changed": true
+ },
+ {
+  "id": "heart_of_belzar",
+  "name": "Corazón de Belzar",
+  "fam": "Amuletos",
+  "what": "Arde dentro de su jaula de cadenas.",
+  "changed": true
+ },
+ {
+  "id": "phalanx_rosary",
+  "name": "Rosario de falanges",
+  "fam": "Amuletos",
+  "what": "Cada cuenta, un dedo. Cada dedo, una plegaria.",
+  "changed": true
+ },
+ {
+  "id": "sulfur_amulet",
+  "name": "Amuleto de azufre",
+  "fam": "Amuletos",
+  "what": "Un cristal amarillo que pica en el pecho.",
+  "changed": true
+ },
+ {
+  "id": "golden_chalice",
+  "name": "Cáliz dorado",
+  "fam": "Valiosos de Grizk",
+  "what": "Aún conserva restos de vino oscuro. Se queda: ya es único.",
+  "changed": false
+ },
+ {
+  "id": "gilded_skull",
+  "name": "Cráneo dorado",
+  "fam": "Valiosos de Grizk",
+  "what": "Un noble quiso brillar también muerto.",
+  "changed": true
+ },
+ {
+  "id": "infernal_crown_shard",
+  "name": "Fragmento de corona infernal",
+  "fam": "Valiosos de Grizk",
+  "what": "Oro fundido y vuelto a solidificar en el dolor.",
+  "changed": true
+ },
+ {
+  "id": "blood_gem",
+  "name": "Gema de sangre",
+  "fam": "Valiosos de Grizk",
+  "what": "Brilla más cuando alguien muere cerca.",
+  "changed": true
+ },
+ {
+  "id": "old_coin",
+  "name": "Moneda antigua",
+  "fam": "Valiosos de Grizk",
+  "what": "Acuñada por un reino que ya no existe. Se queda: ya es único.",
+  "changed": false
+ },
+ {
+  "id": "rune_vampire",
+  "name": "Runa del vampiro",
+  "fam": "Runas",
+  "what": "Grabada en un arma, te cura el 8 % del daño que haces.",
+  "changed": true
+ },
+ {
+  "id": "rune_stone",
+  "name": "Runa de piedra",
+  "fam": "Runas",
+  "what": "Grabada en una pieza, +2 de defensa.",
+  "changed": true
+ },
+ {
+  "id": "rune_hermit",
+  "name": "Runa del ermitaño",
+  "fam": "Runas",
+  "what": "Grabada en una pieza, +6 de vida máxima.",
+  "changed": true
+ },
+ {
+  "id": "rune_swift",
+  "name": "Runa veloz",
+  "fam": "Runas",
+  "what": "Grabada en una pieza, +1 de velocidad.",
+  "changed": true
+ },
+ {
+  "id": "nail_bomb",
+  "name": "Bomba de clavos",
+  "fam": "Bombas",
+  "what": "Pólvora de hueso y chatarra en un saco atado. A un enemigo: daño contundente medio y 25 % de aturdirlo un turno. Gasta el turno.",
+  "changed": true
+ },
+ {
+  "id": "pitch_flask",
+  "name": "Frasco de brea",
+  "fam": "Bombas",
+  "what": "Brea encendida con una mecha de trapo. A todos los enemigos: daño de fuego bajo y quemadura 3 turnos. Gasta el turno.",
+  "changed": true
+ },
+ {
+  "id": "silver_shrapnel",
+  "name": "Metralla de plata",
+  "fam": "Bombas",
+  "what": "Esquirlas de plata que cortan carne y mortaja. A un enemigo: daño cortante alto, el doble contra no muertos. Gasta el turno.",
+  "changed": true
+ },
+ {
+  "id": "sulfur_flask",
+  "name": "Frasco incendiario de azufre",
+  "fam": "Bombas",
+  "what": "Azufre y brea: el aire mismo arde. A todos los enemigos: daño de fuego alto y quemadura fuerte (5 turnos). Gasta el turno.",
+  "changed": true
+ },
+ {
+  "id": "crypt_key",
+  "name": "Llave de la cripta",
+  "fam": "Llaves",
+  "what": "Fría y pesada. Abre algo, en algún lugar. Se queda: ya es único.",
+  "changed": false
+ },
+ {
+  "id": "iron_key",
+  "name": "Llave de hierro",
+  "fam": "Llaves",
+  "what": "Abre los cofres de hierro de la Mazmorra.",
+  "changed": true
+ },
+ {
+  "id": "bone_key",
+  "name": "Llave de hueso",
+  "fam": "Llaves",
+  "what": "Abre las arcas sepulcrales de la Cripta.",
+  "changed": true
+ },
+ {
+  "id": "sulfur_key",
+  "name": "Llave de azufre",
+  "fam": "Llaves",
+  "what": "Abre los cofres infernales. Quema un poco al cogerla.",
+  "changed": true
+ },
+ {
+  "id": "relic_key",
+  "name": "Llave de reliquia",
+  "fam": "Llaves",
+  "what": "Abre el relicario sellado que guarda cada jefe.",
+  "changed": true
+ },
+ {
+  "id": "miner_pick",
+  "name": "Pico de minero",
+  "fam": "Herramientas",
+  "what": "Para picar vetas de mineral en las paredes de la mazmorra. Se desgasta con el uso. Se queda: ya es único.",
+  "changed": false
+ },
+ {
+  "id": "steel_pick",
+  "name": "Pico de acero",
+  "fam": "Herramientas",
+  "what": "Más duro y más rápido. Brand lo templa para los que bajan hondo.",
+  "changed": true
+ },
+ {
+  "id": "repair_kit",
+  "name": "Kit de reparación",
+  "fam": "Herramientas",
+  "what": "Remaches, cuero y piedra de afilar. Fuera de combate devuelve parte de la durabilidad a todo lo que llevas puesto y a tus picos.",
+  "changed": true
+ },
+ {
+  "id": "backpack_basic",
+  "name": "Mochila de cuero",
+  "fam": "Mochilas y oro",
+  "what": "24 casillas (6×4). La que llevan todos los que bajan por primera vez.",
+  "changed": true
+ },
+ {
+  "id": "backpack_30",
+  "name": "Mochila reforzada",
+  "fam": "Mochilas y oro",
+  "what": "30 casillas (6×5). La mochila puesta no se pierde al morir.",
+  "changed": true
+ },
+ {
+  "id": "backpack_36",
+  "name": "Mochila de explorador",
+  "fam": "Mochilas y oro",
+  "what": "36 casillas (6×6). La mochila puesta no se pierde al morir.",
+  "changed": true
+ },
+ {
+  "id": "gold_pouch",
+  "name": "Saquito de oro",
+  "fam": "Mochilas y oro",
+  "what": "Guarda hasta 50 monedas en una casilla. Cabe en el bolsillo seguro. Se queda: ya es único.",
+  "changed": false
+ },
+ {
+  "id": "gold_sack",
+  "name": "Saco de oro",
+  "fam": "Mochilas y oro",
+  "what": "Saco de arpillera con el cordón bien prieto. Guarda hasta 250 monedas. Ocupa 2×2 casillas y no cabe en el bolsillo seguro. Se queda: ya es único.",
+  "changed": false
+ },
+ {
+  "id": "gold_coins",
+  "name": "Monedas de oro",
+  "fam": "Mochilas y oro",
+  "what": "Oro del Bastión. Pesa: si lo llevas encima, lo arriesgas. Se queda: ya es único.",
+  "changed": false
+ },
+ {
+  "id": "bp_shadow_robe",
+  "name": "Plano: Túnica de las sombras",
+  "fam": "Planos",
+  "what": "Fabrica: Túnica de las sombras.",
+  "changed": true
+ },
+ {
+  "id": "bp_bastion_plate",
+  "name": "Plano: Coraza del Bastión",
+  "fam": "Planos",
+  "what": "Fabrica: Coraza del Bastión.",
+  "changed": true
+ },
+ {
+  "id": "bp_archmage_robe",
+  "name": "Plano: Túnica del archimago",
+  "fam": "Planos",
+  "what": "Fabrica: Túnica del archimago.",
+  "changed": true
+ },
+ {
+  "id": "bp_shroud_robe",
+  "name": "Plano: Túnica de sudario",
+  "fam": "Planos",
+  "what": "Fabrica: Túnica de sudario.",
+  "changed": true
+ },
+ {
+  "id": "bp_dried_blood_cuirass",
+  "name": "Plano: Coraza de sangre seca",
+  "fam": "Planos",
+  "what": "Fabrica: Coraza de sangre seca.",
+  "changed": true
+ },
+ {
+  "id": "bp_silver_plate",
+  "name": "Plano: Coraza de plata bendita",
+  "fam": "Planos",
+  "what": "Fabrica: Coraza de plata bendita.",
+  "changed": true
+ },
+ {
+  "id": "bp_ash_robe",
+  "name": "Plano: Túnica de ceniza",
+  "fam": "Planos",
+  "what": "Fabrica: Túnica de ceniza.",
+  "changed": true
+ },
+ {
+  "id": "bp_chain_cuirass",
+  "name": "Plano: Coraza de cadenas",
+  "fam": "Planos",
+  "what": "Fabrica: Coraza de cadenas.",
+  "changed": true
+ },
+ {
+  "id": "bp_hellsteel_plate",
+  "name": "Plano: Armadura de acero infernal",
+  "fam": "Planos",
+  "what": "Fabrica: Armadura de acero infernal.",
+  "changed": true
+ },
+ {
+  "id": "bp_demonblood_plate",
+  "name": "Plano: Coraza de sangre demoníaca",
+  "fam": "Planos",
+  "what": "Fabrica: Coraza de sangre demoníaca.",
+  "changed": true
+ },
+ {
+  "id": "bp_backpack_36",
+  "name": "Plano: Mochila de explorador",
+  "fam": "Planos",
+  "what": "Fabrica: Mochila de explorador.",
+  "changed": true
+ },
+ {
+  "id": "bp_swift_boots",
+  "name": "Plano: Botas del correveidile",
+  "fam": "Planos",
+  "what": "Fabrica: Botas del correveidile.",
+  "changed": true
+ },
+ {
+  "id": "bp_grave_boots",
+  "name": "Plano: Botas del sepulturero",
+  "fam": "Planos",
+  "what": "Fabrica: Botas del sepulturero.",
+  "changed": true
+ },
+ {
+  "id": "bp_cinder_boots",
+  "name": "Plano: Botas de brasa",
+  "fam": "Planos",
+  "what": "Fabrica: Botas de brasa.",
+  "changed": true
+ },
+ {
+  "id": "bp_ash_boots",
+  "name": "Plano: Botas de ceniza",
+  "fam": "Planos",
+  "what": "Fabrica: Botas de ceniza.",
+  "changed": true
+ },
+ {
+  "id": "bp_funeral_silk_gloves",
+  "name": "Plano: Guantes de seda fúnebre",
+  "fam": "Planos",
+  "what": "Fabrica: Guantes de seda fúnebre.",
+  "changed": true
+ },
+ {
+  "id": "bp_demon_gauntlets",
+  "name": "Plano: Garras del demonio",
+  "fam": "Planos",
+  "what": "Fabrica: Garras del demonio.",
+  "changed": true
+ },
+ {
+  "id": "bp_forge_gauntlets",
+  "name": "Plano: Guanteletes de forja",
+  "fam": "Planos",
+  "what": "Fabrica: Guanteletes de forja.",
+  "changed": true
+ },
+ {
+  "id": "bp_knight_helm",
+  "name": "Plano: Yelmo del caballero",
+  "fam": "Planos",
+  "what": "Fabrica: Yelmo del caballero.",
+  "changed": true
+ },
+ {
+  "id": "bp_silver_helm",
+  "name": "Plano: Yelmo de plata bendita",
+  "fam": "Planos",
+  "what": "Fabrica: Yelmo de plata bendita.",
+  "changed": true
+ },
+ {
+  "id": "bp_dukes_crown",
+  "name": "Plano: Corona del duque",
+  "fam": "Planos",
+  "what": "Fabrica: Corona del duque.",
+  "changed": true
+ },
+ {
+  "id": "bp_cult_hood",
+  "name": "Plano: Capucha del culto",
+  "fam": "Planos",
+  "what": "Fabrica: Capucha del culto.",
+  "changed": true
+ },
+ {
+  "id": "bp_hellsteel_helm",
+  "name": "Plano: Yelmo de acero infernal",
+  "fam": "Planos",
+  "what": "Fabrica: Yelmo de acero infernal.",
+  "changed": true
+ },
+ {
+  "id": "bp_obsidian_helm",
+  "name": "Plano: Yelmo de obsidiana",
+  "fam": "Planos",
+  "what": "Fabrica: Yelmo de obsidiana.",
+  "changed": true
+ },
+ {
+  "id": "bp_belzar_broken_crown",
+  "name": "Plano: Corona rota de Belzar",
+  "fam": "Planos",
+  "what": "Fabrica: Corona rota de Belzar.",
+  "changed": true
+ },
+ {
+  "id": "bp_ring_of_embers",
+  "name": "Plano: Anillo de ascuas",
+  "fam": "Planos",
+  "what": "Fabrica: Anillo de ascuas.",
+  "changed": true
+ },
+ {
+  "id": "bp_broken_shackles",
+  "name": "Plano: Grilletes rotos",
+  "fam": "Planos",
+  "what": "Fabrica: Grilletes rotos.",
+  "changed": true
+ },
+ {
+  "id": "bp_reliquary_amulet",
+  "name": "Plano: Amuleto relicario",
+  "fam": "Planos",
+  "what": "Fabrica: Amuleto relicario.",
+  "changed": true
+ },
+ {
+  "id": "bp_phalanx_rosary",
+  "name": "Plano: Rosario de falanges",
+  "fam": "Planos",
+  "what": "Fabrica: Rosario de falanges.",
+  "changed": true
+ },
+ {
+  "id": "bp_black_coral_ring",
+  "name": "Plano: Anillo de coral negro",
+  "fam": "Planos",
+  "what": "Fabrica: Anillo de coral negro.",
+  "changed": true
+ },
+ {
+  "id": "bp_heart_of_umbravel",
+  "name": "Plano: Corazón de Umbravel",
+  "fam": "Planos",
+  "what": "Fabrica: Corazón de Umbravel.",
+  "changed": true
+ },
+ {
+  "id": "bp_ember_ring",
+  "name": "Plano: Anillo de brasa",
+  "fam": "Planos",
+  "what": "Fabrica: Anillo de brasa.",
+  "changed": true
+ },
+ {
+  "id": "bp_veiled_ring",
+  "name": "Plano: Anillo de la Reina Velada",
+  "fam": "Planos",
+  "what": "Fabrica: Anillo de la Reina Velada.",
+  "changed": true
+ },
+ {
+  "id": "bp_sulfur_amulet",
+  "name": "Plano: Amuleto de azufre",
+  "fam": "Planos",
+  "what": "Fabrica: Amuleto de azufre.",
+  "changed": true
+ },
+ {
+  "id": "bp_condemned_ring",
+  "name": "Plano: Anillo del condenado",
+  "fam": "Planos",
+  "what": "Fabrica: Anillo del condenado.",
+  "changed": true
+ },
+ {
+  "id": "bp_heart_of_belzar",
+  "name": "Plano: Corazón de Belzar",
+  "fam": "Planos",
+  "what": "Fabrica: Corazón de Belzar.",
+  "changed": true
+ },
+ {
+  "id": "bp_crypt_key",
+  "name": "Plano: Llave de la cripta",
+  "fam": "Planos",
+  "what": "Fabrica: Llave de la cripta.",
+  "changed": true
+ },
+ {
+  "id": "bp_iron_key",
+  "name": "Plano: Llave de hierro",
+  "fam": "Planos",
+  "what": "Fabrica: Llave de hierro.",
+  "changed": true
+ },
+ {
+  "id": "bp_bone_key",
+  "name": "Plano: Llave de hueso",
+  "fam": "Planos",
+  "what": "Fabrica: Llave de hueso.",
+  "changed": true
+ },
+ {
+  "id": "bp_relic_key",
+  "name": "Plano: Llave de reliquia",
+  "fam": "Planos",
+  "what": "Fabrica: Llave de reliquia.",
+  "changed": true
+ },
+ {
+  "id": "bp_sulfur_key",
+  "name": "Plano: Llave de azufre",
+  "fam": "Planos",
+  "what": "Fabrica: Llave de azufre.",
+  "changed": true
+ },
+ {
+  "id": "bp_eclipse_grimoire",
+  "name": "Plano: Grimorio del eclipse",
+  "fam": "Planos",
+  "what": "Fabrica: Grimorio del eclipse.",
+  "changed": true
+ },
+ {
+  "id": "bp_funeral_grimoire",
+  "name": "Plano: Grimorio fúnebre",
+  "fam": "Planos",
+  "what": "Fabrica: Grimorio fúnebre.",
+  "changed": true
+ },
+ {
+  "id": "bp_ossuary_orb",
+  "name": "Plano: Orbe del osario",
+  "fam": "Planos",
+  "what": "Fabrica: Orbe del osario.",
+  "changed": true
+ },
+ {
+  "id": "bp_ferryman_lantern",
+  "name": "Plano: Farol del barquero",
+  "fam": "Planos",
+  "what": "Fabrica: Farol del barquero.",
+  "changed": true
+ },
+ {
+  "id": "bp_umbral_ritual_dagger",
+  "name": "Plano: Daga ritual del Umbral",
+  "fam": "Planos",
+  "what": "Fabrica: Daga ritual del Umbral.",
+  "changed": true
+ },
+ {
+  "id": "bp_magma_orb",
+  "name": "Plano: Orbe de magma",
+  "fam": "Planos",
+  "what": "Fabrica: Orbe de magma.",
+  "changed": true
+ },
+ {
+  "id": "bp_burning_tome",
+  "name": "Plano: Tomo ardiente",
+  "fam": "Planos",
+  "what": "Fabrica: Tomo ardiente.",
+  "changed": true
+ },
+ {
+  "id": "bp_infernal_torch",
+  "name": "Plano: Antorcha infernal",
+  "fam": "Planos",
+  "what": "Fabrica: Antorcha infernal.",
+  "changed": true
+ },
+ {
+  "id": "bp_queens_veil",
+  "name": "Plano: Velo de la Reina",
+  "fam": "Planos",
+  "what": "Fabrica: Velo de la Reina.",
+  "changed": true
+ },
+ {
+  "id": "bp_abyss_eye",
+  "name": "Plano: Ojo del Abismo",
+  "fam": "Planos",
+  "what": "Fabrica: Ojo del Abismo.",
+  "changed": true
+ },
+ {
+  "id": "bp_bastion_shield",
+  "name": "Plano: Escudo del Bastión",
+  "fam": "Planos",
+  "what": "Fabrica: Escudo del Bastión.",
+  "changed": true
+ },
+ {
+  "id": "bp_headstone_shield",
+  "name": "Plano: Escudo de lápida",
+  "fam": "Planos",
+  "what": "Fabrica: Escudo de lápida.",
+  "changed": true
+ },
+ {
+  "id": "bp_bone_bulwark",
+  "name": "Plano: Baluarte de hueso antiguo",
+  "fam": "Planos",
+  "what": "Fabrica: Baluarte de hueso antiguo.",
+  "changed": true
+ },
+ {
+  "id": "bp_demonscale_shield",
+  "name": "Plano: Escudo de escama demoníaca",
+  "fam": "Planos",
+  "what": "Fabrica: Escudo de escama demoníaca.",
+  "changed": true
+ },
+ {
+  "id": "bp_chain_shield",
+  "name": "Plano: Escudo de cadenas",
+  "fam": "Planos",
+  "what": "Fabrica: Escudo de cadenas.",
+  "changed": true
+ },
+ {
+  "id": "bp_knight_sword",
+  "name": "Plano: Espada del caballero",
+  "fam": "Planos",
+  "what": "Fabrica: Espada del caballero.",
+  "changed": true
+ },
+ {
+  "id": "bp_executioner_axe",
+  "name": "Plano: Hacha del verdugo",
+  "fam": "Planos",
+  "what": "Fabrica: Hacha del verdugo.",
+  "changed": true
+ },
+ {
+  "id": "bp_frost_staff",
+  "name": "Plano: Báculo del invierno eterno",
+  "fam": "Planos",
+  "what": "Fabrica: Báculo del invierno eterno.",
+  "changed": true
+ },
+ {
+  "id": "bp_tempered_sword",
+  "name": "Plano: Espada templada",
+  "fam": "Planos",
+  "what": "Fabrica: Espada templada.",
+  "changed": true
+ },
+ {
+  "id": "bp_cavern_staff",
+  "name": "Plano: Báculo de cristal de caverna",
+  "fam": "Planos",
+  "what": "Fabrica: Báculo de cristal de caverna.",
+  "changed": true
+ },
+ {
+  "id": "bp_tempered_axe",
+  "name": "Plano: Hacha templada",
+  "fam": "Planos",
+  "what": "Fabrica: Hacha templada.",
+  "changed": true
+ },
+ {
+  "id": "bp_jailer_greatsword",
+  "name": "Plano: Mandoble del verdugo",
+  "fam": "Planos",
+  "what": "Fabrica: Mandoble del verdugo.",
+  "changed": true
+ },
+ {
+  "id": "bp_dread_blade",
+  "name": "Plano: Hoja del Pavor",
+  "fam": "Planos",
+  "what": "Fabrica: Hoja del Pavor.",
+  "changed": true
+ },
+ {
+  "id": "bp_jailer_greatstaff",
+  "name": "Plano: Báculo mayor del carcelero",
+  "fam": "Planos",
+  "what": "Fabrica: Báculo mayor del carcelero.",
+  "changed": true
+ },
+ {
+  "id": "bp_bonereaver",
+  "name": "Plano: Segadora de huesos",
+  "fam": "Planos",
+  "what": "Fabrica: Segadora de huesos.",
+  "changed": true
+ },
+ {
+  "id": "bp_runic_staff",
+  "name": "Plano: Bastón rúnico de Umbravel",
+  "fam": "Planos",
+  "what": "Fabrica: Bastón rúnico de Umbravel.",
+  "changed": true
+ },
+ {
+  "id": "bp_gravewarden_blade",
+  "name": "Plano: Hoja del guardián",
+  "fam": "Planos",
+  "what": "Fabrica: Hoja del guardián.",
+  "changed": true
+ },
+ {
+  "id": "bp_requiem_staff",
+  "name": "Plano: Báculo del réquiem",
+  "fam": "Planos",
+  "what": "Fabrica: Báculo del réquiem.",
+  "changed": true
+ },
+ {
+  "id": "bp_drowned_trident",
+  "name": "Plano: Tridente del ahogado",
+  "fam": "Planos",
+  "what": "Fabrica: Tridente del ahogado.",
+  "changed": true
+ },
+ {
+  "id": "bp_silver_forged_sword",
+  "name": "Plano: Espada de plata forjada",
+  "fam": "Planos",
+  "what": "Fabrica: Espada de plata forjada.",
+  "changed": true
+ },
+ {
+  "id": "bp_ecto_staff",
+  "name": "Plano: Báculo de ectoplasma",
+  "fam": "Planos",
+  "what": "Fabrica: Báculo de ectoplasma.",
+  "changed": true
+ },
+ {
+  "id": "bp_blood_mace",
+  "name": "Plano: Maza de sangre",
+  "fam": "Planos",
+  "what": "Fabrica: Maza de sangre.",
+  "changed": true
+ },
+ {
+  "id": "bp_requiem_axe",
+  "name": "Plano: Segur del réquiem",
+  "fam": "Planos",
+  "what": "Fabrica: Segur del réquiem.",
+  "changed": true
+ },
+ {
+  "id": "bp_shroud_staff",
+  "name": "Plano: Cetro del sudario",
+  "fam": "Planos",
+  "what": "Fabrica: Cetro del sudario.",
+  "changed": true
+ },
+ {
+  "id": "bp_chain_axe",
+  "name": "Plano: Hacha de cadenas",
+  "fam": "Planos",
+  "what": "Fabrica: Hacha de cadenas.",
+  "changed": true
+ },
+ {
+  "id": "bp_ash_wand",
+  "name": "Plano: Varita de ceniza",
+  "fam": "Planos",
+  "what": "Fabrica: Varita de ceniza.",
+  "changed": true
+ },
+ {
+  "id": "bp_dukes_rapier",
+  "name": "Plano: Estoque de los duques",
+  "fam": "Planos",
+  "what": "Fabrica: Estoque de los duques.",
+  "changed": true
+ },
+ {
+  "id": "bp_sulfur_greataxe",
+  "name": "Plano: Gran hacha de azufre",
+  "fam": "Planos",
+  "what": "Fabrica: Gran hacha de azufre.",
+  "changed": true
+ },
+ {
+  "id": "bp_throne_greatsword",
+  "name": "Plano: Mandoble del Trono",
+  "fam": "Planos",
+  "what": "Fabrica: Mandoble del Trono.",
+  "changed": true
+ },
+ {
+  "id": "bp_abyss_greatstaff",
+  "name": "Plano: Báculo mayor del abismo",
+  "fam": "Planos",
+  "what": "Fabrica: Báculo mayor del abismo.",
+  "changed": true
+ },
+ {
+  "id": "bp_hellforged_blade",
+  "name": "Plano: Hoja forjada en el abismo",
+  "fam": "Planos",
+  "what": "Fabrica: Hoja forjada en el abismo.",
+  "changed": true
+ },
+ {
+  "id": "bp_abyss_scepter",
+  "name": "Plano: Cetro del abismo",
+  "fam": "Planos",
+  "what": "Fabrica: Cetro del abismo.",
+  "changed": true
+ },
+ {
+  "id": "bp_obsidian_greatblade",
+  "name": "Plano: Gran hoja de obsidiana",
+  "fam": "Planos",
+  "what": "Fabrica: Gran hoja de obsidiana.",
+  "changed": true
+ },
+ {
+  "id": "bp_brimstone_scepter",
+  "name": "Plano: Cetro de azufre forjado",
+  "fam": "Planos",
+  "what": "Fabrica: Cetro de azufre forjado.",
+  "changed": true
+ },
+ {
+  "id": "bp_ignaroth_hammer",
+  "name": "Plano: Martillo de Ignaroth",
+  "fam": "Planos",
+  "what": "Fabrica: Martillo de Ignaroth.",
+  "changed": true
+ },
+ {
+  "id": "bp_belzar_chain",
+  "name": "Plano: Cadena de Belzar",
+  "fam": "Planos",
+  "what": "Fabrica: Cadena de Belzar.",
+  "changed": true
+ }
+]

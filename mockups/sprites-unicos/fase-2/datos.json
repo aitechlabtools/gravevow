@@ -1,0 +1,346 @@
+[
+ {
+  "id": "copper_ore",
+  "name": "Mena de cobre",
+  "fam": "Minerales",
+  "what": "Piedra verdosa con vetas rojizas. Se pica en la Mazmorra. Forma: roca redonda con manchas verdes.",
+  "changed": true,
+  "key": "ore_copper"
+ },
+ {
+  "id": "iron_ore",
+  "name": "Mena de hierro",
+  "fam": "Minerales",
+  "what": "Pesada y oscura. Brand la funde para templar hojas. Forma: se queda: roca oscura.",
+  "changed": false,
+  "key": null
+ },
+ {
+  "id": "silver_ore",
+  "name": "Mena de plata",
+  "fam": "Minerales",
+  "what": "Plata en bruto de las galerías de la Cripta. Forma: roca con puntas de plata.",
+  "changed": true,
+  "key": "ore_silver"
+ },
+ {
+  "id": "scrap_bar",
+  "name": "Barra de chatarra",
+  "fam": "Lingotes",
+  "what": "Chatarra fundida en una barra fea pero honrada. Forma: barra deforme.",
+  "changed": true,
+  "key": "ingot_scrap"
+ },
+ {
+  "id": "copper_ingot",
+  "name": "Lingote de cobre",
+  "fam": "Lingotes",
+  "what": "Cobre fundido. Blando, pero dócil. Forma: lingote alto de cobre con sello.",
+  "changed": true,
+  "key": "ingot_copper"
+ },
+ {
+  "id": "iron_ingot",
+  "name": "Lingote de hierro",
+  "fam": "Lingotes",
+  "what": "Hierro de la Mazmorra, limpio de escoria. Forma: se queda: lingote clásico.",
+  "changed": false,
+  "key": null
+ },
+ {
+  "id": "silver_ingot",
+  "name": "Lingote de plata",
+  "fam": "Lingotes",
+  "what": "Plata de la Cripta. Los muertos la temen. Forma: tres barras apiladas.",
+  "changed": true,
+  "key": "ingot_silver"
+ },
+ {
+  "id": "obsidian_ingot",
+  "name": "Lingote de obsidiana",
+  "fam": "Lingotes",
+  "what": "Obsidiana fundida con azufre. Corta al mirarla. Forma: barra inclinada y afilada.",
+  "changed": true,
+  "key": "ingot_obsidian"
+ },
+ {
+  "id": "hellsteel",
+  "name": "Acero infernal",
+  "fam": "Lingotes",
+  "what": "Templado en sangre de demonio. Todavía late. Forma: lingote con llamas.",
+  "changed": true,
+  "key": "ingot_hell"
+ },
+ {
+  "id": "scrap_metal",
+  "name": "Chatarra",
+  "fam": "Metal",
+  "what": "Remaches, hebillas y trozos de hoja. Orik la usa para reconstruir el Bastión. Forma: se queda: trozos sueltos.",
+  "changed": false,
+  "key": null
+ },
+ {
+  "id": "blessed_silver",
+  "name": "Plata bendita",
+  "fam": "Metal",
+  "what": "Metal consagrado. La forja lo agradecerá. Forma: cruz de plata con destellos.",
+  "changed": true,
+  "key": "blessed_silver"
+ },
+ {
+  "id": "leather_scrap",
+  "name": "Retales de cuero",
+  "fam": "Cuero",
+  "what": "Cuero curtido aprovechable de correas y jubones. Forma: retales cosidos.",
+  "changed": true,
+  "key": "leather_scrap"
+ },
+ {
+  "id": "tanned_leather",
+  "name": "Cuero curtido",
+  "fam": "Cuero",
+  "what": "Cuero curtido, flexible y resistente. Forma: cuero enrollado y atado.",
+  "changed": true,
+  "key": "leather_tan"
+ },
+ {
+  "id": "fireproof_leather",
+  "name": "Cuero ignífugo",
+  "fam": "Cuero",
+  "what": "Cuero tratado con azufre. No arde. Forma: piel tendida con costura amarilla.",
+  "changed": true,
+  "key": "leather_fire"
+ },
+ {
+  "id": "strap",
+  "name": "Correa",
+  "fam": "Cuero",
+  "what": "Cuero cortado y cosido para aguantar tirones. Forma: correa enrollada con hebilla.",
+  "changed": true,
+  "key": "strap_tan"
+ },
+ {
+  "id": "grip",
+  "name": "Empuñadura",
+  "fam": "Cuero",
+  "what": "Madera forrada de cuero, hecha a la mano. Forma: empuñadura forrada con remates.",
+  "changed": true,
+  "key": "grip"
+ },
+ {
+  "id": "old_wood",
+  "name": "Madera vieja",
+  "fam": "Madera",
+  "what": "Tablones de muebles rotos y cofres reventados. Aún sirve. Forma: tablón con clavo.",
+  "changed": true,
+  "key": "old_wood"
+ },
+ {
+  "id": "haft",
+  "name": "Asta",
+  "fam": "Madera",
+  "what": "Madera recta, seca y sin nudos. Forma: se queda: asta recta.",
+  "changed": false,
+  "key": null
+ },
+ {
+  "id": "ragged_cloth",
+  "name": "Tela raída",
+  "fam": "Tela",
+  "what": "Jirones de hábitos y mortajas. Se lavan y se aprovechan. Forma: jirón roto.",
+  "changed": true,
+  "key": "ragged_cloth"
+ },
+ {
+  "id": "woven_cloth",
+  "name": "Tela tejida",
+  "fam": "Tela",
+  "what": "Tela lavada y tejida de nuevo. Forma: tela doblada en pila.",
+  "changed": true,
+  "key": "cloth"
+ },
+ {
+  "id": "shroud_cloth",
+  "name": "Paño de sudario",
+  "fam": "Tela",
+  "what": "Tela empapada en ectoplasma. Fría al tacto. Forma: paño colgado que se deshace.",
+  "changed": true,
+  "key": "cloth_shroud"
+ },
+ {
+  "id": "ash_silk",
+  "name": "Seda de ceniza",
+  "fam": "Tela",
+  "what": "Tela tejida con azufre. Huele a fragua. Forma: carrete de seda.",
+  "changed": true,
+  "key": "cloth_ash"
+ },
+ {
+  "id": "arcane_shard",
+  "name": "Esquirla arcana",
+  "fam": "Cristales",
+  "what": "Un fragmento que aún zumba. Sale de bastones, tomos y joyas. Forma: esquirla violeta en punta.",
+  "changed": true,
+  "key": "arcane_shard"
+ },
+ {
+  "id": "obsidian_shard",
+  "name": "Esquirla de obsidiana",
+  "fam": "Cristales",
+  "what": "Cristal volcánico, afilado como una mala noticia. Forma: lasca negra con filo rojo.",
+  "changed": true,
+  "key": "obsidian_shard"
+ },
+ {
+  "id": "cut_crystal",
+  "name": "Cristal tallado",
+  "fam": "Cristales",
+  "what": "Esquirlas arcanas talladas en una sola pieza. Forma: se queda: gema tallada.",
+  "changed": false,
+  "key": null
+ },
+ {
+  "id": "ecto_crystal",
+  "name": "Cristal de ectoplasma",
+  "fam": "Cristales",
+  "what": "Un cristal con un espectro dentro. Susurra. Forma: racimo de puntas.",
+  "changed": true,
+  "key": "crystal_ecto"
+ },
+ {
+  "id": "sulfur_crystal",
+  "name": "Cristal de azufre",
+  "fam": "Cristales",
+  "what": "Cristal amarillo que quema por dentro. Forma: cubo amarillo.",
+  "changed": true,
+  "key": "crystal_sulfur"
+ },
+ {
+  "id": "bone_dust",
+  "name": "Polvo de hueso",
+  "fam": "Polvos y huesos",
+  "what": "Los alquimistas pagan por él. Forma: se queda: montón de polvo.",
+  "changed": false,
+  "key": null
+ },
+ {
+  "id": "sulfur",
+  "name": "Azufre",
+  "fam": "Polvos y huesos",
+  "what": "Amarillo, apestoso y muy útil en la forja. Forma: terrones amarillos.",
+  "changed": true,
+  "key": "sulfur"
+ },
+ {
+  "id": "bone_powder",
+  "name": "Pólvora de hueso",
+  "fam": "Polvos y huesos",
+  "what": "Polvo de hueso y ala molidos. Mejor lejos del fuego. Forma: cuerno de pólvora.",
+  "changed": true,
+  "key": "powder"
+ },
+ {
+  "id": "ancient_bone",
+  "name": "Hueso antiguo",
+  "fam": "Polvos y huesos",
+  "what": "Más duro que el hierro, y más viejo. Forma: hueso largo.",
+  "changed": true,
+  "key": "ancient_bone"
+ },
+ {
+  "id": "ectoplasm",
+  "name": "Ectoplasma",
+  "fam": "Polvos y huesos",
+  "what": "Lo que queda cuando un espectro se disipa. Forma: mancha viscosa que gotea.",
+  "changed": true,
+  "key": "ectoplasm"
+ },
+ {
+  "id": "bat_wing",
+  "name": "Ala de murciélago",
+  "fam": "Restos de criatura",
+  "what": "Fina como el pergamino. Forma: se queda: ala.",
+  "changed": false,
+  "key": null
+ },
+ {
+  "id": "demon_blood",
+  "name": "Sangre de demonio",
+  "fam": "Restos de criatura",
+  "what": "Hierve dentro del frasco. Forma: tubo de ensayo con sangre.",
+  "changed": true,
+  "key": "demon_blood"
+ },
+ {
+  "id": "pitch",
+  "name": "Brea",
+  "fam": "Alquimia",
+  "what": "Resina negra hervida. Pega y arde. Forma: pegote de brea con palo.",
+  "changed": true,
+  "key": "pitch"
+ },
+ {
+  "id": "rune_ink",
+  "name": "Tinta rúnica",
+  "fam": "Alquimia",
+  "what": "Tinta de hueso y esquirla. Las runas no se borran. Forma: tintero con pluma.",
+  "changed": true,
+  "key": "ink"
+ },
+ {
+  "id": "parchment",
+  "name": "Pergamino",
+  "fam": "Alquimia",
+  "what": "Piel raspada y pulida con polvo de hueso. Forma: se queda: pergamino enrollado.",
+  "changed": false,
+  "key": null
+ },
+ {
+  "id": "salted_meat",
+  "name": "Carne en salazón",
+  "fam": "Cocina",
+  "what": "Tiras de carne de bestia curadas en sal. Garth las cocina; cruda, mejor no. Forma: se queda: carne.",
+  "changed": false,
+  "key": null
+ },
+ {
+  "id": "cave_mushroom",
+  "name": "Setas de galería",
+  "fam": "Cocina",
+  "what": "Crecen donde no llega la luz. Dan cuerpo al caldo. Forma: se queda: setas.",
+  "changed": false,
+  "key": null
+ },
+ {
+  "id": "bitter_herb",
+  "name": "Hierba amarga",
+  "fam": "Cocina",
+  "what": "Crece entre las losas. Amarga como la penitencia. Forma: manojo de hierbas atado.",
+  "changed": true,
+  "key": "bitter_herb"
+ },
+ {
+  "id": "flour",
+  "name": "Harina",
+  "fam": "Cocina",
+  "what": "Gruesa y con algo de polvo de piedra. Garth no pregunta. Forma: saco de harina abierto.",
+  "changed": true,
+  "key": "flour_sack"
+ },
+ {
+  "id": "goat_milk",
+  "name": "Leche de cabra",
+  "fam": "Cocina",
+  "what": "Las cabras del Bastión no saben que hay una guerra. Forma: cubo de leche.",
+  "changed": true,
+  "key": "goat_milk"
+ },
+ {
+  "id": "sour_wine",
+  "name": "Vino agrio",
+  "fam": "Cocina",
+  "what": "Peor que el vinagre, mejor que nada. Forma: barrica.",
+  "changed": true,
+  "key": "sour_wine"
+ }
+]

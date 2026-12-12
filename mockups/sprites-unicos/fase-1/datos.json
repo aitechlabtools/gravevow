@@ -1,0 +1,142 @@
+[
+ {
+  "id": "health_potion",
+  "name": "Poción de vida",
+  "fam": "Curas",
+  "what": "Recupera 45 de vida. Forma: frasco redondo (vida).",
+  "changed": true
+ },
+ {
+  "id": "mana_potion",
+  "name": "Poción de maná",
+  "fam": "Curas",
+  "what": "Recupera 25 de maná. Forma: botella alta y recta.",
+  "changed": true
+ },
+ {
+  "id": "focus_tonic",
+  "name": "Tónico de concentración",
+  "fam": "Curas",
+  "what": "Recupera 25 de maná (tónico). Forma: matraz cónico.",
+  "changed": true
+ },
+ {
+  "id": "antidote",
+  "name": "Antídoto amargo",
+  "fam": "Curas",
+  "what": "Quita veneno y efectos. Forma: calabacino con hoja (hierbas).",
+  "changed": true
+ },
+ {
+  "id": "hemostatic",
+  "name": "Hemostático",
+  "fam": "Curas",
+  "what": "Corta sangrados fuertes y leves. Forma: tarro de ungüento con gota de sangre.",
+  "changed": true
+ },
+ {
+  "id": "painkiller",
+  "name": "Analgésico alquímico",
+  "fam": "Curas",
+  "what": "Calma el dolor durante 10 pulsos. Forma: cápsula alquímica.",
+  "changed": true
+ },
+ {
+  "id": "bandage",
+  "name": "Venda",
+  "fam": "Curas",
+  "what": "Para sangrados leves. Forma: rollo de venda con la punta suelta.",
+  "changed": true
+ },
+ {
+  "id": "tourniquet",
+  "name": "Torniquete",
+  "fam": "Curas",
+  "what": "Para sangrados (también fuertes). Forma: correa en anillo con palo de giro.",
+  "changed": true
+ },
+ {
+  "id": "splint",
+  "name": "Férula",
+  "fam": "Curas",
+  "what": "Para fracturas. Se queda: ya es única (tablillas de madera).",
+  "changed": false
+ },
+ {
+  "id": "surgery_kit",
+  "name": "Equipo de cirugía",
+  "fam": "Curas",
+  "what": "Cirugía de miembros inutilizados. Se queda: ya es única (maletín).",
+  "changed": false
+ },
+ {
+  "id": "ration",
+  "name": "Ración de viaje",
+  "fam": "Comida y bebida",
+  "what": "+30 saciedad. Forma: hatillo de tela atado.",
+  "changed": true
+ },
+ {
+  "id": "water",
+  "name": "Odre de agua",
+  "fam": "Comida y bebida",
+  "what": "+30 hidratación. Se queda (odre); en la fase 2 cambian leche y vino agrio, que hoy comparten forma.",
+  "changed": false
+ },
+ {
+  "id": "stale_bread",
+  "name": "Pan duro",
+  "fam": "Comida y bebida",
+  "what": "+20 saciedad. Se queda (hogaza); deja de compartir forma al cambiar ración y queso.",
+  "changed": false
+ },
+ {
+  "id": "wrinkled_apple",
+  "name": "Manzana arrugada",
+  "fam": "Comida y bebida",
+  "what": "+10 saciedad, +10 hidratación. Forma: manzana con rabo y hoja.",
+  "changed": true
+ },
+ {
+  "id": "jerky",
+  "name": "Cecina",
+  "fam": "Comida y bebida",
+  "what": "+35 saciedad. Forma: tiras de cecina.",
+  "changed": true
+ },
+ {
+  "id": "aged_cheese",
+  "name": "Queso curado",
+  "fam": "Comida y bebida",
+  "what": "+25 saciedad, +3 descanso. Forma: cuña con agujeros.",
+  "changed": true
+ },
+ {
+  "id": "watered_wine",
+  "name": "Vino aguado",
+  "fam": "Comida y bebida",
+  "what": "+20 hidratación, +5 descanso. Forma: jarra de barro con asa.",
+  "changed": true
+ },
+ {
+  "id": "bitter_tea",
+  "name": "Té de raíz amarga",
+  "fam": "Comida y bebida",
+  "what": "+25 hidratación, +3 descanso. Forma: taza humeante con asa.",
+  "changed": true
+ },
+ {
+  "id": "hearty_stew",
+  "name": "Guiso del Bastión",
+  "fam": "Comida y bebida",
+  "what": "Plato: +40 saciedad, +10 hidratación. Forma: cuenco con cuchara.",
+  "changed": true
+ },
+ {
+  "id": "spiced_broth",
+  "name": "Caldo especiado",
+  "fam": "Comida y bebida",
+  "what": "Plato: +10 saciedad, +30 hidratación. Forma: olla de hierro humeante.",
+  "changed": true
+ }
+]

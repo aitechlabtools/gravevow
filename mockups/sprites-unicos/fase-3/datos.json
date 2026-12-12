@@ -1,0 +1,863 @@
+[
+ {
+  "id": "rusty_sword",
+  "name": "Espada oxidada",
+  "fam": "Espadas",
+  "what": "Ha visto días mejores. Todavía corta.",
+  "changed": true
+ },
+ {
+  "id": "iron_sword",
+  "name": "Espada de hierro",
+  "fam": "Espadas",
+  "what": "Forjada en las fraguas del Bastión.",
+  "changed": true
+ },
+ {
+  "id": "knight_sword",
+  "name": "Espada del caballero",
+  "fam": "Espadas",
+  "what": "Equilibrada, honesta y letal.",
+  "changed": true
+ },
+ {
+  "id": "dread_blade",
+  "name": "Hoja del Pavor",
+  "fam": "Espadas",
+  "what": "Quien la empuña deja de soñar.",
+  "changed": true
+ },
+ {
+  "id": "short_sword",
+  "name": "Espada corta",
+  "fam": "Espadas",
+  "what": "Hoja recta y bien equilibrada. Alguien la dejó junto a una hoguera.",
+  "changed": true
+ },
+ {
+  "id": "recruit_sword",
+  "name": "Espada de recluta",
+  "fam": "Espadas",
+  "what": "Hierro blando del armero del Bastión. Equipo de recluta: no se vende ni se pierde al morir.",
+  "changed": true
+ },
+ {
+  "id": "sepulchral_sword",
+  "name": "Espada sepulcral",
+  "fam": "Espadas",
+  "what": "Acero templado en agua bendita.",
+  "changed": true
+ },
+ {
+  "id": "gravewarden_blade",
+  "name": "Hoja del guardián",
+  "fam": "Espadas",
+  "what": "La llevaban quienes vigilaban a los muertos.",
+  "changed": true
+ },
+ {
+  "id": "obsidian_sword",
+  "name": "Espada de obsidiana",
+  "fam": "Espadas",
+  "what": "Corta y no se mella. Nunca.",
+  "changed": true
+ },
+ {
+  "id": "hellforged_blade",
+  "name": "Hoja forjada en el abismo",
+  "fam": "Espadas",
+  "what": "Aún humea cuando la desenvainas.",
+  "changed": true
+ },
+ {
+  "id": "tempered_sword",
+  "name": "Espada templada",
+  "fam": "Espadas",
+  "what": "Hierro de la Mazmorra, temple de la forja de Brand.",
+  "changed": true
+ },
+ {
+  "id": "silver_forged_sword",
+  "name": "Espada de plata forjada",
+  "fam": "Espadas",
+  "what": "Brand dice que corta fantasmas. Brand exagera, pero poco.",
+  "changed": true
+ },
+ {
+  "id": "obsidian_greatblade",
+  "name": "Gran hoja de obsidiana",
+  "fam": "Espadas",
+  "what": "Forjada sobre lava. Ni Brand quiere tocarla dos veces.",
+  "changed": true
+ },
+ {
+  "id": "jailer_greatsword",
+  "name": "Mandoble del verdugo",
+  "fam": "Espadas",
+  "what": "Tan largo como un hombre. Solo se usaba una vez por condenado.",
+  "changed": true
+ },
+ {
+  "id": "dukes_rapier",
+  "name": "Estoque de los duques",
+  "fam": "Espadas",
+  "what": "Fino como una aguja y con su escudo de armas en la cazoleta.",
+  "changed": true
+ },
+ {
+  "id": "throne_greatsword",
+  "name": "Mandoble del Trono",
+  "fam": "Espadas",
+  "what": "La espada de la guardia de Belzar. Ningún mortal debería poder alzarla.",
+  "changed": true
+ },
+ {
+  "id": "bone_dagger",
+  "name": "Daga de hueso",
+  "fam": "Dagas",
+  "what": "Tallada a partir de algo que antes caminaba.",
+  "changed": true
+ },
+ {
+  "id": "keen_dagger",
+  "name": "Daga afilada",
+  "fam": "Dagas",
+  "what": "Acero fino, recién afilado. Corta antes de que la veas.",
+  "changed": true
+ },
+ {
+  "id": "parry_dagger",
+  "name": "Daga de parada",
+  "fam": "Dagas",
+  "what": "Hoja corta con guarda ancha para desviar estocadas.",
+  "changed": true
+ },
+ {
+  "id": "umbral_ritual_dagger",
+  "name": "Daga ritual del Umbral",
+  "fam": "Dagas",
+  "what": "Los cultistas la usaban para abrir algo más que gargantas.",
+  "changed": true
+ },
+ {
+  "id": "battle_axe",
+  "name": "Hacha de batalla",
+  "fam": "Hachas",
+  "what": "Pesada pero fiable.",
+  "changed": true
+ },
+ {
+  "id": "executioner_axe",
+  "name": "Hacha del verdugo",
+  "fam": "Hachas",
+  "what": "Pesada, cruel, definitiva.",
+  "changed": true
+ },
+ {
+  "id": "bonereaver",
+  "name": "Segadora de huesos",
+  "fam": "Hachas",
+  "what": "Su filo está hecho de algo que gritaba.",
+  "changed": true
+ },
+ {
+  "id": "headsman_axe",
+  "name": "Hacha del verdugo real",
+  "fam": "Hachas",
+  "what": "Ninguna cabeza la ha hecho dudar.",
+  "changed": true
+ },
+ {
+  "id": "requiem_axe",
+  "name": "Segur del réquiem",
+  "fam": "Hachas",
+  "what": "Canta en voz baja al cortar el aire.",
+  "changed": true
+ },
+ {
+  "id": "chain_axe",
+  "name": "Hacha de cadenas",
+  "fam": "Hachas",
+  "what": "La hoja va unida al mango por eslabones al rojo.",
+  "changed": true
+ },
+ {
+  "id": "tempered_axe",
+  "name": "Hacha templada",
+  "fam": "Hachas",
+  "what": "Pesa lo justo y corta de más.",
+  "changed": true
+ },
+ {
+  "id": "sulfur_greataxe",
+  "name": "Gran hacha de azufre",
+  "fam": "Hachas",
+  "what": "El filo amarillea y humea al cortar.",
+  "changed": true
+ },
+ {
+  "id": "blessed_mace",
+  "name": "Maza bendita",
+  "fam": "Mazas y martillos",
+  "what": "Lleva grabada una oración a medio borrar.",
+  "changed": true
+ },
+ {
+  "id": "iron_mace",
+  "name": "Maza de hierro",
+  "fam": "Mazas y martillos",
+  "what": "Cabeza de hierro sobre mango de roble. Sencilla y contundente.",
+  "changed": true
+ },
+ {
+  "id": "war_mace",
+  "name": "Maza de armas",
+  "fam": "Mazas y martillos",
+  "what": "Cabeza de hierro con aletas. Abolla yelmos y orgullos.",
+  "changed": true
+ },
+ {
+  "id": "blood_mace",
+  "name": "Maza de sangre",
+  "fam": "Mazas y martillos",
+  "what": "La cabeza es hueso y la sangre seca la mantiene unida.",
+  "changed": true
+ },
+ {
+  "id": "ignaroth_hammer",
+  "name": "Martillo de Ignaroth",
+  "fam": "Mazas y martillos",
+  "what": "El martillo del herrero del abismo. Todavía está caliente.",
+  "changed": true
+ },
+ {
+  "id": "belzar_chain",
+  "name": "Cadena de Belzar",
+  "fam": "Mazas y martillos",
+  "what": "La cadena con la que Belzar arrastraba almas hasta su trono.",
+  "changed": false
+ },
+ {
+  "id": "guard_spear",
+  "name": "Lanza de la guardia",
+  "fam": "Lanzas",
+  "what": "Asta de fresno y punta mellada. La empuñaban los centinelas de la empalizada.",
+  "changed": true
+ },
+ {
+  "id": "femur_spear",
+  "name": "Lanza de fémur",
+  "fam": "Lanzas",
+  "what": "Un fémur de gigante afilado en punta. Aún cruje.",
+  "changed": true
+ },
+ {
+  "id": "drowned_trident",
+  "name": "Tridente del ahogado",
+  "fam": "Lanzas",
+  "what": "Lo sacaron del canal con su dueño aún agarrado.",
+  "changed": true
+ },
+ {
+  "id": "apprentice_staff",
+  "name": "Báculo de aprendiz",
+  "fam": "Bastones y cetros",
+  "what": "Madera de fresno con una runa tímida.",
+  "changed": true
+ },
+ {
+  "id": "ember_staff",
+  "name": "Báculo de brasas",
+  "fam": "Bastones y cetros",
+  "what": "Su punta nunca termina de enfriarse.",
+  "changed": true
+ },
+ {
+  "id": "frost_staff",
+  "name": "Báculo del invierno eterno",
+  "fam": "Bastones y cetros",
+  "what": "Escarcha en la madera, aunque haga calor.",
+  "changed": true
+ },
+ {
+  "id": "runic_staff",
+  "name": "Bastón rúnico de Umbravel",
+  "fam": "Bastones y cetros",
+  "what": "Susurra nombres que nadie debería recordar.",
+  "changed": true
+ },
+ {
+  "id": "ash_staff",
+  "name": "Báculo de fresno",
+  "fam": "Bastones y cetros",
+  "what": "Fresno curado al humo, con una runa que aún brilla.",
+  "changed": true
+ },
+ {
+  "id": "recruit_staff",
+  "name": "Bastón de recluta",
+  "fam": "Bastones y cetros",
+  "what": "Una vara con una runa a medio borrar. Equipo de recluta: no se vende ni se pierde al morir.",
+  "changed": true
+ },
+ {
+  "id": "ossuary_staff",
+  "name": "Báculo del osario",
+  "fam": "Bastones y cetros",
+  "what": "Vértebras ensartadas en madera negra.",
+  "changed": true
+ },
+ {
+  "id": "requiem_staff",
+  "name": "Báculo del réquiem",
+  "fam": "Bastones y cetros",
+  "what": "Su escarcha no se derrite nunca.",
+  "changed": true
+ },
+ {
+  "id": "shroud_staff",
+  "name": "Cetro del sudario",
+  "fam": "Bastones y cetros",
+  "what": "Envuelto en un lienzo que no es de este mundo.",
+  "changed": true
+ },
+ {
+  "id": "sulfur_staff",
+  "name": "Báculo de azufre",
+  "fam": "Bastones y cetros",
+  "what": "Apesta. Y quema.",
+  "changed": true
+ },
+ {
+  "id": "abyss_scepter",
+  "name": "Cetro del abismo",
+  "fam": "Bastones y cetros",
+  "what": "En su punta gira una brasa que no se apaga.",
+  "changed": true
+ },
+ {
+  "id": "cavern_staff",
+  "name": "Báculo de cristal de caverna",
+  "fam": "Bastones y cetros",
+  "what": "Un cristal que aún brilla al cerrar los ojos.",
+  "changed": true
+ },
+ {
+  "id": "ecto_staff",
+  "name": "Báculo de ectoplasma",
+  "fam": "Bastones y cetros",
+  "what": "Frío, húmedo y lleno de voces.",
+  "changed": true
+ },
+ {
+  "id": "brimstone_scepter",
+  "name": "Cetro de azufre forjado",
+  "fam": "Bastones y cetros",
+  "what": "Huele a tormenta y a infierno.",
+  "changed": true
+ },
+ {
+  "id": "jailer_greatstaff",
+  "name": "Báculo mayor del carcelero",
+  "fam": "Bastones y cetros",
+  "what": "Una barra de celda con un cristal atado. Funciona, por desgracia.",
+  "changed": true
+ },
+ {
+  "id": "abyss_greatstaff",
+  "name": "Báculo mayor del abismo",
+  "fam": "Bastones y cetros",
+  "what": "Hueso negro coronado por una llama que no da calor.",
+  "changed": true
+ },
+ {
+  "id": "birch_wand",
+  "name": "Varita de abedul",
+  "fam": "Varitas",
+  "what": "Un palo con una runa grabada a navaja. Rápida y poco más.",
+  "changed": true
+ },
+ {
+  "id": "vertebra_wand",
+  "name": "Varita de vértebra",
+  "fam": "Varitas",
+  "what": "Vértebras ensartadas en un hilo de plata.",
+  "changed": true
+ },
+ {
+  "id": "ash_wand",
+  "name": "Varita de ceniza",
+  "fam": "Varitas",
+  "what": "Se deshace un poco cada vez que la usas.",
+  "changed": true
+ },
+ {
+  "id": "wooden_shield",
+  "name": "Escudo de madera",
+  "fam": "Escudos",
+  "what": "Mejor que nada. Por poco.",
+  "changed": true
+ },
+ {
+  "id": "iron_shield",
+  "name": "Escudo de hierro",
+  "fam": "Escudos",
+  "what": "Abollado por mil golpes que no llegaron.",
+  "changed": true
+ },
+ {
+  "id": "bastion_shield",
+  "name": "Escudo del Bastión",
+  "fam": "Escudos",
+  "what": "Hierro remachado con el emblema de una orden caída.",
+  "changed": true
+ },
+ {
+  "id": "plank_shield",
+  "name": "Escudo de tablas",
+  "fam": "Escudos",
+  "what": "Tablas clavadas a toda prisa. Equipo de recluta: no se vende ni se pierde al morir.",
+  "changed": true
+ },
+ {
+  "id": "headstone_shield",
+  "name": "Escudo de lápida",
+  "fam": "Escudos",
+  "what": "Aún se lee un nombre en él.",
+  "changed": true
+ },
+ {
+  "id": "demonscale_shield",
+  "name": "Escudo de escama demoníaca",
+  "fam": "Escudos",
+  "what": "La escama aún late.",
+  "changed": true
+ },
+ {
+  "id": "bone_bulwark",
+  "name": "Baluarte de hueso antiguo",
+  "fam": "Escudos",
+  "what": "Huesos más duros que el hierro, unidos con plata.",
+  "changed": true
+ },
+ {
+  "id": "chain_shield",
+  "name": "Escudo de cadenas",
+  "fam": "Escudos",
+  "what": "Eslabones soldados en un muro. Pesa como una puerta.",
+  "changed": true
+ },
+ {
+  "id": "arcane_tome",
+  "name": "Tomo arcano",
+  "fam": "Tomos",
+  "what": "Páginas que se pasan solas.",
+  "changed": true
+ },
+ {
+  "id": "eclipse_grimoire",
+  "name": "Grimorio del eclipse",
+  "fam": "Tomos",
+  "what": "Al abrirlo, la luz de la sala se apaga un poco.",
+  "changed": true
+ },
+ {
+  "id": "worn_grimoire",
+  "name": "Grimorio gastado",
+  "fam": "Tomos",
+  "what": "Faltan la mitad de las páginas. Equipo de recluta: no se vende ni se pierde al morir.",
+  "changed": true
+ },
+ {
+  "id": "funeral_grimoire",
+  "name": "Grimorio fúnebre",
+  "fam": "Tomos",
+  "what": "Lista de nombres. Algunos todavía no han muerto.",
+  "changed": true
+ },
+ {
+  "id": "burning_tome",
+  "name": "Tomo ardiente",
+  "fam": "Tomos",
+  "what": "Las páginas arden y vuelven a escribirse.",
+  "changed": true
+ },
+ {
+  "id": "murky_orb",
+  "name": "Orbe turbio",
+  "fam": "Orbes",
+  "what": "Dentro se mueve algo, como humo en agua sucia.",
+  "changed": true
+ },
+ {
+  "id": "ossuary_orb",
+  "name": "Orbe del osario",
+  "fam": "Orbes",
+  "what": "Un cráneo pulido hasta brillar como el cristal.",
+  "changed": true
+ },
+ {
+  "id": "queens_veil",
+  "name": "Velo de la Reina",
+  "fam": "Orbes",
+  "what": "El velo de la Reina Velada. Frío como su mirada.",
+  "changed": true
+ },
+ {
+  "id": "magma_orb",
+  "name": "Orbe de magma",
+  "fam": "Orbes",
+  "what": "Roca fundida que no termina de enfriarse dentro de su cáscara.",
+  "changed": true
+ },
+ {
+  "id": "abyss_eye",
+  "name": "Ojo del Abismo",
+  "fam": "Orbes",
+  "what": "Un ojo que no parpadea. Mira a quien tú miras.",
+  "changed": true
+ },
+ {
+  "id": "pitch_torch",
+  "name": "Antorcha de brea",
+  "fam": "Antorchas y faroles",
+  "what": "Arde lento y huele fatal. A las bestias no les gusta nada.",
+  "changed": true
+ },
+ {
+  "id": "ferryman_lantern",
+  "name": "Farol del barquero",
+  "fam": "Antorchas y faroles",
+  "what": "Su luz verde no ilumina: señala.",
+  "changed": true
+ },
+ {
+  "id": "infernal_torch",
+  "name": "Antorcha infernal",
+  "fam": "Antorchas y faroles",
+  "what": "Una llama arrancada a los ríos del abismo.",
+  "changed": true
+ },
+ {
+  "id": "leather_hood",
+  "name": "Capucha de cuero",
+  "fam": "Cabeza",
+  "what": "Huele a lluvia y a humo.",
+  "changed": true
+ },
+ {
+  "id": "iron_helm",
+  "name": "Yelmo de hierro",
+  "fam": "Cabeza",
+  "what": "Abollado, pero entero.",
+  "changed": true
+ },
+ {
+  "id": "knight_helm",
+  "name": "Yelmo del caballero",
+  "fam": "Cabeza",
+  "what": "La cimera roja aún no ha perdido el color.",
+  "changed": true
+ },
+ {
+  "id": "wizard_hat",
+  "name": "Sombrero del erudito",
+  "fam": "Cabeza",
+  "what": "Bordado con constelaciones olvidadas.",
+  "changed": true
+ },
+ {
+  "id": "silver_helm",
+  "name": "Yelmo de plata bendita",
+  "fam": "Cabeza",
+  "what": "Los espectros apartan la mirada.",
+  "changed": true
+ },
+ {
+  "id": "mourner_hood",
+  "name": "Capucha del plañidero",
+  "fam": "Cabeza",
+  "what": "Huele a incienso y a tierra removida.",
+  "changed": true
+ },
+ {
+  "id": "hellsteel_helm",
+  "name": "Yelmo de acero infernal",
+  "fam": "Cabeza",
+  "what": "Con cuernos. Por si había dudas.",
+  "changed": true
+ },
+ {
+  "id": "ash_cowl",
+  "name": "Capucha de ceniza",
+  "fam": "Cabeza",
+  "what": "Te protege del calor. Del resto, no.",
+  "changed": true
+ },
+ {
+  "id": "sentinel_cap",
+  "name": "Gorro de centinela",
+  "fam": "Cabeza",
+  "what": "Cuero hervido y un remache por adorno.",
+  "changed": true
+ },
+ {
+  "id": "guard_helm",
+  "name": "Yelmo de la guardia",
+  "fam": "Cabeza",
+  "what": "Con el emblema del castillo rascado a cuchillo.",
+  "changed": true
+ },
+ {
+  "id": "jailer_hood",
+  "name": "Capucha de carcelero",
+  "fam": "Cabeza",
+  "what": "Negra, sin agujeros para la boca.",
+  "changed": true
+ },
+ {
+  "id": "bone_mask",
+  "name": "Máscara de hueso",
+  "fam": "Cabeza",
+  "what": "La cara de otro, para que la tuya no se vea.",
+  "changed": true
+ },
+ {
+  "id": "dukes_crown",
+  "name": "Corona del duque",
+  "fam": "Cabeza",
+  "what": "Pequeña, de plata vieja. Pesa más de lo que parece.",
+  "changed": true
+ },
+ {
+  "id": "cult_hood",
+  "name": "Capucha del culto",
+  "fam": "Cabeza",
+  "what": "Bordada con un ojo que parece seguirte.",
+  "changed": true
+ },
+ {
+  "id": "obsidian_helm",
+  "name": "Yelmo de obsidiana",
+  "fam": "Cabeza",
+  "what": "Vidrio negro tallado. Corta a quien lo toca.",
+  "changed": true
+ },
+ {
+  "id": "belzar_broken_crown",
+  "name": "Corona rota de Belzar",
+  "fam": "Cabeza",
+  "what": "Partida en dos el día que cayó. Aún quiere mandar.",
+  "changed": true
+ },
+ {
+  "id": "recruit_doublet",
+  "name": "Jubón de recluta",
+  "fam": "Torso",
+  "what": "Huele a los que lo llevaron antes. Equipo de recluta: no se vende ni se pierde al morir.",
+  "changed": true
+ },
+ {
+  "id": "recruit_robe",
+  "name": "Túnica de recluta",
+  "fam": "Torso",
+  "what": "Lino remendado mil veces. Equipo de recluta: no se vende ni se pierde al morir.",
+  "changed": true
+ },
+ {
+  "id": "padded_tunic",
+  "name": "Jubón acolchado",
+  "fam": "Torso",
+  "what": "Ropa de recluta.",
+  "changed": true
+ },
+ {
+  "id": "chainmail",
+  "name": "Cota de malla",
+  "fam": "Torso",
+  "what": "Cada anilla, una promesa.",
+  "changed": true
+ },
+ {
+  "id": "bastion_plate",
+  "name": "Coraza del Bastión",
+  "fam": "Torso",
+  "what": "La última armadura que salió de sus fraguas.",
+  "changed": true
+ },
+ {
+  "id": "linen_robe",
+  "name": "Túnica de lino",
+  "fam": "Torso",
+  "what": "Ligera y discreta.",
+  "changed": true
+ },
+ {
+  "id": "shadow_robe",
+  "name": "Túnica de las sombras",
+  "fam": "Torso",
+  "what": "La oscuridad se pliega a su alrededor.",
+  "changed": true
+ },
+ {
+  "id": "archmage_robe",
+  "name": "Túnica del archimago",
+  "fam": "Torso",
+  "what": "Hilo de oro y paciencia de siglos.",
+  "changed": true
+ },
+ {
+  "id": "silver_plate",
+  "name": "Coraza de plata bendita",
+  "fam": "Torso",
+  "what": "Grabada con salmos contra la podredumbre.",
+  "changed": true
+ },
+ {
+  "id": "shroud_robe",
+  "name": "Túnica de sudario",
+  "fam": "Torso",
+  "what": "Fría al tacto, ligera como la ceniza.",
+  "changed": true
+ },
+ {
+  "id": "hellsteel_plate",
+  "name": "Armadura de acero infernal",
+  "fam": "Torso",
+  "what": "Forjada para un caballero que no volvió a ser humano.",
+  "changed": true
+ },
+ {
+  "id": "ash_robe",
+  "name": "Túnica de ceniza",
+  "fam": "Torso",
+  "what": "Tejida con el humo de mil hogueras.",
+  "changed": true
+ },
+ {
+  "id": "demonblood_plate",
+  "name": "Coraza de sangre demoníaca",
+  "fam": "Torso",
+  "what": "Templada en sangre de demonio. Todavía late.",
+  "changed": true
+ },
+ {
+  "id": "soaked_robe",
+  "name": "Túnica empapada",
+  "fam": "Torso",
+  "what": "Nunca se seca. Nunca.",
+  "changed": true
+ },
+ {
+  "id": "dried_blood_cuirass",
+  "name": "Coraza de sangre seca",
+  "fam": "Torso",
+  "what": "Rígida como el cuero, roja como la herida.",
+  "changed": true
+ },
+ {
+  "id": "chain_cuirass",
+  "name": "Coraza de cadenas",
+  "fam": "Torso",
+  "what": "Cadenas del trono fundidas en una armadura.",
+  "changed": true
+ },
+ {
+  "id": "leather_gloves",
+  "name": "Guantes de cuero",
+  "fam": "Manos",
+  "what": "Agarre firme.",
+  "changed": true
+ },
+ {
+  "id": "gauntlets",
+  "name": "Guanteletes de acero",
+  "fam": "Manos",
+  "what": "Puños que no se rinden.",
+  "changed": true
+ },
+ {
+  "id": "silver_gauntlets",
+  "name": "Guanteletes de plata",
+  "fam": "Manos",
+  "what": "Las articulaciones crujen como huesos.",
+  "changed": true
+ },
+ {
+  "id": "demon_gauntlets",
+  "name": "Garras del demonio",
+  "fam": "Manos",
+  "what": "Guanteletes con uñas que no son de metal.",
+  "changed": true
+ },
+ {
+  "id": "leather_bracers",
+  "name": "Brazales de cuero",
+  "fam": "Manos",
+  "what": "Paran un tajo. Uno.",
+  "changed": true
+ },
+ {
+  "id": "funeral_silk_gloves",
+  "name": "Guantes de seda fúnebre",
+  "fam": "Manos",
+  "what": "Para no tocar a los muertos con las manos desnudas.",
+  "changed": true
+ },
+ {
+  "id": "forge_gauntlets",
+  "name": "Guanteletes de forja",
+  "fam": "Manos",
+  "what": "Hechos para sacar el hierro del fuego sin pinzas.",
+  "changed": true
+ },
+ {
+  "id": "worn_boots",
+  "name": "Botas gastadas",
+  "fam": "Pies",
+  "what": "Conocen muchos caminos.",
+  "changed": true
+ },
+ {
+  "id": "swift_boots",
+  "name": "Botas del correveidile",
+  "fam": "Pies",
+  "what": "Para quien sabe cuándo huir.",
+  "changed": true
+ },
+ {
+  "id": "grave_boots",
+  "name": "Botas del sepulturero",
+  "fam": "Pies",
+  "what": "No hacen ruido sobre la piedra.",
+  "changed": true
+ },
+ {
+  "id": "cinder_boots",
+  "name": "Botas de brasa",
+  "fam": "Pies",
+  "what": "Dejan huellas humeantes.",
+  "changed": true
+ },
+ {
+  "id": "courtyard_boots",
+  "name": "Botas de patio",
+  "fam": "Pies",
+  "what": "Suelas de clavos para el empedrado mojado.",
+  "changed": true
+ },
+ {
+  "id": "silt_boots",
+  "name": "Botas de cieno",
+  "fam": "Pies",
+  "what": "Pesan el doble, pero no resbalan.",
+  "changed": true
+ },
+ {
+  "id": "ash_boots",
+  "name": "Botas de ceniza",
+  "fam": "Pies",
+  "what": "Dejan huellas grises que tardan en apagarse.",
+  "changed": true
+ }
+]
