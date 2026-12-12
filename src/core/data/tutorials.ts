@@ -257,6 +257,7 @@ function VENDOR_MINIS(): MiniTutorial[] {
       { text: 'Comida y agua. Ahí abajo el hambre mata tan bien como un esqueleto.', target: 'vendor-view-shop' },
       { text: 'Carne, setas, harina… lo que traigas de comer, **te lo compro**.', target: 'vendor-view-sell' },
       { text: 'En mi **Cocina** te enseño a guisar. Un buen plato te deja **preparad{o|a}** para bajar.', target: 'vendor-view-station' },
+      { text: 'Y lo que cocino de **verde** para arriba, cómetelo abajo: además de llenarte, te da un **beneficio** un rato (más vida, ataque, velocidad…). Uno de comida y uno de bebida a la vez.', target: 'vendor-view-station' },
     ]),
     v('orik', [
       { text: 'Herramientas y cachivaches. Y te **compro** metal, madera y chatarra.', target: 'vendor-view-sell' },
@@ -359,6 +360,7 @@ function EXPEDITION_MINIS(): MiniTutorial[] {
     { id: 'exp.need-low', topic: 'cuerpo', trigger: 'exp:need-low', steps: [
       { text: 'Tienes **hambre**, **sed** o **sueño**. Cada barra baja te recorta el Ímpetu o el Maná.', target: 'hud-needs' },
       { text: 'Abre la mochila, elige la comida o la bebida y pulsa **Comer** o **Beber** (o doble clic). A cero, el hambre y la sed te hieren el tórax.', touch: 'Abre la mochila, toca dos veces la comida o la bebida y pulsa **Comer** o **Beber**. A cero, el hambre y la sed te hieren el tórax.', target: 'btn-inventory' },
+      { text: 'La comida y la bebida **elaboradas** (de verde para arriba) dan además un **beneficio** temporal: lo verás en un círculo junto a la poción, que se vacía como un reloj.' },
     ] },
     { id: 'exp.merc-triangle', topic: 'combate', trigger: 'exp:merc-triangle', overModal: true, steps: [
       { text: 'Fíjate en el **triangulito** sobre su cabeza. **Verde**: de fiar. **Naranja**: dudoso. **Rojo**: te la jugará en cuanto pueda. Cambia de color: sube si no repartes o si cae malherido, y baja si le das su parte.', target: 'risk-badge' },

@@ -1,4 +1,5 @@
 import type { BossMemory } from './combat';
+import type { FoodBuffs } from './foodBuffs';
 import { reforgeLost, type Reforged } from './insuranceLoss';
 import { baseSupply, needsOf, toSaved, type Needs } from './needs';
 import { gridGold, isCoins } from './gold';
@@ -45,6 +46,8 @@ export interface ExpeditionState {
   prep?: { cot?: boolean | number; dish?: string; dishCut?: number } | null;
   /** Jefes de los que te retiraste (Fase 8): conservan vida, fase y auxiliar gastado hasta el final de la incursión. */
   bosses?: Record<string, BossMemory>;
+  /** Beneficios de comida y bebida activos (12/12): uno por ranura; se pierden al salir. */
+  foodBuffs?: FoodBuffs;
   /** Cirugía de campo en marcha: región y pulsos que faltan (el equipo ya está reservado). */
   surgery?: { region: Region; left: number } | null;
   mp: number;

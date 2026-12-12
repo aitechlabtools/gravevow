@@ -41,7 +41,7 @@ export const combatActions = {
     if (!s.profile || !s.expedition || s.combat) return;
     const ch = s.profile.character;
     if (s.expedition.surgery) actions.interruptSurgery('Te atacan');
-    const player = playerCombatant(ch, s.expedition.equipment, s.expedition.hp, s.expedition.mp, s.expedition.cooldowns, s.profile.classSkills.equipped, { body: state.expedition!.body, headHits: headHitsHere(), depth: subzoneDepth(), noInjuries: !!s.tutorial, unbreakable: !!s.tutorial, needs: s.tutorial ? undefined : needsOf(s.expedition.needs), restExtra: loadNow()?.restExtra ?? 0, prepMods: prepMods(s.expedition.prep), pact: s.expedition.pact ?? null });
+    const player = playerCombatant(ch, s.expedition.equipment, s.expedition.hp, s.expedition.mp, s.expedition.cooldowns, s.profile.classSkills.equipped, { body: state.expedition!.body, headHits: headHitsHere(), depth: subzoneDepth(), noInjuries: !!s.tutorial, unbreakable: !!s.tutorial, needs: s.tutorial ? undefined : needsOf(s.expedition.needs), restExtra: loadNow()?.restExtra ?? 0, prepMods: prepMods(s.expedition.prep), pact: s.expedition.pact ?? null, foodBuffs: s.tutorial ? undefined : s.expedition.foodBuffs });
     const list = [player];
     let title = '';
     let canFlee = true;
@@ -149,6 +149,8 @@ export const combatActions = {
     exp.hp = pl.hp;
     if (pl.body) exp.body = pl.body;
     if (pl.needs) exp.needs = pl.needs;
+    // Beneficios de comida y bebida: lo que queda después del combate (12/12)
+    if (!state.tutorial) exp.foodBuffs = pl.foodBuffs;
     exp.mp = pl.mp;
     exp.cooldowns = { ...(pl.cooldowns ?? {}) };
     let rival = s.rival;

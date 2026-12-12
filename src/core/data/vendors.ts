@@ -46,7 +46,10 @@ export const VENDORS: Record<VendorId, VendorDef> = {
   garth: {
     id: 'garth', name: 'Garth', role: 'Cocinero y cazador', sprite: 'vendor_garth', color: '#d9a066', place: 'cocina', buysItems: true,
     blurb: 'Abajo nadie te da de comer. Tráeme pieles y colmillos de lo que cazas y no volverás con el estómago vacío.',
-    stock: [{ itemId: 'ration', rank: 0 }, { itemId: 'water', rank: 0 }, { itemId: 'stale_bread', rank: 0 }, { itemId: 'wrinkled_apple', rank: 0 }, { itemId: 'watered_wine', rank: 0 }, { itemId: 'aged_cheese', rank: 0 }, { itemId: 'jerky', rank: 0 }, { itemId: 'bitter_tea', rank: 0 }, { itemId: 'salted_meat', rank: 0 }, { itemId: 'cave_mushroom', rank: 0 }, { itemId: 'flour', rank: 0 }, { itemId: 'goat_milk', rank: 0 }, { itemId: 'sour_wine', rank: 0 }],
+    stock: [{ itemId: 'ration', rank: 0 }, { itemId: 'water', rank: 0 }, { itemId: 'stale_bread', rank: 0 }, { itemId: 'wrinkled_apple', rank: 0 }, { itemId: 'watered_wine', rank: 0 }, { itemId: 'aged_cheese', rank: 0 }, { itemId: 'jerky', rank: 0 }, { itemId: 'bitter_tea', rank: 0 }, { itemId: 'salted_meat', rank: 0 }, { itemId: 'cave_mushroom', rank: 0 }, { itemId: 'flour', rank: 0 }, { itemId: 'goat_milk', rank: 0 }, { itemId: 'sour_wine', rank: 0 },
+      // 12/12: lo elaborado con beneficio. Verde de entrada, azul con más confianza; morado y dorado solo se cocinan o se encuentran
+      { itemId: 'honey_bread', rank: 0 }, { itemId: 'roast_strips', rank: 0 }, { itemId: 'herb_infusion', rank: 0 },
+      { itemId: 'trail_stew', rank: 1 }, { itemId: 'smoked_fish', rank: 1 }, { itemId: 'bone_broth', rank: 1 }, { itemId: 'spiced_wine', rank: 1 }],
   },
   nira: {
     id: 'nira', name: 'Nira', role: 'Curtidora y tendera', sprite: 'vendor_nira', color: '#e8b33a', place: 'mercado', buysItems: true,

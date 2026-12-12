@@ -1,4 +1,5 @@
 import { FullscreenButton } from './FullscreenButton';
+import { buffLine } from '../../core/foodBuffs';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { g, className } from '../../core/gender';
 import { actions, useGame } from '../state/store';
@@ -138,7 +139,8 @@ export function CombatScreen() {
   const classCd = classSlot ? cooldownLeft(player, kit.classSkill) : 0;
   const bagEntries: Slot[] = usableItems.map((id) => ({
     id, key: '', name: getItem(id).name, fx: 'bag', source: 'basic' as const, sourceLabel: `x${countItem(expedition!.backpack, id)}`, cost: 0, disabled: false,
-    desc: getItem(id).description, lines: [], onUse: () => actions.combatAct({ type: 'item', itemId: id }), testId: `use-${id}`, itemId: id,
+    // Comida y bebida (12/12): pasan por «comer» para pedir confirmación si reemplazan un beneficio
+    desc: [getItem(id).description, buffLine(id)].filter(Boolean).join(' '), lines: [], onUse: () => (getItem(id).use?.kind === 'need' ? actions.eatItem(id) : actions.combatAct({ type: 'item', itemId: id })), testId: `use-${id}`, itemId: id,
   }));
   // Bombas y frascos: al enemigo marcado (o a todos); la ficha dice el daño esperado y el estado. Gastan el turno.
   for (const id of BOMB_ORDER) {

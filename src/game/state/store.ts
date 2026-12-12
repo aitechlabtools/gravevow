@@ -2,6 +2,7 @@
 // Estado global del juego y acciones. Orquesta el núcleo (lógica pura),
 // la persistencia y la comunicación con la escena de Phaser.
 // ════════════════════════════════════════════════════════════════════
+import { buffLine, expStats, hasBuff, replacing, startBuff } from '../../core/foodBuffs';
 import { effectiveMaxMp, feed, needsOf, sleep, toSaved } from '../../core/needs';
 import type { Appearance, ClassId, ItemStack, Profile } from '../../core/types';
 import { createProfile, grantRecruitKit, needsRecruitKit, recruitGaps } from '../../core/profile';
@@ -22,7 +23,6 @@ import { coins as coinsStack, gridGold, groupGold, splitCoins, withdrawCoins } f
 import { spendGold } from '../../core/wallet';
 import { earnGoldSafe, NO_ROOM_FOR_GOLD, putCoinsPartial, setGoldExactly } from '../../core/wallet';
 import { COIN_ID } from '../../config/gold';
-import { computeStats } from '../../core/stats';
 import { repair, type RepairRef } from '../../core/repair';
 import { fieldRepair } from '../../core/durability';
 import { VENDORS, type VendorId } from '../../core/data/vendors';
@@ -55,7 +55,7 @@ import { sfx, setAudio } from '../audio';
 import { expeditionActions } from './expeditionActions';
 import { combatActions } from './combatActions';
 import { medicalActions, expBody, withBody } from './medicalActions';
-import { healBody } from '../../core/anatomy';
+import { healBody, resizeBody, summaryHp } from '../../core/anatomy';
 import { applyContainers, loadNow, containersFor, dev, equipCtx, getSave, getState, initial, invError, kept, recordFound, refreshRoster, requestPersist, saveNow, set, ss, state, toast } from './internals';
 import type { Bag, GameState, Screen } from './internals';
 
@@ -604,7 +604,7 @@ export const actions = {
     if (!s.expedition && def.use.kind === 'heal' && loc.kind === 'grid' && loc.container === 'backpack') return actions.baseHeal(st.itemId);
     if (!s.expedition && def.use.kind === 'treat') return invError('En el Bastión, las heridas se tratan en Estado.');
     if (s.screen !== 'dungeon' || !s.expedition) return invError(def.use.kind === 'repair' ? 'El kit se usa en la mazmorra; en la base, Maese Brand repara mejor.' : 'Las pociones solo se usan durante una expedición.');
-    const stats = computeStats(s.profile.character.classId, s.profile.character.level, s.expedition.equipment);
+    const stats = expStats(s.profile.character.classId, s.profile.character.level, s.expedition);
     const exp = { ...s.expedition };
     if (def.use.kind === 'heal') {
       // Anatomía: la poción reparte la vida entre las regiones que funcionan (no cierra heridas ni suelda huesos)
@@ -643,7 +643,7 @@ export const actions = {
   },
 
   /** Comer o beber (Fase 5): en la mazmorra, en el Bastión antes de salir y en combate (gasta el turno). */
-  eat(loc: Loc) {
+  eat(loc: Loc, confirmed = false) {
     const s = state;
     const c = containersFor(s);
     if (!c || !s.profile) return;
@@ -652,6 +652,9 @@ export const actions = {
     const def = getItem(st.itemId);
     if (def.use?.kind !== 'need') return;
     // En combate, comer o beber gasta el turno (bloque 1, fase 8)
+    // Beneficio de comida o bebida (12/12): si ya hay uno en su ranura, se pregunta antes de reemplazarlo
+    const buffs = s.combat ? s.combat.state.combatants.find((x) => x.id === 'player')?.foodBuffs : s.expedition?.foodBuffs;
+    if (!confirmed && s.expedition && replacing(buffs, st.itemId)) { set({ buffConfirm: { loc, itemId: st.itemId } }); return; }
     if (s.combat) return loc.kind === 'grid' && loc.container === 'backpack' ? actions.combatAct({ type: 'item', itemId: st.itemId }) : invError('En combate solo puedes usar lo que llevas en la mochila.');
     const inDungeon = s.screen === 'dungeon' && !!s.expedition;
     if (def.use.dish) {
@@ -668,17 +671,32 @@ export const actions = {
       return;
     }
     const cur = needsOf(inDungeon ? s.expedition!.needs : s.profile.needs);
-    const next = feed(cur, { sat: def.use.sat, hyd: def.use.hyd, rest: def.use.rest });
+    const buff = inDungeon && hasBuff(st.itemId);
+    // Con beneficio se puede comer aunque la barra esté llena: la barra no pasa de 100
+    const next = feed(cur, { sat: def.use.sat, hyd: def.use.hyd, rest: def.use.rest }) ?? (buff ? cur : null);
     if (!next) return invError(def.use.hyd ? 'No tienes sed.' : 'No tienes hambre.');
     if (loc.kind !== 'grid') return;
     const grid = [...c[loc.container]];
     grid[loc.index] = st.qty > 1 ? { ...st, qty: st.qty - 1 } : null;
     applyContainers({ ...c, [loc.container]: grid });
-    if (inDungeon) set((s2) => ({ expedition: s2.expedition ? { ...s2.expedition, needs: next } : s2.expedition }));
-    else { set((s2) => ({ profile: s2.profile ? { ...s2.profile, needs: toSaved(next) } : s2.profile })); }
+    if (inDungeon) set((s2) => {
+      if (!s2.expedition || !s2.profile) return {};
+      let exp = { ...s2.expedition, needs: next };
+      if (buff) {
+        exp = { ...exp, foodBuffs: startBuff(exp.foodBuffs, st.itemId) };
+        const stats = expStats(s2.profile.character.classId, s2.profile.character.level, exp);
+        const body = resizeBody(exp.body, stats.maxHp);
+        exp = { ...exp, body, hp: summaryHp(body) };
+      }
+      return { expedition: exp, buffConfirm: null };
+    });
+    else { set((s2) => ({ profile: s2.profile ? { ...s2.profile, needs: toSaved(next) } : s2.profile, buffConfirm: null })); }
     sfx('heal');
-    toast(`${def.use.hyd ? 'Bebes' : 'Comes'}: ${def.name.toLowerCase()}.`, 'good', def.icon);
+    toast(`${def.use.hyd ? 'Bebes' : 'Comes'}: ${def.name.toLowerCase()}.${buff ? ` ${buffLine(st.itemId)}.` : ''}`, 'good', def.icon);
   },
+
+  /** Cierra la confirmación de reemplazo de un beneficio (12/12). */
+  closeBuffConfirm() { set({ buffConfirm: null }); },
 
   /** Comer o beber el primero de la mochila (panel de necesidades). */
   eatItem(itemId: string) {

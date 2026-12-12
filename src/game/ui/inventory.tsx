@@ -1,4 +1,5 @@
 import { BAG_SIZES } from '../../config/gold';
+import { buffLine, hasBuff, slotOf, SLOT_NAME } from '../../core/foodBuffs';
 import { basicAttackOf, isTwoHanded, itemSpecials } from '../../core/data/weapons';
 import { Seal } from './kit/Seal';
 import { durability, isBroken, maxDurability, wearLevel } from '../../core/durability';
@@ -58,7 +59,15 @@ export function FoodLine({ itemId, className = 'text-xs mb-2' }: { itemId: strin
     <div className={className} data-testid="item-food">
       <span className="text-heal">{g.gain}</span>
       {dish && <span className="text-stone-300">. Plato: se come en el Bastión y prepara la siguiente incursión</span>}
-      {!dish && g.waste > 0 && <span className="text-ember"> · se desperdiciarían {g.waste} (la barra está casi llena)</span>}
+      {!dish && g.waste > 0 && (hasBuff(itemId)
+        ? <span className="text-stone-400"> · la barra no pasa de 100, pero el beneficio sí cuenta</span>
+        : <span className="text-ember"> · se desperdiciarían {g.waste} (la barra está casi llena)</span>)}
+      {hasBuff(itemId) && (
+        <div className="mt-1" data-testid="item-food-buff">
+          <span className="text-heal">{buffLine(itemId)}</span>
+          <span className="text-stone-400"> · ranura de {SLOT_NAME[slotOf(itemId)].toLowerCase()}; empieza al tomarlo en la mazmorra</span>
+        </div>
+      )}
     </div>
   );
 }

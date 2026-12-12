@@ -1,5 +1,6 @@
 // Controles táctiles de la mazmorra: joystick analógico (izquierda), botón de acción y poción (derecha).
 // Tocar el resto de la pantalla mueve al personaje hasta ese punto (lo gestiona la escena).
+import { FoodBuffRings } from './FoodBuffRings';
 import { useEffect, useRef, useState } from 'react';
 import { touchStick } from '../engine/touchInput';
 import { activeScene } from '../engine/DungeonScene';
@@ -97,6 +98,7 @@ export function TouchControls() {
 
       {/* Botones de la derecha */}
       <div className="absolute z-20 flex items-end select-none" style={{ right: safe('right', edge), bottom: safe('bottom', edge), gap: TOUCH_CFG.btnGap }} data-testid="touch-buttons">
+        <FoodBuffRings size={TOUCH_CFG.potionBtn} />
         <button className={`touch-btn ${potions ? '' : 'is-idle'}`} style={{ width: TOUCH_CFG.potionBtn, height: TOUCH_CFG.potionBtn }} {...potionBtn} aria-disabled={!potions} aria-label={`Beber poción (${potions})`} data-testid="touch-potion">
           <ItemIcon itemId="health_potion" size={26} />
           <span className="absolute -top-1 -right-1 text-[11px] bg-black/80 px-1 border border-stone-600">{potions}</span>

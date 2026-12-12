@@ -18,7 +18,7 @@ export function enemyDanger(entityId: string, enemyId: string): Danger {
   const hit = cache.get(key);
   if (hit) return hit;
   const lvl = combatLevel();
-  const allies = [playerCombatant(ch, s.expedition.equipment, 99999, 99999, {}, s.profile.classSkills.equipped)];
+  const allies = [playerCombatant(ch, s.expedition.equipment, 99999, 99999, {}, s.profile.classSkills.equipped, { foodBuffs: s.expedition.foodBuffs })];
   if (s.merc?.alive) allies.push(mercCombatant({ ...s.merc, hp: 99999 }, 'A', lvl));
   else if (s.rival.disposition === 'allied') allies.push(rivalCombatant(s.rival.who, 99999, 'A', 0, lvl));
   const foe = enemyCombatant(getEnemy(enemyId).id, entityId, 'B', enemyLevel(entityId));

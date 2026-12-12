@@ -1,5 +1,6 @@
 // Acciones de la anatomía (Fase 4): tratar heridas fuera de combate, cirugía de campo en dos pulsos,
 // sangrado por pulso al explorar y el tratamiento completo de Hermana Vesper en el Bastión.
+import { buffFx, expStats, tickBuffs } from '../../core/foodBuffs';
 import { ANATOMY, REGION_NAME } from '../../config/anatomy';
 import { healBody, toWounds, tickPain, applyTreatment, bleedTick, bestTreatment, damageRegion, fromWounds, isDead, resizeBody, rollInjury, summaryHp, treatError, urgencies, cureCost, type Body, type Region, type Treatment } from '../../core/anatomy';
 import { needLog, regionWith } from '../../core/combat';
@@ -28,7 +29,7 @@ export function headHitsHere(): boolean {
 
 /** Cuerpo de la expedición ajustado a la vida máxima actual (el equipo puede cambiarla). */
 export function expBody(exp: ExpeditionState, p: Profile): Body {
-  const max = computeStats(p.character.classId, p.character.level, exp.equipment).maxHp;
+  const max = expStats(p.character.classId, p.character.level, exp).maxHp;
   return resizeBody(exp.body, max);
 }
 
@@ -113,14 +114,22 @@ export const medicalActions = {
           toast(r.text, 'good', 'surgery_kit');
         } else exp = { ...exp, surgery: { ...exp.surgery, left } };
       }
-      const b = bleedTick(body);
+      const b = bleedTick(body, 1 - (buffFx(exp.foodBuffs).bleedCut ?? 0));
       body = tickPain(b.body);
       if (b.dead) break;
+      // Beneficios de comida y bebida (12/12): un pulso menos; la sopa regenera un poco
+      if (exp.foodBuffs) {
+        const fb = tickBuffs(exp.foodBuffs);
+        exp = { ...exp, foodBuffs: fb.buffs };
+        if (fb.heal > 0) body = healBody(body, fb.heal).body;
+        for (const id of fb.ended) toast(`Se acabó el efecto de ${getItem(id).name.toLowerCase()}.`, 'info', getItem(id).icon);
+        if (fb.ended.length) body = resizeBody(body, expStats(state.profile!.character.classId, state.profile!.character.level, exp).maxHp);
+      }
       // Necesidades: el mismo pulso gasta Saciedad, Hidratación y Descanso
       const t = tickNeeds(needsOf(exp.needs), body, body.total, loadNow()?.restExtra ?? 0, prepMods(exp.prep));
       exp = { ...exp, needs: t.needs };
       // 11/12 (B08): si el hambre, la sed o el cansancio bajan el máximo de Ímpetu o Maná, lo que tienes no lo supera
-      const maxMp = effectiveMaxMp(computeStats(state.profile!.character.classId, state.profile!.character.level, exp.equipment).maxMp, t.needs, getPact(exp.pact)?.mpLoss ?? 0);
+      const maxMp = effectiveMaxMp(expStats(state.profile!.character.classId, state.profile!.character.level, exp).maxMp, t.needs, getPact(exp.pact)?.mpLoss ?? 0);
       if (exp.mp > maxMp) exp = { ...exp, mp: maxMp };
       body = t.body;
       for (const x of t.crossed) if (x.level !== 'ok') toast(needLog(x.need, x.level), x.level === 'low' ? 'info' : 'danger', x.need === 'hyd' ? 'water' : x.need === 'sat' ? 'ration' : undefined);

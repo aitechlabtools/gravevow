@@ -14,8 +14,8 @@ const st = (maxHp: number, atk: number, def: number, mag: number, res: number, s
 /** Botín de una común según su zona: materiales de la zona, alguna poción y, a veces, la llave de los cofres. */
 function commonLoot(zone: 'mazmorra' | 'cripta' | 'infierno', extra: LootTable['entries'] = []): LootTable {
   const z = {
-    mazmorra: { gold: [4, 16] as [number, number], mats: [{ itemId: 'old_coin', weight: 25, min: 1, max: 2 }, { itemId: 'bone_dust', weight: 20, min: 1, max: 2 }], key: 'iron_key' },
-    cripta: { gold: [10, 26] as [number, number], mats: [{ itemId: 'ancient_bone', weight: 25, min: 1, max: 2 }, { itemId: 'ectoplasm', weight: 15 }, { itemId: 'blessed_silver', weight: 8 }], key: 'bone_key' },
+    mazmorra: { gold: [4, 16] as [number, number], mats: [{ itemId: 'old_coin', weight: 25, min: 1, max: 2 }, { itemId: 'bone_dust', weight: 20, min: 1, max: 2 }, { itemId: 'wild_honey', weight: 10 }], key: 'iron_key' },
+    cripta: { gold: [10, 26] as [number, number], mats: [{ itemId: 'ancient_bone', weight: 25, min: 1, max: 2 }, { itemId: 'ectoplasm', weight: 15 }, { itemId: 'blessed_silver', weight: 8 }, { itemId: 'blind_fish', weight: 10 }], key: 'bone_key' },
     infierno: { gold: [18, 40] as [number, number], mats: [{ itemId: 'obsidian_shard', weight: 22, min: 1, max: 2 }, { itemId: 'demon_blood', weight: 12 }], key: 'sulfur_key' },
   }[zone];
   return { rolls: 1, gold: z.gold, entries: [...z.mats, ...extra, { itemId: 'health_potion', weight: 12 }, { itemId: z.key, weight: 4 }, { itemId: 'nothing', weight: 30 }] };
@@ -25,15 +25,15 @@ const gearOf = (items: { id: string; rarity: string; slot?: string }[], rar: str
 const MAZ_GEAR = [{ itemId: 'knight_sword', weight: 8 }, { itemId: 'iron_shield', weight: 8 }, { itemId: 'frost_staff', weight: 6 }, { itemId: 'executioner_axe', weight: 6 }, { itemId: 'bone_amulet', weight: 8 }];
 
 function eliteLoot(zone: 'mazmorra' | 'cripta' | 'infierno'): LootTable {
-  if (zone === 'mazmorra') return { rolls: 2, gold: [30, 70], always: [{ itemId: 'iron_key' }], entries: [{ itemId: 'golden_chalice', weight: 16 }, { itemId: 'old_coin', weight: 20, min: 2, max: 4 }, ...MAZ_GEAR] };
-  if (zone === 'cripta') return { rolls: 2, gold: [40, 90], always: [{ itemId: 'bone_key' }], entries: [{ itemId: 'blessed_silver', weight: 28, min: 2, max: 3 }, { itemId: 'gilded_skull', weight: 14 }, ...gearOf(CRIPTA_ITEMS, ['rare'])] };
-  return { rolls: 2, gold: [70, 150], always: [{ itemId: 'sulfur_key' }], entries: [{ itemId: 'obsidian_shard', weight: 24, min: 2, max: 3 }, { itemId: 'demon_blood', weight: 18 }, ...gearOf(INFIERNO_ITEMS, ['rare'])] };
+  if (zone === 'mazmorra') return { rolls: 2, gold: [30, 70], always: [{ itemId: 'iron_key' }], entries: [{ itemId: 'golden_chalice', weight: 16 }, { itemId: 'old_coin', weight: 20, min: 2, max: 4 }, { itemId: 'beast_heart', weight: 8 }, ...MAZ_GEAR] };
+  if (zone === 'cripta') return { rolls: 2, gold: [40, 90], always: [{ itemId: 'bone_key' }], entries: [{ itemId: 'blessed_silver', weight: 28, min: 2, max: 3 }, { itemId: 'gilded_skull', weight: 14 }, { itemId: 'beast_heart', weight: 8 }, ...gearOf(CRIPTA_ITEMS, ['rare'])] };
+  return { rolls: 2, gold: [70, 150], always: [{ itemId: 'sulfur_key' }], entries: [{ itemId: 'obsidian_shard', weight: 24, min: 2, max: 3 }, { itemId: 'demon_blood', weight: 18 }, { itemId: 'beast_heart', weight: 8 }, ...gearOf(INFIERNO_ITEMS, ['rare'])] };
 }
 
 function bossLoot(zone: 'mazmorra' | 'cripta' | 'infierno', gold: [number, number]): LootTable {
-  if (zone === 'mazmorra') return { rolls: 2, gold, always: [{ itemId: 'relic_key' }], entries: [{ itemId: 'golden_chalice', weight: 26 }, { itemId: 'blood_gem', weight: 18 }, ...MAZ_GEAR] };
-  if (zone === 'cripta') return { rolls: 2, gold, always: [{ itemId: 'relic_key' }], entries: [{ itemId: 'gilded_skull', weight: 25 }, ...gearOf(CRIPTA_ITEMS, ['rare', 'epic'])] };
-  return { rolls: 2, gold, always: [{ itemId: 'relic_key' }], entries: [{ itemId: 'infernal_crown_shard', weight: 20 }, ...gearOf(INFIERNO_ITEMS, ['rare', 'epic'])] };
+  if (zone === 'mazmorra') return { rolls: 2, gold, always: [{ itemId: 'relic_key' }], entries: [{ itemId: 'golden_chalice', weight: 26 }, { itemId: 'blood_gem', weight: 18 }, { itemId: 'beast_heart', weight: 10 }, { itemId: 'garth_feast', weight: 4 }, { itemId: 'bastion_mead', weight: 4 }, ...MAZ_GEAR] };
+  if (zone === 'cripta') return { rolls: 2, gold, always: [{ itemId: 'relic_key' }], entries: [{ itemId: 'gilded_skull', weight: 25 }, { itemId: 'beast_heart', weight: 10 }, { itemId: 'garth_feast', weight: 4 }, { itemId: 'bastion_mead', weight: 4 }, ...gearOf(CRIPTA_ITEMS, ['rare', 'epic'])] };
+  return { rolls: 2, gold, always: [{ itemId: 'relic_key' }], entries: [{ itemId: 'infernal_crown_shard', weight: 20 }, { itemId: 'beast_heart', weight: 10 }, { itemId: 'garth_feast', weight: 4 }, { itemId: 'bastion_mead', weight: 4 }, ...gearOf(INFIERNO_ITEMS, ['rare', 'epic'])] };
 }
 
 const walk = (speed: number, aggroRange: number) => ({ speed, aggroRange });

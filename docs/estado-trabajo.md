@@ -1172,3 +1172,16 @@ bienvenida explica ficha, arrastrar y doble clic (antes iba en la barra). Captur
 - 33 formas nuevas con clave igual al id. Se quedan cáliz dorado, moneda antigua, llave de la cripta, pico de minero, saquito, saco y monedas de oro.
 - Planos: icono `bp:<clave del resultado>` (`bpg:` para los legendarios); `drawIcon` los pasa a `drawBlueprint` (hoja azul o dorada con la silueta del resultado: contorno claro y detalles en dos tonos). Los 87 salen distintos.
 - Con esto ningún objeto comparte sprite con otro. Capturas reales en `mockups/sprites-unicos/fase-4/real` (mochila con objetos y con planos; Grizk, Eldrin, Brand y Valerius).
+
+## 12/12 · Beneficios temporales de la comida y la bebida (plan en `docs/plan-beneficios-comida.md`)
+- `config/food.ts`: `BuffFx`, `BUFF_PULSES` (verde 40, azul 80, morado y dorado 120) y `BUFF_WARN` (20 %). 11 alimentos nuevos con beneficio; lo común y los platos del Bastión no cambian.
+- `core/foodBuffs.ts`: ranuras de comida y bebida, `startBuff`, `replacing`, `tickBuffs` (pulso: duración, regeneración con tope y recurso en combate), `addBuffStats` y `expStats` (atributos de la mazmorra con los beneficios), textos.
+- `ExpeditionState.foodBuffs`: se guarda con la partida en curso y se pierde al salir o morir. Partidas antiguas: sin beneficios.
+- Exploración (`medicalPulse`): descuenta pulsos, regenera, recorta el sangrado (`bleedTick(body, mult)`) y avisa «Se acabó el efecto de …». El reloj no corre con la confirmación abierta.
+- Combate: el luchador lleva `foodBuffs`; cada ronda gasta un pulso. Comer en combate suma al momento (y quita lo del que reemplaza). Lo que se acaba en combate sigue sumando hasta el final del combate. Segundo aliento y Temple, una vez por combate.
+- Comer (`actions.eat(loc, confirmed)`): con beneficio se puede comer con la barra llena; si la ranura está ocupada, `buffConfirm` abre «Reemplazará: …» (`BuffConfirm` en `App.tsx`). En el Bastión solo sacia: el efecto empieza en la mazmorra.
+- Interfaz: `FoodBuffRings.tsx` (círculos junto a la poción, mismo tamaño; anillo de píxeles ×2 del color de la rareza; último 20 % con tono bajo y latido lento; panel al pasar o tocar; sin beneficios no ocupan sitio). `FoodLine` muestra el beneficio en todas las fichas (también en la tienda). En Estado de la mazmorra, una tarjeta por beneficio junto a las necesidades.
+- Datos: recetas en la Cocina (nivel 1, 2 y 3), ingredientes nuevos (panal silvestre en la Mazmorra, pez ciego en la Cripta, corazón de bestia de élites y jefes) y los dos dorados a veces en el relicario de un jefe. Garth vende lo verde (rango 0) y lo azul (rango 1).
+- Pruebas: `tests/foodBuffs.test.ts` (13). Capturas reales en `mockups/beneficios-comida/real` con comprobación en `tmpchk/buffs/real.cjs`.
+
+- 12/12 (g290): en tableta, el doble toque abre la ficha del objeto (Inventario y Estado de la mazmorra), igual que en móvil.

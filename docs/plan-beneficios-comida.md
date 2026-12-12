@@ -1,6 +1,6 @@
 # Plan · Beneficios temporales de la comida y la bebida (propuesta, 11/12)
 
-Pendiente de aprobación: nada está implementado. Decisiones ya tomadas por el usuario: los platos del Bastión siguen como preparación (opción B); se crea comida nueva de rareza verde a dorada; los ingredientes salen del botín y, si tiene sentido, algún plato elaborado también.
+Aprobado e implementado el 12/12. Ajustes al implementar: Garth vende lo verde (rango 0) y lo azul (rango 1); los precios de venta se ajustaron para que cocinar comprando ingredientes nunca dé beneficio; lo que se acaba en combate sigue sumando hasta el final del combate; en Estado, cada beneficio es una tarjeta junto a las necesidades. Decisiones ya tomadas por el usuario: los platos del Bastión siguen como preparación (opción B); se crea comida nueva de rareza verde a dorada; los ingredientes salen del botín y, si tiene sentido, algún plato elaborado también.
 
 ## 1. Análisis
 

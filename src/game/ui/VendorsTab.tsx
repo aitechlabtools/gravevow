@@ -1,5 +1,6 @@
 // Piezas de los mercaderes (las usa screens/Mercaderes.tsx y screens/Misiones.tsx): barra de reputación,
 // mercancía con precio según tu reputación y lista de encargos.
+import { FoodLine } from './inventory';
 import { actions, useGame } from '../state/store';
 import { VENDORS, type VendorId } from '../../core/data/vendors';
 import { getItem, RARITY_INFO } from '../../core/data/items';
@@ -92,6 +93,8 @@ export function ShopCard({ vid, itemId }: { vid: VendorId; itemId: string | null
       <SheetStats rows={Object.entries(d.stats ?? {}).map(([k, val]) => ({ key: k, label: STAT_LABELS[k as keyof typeof STAT_LABELS] ?? k, value: val!, diff: cmp ? diff(k) : 0 }))}
         note={cmp?.wornName && cmp.diffs.length > 0 ? `Frente a lo que llevas: ${cmp.wornName}` : undefined} />
       {d.description && <p className="font-body text-[17px] text-stone-300 leading-snug">{d.description}</p>}
+      {/* 12/12: lo que sacia y, si es elaborado, su beneficio temporal */}
+      {d.use?.kind === 'need' && <FoodLine itemId={itemId} className="text-[15px]" />}
       {!usable && <div className="text-[16px] text-danger">No es para tu clase: no podrás equiparlo.</div>}
       {low && <div className="text-[16px] text-danger">Necesitas nivel {d.levelReq}.</div>}
       <div className="mt-auto pt-2">

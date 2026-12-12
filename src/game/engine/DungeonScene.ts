@@ -574,7 +574,7 @@ export class DungeonScene extends Phaser.Scene {
 
   paused() {
     const s = getState();
-    return !!s.combat || !!s.modal || s.suspended || s.screen !== 'dungeon';
+    return !!s.combat || !!s.modal || !!s.buffConfirm || s.suspended || s.screen !== 'dungeon';
   }
 
   /** 09/12: calavera roja sobre los enemigos que, en peleas simuladas, te suelen ganar (uno por vuelta para no tirones). */

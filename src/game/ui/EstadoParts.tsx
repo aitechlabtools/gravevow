@@ -1,6 +1,7 @@
 // ESTADO en escritorio (27/11): piezas del apartado Estado del Bastión.
 // Atributos con lo que te quitan las heridas y las necesidades, resumen con la curación de Vesper y las tres barras.
 // Todas las cifras salen de la lógica (anatomy.ts, needs.ts y refuge.ts): aquí no se inventa ningún efecto.
+import { BUFF_SLOTS, buffText } from '../../core/foodBuffs';
 import { REGION_NAME, type Region } from '../../config/anatomy';
 import { NEED_COLOR, NEED_LOW, NEED_NAME, NEEDS } from '../../config/needs';
 import { bodyHp, initiativeMult, isDisabled, isLimb, offenseMult, painLoss, REGIONS, summaryHp, type Body } from '../../core/anatomy';
@@ -16,6 +17,7 @@ import { regionWord, usefulOn, woundsOf } from './BodyFigure';
 import { GlassPart, SIL, woundSev, WOUND_COLOR } from './BodyGlass';
 import { PixelIcon } from '../../shared/community';
 import { ItemIcon } from './inventory';
+import { getItem, RARITY_INFO } from '../../core/data/items';
 import { MiniBust } from './QuestNotes';
 import { VENDORS } from '../../core/data/vendors';
 import { COIN_ID } from '../../config/gold';
@@ -207,9 +209,31 @@ export function StatusNeeds({ body, needs, prep: prepIn, eta }: { body: Body; /*
             </div>
           );
         })}
+        <BuffCards />
       </div>
       {prep.map((t) => <p key={t} className="text-heal text-sm text-center" data-testid="estado-prep">▲ {t}</p>)}
     </div>
+  );
+}
+
+/** Beneficios de comida y bebida activos (12/12): en la mazmorra, una tarjeta más junto a las necesidades, con el borde de su rareza. */
+function BuffCards() {
+  const buffs = useGame((s) => s.expedition?.foodBuffs);
+  const list = BUFF_SLOTS.map((k) => buffs?.[k]).filter((b): b is NonNullable<typeof b> => !!b);
+  if (!list.length) return null;
+  return (
+    <>
+      {list.map((b) => {
+        const d = getItem(b.itemId);
+        const col = RARITY_INFO[d.rarity].color;
+        const txt = `${d.name}: ${buffText(b.itemId)}. Quedan ${b.left} pulsos.`;
+        return (
+          <div key={b.itemId} className="estado-need estado-buff" style={{ borderColor: col }} title={txt} aria-label={txt} data-testid="estado-buffs">
+            <span className="estado-need-top"><ItemIcon itemId={b.itemId} size={24} /><span className="text-sm whitespace-nowrap" style={{ color: col }}>{b.left} pulsos</span></span>
+          </div>
+        );
+      })}
+    </>
   );
 }
 

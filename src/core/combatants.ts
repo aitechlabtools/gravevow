@@ -1,4 +1,5 @@
 import { ENEMY_DAMAGE } from '../config/subzones';
+import { addBuffStats, type FoodBuffs } from './foodBuffs';
 import { SUBZONES, SUBZONE_ORDER } from './data/subzones';
 import { armorGuards } from './armor';
 import { ENEMY_SCALE_PER_LEVEL, ENEMY_XP_PER_LEVEL } from '../config/progression';
@@ -32,9 +33,10 @@ function homeZone(id: string): string {
 
 /** `cooldowns`: las recargas que quedaron pendientes del combate anterior de la expedición. */
 /** `opts.body`: anatomía de la expedición (la vida pasa a ser su resumen). `opts.headHits`: los golpes pueden ir a la cabeza. */
-export function playerCombatant(ch: CharacterData, equipment: Equipment, hp: number, mp: number, cooldowns: Record<string, number> = {}, classSkill?: string, opts: { body?: Body; headHits?: boolean; depth?: number; noInjuries?: boolean; unbreakable?: boolean; needs?: Needs; restExtra?: number; pact?: string | null; prepMods?: Partial<Record<'sat' | 'hyd' | 'rest', number>> } = {}): Combatant {
+export function playerCombatant(ch: CharacterData, equipment: Equipment, hp: number, mp: number, cooldowns: Record<string, number> = {}, classSkill?: string, opts: { body?: Body; headHits?: boolean; depth?: number; noInjuries?: boolean; unbreakable?: boolean; needs?: Needs; restExtra?: number; pact?: string | null; prepMods?: Partial<Record<'sat' | 'hyd' | 'rest', number>>; foodBuffs?: FoodBuffs } = {}): Combatant {
   const cls = CLASSES[ch.classId];
-  const stats = computeStats(ch.classId, ch.level, equipment);
+  // Beneficios de comida y bebida (12/12): suman a los atributos desde el principio del combate
+  const stats = addBuffStats(computeStats(ch.classId, ch.level, equipment), opts.foodBuffs);
   const kit = combatLoadout(ch.classId, equipment, classSkill);
   const body = opts.body ? resizeBody(opts.body, stats.maxHp) : undefined;
   // Hambre, sed y cansancio recortan el máximo del recurso (no rellenan lo gastado al recuperarse)
@@ -48,6 +50,7 @@ export function playerCombatant(ch: CharacterData, equipment: Equipment, hp: num
     ...(body ? { body, headHits: !!opts.headHits, depth: opts.depth, noInjuries: opts.noInjuries } : {}),
     ...(opts.needs ? { needs: { ...opts.needs }, baseMaxMp, ...(opts.restExtra ? { restExtra: opts.restExtra } : {}), ...(opts.prepMods && Object.keys(opts.prepMods).length ? { prepMods: opts.prepMods } : {}) } : {}),
     ...(pactMpLoss ? { pactMpLoss, baseMaxMp } : {}),
+    ...(opts.foodBuffs ? { foodBuffs: { ...opts.foodBuffs } } : {}),
     id: 'player', name: ch.name, side: 'A', sprite: `hero_${ch.classId}`,
     stats, hp: body ? summaryHp(body) : Math.min(hp, stats.maxHp), mp: Math.min(mp, stats.maxMp),
     resourceName: cls.resourceName, resourceRegen: cls.resourceRegen,

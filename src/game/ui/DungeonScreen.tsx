@@ -1,4 +1,6 @@
 import { DeskSheet } from './DeskSheet';
+import { FoodBuffRings } from './FoodBuffRings';
+import { expStats } from '../../core/foodBuffs';
 import { NeedsAlert, nextText } from './NeedsBars';
 import { BodyMap, StatusNeeds } from './EstadoParts';
 import { BodyFigure, usefulOn, woundsOf } from './BodyFigure';
@@ -15,7 +17,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import Phaser from 'phaser';
 import { DungeonScene, activeScene } from '../engine/DungeonScene';
 import { actions, getState, useGame, exposeDebug } from '../state/store';
-import { computeStats } from '../../core/stats';
 import { CLASSES } from '../../core/data/classes';
 import { getItem } from '../../core/data/items';
 import { countItem, stackAt, type Loc, type ContainerId } from '../../core/inventory';
@@ -265,7 +266,8 @@ const DEBUG = typeof window !== 'undefined' && /[?&]debug\b/.test(window.locatio
 function DesktopPotion() {
   const potions = useGame((s) => (s.expedition ? countItem(s.expedition.backpack, 'health_potion') : 0));
   return (
-    <div className="absolute z-10 flex flex-col items-center gap-1" style={{ right: 24, bottom: 20 }}>
+    <div className="absolute z-10 flex items-end gap-3" style={{ right: 24, bottom: 20 }}>
+      <FoodBuffRings size={64} />
       <button className={`touch-btn ${potions ? '' : 'is-idle'}`} style={{ width: 64, height: 64 }} onClick={() => { if (potions) actions.drinkPotion(); }} aria-disabled={!potions} aria-label={`Beber poción (${potions})`} title="Beber poción (Q)" data-testid="btn-potion">
         <ItemIcon itemId="health_potion" size={26} />
         <kbd className="absolute -top-1 -left-1 text-xs bg-black/80 px-1 border border-stone-600 text-stone-300">Q</kbd>
@@ -284,7 +286,7 @@ function PlayerPanel({ variant }: { variant: HudVariant }) {
   const size = useTouchSize();
   const exp = s.expedition!;
   const ch = s.profile!.character;
-  const stats = computeStats(ch.classId, ch.level, exp.equipment);
+  const stats = expStats(ch.classId, ch.level, exp);
   const needs = needsOf(exp.needs);
   return (
     <div className="absolute z-10 panel p-3" style={{ ...hudPos(variant, size), width: 296 }} data-testid="hud-player">
@@ -311,7 +313,7 @@ function PhoneStrip() {
   const size = useTouchSize();
   const exp = s.expedition!;
   const ch = s.profile!.character;
-  const stats = computeStats(ch.classId, ch.level, exp.equipment);
+  const stats = expStats(ch.classId, ch.level, exp);
   const needs = needsOf(exp.needs);
   const maxMp = effectiveMaxMp(stats.maxMp, needs, getPact(exp.pact)?.mpLoss ?? 0);
   return (
@@ -387,7 +389,7 @@ function HudButtons({ variant }: { variant: HudVariant }) {
   void variant;
   const cap = (_desk: string, _tab: string) => null;
   const exp = useGame((x) => x.expedition);
-  const maxHp = useGame((x) => (x.profile && x.expedition ? computeStats(x.profile.character.classId, x.profile.character.level, x.expedition.equipment).maxHp : 1));
+  const maxHp = useGame((x) => (x.profile && x.expedition ? expStats(x.profile.character.classId, x.profile.character.level, x.expedition).maxHp : 1));
   const hurt = !!exp && needsCare(exp.body, exp.hp, maxHp);
   return (
     <div className="flex gap-2 items-start">
@@ -694,7 +696,9 @@ function BodyModal() {
  *  Tocar una cura y luego la parte (o arrastrarla hasta ella) la aplica con las reglas de siempre: fuera de combate no gasta
  *  turno y la cirugía tarda dos pulsos. Sin curación con monedas. Se abre con la figura del HUD o con H; se cierra con ✕, H o Escape. */
 export function DungeonStatus({ combat }: { /** 11/12: la misma ventana en el combate. Curar gasta el turno (onUse) y sin turno no se puede. */ combat?: { body: Body; canAct: boolean; onUse: (itemId: string, region: Region) => void; onClose: () => void } } = {}) {
-  const layout = useLayout(), phone = layout === 'phone';
+  const layout = useLayout();
+  // 12/12: en tableta también; sin ratón no hay ventanita al pasar por encima, así que el doble toque abre la ficha
+  const touchSheet = layout !== 'desktop';
   const [sheet, setSheet] = useState(false);
   const exp = useGame((s) => s.expedition)!;
   const profile = useGame((s) => s.profile)!;
@@ -740,7 +744,7 @@ export function DungeonStatus({ combat }: { /** 11/12: la misma ventana en el co
   return (
     <><StatusAlign on /><DunFrame title="Estado" testId={combat ? 'combat-body-modal' : 'body-modal'} closeId={combat ? 'combat-body-close' : 'body-close'} closeKey={combat ? 'Esc' : 'H'} noSort onClose={combat?.onClose}
       top={<div className="flex items-center gap-2 min-w-0">{switcher}{!combat && !(layout === "desktop") && sel && !pick && side === 'bag' && <ItemActions loc={sel} mode="dungeon" onClear={() => setSel(null)} buttonsOnly />}</div>}
-      sheet={phone && !combat && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={() => setSel(null)} compact stacked /></SheetDrawer>}>
+      sheet={touchSheet && !combat && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={() => setSel(null)} compact stacked /></SheetDrawer>}>
         <div className="dun-col flex flex-col dstatus-left" data-testid="intendencia-status">
           <div className="flex-1 min-h-0 flex items-center justify-center estado-doll" style={{ visibility: 'hidden' }}><BodyMap body={body} shown={shown} onPick={pickPart} sel={part} tall /></div>
           <StatusNeeds body={body} needs={n} prep={exp.prep ?? null} eta={(k) => nextText(k, n, exp.body)} />
@@ -749,7 +753,7 @@ export function DungeonStatus({ combat }: { /** 11/12: la misma ventana en el co
           {/* 09/12: la mochila sigue montada debajo (oculta) para que la ventana y el cuerpo no cambien de tamaño al cambiar */}
           <div className="relative flex-1 min-h-0 flex flex-col">
             <div className="flex-1 min-h-0 flex flex-col" style={{ visibility: side === 'wounds' ? 'hidden' : undefined }} aria-hidden={side === 'wounds'}>
-              <InvBagColumn sel={sel} setSel={setSel} onSelect={combat ? (l) => setSel(l) : tap.onSelect} onEmpty={combat ? () => setSel(null) : tap.onEmpty} onOpen={phone && !combat ? (l) => { setSel(l); setSheet(true); } : undefined} />
+              <InvBagColumn sel={sel} setSel={setSel} onSelect={combat ? (l) => setSel(l) : tap.onSelect} onEmpty={combat ? () => setSel(null) : tap.onEmpty} onOpen={touchSheet && !combat ? (l) => { setSel(l); setSheet(true); } : undefined} />
             </div>
             {side === 'wounds' && <div className="absolute inset-0 flex flex-col overflow-y-auto st-alerts-box"><StatusAlerts body={body} needs={n} pact={exp.pact ?? null} sel={part} onSel={setPart} /></div>}
           </div>
@@ -853,11 +857,11 @@ function DungeonInventory() {
   const tap = useTapMove(sel, setSel);
   if (!s.expedition || !s.profile) return null;
   const ch = s.profile.character;
-  const stats = computeStats(ch.classId, ch.level, s.expedition.equipment);
+  const stats = expStats(ch.classId, ch.level, s.expedition);
   // Lo que cambia de verdad en combate: pacto del altar, necesidades (máximo del recurso) y heridas (daño e iniciativa)
   const effStats = (() => {
     const exp = s.expedition!, body = expBody(exp, s.profile!), needs = needsOf(exp.needs);
-    const e = { ...playerCombatant(ch, exp.equipment, exp.hp, exp.mp, {}, undefined, { needs, pact: exp.pact ?? null }).stats };
+    const e = { ...playerCombatant(ch, exp.equipment, exp.hp, exp.mp, {}, undefined, { needs, pact: exp.pact ?? null, foodBuffs: exp.foodBuffs }).stats };
     e.atk = Math.round(e.atk * offenseMult(body)); e.mag = Math.round(e.mag * offenseMult(body));
     e.spd = Math.round(e.spd * initiativeMult(body, exhaustionLoss(needs)));
     return e;
@@ -865,12 +869,12 @@ function DungeonInventory() {
   return (
     <><StatsAlign on /><DunFrame title="Inventario" testId="dungeon-inventory" closeId="btn-close-inventory" closeKey="I"
       top={layout !== 'desktop' && sel && <ItemActions loc={sel} mode="dungeon" onClear={clear} buttonsOnly />}
-      sheet={layout === 'phone' && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={clear} compact stacked /></SheetDrawer>}>
+      sheet={layout !== 'desktop' && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={clear} compact stacked /></SheetDrawer>}>
       <div className={layout !== 'phone' ? 'dun-col flex flex-col gap-4 dun-inv-left' : 'dun-col flex flex-col gap-2 dun-inv-left'}>
-        <EquipmentView equipment={s.expedition.equipment} selected={sel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} onOpen={layout === 'phone' ? (l) => { setSel(l); setSheet(true); } : undefined} mode="dungeon" portrait={<PlayerSprite scale={layout === 'phone' ? Math.max(4, Math.floor(window.innerHeight / 42)) : layout === 'tablet' ? 10 : 12} />} />
+        <EquipmentView equipment={s.expedition.equipment} selected={sel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} onOpen={layout !== 'desktop' ? (l) => { setSel(l); setSheet(true); } : undefined} mode="dungeon" portrait={<PlayerSprite scale={layout === 'phone' ? Math.max(4, Math.floor(window.innerHeight / 42)) : layout === 'tablet' ? 10 : 12} />} />
         <StatsList stats={stats} eff={effStats} resourceName={CLASSES[ch.classId].resourceName} grouped={layout !== 'phone' ? 'two' : true} />
       </div>
-      <div className="dun-col"><InvBagColumn sel={sel} setSel={setSel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} onOpen={layout === 'phone' ? (l) => { setSel(l); setSheet(true); } : undefined} /></div>
+      <div className="dun-col"><InvBagColumn sel={sel} setSel={setSel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} onOpen={layout !== 'desktop' ? (l) => { setSel(l); setSheet(true); } : undefined} /></div>
     </DunFrame></>
   );
 }
@@ -1010,7 +1014,7 @@ function DropOutConfirm() {
   );
 }
 
-function DunFrame({ title, testId, closeId, closeKey, children, top, sheet, cls = '', noSort = false, onClose = () => actions.closeModal() }: { /** 09/12: sin «Ordenar» (Estado). */ noSort?: boolean; /** Clase extra de la ventana (botín: `dun-loot`). */ cls?: string; title: string; testId: string; closeId: string; closeKey: string; children: ReactNode; onClose?: () => void; /** Acciones del objeto elegido, en la cabecera junto a Ordenar y ✕. */ top?: ReactNode; /** Cajón de la ficha (móvil). */ sheet?: ReactNode }) {
+function DunFrame({ title, testId, closeId, closeKey, children, top, sheet, cls = '', noSort = false, onClose = () => actions.closeModal() }: { /** 09/12: sin «Ordenar» (Estado). */ noSort?: boolean; /** Clase extra de la ventana (botín: `dun-loot`). */ cls?: string; title: string; testId: string; closeId: string; closeKey: string; children: ReactNode; onClose?: () => void; /** Acciones del objeto elegido, en la cabecera junto a Ordenar y ✕. */ top?: ReactNode; /** Cajón de la ficha (móvil y tableta). */ sheet?: ReactNode }) {
   const layout = useLayout();
   // Misma rejilla que el cuerpo: el título sobre la columna izquierda; sobre la mochila, las acciones (desde su primera casilla)
   // y Ordenar (hasta su última casilla); en el móvil, ✕ queda encima del bolsillo.

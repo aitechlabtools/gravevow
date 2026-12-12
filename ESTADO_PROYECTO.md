@@ -169,6 +169,8 @@
 - 11/12 (g286): sprites únicos, propuesta de la fase 4 (sin integrar): 33 sprites a mano (joyas, valiosos, runas, bombas, llaves, herramientas, mochilas) y 87 planos compuestos con la silueta de lo que fabrican; se quedan 7. En `mockups/sprites-unicos/fase-4`. Pendiente: aprobación.
 - 11/12 (g287): sprites únicos, fase 4 integrada (33 objetos y 87 planos generados con `drawBlueprint`). Trabajo de sprites únicos terminado: ningún objeto comparte sprite.
 - 11/12 (g288): beneficios temporales de comida y bebida, propuesta (sin implementar): plan y tabla en `docs/plan-beneficios-comida.md`, mockups en `mockups/beneficios-comida` (9 casos × 3 dispositivos). Decidido: platos del Bastión siguen como preparación; comida nueva verde a dorada; ingredientes del botín. Pendiente: aprobación.
+- 12/12 (g289): beneficios temporales de comida y bebida implementados: 11 alimentos nuevos (verde a dorado) y 3 ingredientes, ranuras de comida y bebida por pulsos, círculos junto a la poción, confirmación de reemplazo, fichas y Estado. 13 pruebas nuevas (560 en total).
+- 12/12 (g290): tableta: doble toque abre la ficha del objeto en Inventario y Estado de la mazmorra, como en móvil (antes no había forma de verla). La ficha de la comida con beneficio ya no avisa de «desperdicio» con la barra llena. El recuadro gris de las capturas de móvil era un resto del navegador sin pantalla, no del juego.
 - **Arte:** el arte actual es provisional y está hecho por código. El usuario diseñará el definitivo; la lista de assets está en `docs/plan-subzonas.md`, sección 9.
 - **Comunidad:** los enlaces de Ko-fi y Discord están solo en `src/shared/community.tsx`.
 - **Atuendos:** solo estéticos y se compran con oro del juego. No hay compras con dinero real.

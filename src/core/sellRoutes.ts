@@ -24,7 +24,7 @@ const KIND: Record<VendorId, string> = {
 const MAT: Partial<Record<VendorId, string[]>> = {
   nira: ['leather_scrap', 'tanned_leather', 'fireproof_leather', 'ragged_cloth', 'woven_cloth', 'shroud_cloth', 'ash_silk', 'strap'],
   vesper: ['bitter_herb'],
-  garth: ['salted_meat', 'cave_mushroom', 'flour', 'goat_milk', 'sour_wine'],
+  garth: ['salted_meat', 'cave_mushroom', 'flour', 'goat_milk', 'sour_wine', 'wild_honey', 'blind_fish', 'beast_heart'],
   orik: ['scrap_metal', 'copper_ore', 'iron_ore', 'silver_ore', 'blessed_silver', 'obsidian_shard', 'old_wood', 'scrap_bar', 'copper_ingot',
     'iron_ingot', 'silver_ingot', 'obsidian_ingot', 'hellsteel', 'grip', 'haft', 'ancient_bone', 'bone_dust'],
 };

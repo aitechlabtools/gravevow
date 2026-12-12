@@ -1,4 +1,6 @@
 import { NEED_LOW, NEED_NAME, type Need } from '../config/needs';
+import { buffFx, buffText, fxOf, slotOf, startBuff, hasBuff, tickBuffs, type FoodBuffs } from './foodBuffs';
+import { getItem as itemDef } from './data/items';
 import { effectiveMaxMp, exhaustionLoss, feed, tickNeeds, type NeedLevel, type Needs } from './needs';
 import { BOMBS, BOMB_DMG_NAME, type BombDef } from '../config/bombs';
 import { potionAmount, resourcePotionAmount, resourceGain, skillCost, turnRegen, IMPETUS_ON_HIT, IMPETUS_WHEN_HIT } from '../config/progression';
@@ -15,7 +17,7 @@ import { guardVs, type RegionGuard } from './armor';
 import type { EquipSlot } from './types';
 import { DEFEND_TELEGRAPHED, EXPOSED_MULT, DRAIN_PCT } from '../config/intents';
 import { getMove, type BossPhaseDef, type PatternDef } from './data/intents';
-import { tickPain, addBleed, bleedTick, applyTreatment, damageRegion, damageSpread, healBody, initiativeMult, offenseMult, rollInjury, rollRegion, summaryHp, treatError, REGION_NAME, type Body, type Region } from './anatomy';
+import { resizeBody, tickPain, addBleed, bleedTick, applyTreatment, damageRegion, damageSpread, healBody, initiativeMult, offenseMult, rollInjury, rollRegion, summaryHp, treatError, REGION_NAME, type Body, type Region } from './anatomy';
 
 // ════════════════════════════════════════════════════════════════════
 // Motor de combate por turnos.
@@ -83,6 +85,10 @@ export interface Combatant {
   skipImmune?: number;
   /** Sin lesiones (tutorial): los golpes quitan vida por regiones, pero no abren sangrados ni rompen huesos. */
   noInjuries?: boolean;
+  /** Beneficios de comida y bebida (12/12, solo el jugador): se gastan una vez por ronda; Segundo aliento y Temple, una vez por combate. */
+  foodBuffs?: FoodBuffs;
+  windUsed?: boolean;
+  temperUsed?: boolean;
   /** Necesidades (Fase 5, solo el jugador): se gastan una vez por ronda. `baseMaxMp` es el máximo sin hambre ni sed. */
   needs?: Needs;
   baseMaxMp?: number;
@@ -512,7 +518,10 @@ function unleash(s: CombatState, actor: Combatant, rng: Rng) {
         const guarded = t.defending || hasStatus(t, 'block');
         const r = rollDamage(actor, t, mv.damage!, mv.power!, rng);
         if (r.miss) { s.events.push({ type: 'miss', targetId: t.id }); s.log.push(`${actor.name} usa ${mv.name}, pero ${t.name} lo esquiva.`); continue; }
-        const amount = guarded ? Math.max(1, Math.round(r.amount * DEFEND_TELEGRAPHED)) : r.amount;
+        let amount = guarded ? Math.max(1, Math.round(r.amount * DEFEND_TELEGRAPHED)) : r.amount;
+        // Temple (Hidromiel del Bastión, 12/12): el primer golpe anunciado del combate hace la mitad, sin bajar de la Guardia
+        const temper = !t.temperUsed ? buffFx(t.foodBuffs).temper : undefined;
+        if (temper) { t.temperUsed = true; amount = Math.max(1, Math.min(amount, Math.round(r.amount * temper))); s.log.push(`Temple: ${t.name} encaja el golpe con aplomo.`); }
         s.log.push(`${actor.name} usa ${mv.name}${targets.length > 1 || (mv.hits ?? 1) > 1 ? ` contra ${t.name}` : ''}: ${amount} de daño${guarded ? ' (en guardia)' : ''}${r.crit ? ' ¡CRÍTICO!' : ''}.`);
         dealDamage(s, t, amount, r.crit, 'hit', { rng, kind: mv.damage, fx: 'smash', by: actor, region: it.region && t.id === chosen.id ? it.region : undefined, noInjury: guarded });
       }
@@ -770,9 +779,25 @@ function executeAction(s: CombatState, actor: Combatant, action: CombatAction, r
         // Comer o beber en combate (bloque 1, fase 8): gasta el turno, como una poción. Los platos, solo en el Bastión.
         if (def.use.dish) throw new Error('Este plato se come en el Bastión, antes de bajar.');
         if (!actor.needs) throw new Error('Objeto no utilizable');
-        const fed = feed(actor.needs, { sat: def.use.sat, hyd: def.use.hyd, rest: def.use.rest });
+        const buff = hasBuff(def.id);
+        const fed = feed(actor.needs, { sat: def.use.sat, hyd: def.use.hyd, rest: def.use.rest }) ?? (buff ? actor.needs : null);
         if (!fed) throw new Error(def.use.hyd ? 'No tienes sed.' : 'No tienes hambre.');
         actor.needs = fed;
+        // Con beneficio (12/12): empieza o reemplaza el de su ranura; sus atributos cuentan desde ya
+        if (buff) {
+          const old = actor.foodBuffs?.[slotOf(def.id)]?.itemId;
+          actor.foodBuffs = startBuff(actor.foodBuffs, def.id);
+          const nf = fxOf(def.id);
+          const of = old ? fxOf(old) : {};
+          for (const k of ['atk', 'def', 'spd'] as const) actor.stats[k] += (nf[k] ?? 0) - (of[k] ?? 0);
+          const dHp = (nf.maxHp ?? 0) - (of.maxHp ?? 0);
+          if (dHp && actor.body) {
+            actor.stats.maxHp += dHp;
+            actor.body = resizeBody(actor.body, actor.stats.maxHp);
+            actor.hp = summaryHp(actor.body);
+          }
+          s.log.push(`${old ? `Reemplaza ${itemDef(old).name.toLowerCase()}. ` : ''}${buffText(def.id)}.`);
+        }
         s.events.push({ type: 'action', actorId: actor.id, label: def.name, fx: 'item' });
         s.events.push({ type: 'itemUsed', actorId: actor.id, itemId: def.id });
         s.log.push(`${actor.name} ${def.use.hyd && !def.use.sat ? 'bebe' : 'come'}: ${def.name.toLowerCase()}.`);
@@ -867,6 +892,13 @@ export function tickCooldowns(c: Combatant, used?: string) {
 function checkOutcome(s: CombatState) {
   if (s.outcome) return;
   const player = s.combatants.find((c) => c.control === 'player');
+  // Segundo aliento (Festín de Garth, 12/12): una vez por combate, al bajar del umbral
+  const wind = player && !player.windUsed ? buffFx(player.foodBuffs).secondWind : undefined;
+  if (player && wind && alive(player) && player.hp <= player.stats.maxHp * wind.below) {
+    player.windUsed = true;
+    const real = heal(s, player, wind.heal);
+    s.log.push(`Segundo aliento: ${player.name} recupera ${real} de vida.`);
+  }
   const sideBAlive = s.combatants.some((c) => c.side === 'B' && alive(c));
   const sideAAlive = s.combatants.some((c) => c.side === 'A' && alive(c));
   if (player && !alive(player)) s.outcome = 'defeat';
@@ -914,7 +946,16 @@ function startRound(s: CombatState) {
       if (was && !c.body.painFree) s.log.push(`El analgésico deja de hacer efecto en ${c.name}.`);
       if (c.needs) tickCombatNeeds(s, c);
       if (!alive(c)) continue;
-      const r = bleedTick(c.body!);
+      const cut = buffFx(c.foodBuffs).bleedCut ?? 0;
+      if (c.foodBuffs) {
+        // La duración baja una ronda; lo que acaba en combate sigue sumando a los atributos hasta el final del combate
+        const fb = tickBuffs(c.foodBuffs, true);
+        c.foodBuffs = fb.buffs;
+        if (fb.heal > 0) heal(s, c, fb.heal);
+        if (fb.mp > 0 && c.mp < c.stats.maxMp) c.mp = Math.min(c.stats.maxMp, c.mp + fb.mp);
+        for (const id of fb.ended) s.log.push(`Se acaba el efecto de ${itemDef(id).name.toLowerCase()}.`);
+      }
+      const r = bleedTick(c.body!, 1 - cut);
       if (!r.bleeding.length) continue;
       c.body = r.body;
       c.hp = summaryHp(c.body);

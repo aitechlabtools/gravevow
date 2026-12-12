@@ -1,5 +1,6 @@
 // Estado interno compartido por store.ts y sus acciones de expedición y combate.
 // La interfaz importa siempre desde store.ts.
+import { expStats } from '../../core/foodBuffs';
 import { emptyTutorials, type TutorialsSave } from '../../core/tutorials';
 import { g, setTextSex } from '../../core/gender';
 import { newClock, type GameClock } from '../../core/clock';
@@ -12,10 +13,9 @@ import { backupStatus, type BackupStatus } from '../../core/backup';
 import { applyProfile, type SaveData } from '../../core/save';
 import { type ExpeditionState, type ExpeditionSummary } from '../../core/expedition';
 import { carryBlock, loadOf, type Load } from '../../core/carry';
-import { addToGrid, emptyGrid, LAYOUTS, type Containers } from '../../core/inventory';
+import { addToGrid, emptyGrid, LAYOUTS, type Containers, type Loc } from '../../core/inventory';
 import { type StashPage } from '../../core/stashPages';
 import { earnGoldSafe, syncGold } from '../../core/wallet';
-import { computeStats } from '../../core/stats';
 import { type CombatState } from '../../core/combat';
 import { type VendorId } from '../../core/data/vendors';
 import { areaDef, zoneEnemyLevel, type SubzoneId } from '../../core/data/zones';
@@ -123,6 +123,8 @@ export interface GameState {
   summary: ExpeditionSummary | null;
   combat: CombatSession | null;
   modal: Modal;
+  /** Confirmación de reemplazo de un beneficio de comida o bebida (12/12). */
+  buffConfirm: { loc: Loc; itemId: string } | null;
   toasts: Toast[];
   rival: RivalState;
   rivalLine: string | null;
@@ -180,6 +182,7 @@ export const initial: GameState = {
   tutorial: null,
   combat: null,
   modal: null,
+  buffConfirm: null,
   suspended: false,
   clock: newClock(),
   toasts: [],
@@ -357,7 +360,7 @@ export function applyContainers(c: Containers, lootId?: string): boolean {
     if (!s.profile) return {};
     const patch: Partial<GameState> = {};
     if (s.screen === 'dungeon' && s.expedition) {
-      const stats = computeStats(s.profile.character.classId, s.profile.character.level, c.equipment);
+      const stats = expStats(s.profile.character.classId, s.profile.character.level, { equipment: c.equipment, foodBuffs: s.expedition.foodBuffs });
       // La anatomía se ajusta a la nueva vida máxima conservando la parte de cada región
       const body = resizeBody(s.expedition.body, stats.maxHp);
       patch.expedition = { ...s.expedition, backpack: c.backpack, pocket: c.pocket, equipment: c.equipment, body, hp: summaryHp(body), mp: Math.min(s.expedition.mp, stats.maxMp) };

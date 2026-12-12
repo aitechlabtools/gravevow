@@ -200,6 +200,11 @@ html.is-dragging body { touch-action: none; overscroll-behavior: none; }
   background:rgba(20,18,26,.75);border:2px solid rgba(255,255,255,.2);color:#d9d3c1;touch-action:manipulation}
 .touch-btn:disabled{opacity:.45}
 .touch-btn.is-idle{opacity:.5;border-style:dashed}
+/* Beneficios de comida y bebida (12/12): borde del color de la rareza; en el último 20 %, late despacio */
+.touch-btn.buff-ring{border-color:var(--ring);overflow:visible}
+.touch-btn.buff-ring.is-ending{animation:buff-ending 2s ease-in-out infinite}
+@keyframes buff-ending{0%,100%{opacity:1}50%{opacity:.6}}
+@media (prefers-reduced-motion:reduce){.touch-btn.buff-ring.is-ending{animation:none;opacity:.8}}
 /* Táctil: sin zoom por doble toque, sin el recuadro azul al tocar y sin el menú de «mantener pulsado» del sistema. */
 html{-webkit-tap-highlight-color:transparent}
 .is-touch body{touch-action:manipulation;overscroll-behavior:none}
@@ -3134,3 +3139,8 @@ div:has(> .ruin){display:flex;flex-direction:column;min-height:0}
    el desplazamiento de 6 px más el redimensionado de las casillas en los primeros cuadros se veía como un «zoom» raro */
 [data-modal].fade-in{animation:fadeOnly .16s ease-out both}
 @keyframes fadeOnly{from{opacity:0}to{opacity:1}}
+/* 12/12 · Beneficios de comida y bebida en Estado: tarjetas junto a las necesidades. En escritorio y tableta, en la misma fila (la columna tiene alto fijo) */
+.estado-buff{border-width:1px}
+.dun-win:not(.is-phone) .dstatus-left .estado-need-row{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.dun-win:not(.is-phone) .dstatus-left .estado-need{min-width:0}
+.dun-win:not(.is-phone) .dstatus-left .estado-buff .text-sm{font-size:.8rem}

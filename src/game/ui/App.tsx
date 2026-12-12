@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { BuffConfirm } from './FoodBuffRings';
 import { DragLayer } from './pointerDrag';
 import { getState } from '../state/store';
 import { RotateNotice } from '../../shared/RotateNotice';
@@ -61,6 +62,7 @@ export function App() {
       {screen === 'dungeon' && <DungeonScreen />}
       {screen === 'summary' && <SummaryScreen />}
       <Toasts />
+      <BuffConfirm />
       <MiniTutorialLayer />
       <DragLayer />
       <RotateNotice onChange={actions.setSuspended} />

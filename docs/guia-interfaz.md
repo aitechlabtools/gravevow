@@ -392,3 +392,10 @@ Todo a la vista, sin pestañas (`screens/Personaje.tsx`). Escritorio 22/44/34 y 
 - **Llaves:** misma caña; cabeza y dientes propios. **Mochilas:** se distinguen por hebillas y petate.
 - **Planos:** no se dibujan. Su icono es `bp:<icono del resultado>` (o `bpg:` si es legendario) y `drawBlueprint` en `shared/art.ts` pinta la hoja con la silueta del objeto que fabrica. Un plano nuevo solo necesita ese campo.
 - Regla general: un objeto nuevo lleva su propia clave de icono (igual a su id) y una forma que no exista ya. (propuestas en `mockups/sprites-unicos/`). Planos: pergamino con la miniatura de lo que fabrican, compuesto por código.
+
+## Beneficios de comida y bebida en la mazmorra (12/12)
+- Círculos a la izquierda del botón de pociones, del mismo tamaño (64 px en escritorio, `TOUCH_CFG.potionBtn` en táctil): la comida junto a la poción y la bebida a su izquierda. Sin beneficios no ocupan sitio.
+- Icono en el centro y anillo de píxeles a ×2 que se vacía como un reloj, del color de la rareza. En el último 20 %, tono más bajo y latido lento (2 s; sin animación con «reducir movimiento»).
+- Al pasar el ratón o tocar: panel con nombre, beneficio y pulsos que quedan; en táctil se cierra tocando fuera.
+- Fichas de objeto: «Durante N pulsos: …» y la ranura. En Estado de la mazmorra, una tarjeta más por beneficio junto a vida, saciedad, hidratación y descanso.
+- Regla visual de los alimentos con beneficio: las de la fase 1 (comida sin cristal; bebida en recipiente opaco).

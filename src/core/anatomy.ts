@@ -229,10 +229,11 @@ export function rollInjury(b: Body, region: Region, crit: boolean, rng: Rng, mod
  * conjunto no pasa del 3 %: si lo supera, cada herida se reduce en proporción. Los decimales se guardan
  * en cada región. Cada herida daña su región (con la regla de exceso si está inutilizada).
  */
-export function bleedTick(b: Body): { body: Body; dealt: number; dead: boolean; bleeding: Region[] } {
+/** `mult`: parte del daño que se sufre (la comida y la bebida pueden recortarlo, 12/12). */
+export function bleedTick(b: Body, mult = 1): { body: Body; dealt: number; dead: boolean; bleeding: Region[] } {
   const bleeding = REGIONS.filter((r) => b.parts[r].bleed > 0);
   if (!bleeding.length || isDead(b)) return { body: b, dealt: 0, dead: isDead(b), bleeding: [] };
-  const per = (r: Region) => b.total * (b.parts[r].bleed === 2 ? ANATOMY.bleedHeavy : ANATOMY.bleedLight);
+  const per = (r: Region) => b.total * (b.parts[r].bleed === 2 ? ANATOMY.bleedHeavy : ANATOMY.bleedLight) * mult;
   const sum = bleeding.reduce((n, r) => n + per(r), 0);
   const k = Math.min(1, (b.total * ANATOMY.bleedCap) / sum);
   let cur = cloneBody(b);

@@ -1,4 +1,5 @@
 // Acciones de la expedición: entrar, tutorial, reloj, trampas, vetas, cofres, botín y errantes.
+import { expStats } from '../../core/foodBuffs';
 import { dropRun } from './run';
 import type { Grid, ItemStack, Profile } from '../../core/types';
 import { RARITY_ORDER, rollStacks } from '../../core/data/rarity';
@@ -7,7 +8,6 @@ import { startExpedition, endExpedition, timeLeft, visitedSubzones, type EndReas
 import { addManyToGrid, addToGrid, countItem, lootGrid, fitLoot, addToLoot, removeItem, cloneGrid, removeAt, isCover, splitStack, LAYOUTS } from '../../core/inventory';
 import { coins as coinsStack, gridGold, isCoins } from '../../core/gold';
 import { earnGoldSafe, stackGoldValue } from '../../core/wallet';
-import { computeStats } from '../../core/stats';
 import { chestType } from '../../core/data/chests';
 import { defaultSubzone, subzoneLock, ZONES, type SubzoneId, type ZoneId } from '../../core/data/zones';
 import { getSubzone, isSubzoneId, subzonesOf } from '../../core/data/subzones';
@@ -128,7 +128,7 @@ export const expeditionActions = {
     const t = s.tutorial;
     if (!t || !s.profile || !s.expedition) return;
     if (reason !== 'extracted') {
-      const max = computeStats(s.profile.character.classId, s.profile.character.level, s.expedition.equipment);
+      const max = expStats(s.profile.character.classId, s.profile.character.level, s.expedition);
       const [x, y] = tutorialRoomCenter(TUTORIAL_STEPS[t.step]?.checkpoint ?? 0);
       set({ combat: null, modal: null, expedition: { ...s.expedition, hp: max.maxHp, mp: max.maxMp } });
       bus.emit('tutorial-revive', { x, y });
@@ -252,7 +252,7 @@ export const expeditionActions = {
     }
     // Reloj de juego: en pausa con un menú abierto, el juego suspendido, el resumen o la pestaña oculta
     const hidden = typeof document !== 'undefined' && document.hidden;
-    const paused = s.screen !== 'dungeon' || !s.expedition || !!s.modal || s.suspended || !!s.summary || hidden;
+    const paused = s.screen !== 'dungeon' || !s.expedition || !!s.modal || !!s.buffConfirm || s.suspended || !!s.summary || hidden;
     const { clock } = advanceClock(s.clock, now, paused);
     set(clock === s.clock ? { now } : { now, clock });
     // Sangrado y cirugía: un pulso médico cada 6 s de exploración activa (en combate cuenta cada ronda)
@@ -341,7 +341,7 @@ export const expeditionActions = {
     const pact = getPact(pactId);
     if (!e || !pact) return false;
     if (e.pact) { toast(`Ya tienes un pacto: ${getPact(e.pact)?.name ?? 'otro'}. Solo cabe uno por incursión.`, 'danger'); sfx('error'); return false; }
-    const stats = computeStats(state.profile!.character.classId, state.profile!.character.level, e.equipment);
+    const stats = expStats(state.profile!.character.classId, state.profile!.character.level, e);
     const max = effectiveMaxMp(stats.maxMp, needsOf(e.needs), pact.mpLoss);
     set({ expedition: { ...e, pact: pactId, mp: Math.min(e.mp, max) } });
     sfx('portal');
@@ -771,7 +771,7 @@ export const expeditionActions = {
   checkBetrayal(nearPortal: boolean, richChest = false) {
     const s = state;
     if (!s.expedition || !s.profile || s.combat || s.modal || !s.dungeon || s.tutorial) return;
-    const stats = computeStats(s.profile.character.classId, s.profile.character.level, s.expedition.equipment);
+    const stats = expStats(s.profile.character.classId, s.profile.character.level, s.expedition);
     const rng = makeRng(randomSeed());
     const r = evaluateBetrayal(s.rival, { now: Date.now(), playerHpPct: s.expedition.hp / stats.maxHp, nearPortal, richChest, zone: s.dungeon.zone ?? 'mazmorra' }, rng);
     if (r.action === 'none') return;
