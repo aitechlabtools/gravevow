@@ -360,7 +360,7 @@ function EXPEDITION_MINIS(): MiniTutorial[] {
     { id: 'exp.need-low', topic: 'cuerpo', trigger: 'exp:need-low', steps: [
       { text: 'Tienes **hambre**, **sed** o **sueño**. Cada barra baja te recorta el Ímpetu o el Maná.', target: 'hud-needs' },
       { text: 'Abre la mochila, elige la comida o la bebida y pulsa **Comer** o **Beber** (o doble clic). A cero, el hambre y la sed te hieren el tórax.', touch: 'Abre la mochila, toca dos veces la comida o la bebida y pulsa **Comer** o **Beber**. A cero, el hambre y la sed te hieren el tórax.', target: 'btn-inventory' },
-      { text: 'La comida y la bebida **elaboradas** (de verde para arriba) dan además un **beneficio** temporal: lo verás en un círculo junto a la poción, que se vacía como un reloj.' },
+      { text: 'La comida y la bebida **elaboradas** (de verde para arriba) dan además un **beneficio** temporal: lo verás en un círculo a la derecha de tu ficha, que se vacía como un reloj.' },
     ] },
     { id: 'exp.merc-triangle', topic: 'combate', trigger: 'exp:merc-triangle', overModal: true, steps: [
       { text: 'Fíjate en el **triangulito** sobre su cabeza. **Verde**: de fiar. **Naranja**: dudoso. **Rojo**: te la jugará en cuanto pueda. Cambia de color: sube si no repartes o si cae malherido, y baja si le das su parte.', target: 'risk-badge' },

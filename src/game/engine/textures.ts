@@ -62,6 +62,7 @@ export function registerTextures(scene: Phaser.Scene, subzone?: string) {
   add('ally_neutral', Art.drawRiskArrow(PAL.gold2));
   // 09/12: enemigo muy fuerte para ti (core/danger.ts)
   add('skull_red', Art.drawDangerSkull('#e0283b'));
+  add('quest_mark', Art.drawQuestMark());
   add('tut_arrow', Art.drawTutorialArrow());
   add('bag', Art.drawBag());
   add('chains', Art.drawChains());

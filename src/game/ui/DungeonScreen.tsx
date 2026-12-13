@@ -1,5 +1,6 @@
 import { DeskSheet } from './DeskSheet';
-import { FoodBuffRings } from './FoodBuffRings';
+import { BuffRow } from './FoodBuffRings';
+import { QuestTracker } from './QuestTracker';
 import { expStats } from '../../core/foodBuffs';
 import { NeedsAlert, nextText } from './NeedsBars';
 import { BodyMap, StatusNeeds } from './EstadoParts';
@@ -43,7 +44,6 @@ import { TutorialGuide } from './TutorialGuide';
 import { ExpeditionMinis } from './ExpeditionMinis';
 import { RISK_TIER, SHARE_FAIR_RATIO, GRIZK_REP, type RiskLevel, type RiskTier } from '../../config/wanderers';
 import { riskTier, shareVerdict } from '../../core/social';
-import { pinnedQuests, questDef, questProgress } from '../../core/quests';
 import { planPayment } from '../../core/share';
 import { useLayout } from '../../config/ui';
 import { SORT_ICON } from './kit/tabIcons';
@@ -162,8 +162,10 @@ function Hud() {
       <HudClock variant={variant} />
       <div className="absolute z-10 flex flex-col items-end gap-2" style={variant === 'desktop' ? { right: 12, top: 12 } : { right: safe('right', TOUCH_CFG.edge[size]), top: safe('top', TOUCH_CFG.edge[size]) }}>
         <HudButtons variant={variant} />
+        <QuestTracker variant={variant} />
         {variant === 'phone' && <PhoneRight />}
       </div>
+      <BesideHero><BuffRow size={variant === 'phone' ? 40 : 44} vertical={variant === 'desktop'} /></BesideHero>
       {/* Aliado y misiones fijadas: debajo de la ficha del héroe, del mismo ancho */}
       {variant !== 'phone' && <UnderHero><Companions width="w-full" /></UnderHero>}
 
@@ -185,22 +187,17 @@ function Hud() {
   );
 }
 
-/** Misiones fijadas: recordatorio con el progreso (las bajas de esta bajada ya cuentan; se apuntan al salir). */
-function PinnedQuestsHud({ width }: { width: string }) {
-  const profile = useGame((s) => s.profile);
-  const kills = useGame((s) => s.expedition?.kills);
-  if (!profile) return null;
-  const pins = pinnedQuests(profile);
-  if (!pins.length) return null;
-  return (
-    <div className={`panel p-2 ${width} border-gold`} data-testid="hud-pinned">
-      {pins.map((p) => {
-        const q = questDef(p.id);
-        const live = Math.min(q.count, questProgress(p, profile) + ((q.type === 'kill' || q.type === 'kill_boss') ? kills?.[q.target!] ?? 0 : 0));
-        return <div key={p.id} className="text-sm flex justify-between gap-2"><span className="truncate text-gold">★ {q.name}</span><span className={live >= q.count ? 'text-heal' : 'text-stone-300'}>{live}/{q.count}</span></div>;
-      })}
-    </div>
-  );
+/** Beneficios a la derecha de la ficha, centrados en vertical (en escritorio, uno encima del otro). */
+function BesideHero({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    const fit = () => { const hero = document.querySelector('[data-testid=hud-player]') as HTMLElement | null; if (!hero) return; const r = hero.getBoundingClientRect(), p = el.offsetParent?.getBoundingClientRect() ?? { left: 0, top: 0 };
+      el.style.left = `${r.right - p.left + 8}px`; el.style.top = `${r.top - p.top + (r.height - el.offsetHeight) / 2}px`; };
+    fit(); const ro = new ResizeObserver(fit); const hero = document.querySelector('[data-testid=hud-player]'); if (hero) ro.observe(hero); ro.observe(el); addEventListener('resize', fit);
+    return () => { ro.disconnect(); removeEventListener('resize', fit); };
+  });
+  return <div ref={ref} className="absolute z-10">{children}</div>;
 }
 
 /** Columna pegada debajo de la ficha del héroe (mismo borde izquierdo y ancho). */
@@ -222,7 +219,6 @@ function Companions({ width }: { width: string }) {
   const merc = useGame((s) => s.merc);
   return (
     <>
-      <PinnedQuestsHud width={width} />
       {/* Un solo aliado: errante (con su triángulo) o mercenario (contrato o rescatado) */}
       {rival.disposition === 'allied' && (() => {
         const w = getWanderer(rival.who);
@@ -266,8 +262,7 @@ const DEBUG = typeof window !== 'undefined' && /[?&]debug\b/.test(window.locatio
 function DesktopPotion() {
   const potions = useGame((s) => (s.expedition ? countItem(s.expedition.backpack, 'health_potion') : 0));
   return (
-    <div className="absolute z-10 flex items-end gap-3" style={{ right: 24, bottom: 20 }}>
-      <FoodBuffRings size={64} />
+    <div className="absolute z-10 flex flex-col items-center gap-1" style={{ right: 24, bottom: 20 }}>
       <button className={`touch-btn ${potions ? '' : 'is-idle'}`} style={{ width: 64, height: 64 }} onClick={() => { if (potions) actions.drinkPotion(); }} aria-disabled={!potions} aria-label={`Beber poción (${potions})`} title="Beber poción (Q)" data-testid="btn-potion">
         <ItemIcon itemId="health_potion" size={26} />
         <kbd className="absolute -top-1 -left-1 text-xs bg-black/80 px-1 border border-stone-600 text-stone-300">Q</kbd>
@@ -412,12 +407,11 @@ function HudButtons({ variant }: { variant: HudVariant }) {
   );
 }
 
-/** Móvil, derecha: misiones fijadas y avisos del errante (el aliado va a la izquierda, bajo la tira). */
+/** Móvil, derecha: avisos del errante (el aliado va a la izquierda, bajo la tira). */
 function PhoneRight() {
   const rival = useGame((s) => s.rival);
   return (
     <>
-      <PinnedQuestsHud width="w-40" />
       {rival.disposition === 'hostile' && <div className="panel px-3 py-1 text-sm text-blood border-blood" data-testid="hud-rival-hostile">{getWanderer(rival.who).name.split(' ')[0]} es hostil</div>}
       {rival.disposition === 'fleeing' && <div className="panel px-3 py-1 text-sm text-ember border-blood" data-testid="hud-rival-fleeing">¡{getWanderer(rival.who).name.split(' ')[0]} huye con tu botín!</div>}
     </>
@@ -554,26 +548,10 @@ function LootModal() {
     ]} />
   );
   const phone = layout === 'phone';
-  // «Cogerlo todo» (y «Reparto justo») debajo del botín: 2 casillas de ancho, media de alto
-  const actsRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    // Medido sobre la rejilla (las casillas tapadas por objetos grandes no existen): 2 últimas columnas, 3.ª fila
-    const fit = () => { const el = actsRef.current, gr = document.querySelector('[data-testid=loot-grid] [style*="grid-template-columns"]') ?? document.querySelector('[data-testid=loot-grid] > *');
-      if (!el || !gr) return; const R = gr.getBoundingClientRect(), cs = getComputedStyle(gr), box = el.parentElement!.getBoundingClientRect();
-      // La ventana entra con una animación de escala: se mide en píxeles sin escalar para que el botón no salte
-      const W = (gr as HTMLElement).offsetWidth, sc = W ? R.width / W : 1;
-      const gap = parseFloat(cs.columnGap) || 0, pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
-      const cell = (W - pl - pr - 5 * gap) / 6, H = (gr as HTMLElement).offsetHeight;
-      const h = Math.round(cell * 0.6), bw = 2 * cell + gap, k = el.children.length;
-      el.style.setProperty('--la-w', `${bw}px`); el.style.setProperty('--la-h', `${h}px`); el.style.columnGap = `${gap}px`;
-      el.style.marginLeft = `${(R.left - box.left) / sc + W - pr - k * bw - (k - 1) * gap}px`;
-      const want = Math.max(pt + 2 * (cell + gap) + (cell - h) / 2, H - pb + gap);
-      const mt0 = parseFloat(el.style.marginTop) || 0;
-      el.style.marginTop = `${Math.round(mt0 + want - (el.getBoundingClientRect().top - R.top) / sc)}px`; };
-    fit(); addEventListener('resize', fit); return () => removeEventListener('resize', fit);
-  });
+  // «Coger» (y «Reparto justo»), 13/12: anclado con CSS al fondo de la columna del botín, a la altura de la carga de la mochila.
+  // Antes se colocaba con márgenes calculados en cada render y saltaba cuando la casilla cambiaba de tamaño.
   const acts = (
-    <div ref={actsRef} className="flex gap-2 items-center loot-acts">
+    <div className="flex gap-2 items-center loot-acts">
       <button className="btn btn-gold loot-takeall" onClick={() => actions.takeAll(lid)} data-testid="btn-take-all">Coger</button>
       {share && <button className="btn btn-ally loot-takeall" onClick={() => { actions.fairShare(lid); setSel(null); }} data-testid="btn-fair-share">Reparto justo</button>}
     </div>
@@ -1026,8 +1004,12 @@ function DunFrame({ title, testId, closeId, closeKey, children, top, sheet, cls 
         <button className="btn icon-btn shrink-0 dun-close" style={{ minWidth: 44, minHeight: 44 }} onClick={onClose} aria-label={`Cerrar (${closeKey} o Escape)`} title={`Cerrar · ${closeKey}`} data-testid={closeId}>✕</button></div></div>
   );
   const phone = layout === 'phone';
+  // 13/12: la ventana no se ve hasta que sus medidas se asientan (en el móvil la casilla se calcula en dos pasos);
+  // después entra entera con un fundido. Así nada salta dentro (p. ej. «Coger» en el botín).
+  const [ready, setReady] = useState(false);
+  useLayoutEffect(() => { let a = 0, b = 0; a = requestAnimationFrame(() => { b = requestAnimationFrame(() => setReady(true)); }); return () => { cancelAnimationFrame(a); cancelAnimationFrame(b); }; }, []);
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 fade-in" data-modal onMouseDown={(e) => e.target === e.currentTarget && onClose()} data-testid={testId} role="dialog" aria-label={title}>
+    <div className={`absolute inset-0 z-50 flex items-center justify-center bg-black/70 ${ready ? 'fade-in' : 'dun-wait'}`} data-modal data-ready={ready || undefined} onMouseDown={(e) => e.target === e.currentTarget && onClose()} data-testid={testId} role="dialog" aria-label={title}>
       <div className={`panel panel-gold dun-win ${phone ? 'is-phone' : ''} ${cls}`}>{head}<div className="dun-grid">{children}</div></div>{sheet}
     </div>
   );

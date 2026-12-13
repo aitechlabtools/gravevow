@@ -18,6 +18,7 @@ import { loadOfMemo } from '../../core/carry';
 import { registerTextures, registerHeroTextures } from './textures';
 import { lookSignature } from '../../shared/gearLook';
 import { actions, getState, subscribe, toast, tutorialFrozen } from '../state/store';
+import { questTargets } from '../../core/questMarks';
 import { bus } from '../state/bus';
 import { sfx } from '../audio';
 import { getPact, pactPrice } from '../../core/data/altars';
@@ -49,6 +50,8 @@ interface Mob {
   sprite: Phaser.GameObjects.Image;
   shadow: Phaser.GameObjects.Image;
   marker?: Phaser.GameObjects.Image;
+  /** «!» dorado: cuenta para una misión activa. */
+  qmark?: Phaser.GameObjects.Image;
   x: number;
   y: number;
   tex: string;
@@ -245,7 +248,7 @@ export class DungeonScene extends Phaser.Scene {
   applyWorld(w: RunWorld) {
     this.player.x = w.pos[0];
     this.player.y = w.pos[1];
-    for (const e of this.enemies) if (w.dead.includes(e.id)) { e.dead = true; e.sprite.destroy(); e.shadow.destroy(); e.marker?.destroy(); e.marker = undefined; }
+    for (const e of this.enemies) if (w.dead.includes(e.id)) { e.dead = true; e.sprite.destroy(); e.shadow.destroy(); e.marker?.destroy(); e.marker = undefined; e.qmark?.destroy(); e.qmark = undefined; }
     for (const d of this.doors.values()) if (w.doors.includes(d.id)) this.openDoor(d, true);
     for (const t of this.traps) { const st = w.traps[t.id]; if (st) { t.state = st; t.img.setTexture('trap_spent'); } }
     const seen = new Set(w.explored ? w.explored.split(';') : []);
@@ -511,6 +514,7 @@ export class DungeonScene extends Phaser.Scene {
       m.sprite.setVisible(visible).setTint((c << 16) | (c << 8) | c);
       m.shadow.setVisible(visible);
       m.marker?.setVisible(visible);
+      m.qmark?.setVisible(visible);
     };
     this.enemies.filter((e) => !e.dead).forEach(mobVis);
     if (this.rival && !this.rival.gone) {
@@ -565,6 +569,7 @@ export class DungeonScene extends Phaser.Scene {
     // 11/12: el triángulo de los aliados (pequeño, hacia abajo) va 3 px más arriba, separado de la cabeza
     const ally = m.marker?.texture.key.startsWith('ally_');
     m.marker?.setPosition(p.x, p.y - 26 * m.scale - m.lift - (ally ? 3 : 0)).setDepth(99980);
+    m.qmark?.setPosition(p.x, p.y - 26 * m.scale - m.lift - (m.marker ? 14 : 2)).setDepth(99981);
     const flyer = m.tex in FLYER_SPECS;
     if (m.moving || flyer) m.animT += dt * (flyer ? 9 : 7);
     else m.animT = 0;
@@ -591,10 +596,38 @@ export class DungeonScene extends Phaser.Scene {
     else if (!deadly && e.marker) { e.marker.destroy(); e.marker = undefined; }
   }
 
+  /** 13/12 (g295): «!» dorado sobre lo que cuenta para una misión activa sin cumplir (fijada: entero; sin fijar: a medias). */
+  private questT = 0;
+  objMarks = new Map<string, Phaser.GameObjects.Image>();
+  refreshQuestMarks(dt: number) {
+    this.questT -= dt;
+    if (this.questT > 0) return;
+    this.questT = 0.5;
+    const t = questTargets(getState());
+    const want = (pinned: boolean | undefined) => pinned === undefined ? 0 : pinned ? 1 : 0.5;
+    for (const e of this.enemies) {
+      const a = e.dead ? 0 : want(t.enemies.get(e.enemyId));
+      if (a && !e.qmark) { e.qmark = this.add.image(0, 0, 'quest_mark').setDepth(99981).setVisible(e.sprite.visible); this.placeMob(e, 0); }
+      else if (!a && e.qmark) { e.qmark.destroy(); e.qmark = undefined; }
+      e.qmark?.setAlpha(a);
+    }
+    const objs: { id: string; img: Phaser.GameObjects.Image; a: number }[] = [
+      ...this.chests.map((c) => ({ id: c.id, img: c.img, a: c.opened ? 0 : want(t.chests.get(c.table) ?? t.chests.get(c.table.split(':').pop()!)) })),
+      ...this.veins.map((v) => ({ id: v.id, img: v.img, a: v.spent ? 0 : want(t.veins) })),
+    ];
+    for (const o of objs) {
+      let mk = this.objMarks.get(o.id);
+      if (o.a && !mk) { mk = this.add.image(o.img.x, o.img.y - o.img.displayHeight * 0.85 - 6, 'quest_mark').setDepth(99981); this.objMarks.set(o.id, mk); }
+      else if (!o.a && mk) { mk.destroy(); this.objMarks.delete(o.id); mk = undefined; }
+      mk?.setAlpha(o.a).setVisible(o.img.visible);
+    }
+  }
+
   update(time: number, deltaMs: number) {
     const dt = Math.min(0.1, deltaMs / 1000);
     const paused = this.paused();
     if (!paused) this.refreshDanger(dt);
+    this.refreshQuestMarks(dt);
 
     if (!paused) {
       // Tutorial: quieto hasta cumplir el paso (inventario, curarse)

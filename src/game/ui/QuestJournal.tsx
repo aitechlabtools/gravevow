@@ -298,6 +298,7 @@ function DeskDetail({ p, board, block }: { p: QuestProgress; board: boolean; blo
           : <>
             <div className="flex gap-2">
                 {done && <ClaimButton q={q} done className="flex-1" />}
+                <button className={`btn font-display px-4 ${p.pinned ? 'btn-gold' : ''}`} style={{ minHeight: 48 }} onClick={() => actions.togglePinQuest(q.id)} aria-pressed={!!p.pinned} title="Se recuerda en Jugar y en la mazmorra" data-testid={`pin-${q.id}`}>{p.pinned ? '★ Fijada' : '☆ Fijar'}</button>
                 <button className="btn qx-danger flex-1 font-display uppercase tracking-[0.08em]" style={{ minHeight: 48 }} onClick={() => setConfirm(true)} data-testid={`abandon-${q.id}`}>Abandonar misión</button>
               </div>
             {confirm && (

@@ -95,3 +95,6 @@ Ingredientes nuevos (botín):
 - `src/shared/art.ts`: 14 sprites nuevos (11 alimentos y 3 ingredientes), con las reglas de la fase 1.
 - `src/core/data/tutorials.ts`: añadir una línea sobre los beneficios en el mini tutorial de comida y bebida o en el de Garth.
 - Pruebas: ranuras, reemplazo, duración en pausa y en combate, tope de saciedad y pérdida al salir.
+
+## 13/12 · Posición y aspecto definitivos
+Los círculos se mueven bajo la ficha del héroe (antes del aliado y las misiones), sin fondo ni contorno de botón: anillo con borde de 1 píxel e icono a ×2 centrado. El panel se abre hacia abajo. Detalles en `docs/guia-interfaz.md`.

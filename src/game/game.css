@@ -201,10 +201,11 @@ html.is-dragging body { touch-action: none; overscroll-behavior: none; }
 .touch-btn:disabled{opacity:.45}
 .touch-btn.is-idle{opacity:.5;border-style:dashed}
 /* Beneficios de comida y bebida (12/12): borde del color de la rareza; en el último 20 %, late despacio */
-.touch-btn.buff-ring{border-color:var(--ring);overflow:visible}
-.touch-btn.buff-ring.is-ending{animation:buff-ending 2s ease-in-out infinite}
+.buff-ring{position:relative;display:block;background:none;border:0;padding:0;touch-action:manipulation;cursor:pointer}
+.buff-ring:focus-visible{outline:2px solid #e8b33a;outline-offset:2px;border-radius:9999px}
+.buff-ring.is-ending{animation:buff-ending 2s ease-in-out infinite}
 @keyframes buff-ending{0%,100%{opacity:1}50%{opacity:.6}}
-@media (prefers-reduced-motion:reduce){.touch-btn.buff-ring.is-ending{animation:none;opacity:.8}}
+@media (prefers-reduced-motion:reduce){.buff-ring.is-ending{animation:none;opacity:.8}}
 /* Táctil: sin zoom por doble toque, sin el recuadro azul al tocar y sin el menú de «mantener pulsado» del sistema. */
 html{-webkit-tap-highlight-color:transparent}
 .is-touch body{touch-action:manipulation;overscroll-behavior:none}
@@ -2076,7 +2077,6 @@ div.hb-acard{cursor:default}
 /* 01/12: «Cogerlo todo» bajo el botín: 2 casillas de ancho y media de alto */
 .dun-loot .loot-acts{gap:0}
 .dun-loot .loot-acts .loot-takeall{width:calc(2 * var(--dun-slot,56px) + var(--loot-gap,4px));height:calc(var(--dun-slot,56px) / 2);min-height:0;padding:0 4px;font-size:13px;white-space:nowrap;display:flex;align-items:center;justify-content:center}
-.dun-loot .loot-acts .loot-takeall{width:var(--la-w);height:var(--la-h)}
 .dun-loot .loot-acts .loot-takeall{font-size:17px;letter-spacing:.02em}.is-phone .dun-loot .loot-acts .loot-takeall,.dun-win.is-phone .loot-takeall{font-size:14px}
 .dun-loot .loot-acts,.dun-loot .loot-acts .loot-takeall{transition:none}
 /* 02/12: bolsillo del Alijo sin contorno; casillas pegadas a la derecha, alineadas con la mochila */
@@ -3144,3 +3144,26 @@ div:has(> .ruin){display:flex;flex-direction:column;min-height:0}
 .dun-win:not(.is-phone) .dstatus-left .estado-need-row{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .dun-win:not(.is-phone) .dstatus-left .estado-need{min-width:0}
 .dun-win:not(.is-phone) .dstatus-left .estado-buff .text-sm{font-size:.8rem}
+
+/* 13/12 · Botín: «Coger» anclado al fondo de la columna del contenedor (alineado con la carga de la mochila), sin JavaScript.
+   La columna se estira a la altura de la fila; el botón ocupa dos casillas de ancho a la derecha y 44 px de alto como mínimo. */
+.dun-win.dun-loot .loot-left-col{align-self:stretch}
+.dun-win.dun-loot .loot-acts{margin-top:auto;align-self:flex-end;justify-content:flex-end}
+.dun-loot .loot-acts .loot-takeall{height:max(44px, calc(var(--dun-slot,56px) * .6));min-height:44px}
+.dun-loot .loot-acts .loot-takeall + .loot-takeall{margin-left:var(--loot-gap,4px)}
+/* La ventana espera oculta a que sus medidas se asienten (dos fotogramas) y entra entera */
+.dun-wait{visibility:hidden}
+@media (prefers-reduced-motion:reduce){[data-modal].fade-in{animation:none}}
+/* Misiones fijadas en partida (13/12, g295): arriba a la derecha, bajo los botones de menú */
+.qt-line{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;padding:4px 8px;text-align:left;font-size:14px;line-height:1.15;cursor:pointer}
+.qt-line.is-done{border-color:#5fd19a}
+.qt-obj{width:28px;height:28px;display:flex;align-items:center;justify-content:center;flex-shrink:0;line-height:0}
+.qt-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qt-count{flex-shrink:0;font-family:var(--font-display,inherit);font-size:15px}
+.qt-more{min-height:44px;min-width:44px;padding:0 12px;font-size:14px;color:#e8b33a}
+.qt-flash{animation:qt-flash .7s steps(4,end)}
+.qt-flash .qt-count{animation:qt-pop .7s steps(4,end)}
+@keyframes qt-flash{0%,50%{background:#3a2c10;border-color:#e8b33a}100%{}}
+@keyframes qt-pop{0%,50%{color:#f8dc7a;transform:scale(1.25)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.qt-flash,.qt-flash .qt-count{animation:none}}
+.qt-star{flex-shrink:0;font-size:15px;line-height:1}

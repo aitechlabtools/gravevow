@@ -2049,6 +2049,15 @@ export function drawDangerSkull(color: string): Canvas {
   return p.c;
 }
 
+/** 13/12 (g295): marcador de objetivo de misión, un «!» dorado con contorno (5×9 + borde). */
+export function drawQuestMark(): Canvas {
+  const rows = ['xxx', 'xxy', 'xxy', 'xxy', 'xyy', '.y.', '...', 'xxy', 'xyy'];
+  const p = new Pix(5, 11);
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') p.px(x + 1, y + 1, ch === 'x' ? '#f8dc7a' : '#e8b33a'); }));
+  p.outline();
+  return p.c;
+}
+
 /** La calavera de peligro como imagen (fichas del combate). */
 export function dangerSkullUrl(scale = 2): string {
   return cachedUrl('danger-skull', () => drawDangerSkull('#e0283b'), scale);

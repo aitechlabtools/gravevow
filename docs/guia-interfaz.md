@@ -393,9 +393,24 @@ Todo a la vista, sin pestañas (`screens/Personaje.tsx`). Escritorio 22/44/34 y 
 - **Planos:** no se dibujan. Su icono es `bp:<icono del resultado>` (o `bpg:` si es legendario) y `drawBlueprint` en `shared/art.ts` pinta la hoja con la silueta del objeto que fabrica. Un plano nuevo solo necesita ese campo.
 - Regla general: un objeto nuevo lleva su propia clave de icono (igual a su id) y una forma que no exista ya. (propuestas en `mockups/sprites-unicos/`). Planos: pergamino con la miniatura de lo que fabrican, compuesto por código.
 
+## Misiones fijadas en la mazmorra (13/12, g295)
+- `QuestTracker` (ui/QuestTracker.tsx): arriba a la derecha, bajo la fila de botones de menú y alineado con su borde derecho, en escritorio, tableta y móvil. Ya no va en `UnderHero` ni en `PhoneRight`.
+- Cada misión: ★ dorada · dibujo del objetivo (el de la lista de Misiones, escala entera, caja de 28 px) · «Acción: objetivo» (Matar, Derrotar, Conseguir, Abrir, Picar, Salir) · progreso. Línea de 44 px, texto 14 px; el texto se corta con «…», el progreso nunca. Anchos 300 / 280 / 232.
+- Progreso en vivo: bajas, cofres abiertos y vetas picadas de esta bajada (`liveProgress`). Al subir: destello dorado del borde y el número crece (sin animación con reducir movimiento). Al cumplir: «✓ Misión completada» en verde 3,5 s; luego qué falta («Sal y cóbrala con Garth», «Sal y entrégalo a Grizk»).
+- Al tocar (o pasar el ratón): panel con título, descripción, pista de dónde está, recompensas y quién la encarga; hacia abajo, alineado a la derecha; en táctil se cierra tocando fuera.
+- Varias: ordenadas por la más cercana a completarse (empate: la última fijada). Móvil 1, tableta 3, escritorio 4; el resto tras «+N» (despliega hacia abajo; «Ver menos»).
+- Mapa: «!» dorado (`quest_mark`) sobre criaturas, cofres y vetas que cuentan para una misión activa sin cumplir; opaco si está fijada, a medias si no. Encima de la calavera de peligro si la hay. Datos en `core/questMarks.ts`.
+- Ventana de Misiones: botón «☆ Fijar» / «★ Fijada» junto a «Abandonar misión».
+
 ## Beneficios de comida y bebida en la mazmorra (12/12)
-- Círculos a la izquierda del botón de pociones, del mismo tamaño (64 px en escritorio, `TOUCH_CFG.potionBtn` en táctil): la comida junto a la poción y la bebida a su izquierda. Sin beneficios no ocupan sitio.
+- Círculos a la derecha de la ficha del héroe (13/12, g294), a 8 px y centrados en vertical con ella (`BesideHero`). Escritorio: comida arriba y bebida abajo; tableta y móvil: en fila, comida a la izquierda. 44 px en escritorio y tableta; en móvil 40 px de dibujo con zona pulsable de 44. No empujan nada: el aliado y el mercenario siguen pegados bajo la ficha (las misiones fijadas van a la derecha desde g295). En móvil tapan una esquina del mapa junto al reloj (el héroe está siempre en el centro).
+- Aspecto: sin fondo ni contorno de botón; solo el anillo de píxeles (dibujado a la mitad y ×2, con borde plano de 1 píxel oscuro por dentro y por fuera para leerse en suelo claro y oscuro) y el icono a ×2, centrado según el hueco vacío de su sprite.
 - Icono en el centro y anillo de píxeles a ×2 que se vacía como un reloj, del color de la rareza. En el último 20 %, tono más bajo y latido lento (2 s; sin animación con «reducir movimiento»).
-- Al pasar el ratón o tocar: panel con nombre, beneficio y pulsos que quedan; en táctil se cierra tocando fuera.
+- Al pasar el ratón o tocar: panel con nombre, beneficio y pulsos que quedan; en escritorio se abre a la derecha del círculo (para no tapar el otro), en tableta y móvil hacia abajo (se recoloca si no cabe); en táctil se cierra tocando fuera.
 - Fichas de objeto: «Durante N pulsos: …» y la ranura. En Estado de la mazmorra, una tarjeta más por beneficio junto a vida, saciedad, hidratación y descanso.
 - Regla visual de los alimentos con beneficio: las de la fase 1 (comida sin cristal; bebida en recipiente opaco).
+
+## Ventanas de la mazmorra: entrada sin saltos (13/12)
+- `DunFrame` (Botín, Inventario, Estado) espera oculta dos fotogramas a que sus medidas se asienten (en móvil la casilla se calcula en dos pasos) y entra entera con el fundido; con «reducir movimiento», sin animación.
+- Nada se coloca con márgenes calculados en JavaScript dentro de estas ventanas: se ancla con CSS.
+- Botín: «Coger» (y «Reparto justo») anclado al fondo de la columna del contenedor, a la derecha, dos casillas de ancho y 44 px de alto como mínimo, con el borde inferior alineado con la carga de la mochila. Sirve para cofres, cadáveres y bolsas.
