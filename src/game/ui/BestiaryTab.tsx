@@ -1,3 +1,4 @@
+import { SKINNABLE } from '../../core/skinning';
 // Bestiario (galería de trofeos, 18/11): casillas grandes con la criatura sobre el fondo del panel y su sombra.
 // El conocimiento se ve en el color del borde: piedra (desconocida), bronce (vista), plata (derrotada) y oro (estudiada).
 // Los jefes ocupan dos casillas, con corona: «Derrotado» o «Por derrotar» (silueta) en la esquina. Las victorias, con una
@@ -169,6 +170,15 @@ function BeastCard({ id, k, kills, onClose }: { id: string; k: Knowledge; kills:
         </div>
         <div className="bcard-right scroll-thin">
           <button className="btn bcard-x" style={{ minWidth: 44, minHeight: 44 }} onClick={onClose} aria-label="Cerrar" data-testid="beast-close">✕</button>
+          {k >= 1 && SKINNABLE[id] && (
+            <div className="bk-sec" data-testid="beast-skin">
+              <div className="bk-h">Desollable · Desuello {SKINNABLE[id].level}</div>
+              <div className="bk-loot">
+                {SKINNABLE[id].yield.map((y) => { const it = getItem(y.item); return <span key={y.item} className="bk-li" style={{ borderColor: RARITY_INFO[it.rarity].color }} title={`${it.name}${y.chance ? ' (a veces)' : ''}`}><Px src={iconUrl(it.icon, 3)} /></span>; })}
+                <span className="text-stone-400 font-body text-[14px] self-center">con cuchillo de desollar</span>
+              </div>
+            </div>
+          )}
           {k >= 2 ? (
             <div className="bk-fight">
               <div className="bk-h">Cómo pelea</div>
@@ -202,13 +212,13 @@ function BeastCard({ id, k, kills, onClose }: { id: string; k: Knowledge; kills:
                   </div>
                 </div>
               )}
-              <div className="bk-sec">
+              {!(SKINNABLE[id] && !e.boss) && <div className="bk-sec">
                 <div className="bk-h">Botín</div>
                 <div className="bk-loot">
                   {loot.map((iid) => { const it = getItem(iid); return <span key={iid} className="bk-li" style={{ borderColor: RARITY_INFO[it.rarity].color }} title={it.name}><Px src={iconUrl(it.icon, 3)} /></span>; })}
                   <span className="bk-gold"><Px src={iconUrl('coin', 2)} />{e.loot.gold[0]}–{e.loot.gold[1]}</span>
                 </div>
-              </div>
+              </div>}
             </>
           ) : (
             <>

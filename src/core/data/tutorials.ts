@@ -90,6 +90,13 @@ export const MINI_TUTORIALS: MiniTutorial[] = [
     ],
   },
   {
+    id: 'tab.oficios', topic: 'progresion', trigger: 'tab:crafts', badge: 'tab-crafts',
+    steps: [
+      { text: 'Nueve **oficios**: tres se suben en la mazmorra, con **pico**, **hoz** y **cuchillo** en la mochila (picar, cortar plantas, desollar bestias), y seis fabricando en el Bastión.', target: 'crafts' },
+      { text: 'Suben **practicando**. El color dice el rango: gris, verde, azul, morado y dorado. Lo nuevo da el **doble** la primera vez.' },
+    ],
+  },
+  {
     id: 'tab.bestiario', topic: 'progresion', trigger: 'tab:bestiary', badge: 'tab-bestiary',
     steps: [
       { text: 'Cada criatura que vences queda apuntada: **puntos débiles**, botín y dónde vive.', target: 'bestiary' },

@@ -50,6 +50,15 @@ export const FOOD: Record<string, FoodDef> = {
   ember_liquor: { hyd: 15, drink: true, buff: { atk: 3, spd: 1 } },
   garth_feast: { sat: 50, buff: { secondWind: { below: 0.25, heal: 20 } } },
   bastion_mead: { hyd: 30, drink: true, buff: { temper: 0.5 } },
+  // 13/12 (oficios, fase 5): platos de Maestro y Gran maestro con carne de Desuello y plantas de Recolección
+  wolf_skewers: { sat: 35, buff: { atk: 2, maxHp: 8 } },
+  moss_infusion: { hyd: 30, drink: true, buff: { def: 2, bleedCut: 0.25 } },
+  fresh_meat_stew: { sat: 45, buff: { maxHp: 20, def: 2 } },
+  lily_tea: { hyd: 30, drink: true, buff: { regen: { every: 3, cap: 25 } } },
+  hound_roast: { sat: 45, buff: { atk: 3, def: 2 } },
+  sulfur_root_broth: { hyd: 30, sat: 10, drink: true, buff: { bleedCut: 0.5, mpEvery: 2 } },
+  ash_flower_bread: { sat: 40, buff: { spd: 2, mpEvery: 2 } },
+  roast_heart: { sat: 60, buff: { maxHp: 20, secondWind: { below: 0.3, heal: 30 } } },
 };
 
 /** Uso del objeto a partir de los datos de comida. */

@@ -7,7 +7,7 @@ import type { Grid, ItemStack } from './types';
 import { getItem } from './data/items';
 import { makeUid } from './rng';
 
-export type VeinId = 'copper' | 'iron' | 'silver' | 'obsidian' | 'sulfur';
+export type VeinId = 'copper' | 'iron' | 'silver' | 'obsidian' | 'sulfur' | 'quartz' | 'amethyst' | 'blood';
 
 export interface VeinDef {
   id: VeinId;
@@ -28,13 +28,17 @@ export const VEINS: Record<VeinId, VeinDef> = {
   silver: { id: 'silver', name: 'Veta de plata', item: 'silver_ore', min: 1, max: 3, bonus: { itemId: 'blessed_silver', chance: 0.2 }, color: '#dfe5ec', glint: '#ffffff' },
   obsidian: { id: 'obsidian', name: 'Veta de obsidiana', item: 'obsidian_shard', min: 1, max: 2, bonus: { itemId: 'demon_blood', chance: 0.1 }, color: '#3a2a3a', glint: '#c86aff' },
   sulfur: { id: 'sulfur', name: 'Veta de azufre', item: 'sulfur', min: 2, max: 3, color: '#e8d24a', glint: '#fff3a0' },
+  // 13/12 (oficios, fase 9): gemas para el Encantamiento
+  quartz: { id: 'quartz', name: 'Geoda de cuarzo', item: 'murky_quartz', min: 1, max: 2, color: '#c8c0b0', glint: '#ffffff' },
+  amethyst: { id: 'amethyst', name: 'Geoda de amatista', item: 'amethyst', min: 1, max: 1, color: '#8a4ac0', glint: '#e8c0ff' },
+  blood: { id: 'blood', name: 'Veta sangrante', item: 'blood_gem', min: 1, max: 1, color: '#9a1a2a', glint: '#ff6070' },
 };
 
 /** Qué vetas hay en cada zona y con qué frecuencia. */
 export const ZONE_VEINS: Record<string, { id: VeinId; weight: number }[]> = {
-  mazmorra: [{ id: 'copper', weight: 60 }, { id: 'iron', weight: 40 }],
-  cripta: [{ id: 'silver', weight: 60 }, { id: 'iron', weight: 40 }],
-  infierno: [{ id: 'obsidian', weight: 55 }, { id: 'sulfur', weight: 45 }],
+  mazmorra: [{ id: 'copper', weight: 55 }, { id: 'iron', weight: 35 }, { id: 'quartz', weight: 10 }],
+  cripta: [{ id: 'silver', weight: 50 }, { id: 'iron', weight: 35 }, { id: 'amethyst', weight: 15 }],
+  infierno: [{ id: 'obsidian', weight: 50 }, { id: 'sulfur', weight: 42 }, { id: 'blood', weight: 8 }],
 };
 
 export function pickVein(rng: Rng, zone: string): VeinId {

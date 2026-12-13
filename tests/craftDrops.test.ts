@@ -59,9 +59,9 @@ describe('Bloque 2, fase 4: fuentes de materias y planos', () => {
     expect(many(300, () => enemyCraftDrops('x', 9, { elite: false, boss: false }, rng)).length).toBe(0);
   });
 
-  it('lobos y bandidos dan retales; cultistas y ahorcados, tela', () => {
+  it('bandidos dan retales (los lobos, al desollarlos: fase 3B); cultistas y ahorcados, tela', () => {
     const rng = makeRng(5);
-    expect(many(50, () => enemyCraftDrops('starving_wolf', 1, { elite: false, boss: false }, rng)).some((s) => s.itemId === 'leather_scrap')).toBe(true);
+    expect(many(50, () => enemyCraftDrops('bandit', 1, { elite: false, boss: false }, rng)).some((s) => s.itemId === 'leather_scrap')).toBe(true);
     expect(many(50, () => enemyCraftDrops('flame_cultist', 7, { elite: false, boss: false }, rng)).some((s) => s.itemId === 'ragged_cloth')).toBe(true);
   });
 

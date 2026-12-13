@@ -3167,3 +3167,34 @@ div:has(> .ruin){display:flex;flex-direction:column;min-height:0}
 @keyframes qt-pop{0%,50%{color:#f8dc7a;transform:scale(1.25)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.qt-flash,.qt-flash .qt-count{animation:none}}
 .qt-star{flex-shrink:0;font-size:15px;line-height:1}
+/* Oficios (13/12, fase 2): 3 × 3 a pantalla completa; casillas alineadas a la izquierda */
+.crafts-grid{height:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:16px;padding:16px max(var(--pad,24px),env(safe-area-inset-right)) 16px max(var(--pad,24px),env(safe-area-inset-left))}
+.crafts-grid.is-phone{gap:8px;padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left))}
+.craft-cell{position:relative;display:flex;min-height:0}
+.craft-card{flex:1;display:flex;align-items:center;gap:clamp(10px,1.4vw,28px);padding:12px clamp(10px,1.6vw,32px);text-align:left;background:var(--color-stone-900);border:2px solid var(--color-stone-700);min-height:44px}
+.craft-card:hover{border-color:var(--color-stone-500)}
+.craft-ico{flex:none;display:flex;align-items:center;justify-content:center;background:#0d0c11;border:2px solid;padding:12px}
+.is-phone .craft-ico{padding:4px}
+.craft-txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.craft-name{font-family:var(--font-display);letter-spacing:.04em;font-size:clamp(16px,1.5vw,28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.craft-meta{display:flex;justify-content:space-between;gap:8px;font-size:clamp(13px,1vw,18px);margin-top:2px}
+.craft-bar{display:block;height:10px;background:#0d0c11;border:1px solid var(--color-stone-700);margin-top:8px}
+.craft-bar>i{display:block;height:100%}
+.is-phone .craft-card{padding:6px 10px;gap:10px}
+.is-phone .craft-name{font-size:14px}.is-phone .craft-meta{font-size:12px}.is-phone .craft-bar{height:7px;margin-top:4px}
+/* 13/12: la casilla «se da la vuelta» (ratón: al pasar por encima; táctil: al tocar) y enseña los detalles en su mismo tamaño */
+.craft-info{position:absolute;inset:0;z-index:20;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:clamp(4px,.6vw,12px);padding:12px clamp(12px,1.8vw,36px);background:var(--color-stone-900);border:2px solid;font-size:clamp(13px,1vw,18px);pointer-events:none}
+.craft-info-name{font-size:clamp(15px,1.3vw,24px);letter-spacing:.04em}
+.craft-info-xp{position:absolute;top:10px;right:14px;font-size:.95em;color:var(--color-parchment);letter-spacing:.04em}
+.craft-info-art{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:clamp(60px,9vw,180px)}
+.craft-info-who{font-size:.8em;color:var(--color-stone-400);letter-spacing:.08em;text-transform:uppercase}
+.craft-info-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:clamp(4px,.6vw,12px)}
+.craft-next{display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--color-stone-700);background:rgba(0,0,0,.3);align-self:flex-start;max-width:100%}
+.craft-next-lv{border:2px solid;padding:2px 6px;font-weight:bold;white-space:nowrap}
+.is-phone .craft-info-xp{top:auto;bottom:4px;right:8px}.is-phone .craft-info-art{min-width:44px}.is-phone .craft-info-who{display:none}.is-phone .craft-next{padding:2px 6px;gap:6px}.is-phone .craft-info-body{gap:1px}.is-phone .craft-info-body [data-testid=craft-desc]{font-size:11px;line-height:1.2}
+.is-phone .craft-info{padding:4px 10px;gap:1px;font-size:12px;line-height:1.25}.is-phone .craft-info-name{font-size:13px}
+/* Menú con 9 pestañas (13/12): tableta con menos relleno; móvil con inactivas de 44 px justos y la activa más compacta */
+@media (max-width:1279px) and (min-height:521px){.ui-pills{gap:4px}.ui-pills .pill{padding-left:6px;padding-right:6px;letter-spacing:.03em}}
+/* 13/12: monitores de 1280 a 1799 px: icono encima del nombre, como en la tableta, para que se lean las 9 */
+@media (min-width:1280px) and (max-width:1799px) and (min-height:521px){.ui-pills{gap:4px}.ui-pills .pill{flex-direction:column;gap:2px;padding:3px 10px;font-size:12px;letter-spacing:.05em;line-height:1.1}}
+@media (max-height:520px){.ui-pills{gap:2px}.ui-pills .pill:not(.on){padding:0;width:44px;min-width:44px}.ui-pills .pill.on{padding:0 8px;gap:4px;font-size:11px;letter-spacing:.02em}}

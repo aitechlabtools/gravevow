@@ -50,6 +50,9 @@ export const AFFIXES: Record<string, AffixDef> = {
   rune_stone: { id: 'rune_stone', suffix: '', description: 'Runa de piedra: +2 de defensa.', on: 'any', stats: { def: 2 } },
   rune_hermit: { id: 'rune_hermit', suffix: '', description: 'Runa del ermitaño: +6 de vida máxima.', on: 'any', stats: { maxHp: 6 } },
   rune_swift: { id: 'rune_swift', suffix: '', description: 'Runa veloz: +1 de velocidad.', on: 'any', stats: { spd: 1 } },
+  rune_might: { id: 'rune_might', suffix: '', description: 'Runa de fuerza: +1 de ataque y +1 de magia.', on: 'any', stats: { atk: 1, mag: 1 } },
+  rune_keen: { id: 'rune_keen', suffix: '', description: 'Runa afilada: +2 de crítico.', on: 'any', stats: { crit: 2 } },
+  rune_ward: { id: 'rune_ward', suffix: '', description: 'Runa de amparo: +3 de resistencia mágica.', on: 'any', stats: { res: 3 } },
 };
 
 /** Rareza de un ejemplar (la suya o, si no tiene, la del objeto). */
@@ -83,7 +86,8 @@ export function stackStats(stack: ItemStack, def: ItemDef): Partial<Stats> {
   const f = rarityStatFactor(stack, def);
   const out: Partial<Stats> = {};
   for (const k of STAT_KEYS) {
-    const v = Math.round((q[k] ?? 0) * f) + [...(stack.affixes ?? []), ...runeAffixes(stack)].reduce((n, a) => n + (AFFIXES[a]?.stats?.[k] ?? 0), 0);
+    const rn = (stack.runes ?? []).reduce((n, id, i) => n + (id && RUNES[id] ? Math.round((AFFIXES[RUNES[id].affix]?.stats?.[k] ?? 0) * (1 + 0.5 * (stack.runeTiers?.[i] ?? 0))) : 0), 0);
+    const v = Math.round((q[k] ?? 0) * f) + (stack.affixes ?? []).reduce((n, a) => n + (AFFIXES[a]?.stats?.[k] ?? 0), 0) + rn;
     if (v) out[k] = v;
   }
   return out;

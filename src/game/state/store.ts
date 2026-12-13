@@ -36,8 +36,11 @@ import { applyXp } from '../../core/stats';
 import { potionAmount, resourcePotionAmount } from '../../config/progression';
 import { makeUid, randomSeed } from '../../core/rng';
 import { STATION_FX } from '../../config/stations';
+import { addCraftXp, makeXp, recipeCraft, recipeCraftLevel } from '../../core/crafts';
+import { craftGainToasts, craftXpText } from './craftToasts';
 import { craft as craftItems, getRecipe, learnBlueprints, settlePendingJobs, storeCrafted, fitsBackpack } from '../../core/crafting';
 import { applyRune, type RuneLoc } from '../../core/runes';
+import { RUNE_LEVEL, RUNE_RECIPES } from '../../core/data/runes';
 import { canSleepForPrep, cotGold, cotPrepCut, giveItems, refugeOf, receptionDiscard, receptionSell, receptionWithdraw, RECEPTION_NOTE, upgradeModule } from '../../core/refuge';
 import { destroyItems, receptionSalvage, salvage, type DestroyRef, type SalvageRef } from '../../core/salvage';
 import type { ModuleId } from '../../core/data/refuge';
@@ -813,10 +816,16 @@ export const actions = {
     const placed = storeCrafted(r.crafted.profile, r.crafted.made, dest);
     // 03/12: fabricar va siempre a la mochila; si no cabe, no se fabrica y se avisa
     if (dest === 'backpack' && !fitsBackpack(r.crafted.profile, r.crafted.made)) return invError('No tienes sitio en la mochila.');
-    set({ profile: placed.profile });
+    const rec = getRecipe(recipeId);
+    const units = r.crafted.made.reduce((a, m) => a + m.qty, 0);
+    // Oficios (13/12): fabricar da experiencia al oficio de la receta (también los componentes)
+    const craftId = recipeCraft(rec);
+    const gained = craftId ? addCraftXp(placed.profile, craftId, makeXp(rec, n), recipeCraftLevel(rec), `r:${rec.id}`) : null;
+    set({ profile: gained ? gained.profile : placed.profile });
     sfx('equip');
-    const def = getItem(getRecipe(recipeId).result);
-    toast(`${def.name} ×${r.crafted.made.reduce((a, m) => a + m.qty, 0)}${r.crafted.fineCount ? ` · ${r.crafted.fineCount} con acabado fino` : ''}.${placed.toReception ? RECEPTION_NOTE : ''}`, 'good', def.icon);
+    const def = getItem(rec.result);
+    toast(`${def.name} ×${units}${r.crafted.fineCount ? ` · ${r.crafted.fineCount} con acabado fino` : ''}.${gained ? craftXpText(gained.gain) : ''}${placed.toReception ? RECEPTION_NOTE : ''}`, 'good', def.icon);
+    if (gained) craftGainToasts(gained.gain, true);
   },
 
   /** Atril rúnico: grabar una runa en un hueco de un objeto. */
@@ -825,9 +834,13 @@ export const actions = {
     if (!p || state.expedition) return;
     const r = applyRune(p, loc, slotIdx, runeId);
     if (!r.ok) return invError(r.error);
-    set({ profile: r.profile });
+    // 13/12 (oficios, fase 9): grabar da la misma experiencia de Encantamiento que fabricar la runa
+    const lvR = RUNE_LEVEL[runeId] ?? 1;
+    const gained = addCraftXp(r.profile, 'enchant', makeXp(RUNE_RECIPES.find((x) => x.result === runeId)!, 1), lvR, `g:${runeId}`);
+    set({ profile: gained.profile });
     sfx('equip');
-    toast(r.note ?? 'Runa grabada.', 'good');
+    toast(`${r.note ?? 'Runa grabada.'}${craftXpText(gained.gain)}`, 'good');
+    craftGainToasts(gained.gain, true);
   },
 
   /** Recepción de excedentes: retirar, vender, desguazar o descartar. */

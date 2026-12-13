@@ -127,7 +127,8 @@ describe('preparación', () => {
 });
 
 describe('cocina', () => {
-  const cookReady = () => { const p = give(give(give(base(), 'salted_meat', 5), 'cave_mushroom', 10), 'water', 5); return { ...p, refuge: { ...refugeOf(p), kitchen: 2 } }; };
+  // Oficios (13/12): el plato de nivel 2 pide Cocina 12
+  const cookReady = () => { const p = give(give(give(base(), 'salted_meat', 5), 'cave_mushroom', 10), 'water', 5); return { ...p, refuge: { ...refugeOf(p), kitchen: 2 }, crafts: { cook: { level: 12, xp: 0 } } }; };
 
   it('sin cocina no se cocina; con ella, el plato sale del menú común sin minijuego ni primera vez', () => {
     const raw = give(give(give(base(), 'salted_meat', 5), 'cave_mushroom', 10), 'water', 5);

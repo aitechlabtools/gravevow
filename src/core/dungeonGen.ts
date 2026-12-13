@@ -4,6 +4,7 @@
 // así que el motor y la lógica no distinguen entre una y otra.
 // Es determinista: la misma semilla genera siempre el mismo mapa.
 // ════════════════════════════════════════════════════════════════════
+import { pickPlant } from './gathering';
 import { makeRng, type Rng } from './rng';
 import { areaDef, type ZoneDef, type ZoneId, type SubzoneId } from './data/zones';
 import { getSubzone } from './data/subzones';
@@ -145,7 +146,7 @@ export function generateDungeon(seed: number, opts: GenOptions = {}): DungeonDef
     const d = draft(rng, W, H, rng.int(minR, maxR));
     if (!d) continue;
     const zone = areaDef(opts.subzone, opts.zone);
-    const def = populate(rng, seed, d, W, H, zone, opts.captive ?? null);
+    const def = populate(rng, seed, d, W, H, zone, opts.captive ?? null, opts.subzone ? getSubzone(opts.subzone).index : 1);
     if (!def || !validateDungeon(def).ok) continue;
     // Fase 7: salas secretas, salas con llave, atajos y altares según la subzona. Si no pasan la comprobación, el mapa va sin ellos.
     let out = def;
@@ -158,7 +159,7 @@ export function generateDungeon(seed: number, opts: GenOptions = {}): DungeonDef
   throw new Error(`No se pudo generar una mazmorra válida con la semilla ${seed}`);
 }
 
-function populate(rng: Rng, seed: number, d: Draft, W: number, H: number, zone: ZoneDef, captive: string | null): DungeonDef | null {
+function populate(rng: Rng, seed: number, d: Draft, W: number, H: number, zone: ZoneDef, captive: string | null, sub = 1): DungeonDef | null {
   const { rooms, corridors, edges } = d;
   const n = rooms.length;
   // Inicio: la sala más cercana a una esquina aleatoria
@@ -284,6 +285,31 @@ function populate(rng: Rng, seed: number, d: Draft, W: number, H: number, zone: 
     if (!free(x, y) || entities.some((e) => e.kind === 'vein' && Math.abs(e.x - x) + Math.abs(e.y - y) < 4)) continue;
     entities.push({ kind: 'vein', id: `vein${veinN++}`, vein: pickVein(rng, zone.id), x, y });
     take(x, y);
+  }
+
+  // Plantas (oficios, fase 3, 13/12): 2–4 en el suelo junto a las paredes, en salas que no sean el inicio.
+  // Usan su propio generador para no mover el resto del mapa (cofres, criaturas…) respecto a antes.
+  {
+    const prng = makeRng((seed ^ 0x9e3779b9) >>> 0);
+    const spots: [number, number][] = [];
+    rooms.forEach((r, i) => {
+      if (i === start) return;
+      for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
+        const nearWall = isWall(x - 1, y) || isWall(x + 1, y) || isWall(x, y - 1) || isWall(x, y + 1);
+        if (nearWall && free(x, y)) spots.push([x, y]);
+      }
+    });
+    for (let i = spots.length - 1; i > 0; i--) { const j = prng.int(0, i); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+    const want = prng.int(3, 5);
+    let n = 0;
+    for (const [x, y] of spots) {
+      if (n >= want) break;
+      if (!free(x, y) || entities.some((e) => (e.kind === 'vein' || e.kind === 'plant') && Math.abs(e.x - x) + Math.abs(e.y - y) < 4)) continue;
+      const plant = pickPlant(prng, sub);
+      if (!plant) break;
+      entities.push({ kind: 'plant', id: `plant${n++}`, plant, x, y });
+      take(x, y);
+    }
   }
 
   // Cofres: uno rico en una sala profunda y 2-3 comunes

@@ -14,7 +14,7 @@ describe('Minería', () => {
       expect(ITEMS[v.item], v.id).toBeTruthy();
       if (v.bonus) expect(ITEMS[v.bonus.itemId]).toBeTruthy();
     }
-    expect(ZONE_VEINS.mazmorra.map((v) => v.id)).toEqual(['copper', 'iron']);
+    expect(ZONE_VEINS.mazmorra.map((v) => v.id)).toEqual(['copper', 'iron', 'quartz']); // 13/12 (fase 9): geodas de cuarzo
     expect(ZONE_VEINS.cripta.map((v) => v.id)).toContain('silver');
     expect(ZONE_VEINS.infierno.map((v) => v.id)).toContain('obsidian');
   });

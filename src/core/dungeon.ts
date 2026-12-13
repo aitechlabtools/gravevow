@@ -23,6 +23,7 @@ export type EntityDef =
   | { kind: 'rival'; x: number; y: number }
   | { kind: 'captive'; mercId: string; x: number; y: number }
   | { kind: 'vein'; id: string; vein: import('./mining').VeinId; x: number; y: number }
+  | { kind: 'plant'; id: string; plant: import('./gathering').PlantId; x: number; y: number }
   | { kind: 'decor'; sprite: DecorSprite; x: number; y: number };
 
 /**

@@ -31,6 +31,7 @@ Mapa de los tutoriales: qué hay, qué los dispara y qué resaltan. Si cambias u
 |---|---|---|---|---|---|---|---|
 | `bienvenida` | Bastión y estaciones | `lobby:welcome` | intendant | — | `lobby-nav`, `tab-stash`, `alijo-backpack`, `group-gold-backpack`, `alijo-pocket`, `empty-backpack`, `tab-merchants`, `vendor-list`, `btn-lobby-settings`, `tab-play`, `btn-enter-dungeon` | 11 | largo |
 | `tab.misiones` | Mercaderes | `tab:quests` | intendant | `tab-quests` | `screen-quests` | 2 | — |
+| `tab.oficios` | Progresión | `tab:crafts` | intendant | `tab-crafts` | `crafts` | 2 | — (13/12: menciona pico, hoz y cuchillo) |
 | `tab.bestiario` | Progresión | `tab:bestiary` | intendant | `tab-bestiary` | `bestiary` | 2 | — |
 | `tab.tienda` | Cuenta y copia | `tab:shop` | intendant | `tab-shop` | `shop` | 2 | — |
 | `tab.intendencia` | Heridas y necesidades | `tab:estado` | intendant | `tab-estado` | `intendencia-status` (dos pasos: cuerpo y necesidades; curar desde mochila o almacén y con monedas) | 2 | — |

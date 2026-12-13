@@ -78,6 +78,9 @@ export interface ItemDef {
   uses?: number;
   /** Picos: segundos que se tarda en picar una veta. */
   mineTime?: number;
+  /** Hoces (oficios, fase 3): segundos que se tarda en cortar una planta. */
+  skinTime?: number;
+  sickleTime?: number;
   /** Habilidades que concede mientras está equipado. */
   grants?: string[];
   /** Equipo de recluta (Bloque 1, fase 9): prestado por el Bastión. No se vende, no se desguaza y no se pierde al morir. */
@@ -108,6 +111,8 @@ export interface ItemStack {
   affixes?: string[];
   /** Runas grabadas en el Atril rúnico (un id por hueco; null = hueco vacío). */
   runes?: (string | null)[];
+  /** 13/12 (balance de oficios): grado de cada runa según el Encantamiento al grabarla (0 normal, 1 Maestro, 2 Gran maestro). */
+  runeTiers?: number[];
   /** Protegido por el jugador: no se vende ni se desguaza hasta quitarle el candado. */
   locked?: boolean;
 }
@@ -289,6 +294,12 @@ export interface Profile {
   crafted?: string[];
   /** Planos aprendidos (bloque 2): ids de los objetos plano. No se pierden. */
   blueprints?: string[];
+  /** Oficios (13/12): nivel y experiencia de cada uno. Sin valor en partidas antiguas: ver `migrateCrafts`. */
+  /** 13/12 (oficios, fase 3B): ya recibió el cuchillo de desollar (partidas de antes: uno en el almacén). */
+  gotKnife?: boolean;
+  crafts?: Partial<Record<'mining' | 'gather' | 'skin' | 'weapons' | 'armor' | 'tanning' | 'enchant' | 'herb' | 'cook', { level: number; xp: number }>>;
+  /** Recursos y recetas hechos al menos una vez (experiencia doble la primera vez). */
+  craftSeen?: string[];
   /** Recepción de excedentes (Fase 9): lo que no cupo al recibirlo. Solo se retira, se vende, se desguaza o se descarta. */
   reception?: ItemStack[];
   /** Tiempo de juego activo acumulado en expediciones (ms, reloj de juego). Formato de guardado 4. */

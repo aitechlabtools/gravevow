@@ -1,6 +1,11 @@
+import { buffLine } from '../../core/foodBuffs';
 import { InlineLock } from './inventory';
 // Bloque 2: estaciones del Bastión (partes en ruinas que se reconstruyen; tarjeta con encargado, coste y beneficio), el menú de crafteo común de todas las
 // estaciones con recetas (fase 3: sin minijuegos) y la vista de runas. Todo se decide tocando; objetivos de 44 px.
+import type { Profile } from '../../core/types';
+import { CRAFT_CFG, CRAFTS, DIFF_COLOR, RANK_COLOR, type CraftId } from '../../config/crafts';
+import { craftLevelLock, craftOf, diffColor, makeXp, rankOf, recipeCraft, recipeCraftLevel, xpNext } from '../../core/crafts';
+import { PixelIcon } from '../../shared/community';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { actions, useGame } from '../state/store';
 import { MODULES, MODULE_ORDER, type ModuleId } from '../../core/data/refuge';
@@ -18,7 +23,7 @@ import { getItem, RARITY_INFO } from '../../core/data/items';
 import { craftBlock, fineChance, maxCraftable, needs, recipeLock, stationLevel, stationRecipes, batchLimit, recipeFor } from '../../core/crafting';
 import type { CraftRecipe, CraftStation } from '../../core/data/crafting';
 import { RUNES } from '../../core/data/runes';
-import { runeBlock, runeSlots, type RuneLoc } from '../../core/runes';
+import { RUNE_TIER_NAME, runeBlock, runeSlots, runeTierFor, type RuneLoc } from '../../core/runes';
 import { stackName, stackRarity } from '../../core/data/rarity';
 import { isCover } from '../../core/inventory';
 import { ItemIcon } from './inventory';
@@ -397,6 +402,7 @@ export function CraftPanel({ station, onBack, extra }: { station: CraftStation; 
         {extra}
         {onBack && <button className="btn text-xs" style={BTN} onClick={onBack} data-testid="craft-back">◂ Volver</button>}
       </div>}
+      <StationCraftBars profile={profile} recipes={all} small={craftLayout === 'phone'} />
       <div className={`grid gap-2 ${craftLayout !== 'phone' ? 'flex-1 min-h-0' : ''}`} style={{ gridTemplateColumns: craftLayout === 'phone' ? 'minmax(200px, 34%) minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, 1fr)' }}>
         <div className="panel p-2 overflow-y-auto scroll-thin" style={craftLayout === 'phone' ? { contain: 'size', minHeight: 200 } : undefined}>
           {v2 ? (
@@ -429,9 +435,10 @@ export function CraftPanel({ station, onBack, extra }: { station: CraftStation; 
                     return (
                       <button key={x.id} className={`flex items-center gap-2 px-2 text-left border ${x.id === r?.id ? 'border-parchment bg-stone-800' : 'border-stone-800 bg-black/30'} ${lk ? 'opacity-55' : ''}`} style={BTN} onClick={() => pick(x.id)} data-testid={`recipe-${x.id}`}>
                         <ItemIcon itemId={x.result} size={22} />
-                        <span className="text-sm leading-tight min-w-0 break-words" style={{ color: RARITY_INFO[it.rarity].color }}>{it.name}</span>
-                        {lk ? <span className="ml-auto text-[12px] text-stone-400 whitespace-nowrap"><InlineLock />{lk.includes('plano') ? 'Plano' : `Nv ${x.level}`}</span>
-                          : <span className="ml-auto w-2.5 h-2.5 rounded-full shrink-0" style={{ background: can ? OK : '#3a3530' }} />}
+                        <span className="text-sm leading-tight min-w-0 break-words" style={{ color: RARITY_INFO[it.rarity].color }}>{it.name}{x.alt && <span className="block text-[12px] text-stone-400">{`de ${getItem(x.ingredients[0].itemId).name.toLowerCase()}`}</span>}</span>
+                        <CraftLevelTag profile={profile} recipe={x} short={craftLayout === 'phone'} />
+                        {lk && !craftLevelLock(profile, x) ? <span className="text-[12px] text-stone-400 whitespace-nowrap"><InlineLock />{lk.includes('plano') ? 'Plano' : `Nv ${x.level}`}</span>
+                          : !lk && <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: can ? OK : '#3a3530' }} />}
                       </button>
                     );
                   })}
@@ -449,6 +456,9 @@ export function CraftPanel({ station, onBack, extra }: { station: CraftStation; 
               sub={<>{RARITY_INFO[def.rarity].name}{def.slot ? ` · ${SLOT_LABELS[def.slot]}${def.hands === 2 ? ' (2 manos)' : ''}` : ''}{def.levelReq && def.slot ? ` · Nv ${def.levelReq}` : ''}</>} />
             <SheetStats small={craftLayout === 'phone'} cols={v2 && craftLayout !== 'phone' ? 2 : 1} rows={Object.entries(def.stats ?? {}).map(([k, v]) => ({ key: k, label: STAT_LABELS[k as keyof typeof STAT_LABELS] ?? k, value: v as number, diff: craftCmp?.diffs.find(([x]) => x === k)?.[1] ?? 0 }))}
               note={craftCmp?.wornName && craftCmp.diffs.length > 0 ? `Frente a lo que llevas: ${craftCmp.wornName}` : undefined} />
+            {/* 13/12: en comida, bebida y pociones, qué hace (lo mismo que dice su ficha) */}
+            {!def.slot && def.use && <div className="text-[13px] text-stone-300 text-center px-2" data-testid="craft-effect">{def.description}{buffLine(def.id) ? <span className="block text-[#7fd0a0]">{buffLine(def.id)}</span> : null}</div>}
+            <CraftXpLine profile={profile} recipe={r} n={n} />
             {fineChance(profile, r, fine) > 0 && <div className="text-[13px] text-stone-400 text-center">Acabado fino: {Math.round(fineChance(profile, r, fine) * 100)} % de salir con una rareza más.</div>}
             <div className="mt-auto flex flex-col gap-2">
             <div className="font-display text-[13px] text-stone-300">{v2 ? 'Materiales' : 'Necesitas'}</div>
@@ -521,6 +531,7 @@ export function RunePanel({ onBack, extra }: { onBack: () => void; extra?: React
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-display text-parchment tracking-[0.08em]">Grabar runas</span>
         <span className="text-[12px] text-stone-400 [@media(max-height:560px)]:hidden">Común y poco común: 1 hueco · rara y épica: 2 · legendaria: no se encanta. Una runa nueva sustituye a la del hueco.</span>
+        {(() => { const lv = craftOf(profile, 'enchant').level; const t = runeTierFor(lv); return <span className="text-[12px] text-[#b58cff]" data-testid="rune-tier">{t ? `Con Encantamiento ${lv}, tus runas salen ${RUNE_TIER_NAME[t]} (más fuertes).` : 'Con Encantamiento 31 tus runas saldrán más fuertes; con 41, más aún.'}</span>; })()}
         <span className="ml-auto" />{extra}
         <button className="btn text-xs" style={BTN} onClick={onBack} data-testid="runes-back">◂ Volver</button>
       </div>
@@ -567,6 +578,58 @@ export function RunePanel({ onBack, extra }: { onBack: () => void; extra?: React
           </>}
         </div>
       </div>
+    </div>
+  );
+}
+
+// ── Oficios en la estación (13/12, fase 2) ──
+/** Barra del oficio (o de los dos, si la estación sirve a dos) encima de la lista de recetas. */
+function StationCraftBars({ profile, recipes, small }: { profile: Profile; recipes: CraftRecipe[]; small: boolean }) {
+  const ids = [...new Set(recipes.map(recipeCraft).filter((x): x is CraftId => !!x))];
+  if (!ids.length) return null;
+  return (
+    <div className="flex gap-2" data-testid="station-crafts">
+      {ids.map((id) => {
+        const { level, xp } = craftOf(profile, id);
+        const need = xpNext(level);
+        const color = RANK_COLOR[rankOf(level).rarity];
+        return (
+          <div key={id} className="panel flex-1 min-w-0 flex items-center gap-3 px-3" style={{ minHeight: small ? 40 : 52, borderColor: color }} data-testid={`station-craft-${id}`}>
+            <PixelIcon rows={CRAFTS[id].icon} size={small ? 18 : 24} color={color} />
+            <span className="flex-1 min-w-0">
+              <span className="flex justify-between gap-2 text-sm"><span className="truncate"><span className="font-display">{CRAFTS[id].name}</span> <span style={{ color }}>· Nivel {level}</span></span><span className="text-stone-400 whitespace-nowrap">{need ? `${xp}/${need}` : 'Máx.'}</span></span>
+              <span className="block h-1.5 bg-[#0d0c11] border border-stone-700 mt-1"><span className="block h-full" style={{ width: `${need ? Math.round((xp / need) * 100) : 100}%`, background: color }} /></span>
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Etiqueta «Oficio N» de una receta: verde si llegas, roja si no. */
+function CraftLevelTag({ profile, recipe, short }: { profile: Profile; recipe: CraftRecipe; short: boolean }) {
+  const id = recipeCraft(recipe);
+  if (!id) return <span className="ml-auto" />;
+  const need = recipeCraftLevel(recipe);
+  const ok = craftOf(profile, id).level >= need;
+  return (
+    <span className="ml-auto text-[12px] whitespace-nowrap px-1.5 border" style={{ color: ok ? OK : BAD, borderColor: ok ? '#2f6b4f' : '#7a2a2a' }}
+      title={`${CRAFTS[id].name} ${need}`} data-testid={`recipe-craft-${recipe.id}`}>{!ok && <InlineLock />}{short ? `Of. ${need}` : `Oficio ${need}`}</span>
+  );
+}
+
+/** «+28 de experiencia de Forja de armas» en la ficha (con el color de dificultad y la primera vez). */
+function CraftXpLine({ profile, recipe, n }: { profile: Profile; recipe: CraftRecipe; n: number }) {
+  const id = recipeCraft(recipe);
+  if (!id) return <div className="text-[13px] text-stone-500 text-center" data-testid="craft-xp">No da experiencia de oficio.</div>;
+  const lv = craftOf(profile, id).level;
+  const c = diffColor(lv, recipeCraftLevel(recipe));
+  const first = !(profile.craftSeen ?? []).includes(`r:${recipe.id}`);
+  const xp = Math.round(makeXp(recipe, n) * c.mult * (first ? CRAFT_CFG.firstMult : 1));
+  return (
+    <div className="text-[13px] text-center" style={{ color: DIFF_COLOR[c.id] }} data-testid="craft-xp">
+      {xp > 0 ? `+${xp} XP` : 'Ya no da XP'}
     </div>
   );
 }

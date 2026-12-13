@@ -18,7 +18,7 @@ export const CHEST_MATERIALS: MaterialDrop[] = [
 
 /** Materias que sueltan ciertos enemigos (además de su botín). */
 export const ENEMY_MATERIALS: { enemies: string[]; itemId: string; chance: number; min: number; max: number }[] = [
-  { enemies: ['starving_wolf', 'bandit', 'bandit_captain'], itemId: 'leather_scrap', chance: 0.45, min: 1, max: 2 },
+  { enemies: ['bandit', 'bandit_captain'], itemId: 'leather_scrap', chance: 0.45, min: 1, max: 2 },
   { enemies: ['hanged_servant', 'mad_prisoner', 'ossuary_monk', 'mourner', 'embalmed_noble', 'flame_cultist', 'flayed_penitent'], itemId: 'ragged_cloth', chance: 0.4, min: 1, max: 2 },
 ];
 

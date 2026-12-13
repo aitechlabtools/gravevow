@@ -1,3 +1,5 @@
+import { PLANTS } from '../../core/gathering';
+import { getItem } from '../../core/data/items';
 import { VEINS } from '../../core/mining';
 import { DECOR_SPRITES } from '../../core/dungeon';
 import Phaser from 'phaser';
@@ -7,14 +9,15 @@ import { RISK_TIER } from '../../config/wanderers';
 import type { Appearance, ClassId, Equipment } from '../../core/types';
 
 /** Texturas del héroe según su equipo. Cada versión usa claves nuevas (hero{v}_0…3) para no tocar las que están en uso. */
-export function registerHeroTextures(scene: Phaser.Scene, version: number, hero: { classId: ClassId; appearance: Appearance; equipment: Equipment; skin?: string | null }) {
+export function registerHeroTextures(scene: Phaser.Scene, version: number | string, hero: { classId: ClassId; appearance: Appearance; equipment: Equipment; skin?: string | null; tool?: 'pick' | 'sickle' | 'knife' }) {
   for (let f = 0; f < 4; f++) {
     const key = `hero${version}_${f}`;
     if (scene.textures.exists(key)) scene.textures.remove(key);
-    scene.textures.addCanvas(key, Art.drawHumanoid(Art.heroSpec(hero.classId, hero.appearance, hero.equipment, hero.skin), f));
+    scene.textures.addCanvas(key, Art.drawHumanoid(hero.tool ? { ...Art.heroSpec(hero.classId, hero.appearance, hero.equipment, hero.skin), weapon: hero.tool } : Art.heroSpec(hero.classId, hero.appearance, hero.equipment, hero.skin), f));
   }
   // Libera la versión anterior
   for (let f = 0; f < 4; f++) {
+    if (typeof version !== 'number') break;
     const old = `hero${version - 1}_${f}`;
     if (version > 0 && scene.textures.exists(old)) scene.time.delayedCall(500, () => scene.textures.exists(old) && scene.textures.remove(old));
   }
@@ -68,6 +71,9 @@ export function registerTextures(scene: Phaser.Scene, subzone?: string) {
   add('chains', Art.drawChains());
   for (const v of Object.values(VEINS)) add(`vein_${v.id}`, Art.drawVein(v.color, v.glint, false));
   add('vein_spent', Art.drawVein('#000', '#000', true));
+  // Oficios, fase 3 (13/12): plantas y planta cortada
+  for (const pl of Object.values(PLANTS)) add(`plant_${pl.id}`, Art.drawPlant(getItem(pl.item).icon));
+  add('plant_cut', Art.drawPlant(null));
   for (let f = 0; f < 4; f++) {
     for (const [name, spec] of Object.entries(Art.MONSTER_SPECS)) add(`${name}${f}`, Art.drawHumanoid(spec, f));
     for (const name of Object.keys(Art.BEAST_SPECS)) add(`${name}${f}`, Art.drawBeast(name, f));

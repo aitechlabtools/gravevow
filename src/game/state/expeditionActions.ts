@@ -1,4 +1,11 @@
+import { getEnemy } from '../../core/data/enemies';
 // Acciones de la expedición: entrar, tutorial, reloj, trampas, vetas, cofres, botín y errantes.
+import { VEINS } from '../../core/mining';
+import { addCraftXp, craftOf, gatherXp } from '../../core/crafts';
+import { bestKnife, hasBrokenKnife, SKINNABLE, skinYield } from '../../core/skinning';
+import { bestSickle, hasBrokenSickle, PLANTS, plantYield, type PlantId } from '../../core/gathering';
+import { CRAFT_CFG } from '../../config/crafts';
+import { craftGainToasts } from './craftToasts';
 import { expStats } from '../../core/foodBuffs';
 import { dropRun } from './run';
 import type { Grid, ItemStack, Profile } from '../../core/types';
@@ -349,18 +356,81 @@ export const expeditionActions = {
     return true;
   },
 
+  // ── Desuello (oficios, fase 3B, 13/12) ──
+  /** Termina de desollar una bestia muerta: lo suyo a la mochila (o en una bolsa); el cuchillo pierde un uso; experiencia de Desuello. */
+  skinCorpse(corpseId: string, enemyId: string) {
+    const s = state;
+    if (!s.expedition || s.mined[corpseId]) return;
+    const def = SKINNABLE[enemyId];
+    if (!def) return;
+    const name = getEnemy(enemyId).name.toLowerCase();
+    const lv = s.profile ? craftOf(s.profile, 'skin').level : 1;
+    if (lv < def.level) return invError(`Necesitas Desuello ${def.level} para desollar: ${name}. Tienes ${lv}.`);
+    const knife = bestKnife(s.expedition.backpack);
+    if (!knife) return invError(hasBrokenKnife(s.expedition.backpack) ? 'Tu cuchillo de desollar está roto. Un kit de reparación o Maese Brand lo arreglan.' : 'Necesitas un cuchillo de desollar en la mochila. Lo vende Garth.');
+    const items = skinYield(enemyId, makeRng(randomSeed()));
+    const worn = wearPick(s.expedition.backpack, knife.index);
+    const r = addManyToGrid(worn.grid, items);
+    const gained = s.profile ? addCraftXp(s.profile, 'skin', gatherXp(def.level), def.level, `s:${enemyId}`) : null;
+    set({ expedition: { ...state.expedition!, backpack: r.grid, found: [...s.expedition.found, ...items] }, mined: { ...s.mined, [corpseId]: true }, ...(gained ? { profile: gained.profile } : {}) });
+    if (r.leftovers.length) {
+      const [x, y] = s.hud.playerTile;
+      const bag: Bag = { id: makeUid('bag'), x, y, grid: lootGrid(r.leftovers), label: 'Lo que no cabía' };
+      set((st) => ({ bags: { ...st.bags, [bag.id]: bag } }));
+      bus.emit('bags-changed');
+    }
+    sfx('chest');
+    for (const it of items) toast(`+${it.qty} ${getItem(it.itemId).name}`, 'loot', getItem(it.itemId).icon);
+    if (gained) craftGainToasts(gained.gain);
+    if (worn.broke) toast(`Tu ${getItem(knife.stack.itemId).name.toLowerCase()} se ha roto. Brand o un kit de reparación lo arreglan.`, 'danger');
+  },
+
+  // ── Recolección (oficios, fase 3, 13/12) ──
+  /** Termina de cortar una planta: lo que da a la mochila (o en una bolsa si no cabe); la hoz pierde un uso; experiencia de Recolección. */
+  gatherPlant(plantId: string, plant: PlantId) {
+    const s = state;
+    if (!s.expedition || s.mined[plantId]) return;
+    const def = PLANTS[plant];
+    const lv = s.profile ? craftOf(s.profile, 'gather').level : 1;
+    if (lv < def.level) return invError(`Necesitas Recolección ${def.level} para cortar: ${def.name.toLowerCase()}. Tienes ${lv}.`);
+    const sickle = bestSickle(s.expedition.backpack);
+    if (!sickle) return invError(hasBrokenSickle(s.expedition.backpack) ? 'Tu hoz está rota. Un kit de reparación o Maese Brand la arreglan.' : 'Necesitas una hoz en la mochila. La vende Orik.');
+    const items = plantYield(plant, makeRng(randomSeed()));
+    const worn = wearPick(s.expedition.backpack, sickle.index);
+    const r = addManyToGrid(worn.grid, items);
+    const gained = s.profile ? addCraftXp(s.profile, 'gather', gatherXp(def.level), def.level, `p:${plant}`) : null;
+    set({ expedition: { ...state.expedition!, backpack: r.grid, found: [...s.expedition.found, ...items] }, mined: { ...s.mined, [plantId]: true }, ...(gained ? { profile: gained.profile } : {}) });
+    if (r.leftovers.length) {
+      const [x, y] = s.hud.playerTile;
+      const bag: Bag = { id: makeUid('bag'), x, y, grid: lootGrid(r.leftovers), label: 'Plantas que no cabían' };
+      set((st) => ({ bags: { ...st.bags, [bag.id]: bag } }));
+      bus.emit('bags-changed');
+    }
+    sfx('chest');
+    for (const it of items) toast(`+${it.qty} ${getItem(it.itemId).name}`, 'loot', getItem(it.itemId).icon);
+    if (gained) craftGainToasts(gained.gain);
+    if (worn.broke) toast(`Tu ${getItem(sickle.stack.itemId).name.toLowerCase()} se ha roto. Brand o un kit de reparación la arreglan.`, 'danger');
+  },
+
   // ── Minería ──
   /** Termina de picar una veta: mineral a la mochila (o en una bolsa si no cabe) y el pico pierde un uso. */
   mineVein(veinId: string, vein: VeinId) {
     const s = state;
     if (!s.expedition || s.mined[veinId]) return;
+    // Oficios, fase 3 (13/12): cada veta pide su nivel de Minería
+    const need = CRAFT_CFG.veinLevel[vein] ?? 1;
+    const lv = s.profile ? craftOf(s.profile, 'mining').level : 1;
+    if (lv < need) return invError(`Necesitas Minería ${need} para picar la ${VEINS[vein].name.toLowerCase()}. Tienes ${lv}.`);
     const pick = bestPick(s.expedition.backpack);
     if (!pick) return invError(s.expedition.backpack.some((x) => x && getItem(x.itemId).mineTime) ? 'Tu pico está roto. Un kit de reparación o Maese Brand lo arreglan.' : 'Necesitas un pico en la mochila. Maese Brand los vende.');
     const items = mineYield(vein, makeRng(randomSeed()));
     const worn = wearPick(s.expedition.backpack, pick.index);
     const r = addManyToGrid(worn.grid, items);
     const exp = { ...state.expedition!, backpack: r.grid, found: [...s.expedition.found, ...items], veinsMined: (s.expedition.veinsMined ?? 0) + 1 };
-    set({ expedition: exp, mined: { ...s.mined, [veinId]: true } });
+    // Oficios (13/12): picar da experiencia de Minería (en esta fase ninguna veta se bloquea por nivel)
+    const vl = CRAFT_CFG.veinLevel[vein] ?? 1;
+    const gained = state.profile ? addCraftXp(state.profile, 'mining', gatherXp(vl), vl, `v:${vein}`) : null;
+    set({ expedition: exp, mined: { ...s.mined, [veinId]: true }, ...(gained ? { profile: gained.profile } : {}) });
     if (r.leftovers.length) {
       const [x, y] = s.hud.playerTile;
       const bag: Bag = { id: makeUid('bag'), x, y, grid: lootGrid(r.leftovers), label: 'Mineral que no cabía' };
@@ -369,6 +439,7 @@ export const expeditionActions = {
     }
     sfx('chest');
     for (const it of items) toast(`+${it.qty} ${getItem(it.itemId).name}`, 'loot', getItem(it.itemId).icon);
+    if (gained) craftGainToasts(gained.gain);
     if (worn.broke) toast(`Tu ${getItem(pick.stack.itemId).name.toLowerCase()} se ha roto. Brand o un kit de reparación lo arreglan.`, 'danger');
   },
 

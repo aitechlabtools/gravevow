@@ -1,0 +1,1015 @@
+{
+ "escritorio": {
+  "antes": {
+   "w": 1219,
+   "sw": 1219,
+   "cls": "ui-pills  ",
+   "pills": [
+    [
+     "tab-play",
+     123,
+     40
+    ],
+    [
+     "tab-character",
+     184,
+     40
+    ],
+    [
+     "tab-stash",
+     115,
+     40
+    ],
+    [
+     "tab-estado",
+     135,
+     40
+    ],
+    [
+     "tab-merchants",
+     144,
+     40
+    ],
+    [
+     "tab-quests",
+     151,
+     40
+    ],
+    [
+     "tab-bestiary",
+     159,
+     40
+    ],
+    [
+     "tab-shop",
+     162,
+     40
+    ]
+   ]
+  },
+  "despues": {
+   "play": {
+    "avail": 1486,
+    "need": 1364,
+    "mode": "full",
+    "overflow": false,
+    "pills": [
+     [
+      "tab-play",
+      280,
+      123,
+      40
+     ],
+     [
+      "tab-character",
+      409,
+      184,
+      40
+     ],
+     [
+      "tab-crafts",
+      599,
+      139,
+      40
+     ],
+     [
+      "tab-stash",
+      744,
+      115,
+      40
+     ],
+     [
+      "tab-estado",
+      865,
+      135,
+      40
+     ],
+     [
+      "tab-merchants",
+      1007,
+      144,
+      40
+     ],
+     [
+      "tab-quests",
+      1156,
+      151,
+      40
+     ],
+     [
+      "tab-bestiary",
+      1314,
+      159,
+      40
+     ],
+     [
+      "tab-shop",
+      1478,
+      162,
+      40
+     ]
+    ]
+   },
+   "crafts": {
+    "avail": 1486,
+    "need": 1364,
+    "mode": "full",
+    "overflow": false,
+    "pills": [
+     [
+      "tab-play",
+      280,
+      123,
+      40
+     ],
+     [
+      "tab-character",
+      409,
+      184,
+      40
+     ],
+     [
+      "tab-crafts",
+      599,
+      139,
+      40
+     ],
+     [
+      "tab-stash",
+      744,
+      115,
+      40
+     ],
+     [
+      "tab-estado",
+      865,
+      135,
+      40
+     ],
+     [
+      "tab-merchants",
+      1007,
+      144,
+      40
+     ],
+     [
+      "tab-quests",
+      1156,
+      151,
+      40
+     ],
+     [
+      "tab-bestiary",
+      1314,
+      159,
+      40
+     ],
+     [
+      "tab-shop",
+      1478,
+      162,
+      40
+     ]
+    ]
+   }
+  },
+  "scroll": {
+   "3-oficios": [
+    false,
+    false
+   ],
+   "4-mineria": [
+    false,
+    false
+   ],
+   "5-recoleccion": [
+    false,
+    false
+   ],
+   "6-forja-armas": [
+    false,
+    false
+   ]
+  }
+ },
+ "tableta": {
+  "antes": {
+   "w": 756,
+   "sw": 756,
+   "cls": "ui-pills  ",
+   "pills": [
+    [
+     "tab-play",
+     71,
+     47
+    ],
+    [
+     "tab-character",
+     118,
+     47
+    ],
+    [
+     "tab-stash",
+     64,
+     47
+    ],
+    [
+     "tab-estado",
+     80,
+     47
+    ],
+    [
+     "tab-merchants",
+     86,
+     47
+    ],
+    [
+     "tab-quests",
+     92,
+     47
+    ],
+    [
+     "tab-bestiary",
+     98,
+     47
+    ],
+    [
+     "tab-shop",
+     101,
+     47
+    ]
+   ]
+  },
+  "despues": {
+   "play": {
+    "avail": 758,
+    "need": 697,
+    "mode": "full",
+    "overflow": false,
+    "pills": [
+     [
+      "tab-play",
+      243,
+      57,
+      47
+     ],
+     [
+      "tab-character",
+      304,
+      102,
+      47
+     ],
+     [
+      "tab-crafts",
+      410,
+      68,
+      47
+     ],
+     [
+      "tab-stash",
+      482,
+      51,
+      47
+     ],
+     [
+      "tab-estado",
+      537,
+      66,
+      47
+     ],
+     [
+      "tab-merchants",
+      607,
+      72,
+      47
+     ],
+     [
+      "tab-quests",
+      682,
+      78,
+      47
+     ],
+     [
+      "tab-bestiary",
+      764,
+      83,
+      47
+     ],
+     [
+      "tab-shop",
+      850,
+      86,
+      47
+     ]
+    ]
+   },
+   "crafts": {
+    "avail": 758,
+    "need": 697,
+    "mode": "full",
+    "overflow": false,
+    "pills": [
+     [
+      "tab-play",
+      243,
+      57,
+      47
+     ],
+     [
+      "tab-character",
+      304,
+      102,
+      47
+     ],
+     [
+      "tab-crafts",
+      410,
+      68,
+      47
+     ],
+     [
+      "tab-stash",
+      482,
+      51,
+      47
+     ],
+     [
+      "tab-estado",
+      537,
+      66,
+      47
+     ],
+     [
+      "tab-merchants",
+      607,
+      72,
+      47
+     ],
+     [
+      "tab-quests",
+      682,
+      78,
+      47
+     ],
+     [
+      "tab-bestiary",
+      764,
+      83,
+      47
+     ],
+     [
+      "tab-shop",
+      850,
+      86,
+      47
+     ]
+    ]
+   }
+  },
+  "scroll": {
+   "3-oficios": [
+    false,
+    false
+   ],
+   "4-mineria": [
+    false,
+    false
+   ],
+   "5-recoleccion": [
+    false,
+    false
+   ],
+   "6-forja-armas": [
+    false,
+    true
+   ]
+  }
+ },
+ "movil": {
+  "antes": {
+   "w": 456,
+   "sw": 456,
+   "cls": "ui-pills  ",
+   "pills": [
+    [
+     "tab-play",
+     102,
+     44
+    ],
+    [
+     "tab-character",
+     46,
+     44
+    ],
+    [
+     "tab-stash",
+     46,
+     44
+    ],
+    [
+     "tab-estado",
+     46,
+     44
+    ],
+    [
+     "tab-merchants",
+     46,
+     44
+    ],
+    [
+     "tab-quests",
+     46,
+     44
+    ],
+    [
+     "tab-bestiary",
+     46,
+     44
+    ],
+    [
+     "tab-shop",
+     46,
+     44
+    ]
+   ]
+  },
+  "despues": {
+   "play": {
+    "avail": 499,
+    "need": 457,
+    "mode": "full",
+    "overflow": false,
+    "pills": [
+     [
+      "tab-play",
+      196,
+      85,
+      44
+     ],
+     [
+      "tab-character",
+      282,
+      44,
+      44
+     ],
+     [
+      "tab-crafts",
+      328,
+      44,
+      44
+     ],
+     [
+      "tab-stash",
+      374,
+      44,
+      44
+     ],
+     [
+      "tab-estado",
+      420,
+      44,
+      44
+     ],
+     [
+      "tab-merchants",
+      466,
+      44,
+      44
+     ],
+     [
+      "tab-quests",
+      512,
+      44,
+      44
+     ],
+     [
+      "tab-bestiary",
+      558,
+      44,
+      44
+     ],
+     [
+      "tab-shop",
+      604,
+      44,
+      44
+     ]
+    ]
+   },
+   "character": {
+    "avail": 499,
+    "need": 497,
+    "mode": "full",
+    "overflow": false,
+    "pills": [
+     [
+      "tab-play",
+      158,
+      44,
+      44
+     ],
+     [
+      "tab-character",
+      204,
+      125,
+      44
+     ],
+     [
+      "tab-crafts",
+      332,
+      44,
+      44
+     ],
+     [
+      "tab-stash",
+      378,
+      44,
+      44
+     ],
+     [
+      "tab-estado",
+      424,
+      44,
+      44
+     ],
+     [
+      "tab-merchants",
+      470,
+      44,
+      44
+     ],
+     [
+      "tab-quests",
+      516,
+      44,
+      44
+     ],
+     [
+      "tab-bestiary",
+      562,
+      44,
+      44
+     ],
+     [
+      "tab-shop",
+      608,
+      44,
+      44
+     ]
+    ]
+   },
+   "crafts": {
+    "avail": 499,
+    "need": 467,
+    "mode": "full",
+    "overflow": false,
+    "pills": [
+     [
+      "tab-play",
+      189,
+      44,
+      44
+     ],
+     [
+      "tab-character",
+      235,
+      44,
+      44
+     ],
+     [
+      "tab-crafts",
+      281,
+      95,
+      44
+     ],
+     [
+      "tab-stash",
+      378,
+      44,
+      44
+     ],
+     [
+      "tab-estado",
+      424,
+      44,
+      44
+     ],
+     [
+      "tab-merchants",
+      470,
+      44,
+      44
+     ],
+     [
+      "tab-quests",
+      516,
+      44,
+      44
+     ],
+     [
+      "tab-bestiary",
+      562,
+      44,
+      44
+     ],
+     [
+      "tab-shop",
+      608,
+      44,
+      44
+     ]
+    ]
+   },
+   "stash": {
+    "avail": 499,
+    "need": 451,
+    "mode": "full",
+    "overflow": false,
+    "pills": [
+     [
+      "tab-play",
+      199,
+      44,
+      44
+     ],
+     [
+      "tab-character",
+      245,
+      44,
+      44
+     ],
+     [
+      "tab-crafts",
+      291,
+      44,
+      44
+     ],
+     [
+      "tab-stash",
+      337,
+      79,
+      44
+     ],
+     [
+      "tab-estado",
+      417,
+      44,
+      44
+     ],
+     [
+      "tab-merchants",
+      463,
+      44,
+      44
+     ],
+     [
+      "tab-quests",
+      509,
+      44,
+      44
+     ],
+     [
+      "tab-bestiary",
+      555,
+      44,
+      44
+     ],
+     [
+      "tab-shop",
+      601,
+      44,
+      44
+     ]
+    ]
+   },
+   "estado": {
+    "avail": 499,
+    "need": 465,
+    "mode": "full",
+    "overflow": false,
+    "pills": [
+     [
+      "tab-play",
+      191,
+      44,
+      44
+     ],
+     [
+      "tab-character",
+      237,
+      44,
+      44
+     ],
+     [
+      "tab-crafts",
+      283,
+      44,
+      44
+     ],
+     [
+      "tab-stash",
+      329,
+      44,
+      44
+     ],
+     [
+      "tab-estado",
+      375,
+      93,
+      44
+     ],
+     [
+      "tab-merchants",
+      470,
+      44,
+      44
+     ],
+     [
+      "tab-quests",
+      516,
+      44,
+      44
+     ],
+     [
+      "tab-bestiary",
+      562,
+      44,
+      44
+     ],
+     [
+      "tab-shop",
+      608,
+      44,
+      44
+     ]
+    ]
+   },
+   "merchants": {
+    "avail": 499,
+    "need": 470,
+    "mode": "full",
+    "overflow": false,
+    "pills": [
+     [
+      "tab-play",
+      185,
+      44,
+      44
+     ],
+     [
+      "tab-character",
+      231,
+      44,
+      44
+     ],
+     [
+      "tab-crafts",
+      277,
+      44,
+      44
+     ],
+     [
+      "tab-stash",
+      323,
+      44,
+      44
+     ],
+     [
+      "tab-estado",
+      369,
+      44,
+      44
+     ],
+     [
+      "tab-merchants",
+      415,
+      98,
+      44
+     ],
+     [
+      "tab-quests",
+      516,
+      44,
+      44
+     ],
+     [
+      "tab-bestiary",
+      562,
+      44,
+      44
+     ],
+     [
+      "tab-shop",
+      608,
+      44,
+      44
+     ]
+    ]
+   },
+   "quests": {
+    "avail": 499,
+    "need": 475,
+    "mode": "full",
+    "overflow": false,
+    "pills": [
+     [
+      "tab-play",
+      180,
+      44,
+      44
+     ],
+     [
+      "tab-character",
+      226,
+      44,
+      44
+     ],
+     [
+      "tab-crafts",
+      272,
+      44,
+      44
+     ],
+     [
+      "tab-stash",
+      318,
+      44,
+      44
+     ],
+     [
+      "tab-estado",
+      364,
+      44,
+      44
+     ],
+     [
+      "tab-merchants",
+      410,
+      44,
+      44
+     ],
+     [
+      "tab-quests",
+      456,
+      103,
+      44
+     ],
+     [
+      "tab-bestiary",
+      562,
+      44,
+      44
+     ],
+     [
+      "tab-shop",
+      608,
+      44,
+      44
+     ]
+    ]
+   },
+   "bestiary": {
+    "avail": 499,
+    "need": 480,
+    "mode": "full",
+    "overflow": false,
+    "pills": [
+     [
+      "tab-play",
+      176,
+      44,
+      44
+     ],
+     [
+      "tab-character",
+      222,
+      44,
+      44
+     ],
+     [
+      "tab-crafts",
+      268,
+      44,
+      44
+     ],
+     [
+      "tab-stash",
+      314,
+      44,
+      44
+     ],
+     [
+      "tab-estado",
+      360,
+      44,
+      44
+     ],
+     [
+      "tab-merchants",
+      406,
+      44,
+      44
+     ],
+     [
+      "tab-quests",
+      452,
+      44,
+      44
+     ],
+     [
+      "tab-bestiary",
+      498,
+      108,
+      44
+     ],
+     [
+      "tab-shop",
+      608,
+      44,
+      44
+     ]
+    ]
+   },
+   "shop": {
+    "avail": 499,
+    "need": 483,
+    "mode": "full",
+    "overflow": false,
+    "pills": [
+     [
+      "tab-play",
+      173,
+      44,
+      44
+     ],
+     [
+      "tab-character",
+      219,
+      44,
+      44
+     ],
+     [
+      "tab-crafts",
+      265,
+      44,
+      44
+     ],
+     [
+      "tab-stash",
+      311,
+      44,
+      44
+     ],
+     [
+      "tab-estado",
+      357,
+      44,
+      44
+     ],
+     [
+      "tab-merchants",
+      403,
+      44,
+      44
+     ],
+     [
+      "tab-quests",
+      449,
+      44,
+      44
+     ],
+     [
+      "tab-bestiary",
+      495,
+      44,
+      44
+     ],
+     [
+      "tab-shop",
+      541,
+      111,
+      44
+     ]
+    ]
+   }
+  },
+  "scroll": {
+   "3-oficios": [
+    false,
+    true
+   ],
+   "4-mineria": [
+    false,
+    true
+   ],
+   "5-recoleccion": [
+    false,
+    true
+   ],
+   "6-forja-armas": [
+    false,
+    true
+   ]
+  }
+ }
+}

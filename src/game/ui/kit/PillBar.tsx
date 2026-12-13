@@ -27,9 +27,11 @@ export function PillBar<T extends string>({ tabs, active, onChange }: { tabs: Pi
       return kids.reduce((a, k) => a + k.offsetWidth, 0) + gap * Math.max(0, kids.length - 1);
     };
     const check = () => {
+      // 13/12: con nombres se mide el ancho completo; el de «tight» solo se sabe cuando ya se ha aplicado.
+      // Antes se daba por bueno el completo también para «tight» y, si no cabía, saltaba directo a «bare» (solo iconos) y ahí se quedaba.
       if (el.classList.contains('bare')) { /* sin nombres: no sirve para medir */ }
-      else if (!el.classList.contains('tight')) full.current = tightW.current = el.scrollWidth;
-      else if (!el.classList.contains('bare')) tightW.current = el.scrollWidth;
+      else if (!el.classList.contains('tight')) { full.current = el.scrollWidth; tightW.current = 0; }
+      else tightW.current = el.scrollWidth;
       const bar = el.parentElement;
       let avail = el.clientWidth;
       if (bar) {

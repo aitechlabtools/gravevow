@@ -80,7 +80,7 @@ export interface HumanoidSpec {
   headColor?: string;
   /** Cinta del sombrero. */
   hatTrim?: string;
-  weapon: 'sword' | 'axe' | 'staff' | 'dagger' | 'mace' | 'greatsword' | 'none';
+  weapon: 'sword' | 'axe' | 'staff' | 'dagger' | 'mace' | 'greatsword' | 'pick' | 'sickle' | 'knife' | 'none';
   /** Color de la hoja (espadas, hachas, dagas) o del asta (báculos). */
   weaponColor?: string;
   orb?: string;
@@ -378,6 +378,24 @@ export function drawHumanoid(s: HumanoidSpec, frame = 0, pose: 'idle' | 'attack'
       p.rect(ar.x + 1, wy - 3, 1, 8, PAL.earth2);
       p.rect(ar.x, wy - 6, 3, 3, PAL.gold2);
       p.px(ar.x, wy - 6, PAL.gold3);
+      break;    // 13/12 (oficios, fase 3B): herramientas en la mano mientras picas, cortas o desuellas (en lugar del arma)
+    case 'pick':
+      p.rect(ar.x + 1, wy - 5, 1, 10, PAL.earth2);
+      p.px(ar.x + 1, wy + 5, PAL.earth1);
+      p.rect(ar.x - 2, wy - 6, 7, 1, PAL.steel1);
+      p.px(ar.x - 2, wy - 5, PAL.steel1); p.px(ar.x + 4, wy - 5, PAL.steel1);
+      p.px(ar.x + 1, wy - 6, PAL.steel2);
+      break;
+    case 'sickle':
+      p.rect(ar.x + 1, wy + 1, 1, 4, PAL.earth2);
+      p.rect(ar.x + 1, wy - 5, 1, 6, '#9a7a5a');
+      p.rect(ar.x + 2, wy - 6, 2, 1, '#9a7a5a');
+      p.px(ar.x + 4, wy - 5, '#9a7a5a'); p.px(ar.x + 4, wy - 4, '#c8b090');
+      break;
+    case 'knife':
+      p.rect(ar.x + 1, wy - 1, 1, 3, PAL.steel2);
+      p.px(ar.x + 1, wy - 2, shade(PAL.steel2, 0.4));
+      p.rect(ar.x + 1, wy + 2, 1, 2, PAL.earth1);
       break;
   }
     },
@@ -438,6 +456,9 @@ export function drawHumanoidBack(s: HumanoidSpec, pose: 'idle' | 'attack' | 'hur
     case 'staff': p.rect(ar.x + 1, wy - 9, 1, 19, s.weaponColor ?? PAL.earth2); p.rect(ar.x, wy - 12, 3, 3, s.orb ?? PAL.magic2); break;
     case 'dagger': p.rect(ar.x + 1, wy - 2, 1, 4, blade); break;
     case 'mace': p.rect(ar.x + 1, wy - 3, 1, 8, PAL.earth2); p.rect(ar.x, wy - 6, 3, 3, PAL.gold2); break;
+    case 'pick': p.rect(ar.x + 1, wy - 5, 1, 10, PAL.earth2); p.rect(ar.x - 2, wy - 6, 7, 1, PAL.steel1); break;
+    case 'sickle': p.rect(ar.x + 1, wy - 5, 1, 10, PAL.earth2); break;
+    case 'knife': p.rect(ar.x + 1, wy - 1, 1, 5, PAL.steel2); break;
   }
     },
     body: () => {
@@ -967,6 +988,16 @@ export function drawVein(color: string, glint: string, depleted: boolean): Canva
   return p.c;
 }
 
+/** Oficios, fase 3 (13/12): planta en el suelo de la mazmorra = su icono sobre un poco de tierra (cortada: solo los tallos). */
+export function drawPlant(icon: string | null): Canvas {
+  const p = new Pix(16, 16);
+  for (const [y, a, b] of [[12, 3, 13], [13, 2, 14], [14, 3, 13]] as const) for (let x = a; x < b; x++) p.px(x, y, (x + y) % 3 ? PAL.earth1 : PAL.earth0);
+  if (!icon) { for (const x of [5, 7, 9, 11]) { p.px(x, 11, PAL.moss1); p.px(x, 10, PAL.moss0); } }
+  p.outline();
+  if (icon) p.c.getContext('2d')!.drawImage(drawIcon(icon), 2, 0);
+  return p.c;
+}
+
 export function drawChest(kind: 'common' | 'rich' | 'boss', open: boolean): Canvas {
   const p = new Pix(20, 18);
   const wood = kind === 'boss' ? PAL.magic1 : kind === 'rich' ? PAL.threat1 : PAL.earth2;
@@ -1117,6 +1148,22 @@ export function drawChains(): Canvas {
 // ── Iconos de objetos (12x12, con contorno automático) ───────────────
 
 const ICON_SHAPES: Record<string, string[]> = {
+  // Oficios, fase 3 (13/12): hoz y plantas nuevas de Recolección
+  skinning_knife: ['............', '.........ha.', '........haA.', '.......haA..', '......haA...', '.....haA....', '....bA......', '...bB.......', '..bB........', '.bB.........', '............', '............'],
+  raw_meat: ['............', '....aaaa....', '..aahhaaa...', '.aahhaaaaa..', '.aaaaagaaaA.', '.aaagggaaaA.', '..aaaggaaAA.', '...aaaaaAA..', '....AAAAA...', '............', '............', '............'],
+  wolf_fang: ['............', '....aaa.....', '....ahaa....', '.....haa....', '.....haA....', '......aA....', '......aA....', '.......A....', '............', '............', '............', '............'],
+  crow_feather: ['..........a.', '.........aa.', '........aha.', '.......aha..', '......aha...', '.....aha....', '....aaa.....', '...aaA......', '..aAA.......', '..b.........', '.b..........', '............'],
+  rat_hide: ['............', '..a......a..', '..aaaaaaaa..', '..ahaaaaaa..', '..aaaaagaa..', '..aaaagaaa..', '..aaaaaaaA..', '..aaaaaaaA..', '..aAAAAAAA..', '.a........A.', '............', '............'],
+  worm_mucus: ['............', '.....a......', '....aha.....', '...ahhaa....', '...aaaaa....', '..aahaaaA...', '..aaaaaaA...', '..aaaaaAA...', '...AAAAA....', '............', '............', '............'],
+  slimy_hide: ['............', '..aaaaaaaa..', '.aahaaagaaa.', '.aaaaaaaaaa.', '.aagaaaahaa.', '.aaaaaaaaaA.', '.aaahaaaaaA.', '.aaaaaagaAA.', '..AAAAAAAA..', '..h....h....', '............', '............'],
+  hellhound_hide: ['............', '.a........a.', '.aaaaaaaaaa.', '.ahaagaaaaa.', '.aaaaaaagaa.', '.aagaaaaaaA.', '.aaaaaahaaA.', '.aaaaaaaaAA.', '.aAAAAAAAAA.', 'a..........A', '............', '............'],
+  ember_scales: ['............', '....a..a....', '...aha.aha..', '...aAa.aAa..', '.a..aha..a..', 'aha.aAa.aha.', 'aAa..a..aAa.', '.a..aha..a..', '....aAa.....', '.....a......', '............', '............'],
+  sulfur_pelt: ['............', '.a........a.', '.aaaaaaaaaa.', '.ahaaaagaaa.', '.aagaaaaaga.', '.aaaaahaaaA.', '.agaaaaagaA.', '.aaaagaaaAA.', '.aAAAAAAAAA.', 'a..........A', '............', '............'],
+  sickle_rusty: ['....aaaa....', '..aah...a...', '.ah......a..', '.a........a.', '..........a.', '.........aA.', '........bA..', '.......bB...', '......bB....', '.....bB.....', '....bB......', '............'],
+  ossuary_moss: ['............', '............', '....aaaa....', '..aahaaaa...', '.aahaagaaaA.', '.aaaaaaagaA.', 'aaagaaaaaaAA', 'AaaaaaaaaAAA', '.AAAAAAAAAA.', '............', '............', '............'],
+  grave_lily: ['....h..h....', '...hah.hah..', '....aaaa....', '...ahaaha...', '....aAAa....', '.....gg.....', '.....g......', '....gg..gg..', '..gg.g.gg...', '.....g......', '.....g......', '.....G......'],
+  sulfur_root: ['.....aa.....', '....aAAa....', '....aAa.....', '...aAa......', '..aAaaa.....', '..aA..aa....', '.aA....aa...', '.a......a...', 'aA.......a..', 'a.........a.', '............', '............'],
+  ash_flower: ['............', '.....gg.....', '...g.hh.g...', '..ghhaahhg..', '...haaaah...', '..ghaaaahg..', '...ghhhhg...', '.....bb.....', '.....b......', '....bb......', '.....b......', '............'],
   sword: ['............', '..........w.', '.........wa.', '........wa..', '.......wa...', '......wa....', '..g..wa.....', '...gwa......', '...Bg.......', '..B..g......', '.B..........', '............'],
   axe: ['............', '......aaa...', '.....aaaaa..', '....bBwaaaa.', '....bB.waaa.', '....bB..aa..', '....bB......', '....bB......', '....bB......', '....bB......', '....gg......', '............'],
   staff: ['............', '......ha....', '.....haaa...', '.....aaaA...', '......AA....', '......bB....', '.....bB.....', '.....bB.....', '....bB......', '....bB......', '...bB.......', '............'],
@@ -1405,6 +1452,34 @@ interface IconVariant { shape: string; a: string; A?: string; h?: string; g?: st
 const GLASS_SHAPES = new Set(['potion', 'flask_round', 'flask_tall', 'flask_cone', 'flask_gourd', 'pills']);
 
 const ICONS: Record<string, IconVariant> = {
+  skinning_knife: { shape: 'skinning_knife', a: '#b8bcc4', A: '#6a6e78', h: '#e8ecf0', x: { b: PAL.earth2, B: PAL.earth1 } },
+  raw_meat: { shape: 'raw_meat', a: '#b84a4a', A: '#6a2020', h: '#e08a8a', g: '#e8d8c0' },
+  wolf_fang: { shape: 'wolf_fang', a: '#d8ccb0', A: '#8a7a5a', h: '#f4ecd8' },
+  crow_feather: { shape: 'crow_feather', a: '#30303c', A: '#16161e', h: '#5a5a70', x: { b: '#8a8070' } },
+  rat_hide: { shape: 'rat_hide', a: '#8a7060', A: '#4a3a30', h: '#b09888', g: '#6a5444' },
+  worm_mucus: { shape: 'worm_mucus', a: '#a0b860', A: '#5a6a30', h: '#d8e8a0' },
+  slimy_hide: { shape: 'slimy_hide', a: '#5a7a6a', A: '#2a3a34', h: '#9ac0b0', g: '#3a5a4a' },
+  hellhound_hide: { shape: 'hellhound_hide', a: '#6a2a20', A: '#2a1010', h: '#c05030', g: '#e08040' },
+  ember_scales: { shape: 'ember_scales', a: '#d06020', A: '#6a2010', h: '#ffc060' },
+  sulfur_pelt: { shape: 'sulfur_pelt', a: '#c0a830', A: '#5a4a10', h: '#f0e070', g: '#8a7a20' },
+  steel_knife: { shape: 'skinning_knife', a: '#c8d0dc', A: '#707888', h: '#f4f8fc', x: { b: PAL.earth1, B: PAL.earth0 } },
+  obsidian_knife: { shape: 'skinning_knife', a: '#4a3a5a', A: '#1e1628', h: '#9a80c0', x: { b: PAL.earth1, B: PAL.earth0 } },
+  iron_sickle: { shape: 'sickle_rusty', a: '#a8b0bc', A: '#5a6270', h: '#e0e6ee', x: { b: PAL.earth2, B: PAL.earth1 } },
+  silver_sickle: { shape: 'sickle_rusty', a: '#d8dce4', A: '#8a90a0', h: '#ffffff', x: { b: PAL.earth2, B: PAL.earth1 } },
+  obsidian_pick: { shape: 'steel_pick', a: '#4a3a5a', A: '#9a80c0' },
+  wolf_skewers: { shape: 'roast_strips', a: '#a8582a', A: '#5a2410', h: '#e0a050' },
+  moss_infusion: { shape: 'mug', a: '#5a7a4a', A: '#2a3a24', h: '#a0c090', g: PAL.earth3, x: { G: PAL.earth1 } },
+  fresh_meat_stew: { shape: 'garth_feast', a: '#b85a3a', A: '#5a2014', h: '#e89a7a', g: PAL.steel1, x: { e: '#6a8a4a', E: '#3a5a2a', G: PAL.steel0 } },
+  lily_tea: { shape: 'mug', a: '#b0a0d0', A: '#5a4a80', h: '#f0e8ff', g: PAL.earth3, x: { G: PAL.earth1 } },
+  hound_roast: { shape: 'roast_strips', a: '#6a2a1a', A: '#2a0a04', h: '#d0602a' },
+  sulfur_root_broth: { shape: 'bone_broth', a: '#c8b030', A: '#6a5a10', h: '#f8ec90', g: PAL.earth2, x: { G: PAL.earth1, e: '#8a6a2a', E: '#4a3a10' } },
+  ash_flower_bread: { shape: 'honey_bread', a: '#9a9a9a', A: '#4a4a4a', h: '#d8d8d8', g: PAL.earth2, x: { y: '#e06030' } },
+  roast_heart: { shape: 'garth_feast', a: '#8a1a2a', A: '#3a0a10', h: '#d84a5a', g: PAL.steel1, x: { e: PAL.bone3, E: PAL.bone1, G: PAL.steel0 } },
+  sickle_rusty: { shape: 'sickle_rusty', a: '#9a7a5a', A: '#5a4030', h: '#c8b090', x: { b: PAL.earth2, B: PAL.earth1 } },
+  ossuary_moss: { shape: 'ossuary_moss', a: PAL.moss2, A: PAL.moss0, h: '#8aa060', g: PAL.bone2 },
+  grave_lily: { shape: 'grave_lily', a: PAL.bone3, A: PAL.bone1, h: '#ffffff', g: PAL.moss2, x: { G: PAL.moss1 } },
+  sulfur_root: { shape: 'sulfur_root', a: '#e8d24a', A: '#9a7a1a' },
+  ash_flower: { shape: 'ash_flower', a: PAL.fire1, h: PAL.fire2, g: PAL.stone4, x: { b: PAL.stone2 } },
   sword: { shape: 'sword', a: PAL.steel2 },
   axe: { shape: 'axe', a: PAL.steel2, g: PAL.gold2 },
   axe_exec: { shape: 'axe', a: PAL.steel3, A: PAL.steel1, g: PAL.threat2 },
@@ -1440,6 +1515,20 @@ const ICONS: Record<string, IconVariant> = {
   ring_red: { shape: 'ring', a: PAL.threat2, h: PAL.threat3, g: PAL.gold2 },
   amulet: { shape: 'amulet', a: PAL.bone2, h: PAL.bone3, g: PAL.bone1 },
   amulet_heart: { shape: 'amulet', a: PAL.threat2, h: PAL.threat3, g: PAL.gold2 },
+  greater_health_potion: { shape: 'flask_round', a: '#c02030', A: '#701018', h: '#ff8090' },
+  lily_elixir: { shape: 'flask_round', a: '#d0a0e0', A: '#704080', h: '#fff0ff' },
+  ash_potion: { shape: 'flask_round', a: '#e06030', A: '#602010', h: '#ffd0a0' },
+  greater_mana_potion: { shape: 'flask_tall', a: '#2a5ad0', A: '#102a70', h: '#a0c0ff' },
+  lily_mana_elixir: { shape: 'flask_tall', a: '#8a70e0', A: '#3a2a80', h: '#e0d8ff' },
+  ash_mana_elixir: { shape: 'flask_tall', a: '#5a5a8a', A: '#202040', h: '#c0c0e8' },
+  greater_focus_tonic: { shape: 'flask_cone', a: '#d07020', A: '#703010', h: '#ffc080' },
+  sulfur_tonic: { shape: 'flask_cone', a: '#c8b030', A: '#6a5a10', h: '#f8ec90' },
+  ash_tonic: { shape: 'flask_cone', a: '#a0a0a0', A: '#404040', h: '#ff9050' },
+  murky_quartz: { shape: 'gem', a: '#c8c0b0', A: '#6a6458', h: '#ffffff' },
+  amethyst: { shape: 'gem', a: '#8a4ac0', A: '#3a1a5a', h: '#e8c0ff' },
+  cut_quartz: { shape: 'gem', a: '#d8d0c0', A: '#7a7468', h: '#ffffff' },
+  cut_amethyst: { shape: 'gem', a: '#9a5ad0', A: '#3a1a5a', h: '#f0d0ff' },
+  cut_blood_gem: { shape: 'gem', a: '#b01a2a', A: '#4a0a10', h: '#ff8090' },
   potion_red: { shape: 'flask_round', a: PAL.threat2, A: PAL.threat1, h: PAL.threat3 },
   demon_blood: { shape: 'test_tube', a: PAL.threat2, A: PAL.threat0, h: PAL.threat3, x: { w: '#c9d6e3' } },
   potion_blue: { shape: 'flask_tall', a: '#3d7be0', A: '#1f3f80', h: PAL.ice },
@@ -1680,6 +1769,9 @@ const ICONS: Record<string, IconVariant> = {
   leather_gloves: { shape: 'leather_gloves', a: PAL.earth3, A: PAL.earth2, g: PAL.earth1 },
   leather_bracers: { shape: 'leather_bracers', a: PAL.earth3, A: PAL.earth1, h: '#b07a4a', g: '#3a281a' },
   silver_gauntlets: { shape: 'silver_gauntlets', a: '#cfd8e3', A: '#8a94a0', h: '#ffffff', g: PAL.night2, x: { y: PAL.gold2 } },
+  blackglass_helm: { shape: 'hellsteel_helm', a: '#2a2238', A: PAL.outline, x: { y: '#9a80c0', w: '#c8b8e8' } },
+  sulfurhide_gauntlets: { shape: 'demon_gauntlets', a: '#8a7a2a', A: '#4a3a10', h: '#2a2238', g: '#c0a830' },
+  bastion_aegis: { shape: 'bastion_shield', a: '#2a2238', A: PAL.outline, g: PAL.gold2, x: { y: '#9a80c0' } },
   demon_gauntlets: { shape: 'demon_gauntlets', a: PAL.threat1, A: PAL.threat0, h: PAL.steel3, g: '#3a2a3a' },
   forge_gauntlets: { shape: 'forge_gauntlets', a: '#3a2a3a', A: PAL.outline, g: PAL.fire2 },
   funeral_silk_gloves: { shape: 'funeral_silk_gloves', a: '#e8ecf2', A: '#9aa4b0', g: PAL.night1 },
@@ -1735,6 +1827,12 @@ const ICONS: Record<string, IconVariant> = {
   blind_fish: { shape: 'blind_fish', a: '#cfd8e3', A: '#8a94a0', h: '#ffffff', x: { w: '#ffffff', k: PAL.outline } },
   beast_heart: { shape: 'beast_heart', a: PAL.threat1, A: PAL.threat0, h: PAL.threat2, x: { r: PAL.threat3, e: PAL.threat2, E: PAL.threat1 } },
   rune_vampire: { shape: 'rune_vampire', a: PAL.stone2, A: PAL.stone1, h: PAL.threat2 },
+  rune_might: { shape: 'rune_stone', a: '#a84a2a', A: '#5a2010', h: '#ffc0a0' },
+  rune_keen: { shape: 'rune_swift', a: '#c0c8d8', A: '#5a6070', h: '#ffffff' },
+  rune_ward: { shape: 'rune_hermit', a: '#4a6ab0', A: '#1a2a5a', h: '#c0d8ff' },
+  rune_frost: { shape: 'rune_swift', a: '#6ac0e0', A: '#1a5a7a', h: '#e0f8ff' },
+  rune_executioner: { shape: 'rune_vampire', a: '#5a1a1a', A: '#200808', h: '#ff6050' },
+  rune_sage: { shape: 'rune_hermit', a: '#8a7ac0', A: '#3a2a6a', h: '#fff0a0' },
   rune_stone: { shape: 'rune_stone', a: PAL.stone5, A: PAL.stone3, h: PAL.bone2 },
   rune_hermit: { shape: 'rune_hermit', a: PAL.moss1, A: PAL.moss0, h: '#b8e0a0' },
   rune_swift: { shape: 'rune_swift', a: PAL.night2, A: PAL.night1, h: PAL.ice },

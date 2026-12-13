@@ -6,6 +6,8 @@ export const TAB_ICONS: Record<string, string[]> = {
   play: ['...XXXXXX...', '..XXXXXXXX..', '.XXX....XXX.', '.XX......XX.', 'XX........XX', 'XX........XX', 'XX......XXXX', 'XX......XXXX', 'XX....XXXXXX', 'XX....XXXXXX', 'XX..XXXXXXXX', 'XXXXXXXXXXXX'],
   // Habilidades: rombo doble (el de la habilidad de clase)
   character: ['.....XX.....', '....XXXX....', '...XX..XX...', '..XX....XX..', '.XX..XX..XX.', 'XX..XXXX..XX', 'XX..XXXX..XX', '.XX..XX..XX.', '..XX....XX..', '...XX..XX...', '....XXXX....', '.....XX.....'],
+  // Oficios (13/12): martillo y pico cruzados
+  crafts: ['XXXX....XXX.', 'XXXX...XX.XX', 'XXXXX.XX...X', '..XXXXX.....', '....XXX.....', '...XXXXX....', '..XX..XXX...', '.XX....XXX..', 'XX......XXX.', 'X........XXX', '..........XX', '...........X'],
   // Alijo: cofre
   stash: ['............', '..XXXXXXXX..', '.XX......XX.', 'XX........XX', 'XXXXXXXXXXXX', 'XXXXX..XXXXX', 'XXXXX..XXXXX', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'XX........XX', '............'],
   // Estado: cruz de hierro con remaches (no la de la Cruz Roja: brazos que se ensanchan y centro hueco)

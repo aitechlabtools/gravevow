@@ -22,11 +22,11 @@ const KIND: Record<VendorId, string> = {
 };
 
 const MAT: Partial<Record<VendorId, string[]>> = {
-  nira: ['leather_scrap', 'tanned_leather', 'fireproof_leather', 'ragged_cloth', 'woven_cloth', 'shroud_cloth', 'ash_silk', 'strap'],
-  vesper: ['bitter_herb'],
-  garth: ['salted_meat', 'cave_mushroom', 'flour', 'goat_milk', 'sour_wine', 'wild_honey', 'blind_fish', 'beast_heart'],
+  nira: ['rat_hide', 'slimy_hide', 'hellhound_hide', 'sulfur_pelt', 'ember_scales', 'leather_scrap', 'tanned_leather', 'fireproof_leather', 'ragged_cloth', 'woven_cloth', 'shroud_cloth', 'ash_silk', 'strap'],
+  vesper: ['bitter_herb', 'ossuary_moss', 'grave_lily', 'sulfur_root', 'ash_flower', 'worm_mucus'],
+  garth: ['salted_meat', 'cave_mushroom', 'flour', 'goat_milk', 'sour_wine', 'wild_honey', 'blind_fish', 'beast_heart', 'raw_meat', 'wolf_fang', 'crow_feather'],
   orik: ['scrap_metal', 'copper_ore', 'iron_ore', 'silver_ore', 'blessed_silver', 'obsidian_shard', 'old_wood', 'scrap_bar', 'copper_ingot',
-    'iron_ingot', 'silver_ingot', 'obsidian_ingot', 'hellsteel', 'grip', 'haft', 'ancient_bone', 'bone_dust'],
+    'iron_ingot', 'silver_ingot', 'obsidian_ingot', 'hellsteel', 'grip', 'haft', 'ancient_bone', 'bone_dust', 'pitch', 'bone_powder'],
 };
 
 /** Pesada: escudo, marcada a mano, o que solo la puedan llevar guerreros y clérigos. */
@@ -44,8 +44,9 @@ export function buyerOf(itemId: string): VendorId {
   if (c === 'ring' || c === 'amulet' || c === 'jewel') return d.slot ? 'eldrin' : 'grizk';
   if (c === 'key' || c === 'coin' || c === 'container') return 'grizk';
   if (c === 'relic') return !d.slot ? 'grizk' : /dagger/.test(d.id) ? 'brand' : /torch/.test(d.id) ? 'orik' : 'eldrin';
-  if (c === 'potion') return d.use?.kind === 'need' ? 'garth' : d.use?.kind === 'bomb' ? 'eldrin' : 'vesper';
-  if (c === 'tool') return 'orik';
+  if (c === 'potion') return d.use?.kind === 'need' ? 'garth' : d.use?.kind === 'bomb' ? 'orik' : 'vesper';
+  // 13/12 (oficios, fase 3B): el cuchillo de desollar es cosa del cazador
+  if (c === 'tool') return d.skinTime ? 'garth' : 'orik';
   if (c === 'bag') return 'nira';
   if (c === 'blueprint') {
     const st = CRAFT_RECIPES.find((r) => r.blueprint === itemId)?.station;

@@ -1,3 +1,4 @@
+import { isSkinnable } from '../../core/skinning';
 import { markPreCombat } from './run';
 import { healBody, summaryHp } from '../../core/anatomy';
 import { RECOVER_AFTER_WIN } from '../../config/subzones';
@@ -199,10 +200,12 @@ export const combatActions = {
               const next = Object.values(ZONES).find((z) => z.access.bossOf && ZONES[z.access.bossOf].boss === e.id);
               if (next) toast(`Has derrotado a ${e.name}. ${next.name} te espera más abajo (nivel ${next.access.level}).`, 'good');
             }
-            const l = rollLoot(e.loot, rng);
+            // 13/12 (oficios, fase 3B): las bestias desollables no sueltan botín; lo suyo sale al desollarlas (los jefes sí)
+            const beast = isSkinnable(e.id) && !e.boss;
+            const l = beast ? { gold: 0, items: [] } : rollLoot(e.loot, rng);
             gold += l.gold;
-            items.push(...rollStacks(adaptDrops(l.items, state.profile!.character.classId), getItem, { depth: subzoneDepth(), bonus: e.boss ? 2 : e.elite ? 1 : 0 }, () => rng.next()));
-            if (!s.tutorial) items.push(...enemyCraftDrops(e.id, subzoneTier(s.dungeon?.subzone), { elite: !!e.elite, boss: !!e.boss }, rng));
+            if (!beast) items.push(...rollStacks(adaptDrops(l.items, state.profile!.character.classId), getItem, { depth: subzoneDepth(), bonus: e.boss ? 2 : e.elite ? 1 : 0 }, () => rng.next()));
+            if (!s.tutorial && !beast) items.push(...enemyCraftDrops(e.id, subzoneTier(s.dungeon?.subzone), { elite: !!e.elite, boss: !!e.boss }, rng));
             kills[e.id] = (kills[e.id] ?? 0) + 1;
             { const pr = state.profile!; set({ profile: { ...pr, bestiary: noteKill(pr.bestiary, e.id) } }); }
           }

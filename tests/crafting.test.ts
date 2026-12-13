@@ -38,10 +38,10 @@ describe('datos del crafteo', () => {
     };
     for (const r of CRAFT_RECIPES) walk(r.result, []);
   });
-  it('una receta por objeto; todo el equipo que se encuentra tiene receta (menos recluta y tesoros)', () => {
-    const ids = CRAFT_RECIPES.map((r) => r.result);
+  it('una receta por objeto; todo el equipo que se encuentra tiene receta (menos recluta, tesoros y la antorcha de brea, que vende Orik)', () => {
+    const ids = CRAFT_RECIPES.filter((r) => !r.alt).map((r) => r.result);
     expect(new Set(ids).size).toBe(ids.length);
-    const missing = Object.values(ITEMS).filter((d) => d.slot && !d.recruit && d.value > 0 && !recipeFor(d.id)).map((d) => d.id);
+    const missing = Object.values(ITEMS).filter((d) => d.slot && !d.recruit && d.value > 0 && !recipeFor(d.id) && d.id !== 'pitch_torch').map((d) => d.id);
     expect(missing).toEqual([]);
     for (const d of Object.values(ITEMS)) if (d.recruit) expect(recipeFor(d.id)).toBeUndefined();
   });
@@ -113,7 +113,7 @@ describe('fabricar', () => {
   });
   it('el acabado fino sube una rareza, gasta el material fino y respeta el tope', () => {
     const r = CRAFT_RECIPES.find((x) => x.fine === 'blessed_silver' && getItem(x.result).rarity === 'uncommon' && !x.blueprint)!;
-    let p = open(base(), 3);
+    let p: ReturnType<typeof base> = { ...open(base(), 3), crafts: { mining: { level: 50, xp: 0 }, gather: { level: 50, xp: 0 }, skin: { level: 50, xp: 0 }, weapons: { level: 50, xp: 0 }, armor: { level: 50, xp: 0 }, tanning: { level: 50, xp: 0 }, enchant: { level: 50, xp: 0 }, herb: { level: 50, xp: 0 }, cook: { level: 50, xp: 0 } } };
     for (const m of r.ingredients) p = give(p, m.itemId, m.qty * 5);
     p = give(p, 'blessed_silver', 5);
     expect(fineChance(p, r, true)).toBeCloseTo(0.45);

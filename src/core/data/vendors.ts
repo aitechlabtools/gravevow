@@ -46,7 +46,7 @@ export const VENDORS: Record<VendorId, VendorDef> = {
   garth: {
     id: 'garth', name: 'Garth', role: 'Cocinero y cazador', sprite: 'vendor_garth', color: '#d9a066', place: 'cocina', buysItems: true,
     blurb: 'Abajo nadie te da de comer. Tráeme pieles y colmillos de lo que cazas y no volverás con el estómago vacío.',
-    stock: [{ itemId: 'ration', rank: 0 }, { itemId: 'water', rank: 0 }, { itemId: 'stale_bread', rank: 0 }, { itemId: 'wrinkled_apple', rank: 0 }, { itemId: 'watered_wine', rank: 0 }, { itemId: 'aged_cheese', rank: 0 }, { itemId: 'jerky', rank: 0 }, { itemId: 'bitter_tea', rank: 0 }, { itemId: 'salted_meat', rank: 0 }, { itemId: 'cave_mushroom', rank: 0 }, { itemId: 'flour', rank: 0 }, { itemId: 'goat_milk', rank: 0 }, { itemId: 'sour_wine', rank: 0 },
+    stock: [{ itemId: 'ration', rank: 0 }, { itemId: 'water', rank: 0 }, { itemId: 'stale_bread', rank: 0 }, { itemId: 'wrinkled_apple', rank: 0 }, { itemId: 'watered_wine', rank: 0 }, { itemId: 'aged_cheese', rank: 0 }, { itemId: 'jerky', rank: 0 }, { itemId: 'bitter_tea', rank: 0 }, { itemId: 'salted_meat', rank: 0 }, { itemId: 'cave_mushroom', rank: 0 }, { itemId: 'flour', rank: 0 }, { itemId: 'goat_milk', rank: 0 }, { itemId: 'sour_wine', rank: 0 }, { itemId: 'skinning_knife', rank: 0 },
       // 12/12: lo elaborado con beneficio. Verde de entrada, azul con más confianza; morado y dorado solo se cocinan o se encuentran
       { itemId: 'honey_bread', rank: 0 }, { itemId: 'roast_strips', rank: 0 }, { itemId: 'herb_infusion', rank: 0 },
       { itemId: 'trail_stew', rank: 1 }, { itemId: 'smoked_fish', rank: 1 }, { itemId: 'bone_broth', rank: 1 }, { itemId: 'spiced_wine', rank: 1 }],
@@ -66,7 +66,10 @@ export const VENDORS: Record<VendorId, VendorDef> = {
     id: 'orik', name: 'Orik', role: 'Chatarrero del taller', sprite: 'vendor_orik', color: '#9fb4c8', place: 'taller', buysItems: true,
     blurb: 'Lo que tú llamas basura, yo lo llamo piezas. Algún día este Bastión tendrá muros de verdad.',
     stock: [
-      { itemId: 'miner_pick', rank: 0 }, { itemId: 'repair_kit', rank: 0 }, { itemId: 'bone_dust', rank: 0 }, { itemId: 'old_wood', rank: 0 },
+      { itemId: 'miner_pick', rank: 0 }, { itemId: 'sickle_rusty', rank: 0 }, { itemId: 'repair_kit', rank: 0 }, { itemId: 'bone_dust', rank: 0 }, { itemId: 'old_wood', rank: 0 },
+      // 13/12 (oficios, fase 4): sin oficio de Artefactos, las bombas, la brea, la pólvora y la antorcha las vende Orik
+      { itemId: 'pitch', rank: 0 }, { itemId: 'bone_powder', rank: 0 }, { itemId: 'pitch_torch', rank: 0 }, { itemId: 'nail_bomb', rank: 0 }, { itemId: 'pitch_flask', rank: 0 },
+      { itemId: 'silver_shrapnel', rank: 1 }, { itemId: 'sulfur_flask', rank: 2 },
       { itemId: 'ancient_bone', rank: 1 },
       { itemId: 'steel_pick', rank: 2 }, { itemId: 'blessed_silver', rank: 2 },
       { itemId: 'obsidian_shard', rank: 3 },

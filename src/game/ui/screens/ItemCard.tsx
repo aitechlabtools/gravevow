@@ -1,3 +1,4 @@
+import { runeNames } from '../../../core/runes';
 import { InlineLock } from '../inventory';
 import { PixelIcon } from '../../../shared/community';
 import { VENDOR_TAB_ICONS } from '../kit/tabIcons';
@@ -67,7 +68,7 @@ export function ItemCard({ loc, mode, onClear, compact = false, stacked = false,
           {specials.length > 0 && Object.keys(specialMods(st, def, specials)).length > 0 && <div className="text-[#c79bff]" data-testid="item-card-mods">{Object.entries(specialMods(st, def, specials)).map(([id, m]) => `${getSkill(id).name}${m.cooldown ? ` ${m.cooldown} recarga` : ''}${m.power ? ` +${Math.round(m.power * 100)} %` : ''}`).join(', ')}</div>}
           {wornSpecials.length > 0 && specials.length > 0 && wornSpecials.join() !== specials.join() && <div className="text-stone-400">Ahora llevas: {wornSpecials.map((g) => getSkill(g).name).join(', ')}</div>}
           {st.affixes?.length ? <div className="text-gold" data-testid="item-card-affixes">{st.affixes.map((a) => AFFIXES[a]?.description).filter(Boolean).join(' ')}</div> : null}
-          {st.runes?.some(Boolean) ? <div className="text-[#b58cff]" data-testid="item-card-runes">Runas: {st.runes.filter((x): x is string => !!x).map((x) => getItem(x).name).join(', ')}</div> : null}
+          {st.runes?.some(Boolean) ? <div className="text-[#b58cff]" data-testid="item-card-runes">Runas: {runeNames(st)}</div> : null}
           {capacityOf(st) > 0 && <div className="text-gold" data-testid="card-gold">Lleva {st.gold ?? 0}/{capacityOf(st)} monedas.</div>}
         </div>
       )}
@@ -99,7 +100,7 @@ export function ItemCard({ loc, mode, onClear, compact = false, stacked = false,
           ) : null}
           {specials.length && Object.keys(specialMods(st, def, specials)).length ? <span className="text-[#c79bff]" data-testid="item-card-mods">{' · '}{Object.entries(specialMods(st, def, specials)).map(([id, m]) => `${getSkill(id).name}${m.cooldown ? ` ${m.cooldown} recarga` : ''}${m.power ? ` +${Math.round(m.power * 100)} %` : ''}`).join(', ')}</span> : null}
           {st.affixes?.length ? <span className="text-gold" data-testid="item-card-affixes">{' · '}{st.affixes.map((a) => AFFIXES[a]?.description).filter(Boolean).join(' ')}</span> : null}
-          {st.runes?.some(Boolean) ? <span className="text-[#b58cff]" data-testid="item-card-runes">{' · Runas: '}{st.runes.filter((x): x is string => !!x).map((r) => getItem(r).name).join(', ')}</span> : null}
+          {st.runes?.some(Boolean) ? <span className="text-[#b58cff]" data-testid="item-card-runes">{' · Runas: '}{runeNames(st)}</span> : null}
           {capacityOf(st) > 0 && <span className="text-gold text-sm mr-2" data-testid="card-gold">Lleva {st.gold ?? 0}/{capacityOf(st)} monedas.</span>}
           {!statLine.length && !specials.length && <span className="font-body italic text-stone-300 text-[15px]">{def.description}</span>}
         </div>

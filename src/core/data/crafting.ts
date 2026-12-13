@@ -18,6 +18,10 @@ export interface CraftRecipe {
   ingredients: { itemId: string; qty: number }[];
   /** Plano que hay que aprender (id del objeto plano). Sin valor: viene con el nivel. */
   blueprint?: string;
+  /** 13/12 (oficios, fase 4): nivel de oficio fijado a mano (herramientas); si no, sale del objeto o de la estación. */
+  craftLevel?: number;
+  /** 13/12 (fase 6): otra forma de hacer algo que ya tiene receta (p. ej. cuero desde las pieles de Desuello). */
+  alt?: boolean;
   /** Material fino opcional (+25 % de acabado fino). Solo en lo que puede subir de rareza. */
   fine?: string;
 }
@@ -47,6 +51,12 @@ export const CRAFT_MATERIALS: ItemDef[] = [
   { id: 'woven_cloth', name: 'Tela tejida', description: 'Tela lavada y tejida de nuevo.', icon: 'cloth', category: 'material', rarity: 'common', value: 6, stack: 20 },
   { id: 'shroud_cloth', name: 'Paño de sudario', description: 'Tela empapada en ectoplasma. Fría al tacto.', icon: 'cloth_shroud', category: 'material', rarity: 'uncommon', value: 34, stack: 10 },
   { id: 'ash_silk', name: 'Seda de ceniza', description: 'Tela tejida con azufre. Huele a fragua.', icon: 'cloth_ash', category: 'material', rarity: 'uncommon', value: 46, stack: 10 },
+  // 13/12 (oficios, fase 9): gemas de la Minería y su talla en el Laboratorio
+  { id: 'murky_quartz', name: 'Cuarzo turbio', description: 'Sale de las geodas de la Mazmorra. Tallado, sirve para runas.', icon: 'murky_quartz', category: 'material', rarity: 'uncommon', value: 10, stack: 20 },
+  { id: 'amethyst', name: 'Amatista', description: 'Sale de las geodas de la Cripta. Tallada, sirve para runas.', icon: 'amethyst', category: 'material', rarity: 'rare', value: 24, stack: 20 },
+  { id: 'cut_quartz', name: 'Cuarzo tallado', description: 'Cuarzo pulido para grabar runas.', icon: 'cut_quartz', category: 'material', rarity: 'uncommon', value: 26, stack: 20 },
+  { id: 'cut_amethyst', name: 'Amatista tallada', description: 'Amatista pulida para grabar runas.', icon: 'cut_amethyst', category: 'material', rarity: 'rare', value: 60, stack: 20 },
+  { id: 'cut_blood_gem', name: 'Gema de sangre tallada', description: 'Pulirla mancha las manos durante días.', icon: 'cut_blood_gem', category: 'material', rarity: 'epic', value: 300, stack: 10 },
   { id: 'cut_crystal', name: 'Cristal tallado', description: 'Esquirlas arcanas talladas en una sola pieza.', icon: 'crystal', category: 'material', rarity: 'common', value: 12, stack: 20 },
   { id: 'ecto_crystal', name: 'Cristal de ectoplasma', description: 'Un cristal con un espectro dentro. Susurra.', icon: 'crystal_ecto', category: 'material', rarity: 'uncommon', value: 40, stack: 10 },
   { id: 'sulfur_crystal', name: 'Cristal de azufre', description: 'Cristal amarillo que quema por dentro.', icon: 'crystal_sulfur', category: 'material', rarity: 'uncommon', value: 52, stack: 10 },
@@ -72,6 +82,9 @@ export const BLUEPRINT_ITEMS: ItemDef[] = [
   { id: 'bp_ash_robe', name: 'Plano: Túnica de ceniza', description: 'Se aprende al traerlo al Bastión. Comprado, al momento.', icon: 'bp:ash_robe', category: 'blueprint', rarity: 'rare', value: 345, stack: 1 },
   { id: 'bp_chain_cuirass', name: 'Plano: Coraza de cadenas', description: 'Se aprende al traerlo al Bastión. Comprado, al momento.', icon: 'bp:chain_cuirass', category: 'blueprint', rarity: 'epic', value: 682, stack: 1 },
   { id: 'bp_hellsteel_plate', name: 'Plano: Armadura de acero infernal', description: 'Se aprende al traerlo al Bastión. Comprado, al momento.', icon: 'bp:hellsteel_plate', category: 'blueprint', rarity: 'epic', value: 690, stack: 1 },
+  { id: 'bp_blackglass_helm', name: 'Plano: Yelmo de vidrio negro', description: 'Se aprende al traerlo al Bastión. Comprado, al momento.', icon: 'bp:blackglass_helm', category: 'blueprint', rarity: 'epic', value: 700, stack: 1 },
+  { id: 'bp_sulfurhide_gauntlets', name: 'Plano: Guanteletes de pellejo de azufre', description: 'Se aprende al traerlo al Bastión. Comprado, al momento.', icon: 'bp:sulfurhide_gauntlets', category: 'blueprint', rarity: 'epic', value: 700, stack: 1 },
+  { id: 'bp_bastion_aegis', name: 'Plano: Égida del Bastión', description: 'Plano legendario. Solo lo guardan los jefes y élites del fondo.', icon: 'bpg:bastion_aegis', category: 'blueprint', rarity: 'legendary', value: 900, stack: 1 },
   { id: 'bp_demonblood_plate', name: 'Plano: Coraza de sangre demoníaca', description: 'Plano legendario. Solo lo guardan los jefes y élites del fondo.', icon: 'bpg:demonblood_plate', category: 'blueprint', rarity: 'legendary', value: 900, stack: 1 },
   { id: 'bp_backpack_36', name: 'Plano: Mochila de explorador', description: 'Se aprende al traerlo al Bastión. Comprado, al momento.', icon: 'bp:bag3', category: 'blueprint', rarity: 'rare', value: 1800, stack: 1 },
   { id: 'bp_swift_boots', name: 'Plano: Botas del correveidile', description: 'Se aprende al traerlo al Bastión. Comprado, al momento.', icon: 'bp:swift_boots', category: 'blueprint', rarity: 'rare', value: 33, stack: 1 },
@@ -163,17 +176,24 @@ const SOURCE_RECIPES: (Omit<CraftRecipe, 'station'> & { station: SourceStation }
   { id: 'c_strap', result: 'strap', qty: 1, station: 'bench', level: 1, ingredients: [{ itemId: 'leather_scrap', qty: 2 }] },
   { id: 'c_haft', result: 'haft', qty: 1, station: 'bench', level: 1, ingredients: [{ itemId: 'old_wood', qty: 2 }] },
   { id: 'c_tanned_leather', result: 'tanned_leather', qty: 1, station: 'bench', level: 1, ingredients: [{ itemId: 'leather_scrap', qty: 2 }, { itemId: 'water', qty: 1 }] },
+  // 13/12 (oficios, fase 6): la Curtiduría convierte las pieles de Desuello en cuero
+  { id: 'c_rat_leather', result: 'tanned_leather', qty: 1, station: 'bench', level: 1, craftLevel: 8, alt: true, ingredients: [{ itemId: 'rat_hide', qty: 2 }, { itemId: 'water', qty: 1 }] },
+  { id: 'c_slimy_leather', result: 'tanned_leather', qty: 2, station: 'bench', level: 2, craftLevel: 18, alt: true, ingredients: [{ itemId: 'slimy_hide', qty: 1 }, { itemId: 'water', qty: 1 }] },
+  { id: 'c_hound_leather', result: 'fireproof_leather', qty: 2, station: 'bench', level: 3, craftLevel: 28, alt: true, ingredients: [{ itemId: 'hellhound_hide', qty: 1 }, { itemId: 'pitch', qty: 1 }] },
+  { id: 'c_scale_leather', result: 'fireproof_leather', qty: 2, station: 'bench', level: 3, craftLevel: 33, alt: true, ingredients: [{ itemId: 'ember_scales', qty: 2 }, { itemId: 'tanned_leather', qty: 1 }] },
+  { id: 'c_sulfur_leather', result: 'fireproof_leather', qty: 3, station: 'bench', level: 3, craftLevel: 44, alt: true, ingredients: [{ itemId: 'sulfur_pelt', qty: 1 }, { itemId: 'water', qty: 1 }] },
   { id: 'c_fireproof_leather', result: 'fireproof_leather', qty: 1, station: 'bench', level: 3, ingredients: [{ itemId: 'tanned_leather', qty: 1 }, { itemId: 'sulfur', qty: 1 }] },
   { id: 'c_woven_cloth', result: 'woven_cloth', qty: 1, station: 'bench', level: 1, ingredients: [{ itemId: 'ragged_cloth', qty: 2 }] },
   { id: 'c_shroud_cloth', result: 'shroud_cloth', qty: 1, station: 'bench', level: 2, ingredients: [{ itemId: 'woven_cloth', qty: 1 }, { itemId: 'ectoplasm', qty: 1 }] },
   { id: 'c_ash_silk', result: 'ash_silk', qty: 1, station: 'bench', level: 3, ingredients: [{ itemId: 'woven_cloth', qty: 1 }, { itemId: 'sulfur', qty: 1 }] },
+  { id: 'c_cut_quartz', result: 'cut_quartz', qty: 1, station: 'runic', level: 1, craftLevel: 13, ingredients: [{ itemId: 'murky_quartz', qty: 2 }, { itemId: 'water', qty: 1 }] },
+  { id: 'c_cut_amethyst', result: 'cut_amethyst', qty: 1, station: 'runic', level: 2, craftLevel: 25, ingredients: [{ itemId: 'amethyst', qty: 2 }, { itemId: 'water', qty: 1 }] },
+  { id: 'c_cut_blood_gem', result: 'cut_blood_gem', qty: 1, station: 'runic', level: 3, craftLevel: 44, ingredients: [{ itemId: 'blood_gem', qty: 1 }, { itemId: 'demon_blood', qty: 1 }] },
   { id: 'c_cut_crystal', result: 'cut_crystal', qty: 1, station: 'runic', level: 1, ingredients: [{ itemId: 'arcane_shard', qty: 2 }] },
   { id: 'c_ecto_crystal', result: 'ecto_crystal', qty: 1, station: 'runic', level: 2, ingredients: [{ itemId: 'cut_crystal', qty: 1 }, { itemId: 'ectoplasm', qty: 1 }] },
   { id: 'c_sulfur_crystal', result: 'sulfur_crystal', qty: 1, station: 'runic', level: 3, ingredients: [{ itemId: 'cut_crystal', qty: 1 }, { itemId: 'sulfur', qty: 1 }] },
   { id: 'c_parchment', result: 'parchment', qty: 1, station: 'runic', level: 1, ingredients: [{ itemId: 'leather_scrap', qty: 1 }, { itemId: 'bone_dust', qty: 1 }] },
   { id: 'c_rune_ink', result: 'rune_ink', qty: 1, station: 'runic', level: 1, ingredients: [{ itemId: 'bone_dust', qty: 1 }, { itemId: 'arcane_shard', qty: 1 }] },
-  { id: 'c_pitch', result: 'pitch', qty: 1, station: 'alchemy', level: 1, ingredients: [{ itemId: 'old_wood', qty: 2 }] },
-  { id: 'c_bone_powder', result: 'bone_powder', qty: 1, station: 'alchemy', level: 1, ingredients: [{ itemId: 'bone_dust', qty: 2 }, { itemId: 'bat_wing', qty: 1 }] },
   { id: 'c_stale_bread', result: 'stale_bread', qty: 2, station: 'kitchen', level: 1, ingredients: [{ itemId: 'flour', qty: 2 }, { itemId: 'water', qty: 1 }] },
   { id: 'c_jerky', result: 'jerky', qty: 1, station: 'kitchen', level: 1, ingredients: [{ itemId: 'salted_meat', qty: 1 }] },
   { id: 'c_aged_cheese', result: 'aged_cheese', qty: 1, station: 'kitchen', level: 2, ingredients: [{ itemId: 'goat_milk', qty: 2 }] },
@@ -194,19 +214,35 @@ const SOURCE_RECIPES: (Omit<CraftRecipe, 'station'> & { station: SourceStation }
   { id: 'c_ember_liquor', result: 'ember_liquor', qty: 1, station: 'kitchen', level: 3, ingredients: [{ itemId: 'sour_wine', qty: 2 }, { itemId: 'demon_blood', qty: 1 }] },
   { id: 'c_garth_feast', result: 'garth_feast', qty: 1, station: 'kitchen', level: 3, ingredients: [{ itemId: 'salted_meat', qty: 2 }, { itemId: 'beast_heart', qty: 1 }, { itemId: 'goat_milk', qty: 1 }] },
   { id: 'c_bastion_mead', result: 'bastion_mead', qty: 1, station: 'kitchen', level: 3, ingredients: [{ itemId: 'wild_honey', qty: 3 }, { itemId: 'water', qty: 1 }, { itemId: 'beast_heart', qty: 1 }] },
+  // 13/12 (oficios, fase 5): la carne de Desuello se sala y los rangos Maestro y Gran maestro tienen platos propios
+  { id: 'c_salt_meat', result: 'salted_meat', qty: 2, station: 'kitchen', level: 1, craftLevel: 1, ingredients: [{ itemId: 'raw_meat', qty: 2 }] },
+  { id: 'c_wolf_skewers', result: 'wolf_skewers', qty: 1, station: 'kitchen', level: 3, craftLevel: 27, ingredients: [{ itemId: 'raw_meat', qty: 2 }, { itemId: 'wild_honey', qty: 1 }] },
+  { id: 'c_moss_infusion', result: 'moss_infusion', qty: 1, station: 'kitchen', level: 3, craftLevel: 30, ingredients: [{ itemId: 'ossuary_moss', qty: 1 }, { itemId: 'bitter_herb', qty: 1 }, { itemId: 'water', qty: 1 }] },
+  { id: 'c_fresh_meat_stew', result: 'fresh_meat_stew', qty: 1, station: 'kitchen', level: 3, craftLevel: 32, ingredients: [{ itemId: 'raw_meat', qty: 2 }, { itemId: 'cave_mushroom', qty: 1 }, { itemId: 'ossuary_moss', qty: 1 }] },
+  { id: 'c_lily_tea', result: 'lily_tea', qty: 1, station: 'kitchen', level: 3, craftLevel: 35, ingredients: [{ itemId: 'grave_lily', qty: 1 }, { itemId: 'wild_honey', qty: 1 }, { itemId: 'water', qty: 1 }] },
+  { id: 'c_hound_roast', result: 'hound_roast', qty: 1, station: 'kitchen', level: 3, craftLevel: 38, ingredients: [{ itemId: 'raw_meat', qty: 2 }, { itemId: 'sulfur_root', qty: 1 }, { itemId: 'old_wood', qty: 1 }] },
+  { id: 'c_sulfur_root_broth', result: 'sulfur_root_broth', qty: 1, station: 'kitchen', level: 3, craftLevel: 42, ingredients: [{ itemId: 'sulfur_root', qty: 2 }, { itemId: 'bone_broth', qty: 1 }] },
+  { id: 'c_ash_flower_bread', result: 'ash_flower_bread', qty: 1, station: 'kitchen', level: 3, craftLevel: 45, ingredients: [{ itemId: 'flour', qty: 2 }, { itemId: 'ash_flower', qty: 1 }, { itemId: 'wild_honey', qty: 1 }] },
+  { id: 'c_roast_heart', result: 'roast_heart', qty: 1, station: 'kitchen', level: 3, craftLevel: 48, ingredients: [{ itemId: 'beast_heart', qty: 1 }, { itemId: 'raw_meat', qty: 2 }, { itemId: 'ash_flower', qty: 1 }] },
   { id: 'c_bandage', result: 'bandage', qty: 2, station: 'infirmary', level: 1, ingredients: [{ itemId: 'ragged_cloth', qty: 2 }, { itemId: 'water', qty: 1 }] },
   { id: 'c_tourniquet', result: 'tourniquet', qty: 1, station: 'infirmary', level: 1, ingredients: [{ itemId: 'strap', qty: 1 }, { itemId: 'old_wood', qty: 1 }] },
   { id: 'c_splint', result: 'splint', qty: 1, station: 'infirmary', level: 1, ingredients: [{ itemId: 'old_wood', qty: 2 }, { itemId: 'strap', qty: 1 }] },
   { id: 'c_hemostatic', result: 'hemostatic', qty: 1, station: 'infirmary', level: 2, ingredients: [{ itemId: 'bitter_herb', qty: 2 }, { itemId: 'bone_dust', qty: 1 }] },
   { id: 'c_surgery_kit', result: 'surgery_kit', qty: 1, station: 'infirmary', level: 3, ingredients: [{ itemId: 'iron_ingot', qty: 1 }, { itemId: 'woven_cloth', qty: 2 }, { itemId: 'strap', qty: 1 }] },
-  { id: 'c_nail_bomb', result: 'nail_bomb', qty: 1, station: 'alchemy', level: 1, ingredients: [{ itemId: 'bone_powder', qty: 1 }, { itemId: 'scrap_metal', qty: 2 }] },
-  { id: 'c_pitch_flask', result: 'pitch_flask', qty: 1, station: 'alchemy', level: 1, ingredients: [{ itemId: 'pitch', qty: 1 }, { itemId: 'ragged_cloth', qty: 1 }, { itemId: 'water', qty: 1 }] },
-  { id: 'c_silver_shrapnel', result: 'silver_shrapnel', qty: 1, station: 'alchemy', level: 2, ingredients: [{ itemId: 'bone_powder', qty: 1 }, { itemId: 'silver_ingot', qty: 1 }] },
-  { id: 'c_sulfur_flask', result: 'sulfur_flask', qty: 1, station: 'alchemy', level: 3, ingredients: [{ itemId: 'pitch', qty: 1 }, { itemId: 'sulfur', qty: 1 }] },
   { id: 'c_health_potion', result: 'health_potion', qty: 1, station: 'alchemy', level: 1, ingredients: [{ itemId: 'bitter_herb', qty: 1 }, { itemId: 'cave_mushroom', qty: 1 }, { itemId: 'water', qty: 1 }] },
   { id: 'c_mana_potion', result: 'mana_potion', qty: 1, station: 'alchemy', level: 1, ingredients: [{ itemId: 'arcane_shard', qty: 2 }, { itemId: 'water', qty: 1 }] },
   { id: 'c_focus_tonic', result: 'focus_tonic', qty: 1, station: 'alchemy', level: 1, ingredients: [{ itemId: 'arcane_shard', qty: 1 }, { itemId: 'cave_mushroom', qty: 1 }, { itemId: 'water', qty: 1 }] },
   { id: 'c_antidote', result: 'antidote', qty: 1, station: 'alchemy', level: 1, ingredients: [{ itemId: 'cave_mushroom', qty: 2 }, { itemId: 'arcane_shard', qty: 1 }] },
+  // 13/12 (oficios, fase 8): Herboristería con plantas nuevas
+  { id: 'c_greater_health_potion', result: 'greater_health_potion', qty: 1, station: 'alchemy', level: 1, craftLevel: 16, ingredients: [{ itemId: 'ossuary_moss', qty: 1 }, { itemId: 'cave_mushroom', qty: 1 }, { itemId: 'water', qty: 1 }] },
+  { id: 'c_greater_mana_potion', result: 'greater_mana_potion', qty: 1, station: 'alchemy', level: 2, craftLevel: 26, ingredients: [{ itemId: 'grave_lily', qty: 1 }, { itemId: 'arcane_shard', qty: 2 }, { itemId: 'water', qty: 1 }] },
+  { id: 'c_greater_focus_tonic', result: 'greater_focus_tonic', qty: 1, station: 'alchemy', level: 2, craftLevel: 28, ingredients: [{ itemId: 'grave_lily', qty: 1 }, { itemId: 'cave_mushroom', qty: 2 }, { itemId: 'water', qty: 1 }] },
+  { id: 'c_lily_elixir', result: 'lily_elixir', qty: 1, station: 'alchemy', level: 3, craftLevel: 33, ingredients: [{ itemId: 'grave_lily', qty: 2 }, { itemId: 'wild_honey', qty: 1 }, { itemId: 'water', qty: 1 }] },
+  { id: 'c_lily_mana_elixir', result: 'lily_mana_elixir', qty: 1, station: 'alchemy', level: 3, craftLevel: 36, ingredients: [{ itemId: 'grave_lily', qty: 2 }, { itemId: 'arcane_shard', qty: 3 }, { itemId: 'water', qty: 1 }] },
+  { id: 'c_sulfur_tonic', result: 'sulfur_tonic', qty: 1, station: 'alchemy', level: 3, craftLevel: 38, ingredients: [{ itemId: 'sulfur_root', qty: 2 }, { itemId: 'wild_honey', qty: 1 }, { itemId: 'water', qty: 1 }] },
+  { id: 'c_ash_potion', result: 'ash_potion', qty: 1, station: 'alchemy', level: 3, craftLevel: 43, ingredients: [{ itemId: 'ash_flower', qty: 2 }, { itemId: 'grave_lily', qty: 1 }, { itemId: 'water', qty: 1 }] },
+  { id: 'c_ash_mana_elixir', result: 'ash_mana_elixir', qty: 1, station: 'alchemy', level: 3, craftLevel: 46, ingredients: [{ itemId: 'ash_flower', qty: 2 }, { itemId: 'arcane_shard', qty: 4 }, { itemId: 'water', qty: 1 }] },
+  { id: 'c_ash_tonic', result: 'ash_tonic', qty: 1, station: 'alchemy', level: 3, craftLevel: 49, ingredients: [{ itemId: 'ash_flower', qty: 2 }, { itemId: 'sulfur_root', qty: 1 }, { itemId: 'water', qty: 1 }] },
   { id: 'c_painkiller', result: 'painkiller', qty: 1, station: 'alchemy', level: 2, ingredients: [{ itemId: 'bitter_herb', qty: 1 }, { itemId: 'arcane_shard', qty: 1 }, { itemId: 'water', qty: 1 }] },
   { id: 'c_padded_tunic', result: 'padded_tunic', qty: 1, station: 'bench', level: 1, ingredients: [{ itemId: 'ragged_cloth', qty: 3 }] },
   { id: 'c_linen_robe', result: 'linen_robe', qty: 1, station: 'bench', level: 1, ingredients: [{ itemId: 'ragged_cloth', qty: 3 }] },
@@ -275,30 +311,39 @@ const SOURCE_RECIPES: (Omit<CraftRecipe, 'station'> & { station: SourceStation }
   { id: 'c_bone_key', result: 'bone_key', qty: 1, station: 'forge', level: 2, ingredients: [{ itemId: 'silver_ingot', qty: 2 }, { itemId: 'scrap_metal', qty: 2 }], blueprint: 'bp_bone_key' },
   { id: 'c_relic_key', result: 'relic_key', qty: 1, station: 'forge', level: 2, ingredients: [{ itemId: 'silver_ingot', qty: 4 }, { itemId: 'scrap_metal', qty: 2 }], blueprint: 'bp_relic_key' },
   { id: 'c_sulfur_key', result: 'sulfur_key', qty: 1, station: 'forge', level: 3, ingredients: [{ itemId: 'obsidian_ingot', qty: 3 }, { itemId: 'scrap_metal', qty: 2 }], blueprint: 'bp_sulfur_key' },
-  { id: 'c_pitch_torch', result: 'pitch_torch', qty: 1, station: 'bench', level: 1, ingredients: [{ itemId: 'old_wood', qty: 4 }, { itemId: 'pitch', qty: 1 }] },
   { id: 'c_arcane_tome', result: 'arcane_tome', qty: 1, station: 'runic', level: 1, ingredients: [{ itemId: 'parchment', qty: 2 }, { itemId: 'rune_ink', qty: 1 }, { itemId: 'strap', qty: 1 }] },
   { id: 'c_parry_dagger', result: 'parry_dagger', qty: 1, station: 'forge', level: 1, ingredients: [{ itemId: 'iron_ingot', qty: 2 }, { itemId: 'grip', qty: 2 }, { itemId: 'bone_dust', qty: 2 }] },
   { id: 'c_murky_orb', result: 'murky_orb', qty: 1, station: 'runic', level: 1, ingredients: [{ itemId: 'cut_crystal', qty: 6 }, { itemId: 'iron_ingot', qty: 1 }] },
   { id: 'c_eclipse_grimoire', result: 'eclipse_grimoire', qty: 1, station: 'runic', level: 1, ingredients: [{ itemId: 'parchment', qty: 8 }, { itemId: 'rune_ink', qty: 2 }, { itemId: 'strap', qty: 2 }, { itemId: 'bone_dust', qty: 24 }], blueprint: 'bp_eclipse_grimoire' },
   { id: 'c_funeral_grimoire', result: 'funeral_grimoire', qty: 1, station: 'runic', level: 2, ingredients: [{ itemId: 'parchment', qty: 8 }, { itemId: 'rune_ink', qty: 2 }, { itemId: 'strap', qty: 2 }, { itemId: 'ectoplasm', qty: 8 }], blueprint: 'bp_funeral_grimoire', fine: 'blessed_silver' },
   { id: 'c_ossuary_orb', result: 'ossuary_orb', qty: 1, station: 'runic', level: 2, ingredients: [{ itemId: 'ecto_crystal', qty: 8 }, { itemId: 'silver_ingot', qty: 2 }], blueprint: 'bp_ossuary_orb', fine: 'blessed_silver' },
-  { id: 'c_ferryman_lantern', result: 'ferryman_lantern', qty: 1, station: 'bench', level: 2, ingredients: [{ itemId: 'old_wood', qty: 8 }, { itemId: 'pitch', qty: 2 }, { itemId: 'ectoplasm', qty: 17 }], blueprint: 'bp_ferryman_lantern', fine: 'blessed_silver' },
+  { id: 'c_ferryman_lantern', result: 'ferryman_lantern', qty: 1, station: 'bench', level: 2, craftLevel: 14, ingredients: [{ itemId: 'old_wood', qty: 8 }, { itemId: 'pitch', qty: 2 }, { itemId: 'ectoplasm', qty: 17 }], blueprint: 'bp_ferryman_lantern', fine: 'blessed_silver' },
   { id: 'c_umbral_ritual_dagger', result: 'umbral_ritual_dagger', qty: 1, station: 'forge', level: 3, ingredients: [{ itemId: 'obsidian_ingot', qty: 7 }, { itemId: 'grip', qty: 2 }, { itemId: 'ancient_bone', qty: 2 }], blueprint: 'bp_umbral_ritual_dagger', fine: 'demon_blood' },
   { id: 'c_magma_orb', result: 'magma_orb', qty: 1, station: 'runic', level: 3, ingredients: [{ itemId: 'sulfur_crystal', qty: 8 }, { itemId: 'obsidian_ingot', qty: 2 }, { itemId: 'sulfur', qty: 5 }], blueprint: 'bp_magma_orb', fine: 'demon_blood' },
   { id: 'c_burning_tome', result: 'burning_tome', qty: 1, station: 'runic', level: 3, ingredients: [{ itemId: 'parchment', qty: 8 }, { itemId: 'rune_ink', qty: 2 }, { itemId: 'strap', qty: 2 }, { itemId: 'sulfur', qty: 18 }], blueprint: 'bp_burning_tome', fine: 'demon_blood' },
   { id: 'c_infernal_torch', result: 'infernal_torch', qty: 1, station: 'bench', level: 3, ingredients: [{ itemId: 'old_wood', qty: 8 }, { itemId: 'pitch', qty: 2 }, { itemId: 'demon_blood', qty: 13 }], blueprint: 'bp_infernal_torch' },
   { id: 'c_queens_veil', result: 'queens_veil', qty: 1, station: 'runic', level: 3, ingredients: [{ itemId: 'sulfur_crystal', qty: 8 }, { itemId: 'obsidian_ingot', qty: 2 }, { itemId: 'sulfur', qty: 24 }, { itemId: 'demon_blood', qty: 2 }], blueprint: 'bp_queens_veil' },
   { id: 'c_abyss_eye', result: 'abyss_eye', qty: 1, station: 'runic', level: 3, ingredients: [{ itemId: 'sulfur_crystal', qty: 8 }, { itemId: 'hellsteel', qty: 2 }, { itemId: 'demon_blood', qty: 19 }], blueprint: 'bp_abyss_eye' },
-  { id: 'c_wooden_shield', result: 'wooden_shield', qty: 1, station: 'bench', level: 1, ingredients: [{ itemId: 'old_wood', qty: 3 }] },
+  { id: 'c_wooden_shield', result: 'wooden_shield', qty: 1, station: 'bench', level: 1, craftLevel: 1, ingredients: [{ itemId: 'old_wood', qty: 3 }] },
   { id: 'c_iron_shield', result: 'iron_shield', qty: 1, station: 'forge', level: 1, ingredients: [{ itemId: 'iron_ingot', qty: 1 }, { itemId: 'old_wood', qty: 2 }, { itemId: 'strap', qty: 1 }] },
   { id: 'c_bastion_shield', result: 'bastion_shield', qty: 1, station: 'forge', level: 1, ingredients: [{ itemId: 'iron_ingot', qty: 2 }, { itemId: 'old_wood', qty: 2 }, { itemId: 'strap', qty: 2 }, { itemId: 'bone_dust', qty: 4 }], blueprint: 'bp_bastion_shield' },
   { id: 'c_headstone_shield', result: 'headstone_shield', qty: 1, station: 'forge', level: 2, ingredients: [{ itemId: 'silver_ingot', qty: 7 }, { itemId: 'old_wood', qty: 2 }, { itemId: 'strap', qty: 2 }], blueprint: 'bp_headstone_shield', fine: 'blessed_silver' },
   { id: 'c_bone_bulwark', result: 'bone_bulwark', qty: 1, station: 'forge', level: 2, ingredients: [{ itemId: 'ancient_bone', qty: 8 }, { itemId: 'silver_ingot', qty: 2 }, { itemId: 'strap', qty: 2 }, { itemId: 'ectoplasm', qty: 12 }], blueprint: 'bp_bone_bulwark' },
+  // 13/12 (oficios, fase 7): Forja de armaduras, rango Gran maestro
+  { id: 'c_blackglass_helm', result: 'blackglass_helm', qty: 1, station: 'forge', level: 3, craftLevel: 42, ingredients: [{ itemId: 'obsidian_ingot', qty: 10 }, { itemId: 'fireproof_leather', qty: 3 }], blueprint: 'bp_blackglass_helm', fine: 'demon_blood' },
+  { id: 'c_sulfurhide_gauntlets', result: 'sulfurhide_gauntlets', qty: 1, station: 'forge', level: 3, craftLevel: 45, ingredients: [{ itemId: 'obsidian_ingot', qty: 8 }, { itemId: 'sulfur_pelt', qty: 2 }, { itemId: 'fireproof_leather', qty: 2 }], blueprint: 'bp_sulfurhide_gauntlets', fine: 'demon_blood' },
+  { id: 'c_bastion_aegis', result: 'bastion_aegis', qty: 1, station: 'forge', level: 3, craftLevel: 48, ingredients: [{ itemId: 'obsidian_ingot', qty: 14 }, { itemId: 'hellsteel', qty: 2 }, { itemId: 'strap', qty: 3 }], blueprint: 'bp_bastion_aegis', fine: 'demon_blood' },
   { id: 'c_demonscale_shield', result: 'demonscale_shield', qty: 1, station: 'forge', level: 3, ingredients: [{ itemId: 'obsidian_ingot', qty: 8 }, { itemId: 'old_wood', qty: 2 }, { itemId: 'strap', qty: 2 }], blueprint: 'bp_demonscale_shield', fine: 'demon_blood' },
   { id: 'c_chain_shield', result: 'chain_shield', qty: 1, station: 'forge', level: 3, ingredients: [{ itemId: 'obsidian_ingot', qty: 8 }, { itemId: 'old_wood', qty: 2 }, { itemId: 'strap', qty: 2 }, { itemId: 'sulfur', qty: 1 }], blueprint: 'bp_chain_shield', fine: 'demon_blood' },
   { id: 'c_miner_pick', result: 'miner_pick', qty: 1, station: 'forge', level: 1, ingredients: [{ itemId: 'scrap_bar', qty: 2 }, { itemId: 'haft', qty: 2 }] },
   { id: 'c_repair_kit', result: 'repair_kit', qty: 1, station: 'bench', level: 1, ingredients: [{ itemId: 'scrap_metal', qty: 3 }, { itemId: 'scrap_bar', qty: 1 }, { itemId: 'strap', qty: 2 }] },
-  { id: 'c_steel_pick', result: 'steel_pick', qty: 1, station: 'forge', level: 2, ingredients: [{ itemId: 'silver_ingot', qty: 3 }, { itemId: 'haft', qty: 2 }] },
+  { id: 'c_steel_pick', result: 'steel_pick', qty: 1, station: 'forge', level: 2, craftLevel: 15, ingredients: [{ itemId: 'silver_ingot', qty: 3 }, { itemId: 'haft', qty: 2 }] },
+  // 13/12 (oficios, fase 4): hoces, cuchillos y pico de obsidiana en la Forja (Forja de armas)
+  { id: 'c_steel_knife', result: 'steel_knife', qty: 1, station: 'forge', level: 1, craftLevel: 6, ingredients: [{ itemId: 'iron_ingot', qty: 1 }, { itemId: 'grip', qty: 1 }] },
+  { id: 'c_iron_sickle', result: 'iron_sickle', qty: 1, station: 'forge', level: 1, craftLevel: 8, ingredients: [{ itemId: 'iron_ingot', qty: 2 }, { itemId: 'haft', qty: 1 }] },
+  { id: 'c_silver_sickle', result: 'silver_sickle', qty: 1, station: 'forge', level: 2, craftLevel: 25, ingredients: [{ itemId: 'silver_ingot', qty: 3 }, { itemId: 'haft', qty: 1 }] },
+  { id: 'c_obsidian_knife', result: 'obsidian_knife', qty: 1, station: 'forge', level: 3, craftLevel: 30, ingredients: [{ itemId: 'obsidian_ingot', qty: 2 }, { itemId: 'grip', qty: 1 }] },
+  { id: 'c_obsidian_pick', result: 'obsidian_pick', qty: 1, station: 'forge', level: 3, craftLevel: 32, ingredients: [{ itemId: 'obsidian_ingot', qty: 4 }, { itemId: 'haft', qty: 2 }] },
   { id: 'c_rusty_sword', result: 'rusty_sword', qty: 1, station: 'forge', level: 1, ingredients: [{ itemId: 'scrap_metal', qty: 2 }] },
   { id: 'c_apprentice_staff', result: 'apprentice_staff', qty: 1, station: 'runic', level: 1, ingredients: [{ itemId: 'old_wood', qty: 3 }] },
   { id: 'c_blessed_mace', result: 'blessed_mace', qty: 1, station: 'forge', level: 1, ingredients: [{ itemId: 'scrap_metal', qty: 3 }] },
@@ -357,15 +402,19 @@ const SOURCE_RECIPES: (Omit<CraftRecipe, 'station'> & { station: SourceStation }
 // ── Bastión unificado (14/11): cada mercader con su estación; las recetas no cambian, solo dónde se hacen ──
 /** Forja de armaduras de Valerius: yelmos, corazas, guanteletes y escudos de metal (antes, en la Forja de Brand). */
 export const ARMORY_RESULTS = new Set(['chainmail', 'bastion_plate', 'silver_plate', 'hellsteel_plate', 'demonblood_plate', 'gauntlets', 'silver_gauntlets', 'demon_gauntlets',
-  'iron_helm', 'knight_helm', 'silver_helm', 'hellsteel_helm', 'iron_shield', 'bastion_shield', 'headstone_shield', 'bone_bulwark', 'demonscale_shield', 'chain_shield']);
+  'iron_helm', 'knight_helm', 'silver_helm', 'hellsteel_helm', 'iron_shield', 'bastion_shield', 'headstone_shield', 'bone_bulwark', 'demonscale_shield', 'chain_shield', 'blackglass_helm', 'sulfurhide_gauntlets', 'bastion_aegis']);
+export const RING_RESULTS = new Set(['copper_ring', 'ring_of_embers', 'black_coral_ring', 'ember_ring', 'veiled_ring', 'condemned_ring']);
 /** Lo que sigue en el Banco de trabajo de Orik (madera y herramientas); el resto del antiguo banco va a la Curtiduría de Nira. */
-export const BENCH_RESULTS = new Set(['grip', 'haft', 'pitch_torch', 'ferryman_lantern', 'infernal_torch', 'wooden_shield', 'repair_kit']);
+export const BENCH_RESULTS = new Set(['grip', 'haft', 'pitch_torch', 'infernal_torch', 'repair_kit']);
+/** 13/12 (balance de oficios): el farol del barquero y el escudo de madera pasan a la Forja de armaduras de Valerius. */
+export const ARMORY_FROM_BENCH = new Set(['ferryman_lantern', 'wooden_shield']);
 /** Dónde se hace cada receta: el Atril rúnico se une a la Mesa de alquimia (Laboratorio de Eldrin), el cuero y la tela
  *  pasan a la Curtiduría de Nira y las armaduras de metal a la Forja de armaduras de Valerius. */
 export function assignStation(station: SourceStation, result: string): CraftStation {
   if (station === 'runic') return 'alchemy';
-  if (station === 'bench') return BENCH_RESULTS.has(result) ? 'bench' : 'tannery';
-  if (station === 'forge') return ARMORY_RESULTS.has(result) ? 'armory' : 'forge';
+  if (station === 'bench') return ARMORY_FROM_BENCH.has(result) ? 'armory' : BENCH_RESULTS.has(result) ? 'bench' : 'tannery';
+  // 13/12 (oficios, fase 9): los anillos se hacen en el Laboratorio (Encantamiento), no en la Forja
+  if (station === 'forge') return RING_RESULTS.has(result) ? 'alchemy' : ARMORY_RESULTS.has(result) ? 'armory' : 'forge';
   return station;
 }
 export const CRAFT_RECIPES: CraftRecipe[] = SOURCE_RECIPES.map((r) => ({ ...r, station: assignStation(r.station, r.result) }));

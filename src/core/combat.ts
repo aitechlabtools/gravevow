@@ -67,6 +67,8 @@ export interface Combatant {
   shield?: number;
   /** Atributos de las armas que lleva (ids de data/rarity.ts). */
   affixes?: string[];
+  /** Grado de las runas de efecto grabadas en las armas (vampire, frost, executioner): 1 Maestro, 2 Gran maestro. */
+  runeTier?: Record<string, number>;
   /** Especiales mejorados por la rareza del arma: turnos de recarga de menos y potencia extra. */
   skillMods?: Record<string, { cooldown: number; power: number }>;
   /** Desgaste del equipo (solo el jugador): ataques hechos y golpes encajados. */
@@ -273,7 +275,7 @@ export function rollDamage(att: Combatant, def: Combatant, kind: DamageKind, pow
   if (def.undead && opts.undeadMult) dmg *= opts.undeadMult;
   if (att.body) dmg *= offenseMult(att.body);
   if (def.body) dmg *= ANATOMY.damageTaken;
-  if (att.affixes?.includes('executioner') && def.hp < def.stats.maxHp * 0.3) dmg *= 1.25;
+  if (att.affixes?.includes('executioner') && def.hp < def.stats.maxHp * 0.3) dmg *= 1.25 + 0.05 * (att.runeTier?.executioner ?? 0);
   for (const st of att.statuses) {
     const m = STATUSES[st.id].damageDealtMult;
     if (m && st.turns > 0) dmg *= m;
@@ -604,9 +606,9 @@ function onHitAffixes(s: CombatState, actor: Combatant, target: Combatant, amoun
   const a = actor.affixes;
   if (!a?.length) return;
   if (basic && a.includes('bleeding') && alive(target) && rng.chance(0.2)) applyStatus(s, target, 'bleed', 3, rng);
-  if (a.includes('frost') && alive(target) && rng.chance(0.15)) applyStatus(s, target, 'freeze', 1);
+  if (a.includes('frost') && alive(target) && rng.chance(0.15 + 0.05 * (actor.runeTier?.frost ?? 0))) applyStatus(s, target, 'freeze', 1);
   if (a.includes('vampire') && alive(actor)) {
-    const h = heal(s, actor, amount * 0.08);
+    const h = heal(s, actor, amount * (0.08 + 0.02 * (actor.runeTier?.vampire ?? 0)));
     if (h > 0) s.log.push(`${actor.name} absorbe ${h} de vida.`);
   }
 }

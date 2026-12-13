@@ -1,4 +1,7 @@
 import { migrateReputation } from './vendors';
+import { migrateCrafts } from './crafts';
+import { recipeLockNoCraft } from './crafting';
+import { SUBZONES } from './data/subzones';
 import { KAEL_TRUST } from '../config/wanderers';
 import { BAG_SIZES, STARTING_BAG, STARTING_COINS } from '../config/gold';
 import { coins } from './gold';
@@ -35,7 +38,10 @@ export function createProfile(name: string, classId: ClassId, appearance: Appear
     if (def.slot && !equipment[def.slot]) equipment[def.slot] = stack;
     else backpack = addToGrid(backpack, stack, LAYOUTS.backpack).grid;
   }
+  // 13/12 (oficios, fase 3B): todo personaje nuevo empieza con un cuchillo de desollar
+  backpack = addToGrid(backpack, { uid: makeUid(), itemId: 'skinning_knife', qty: 1 }, LAYOUTS.backpack).grid;
   return {
+    gotKnife: true,
     version: 2,
     classSkills: initialClassSkills(classId),
     character: { name: name.trim().slice(0, 18) || 'Sin nombre', classId, appearance, level: 1, xp: 0 },
@@ -108,6 +114,10 @@ export function sanitizeProfile(raw: unknown): Profile | null {
   const trust = Number((p.kael as { trust?: unknown } | undefined)?.trust);
   p.kael = { missStreak: Number.isFinite(streak) && streak > 0 ? Math.floor(streak) : 0, met: Number.isFinite(met) && met > 0 ? Math.floor(met) : 0, trust: Number.isFinite(trust) && trust > 0 ? Math.min(KAEL_TRUST.hostile, Math.floor(trust)) : 0 };
   p.classSkills = sanitizeClassSkills(p);
+  // Oficios (13/12): las partidas antiguas empiezan en el nivel de lo que ya hacían
+  if (!p.crafts) Object.assign(p, migrateCrafts(p, (r) => recipeLockNoCraft(p, r) === null, deepestZone(p)));
+  // 13/12 (oficios, fase 3B): las partidas de antes reciben un cuchillo de desollar en el almacén
+  if (!p.gotKnife) { const i = p.stash.findIndex((x) => !x); if (i >= 0) { p.stash = [...p.stash]; p.stash[i] = { uid: makeUid(), itemId: 'skinning_knife', qty: 1 }; } p.gotKnife = true; }
   p.lastSubzone = isSubzoneId(p.lastSubzone) ? p.lastSubzone : null;
   p.settings = Object.assign({ volume: 0.6, music: true, musicVolume: MUSIC_DEFAULT, sfxVolume: 1 }, p.settings ?? {});
   // Partidas de antes de las zonas: si ya cobraste «El trono vacío», el Señor del Osario cuenta como derrotado
@@ -212,4 +222,12 @@ export function grantRecruitKit(p: Profile): Profile {
     if (have < s.qty) backpack = addToGrid(backpack, { uid: makeUid(), itemId: s.itemId, qty: s.qty - have }, LAYOUTS.backpack).grid;
   }
   return { ...p, backpack, stash, equipment };
+}
+
+/** Zona más honda a la que se ha bajado (oficios: nivel inicial de Minería en partidas antiguas). */
+function deepestZone(p: Profile): 'mazmorra' | 'cripta' | 'infierno' | null {
+  const ids = [...(p.visitedSubzones ?? []), ...(p.lastSubzone ? [p.lastSubzone] : [])];
+  const zones = ids.map((id) => (SUBZONES as Record<string, { zone: string }>)[id]?.zone).filter(Boolean);
+  for (const z of ['infierno', 'cripta', 'mazmorra'] as const) if (zones.includes(z)) return z;
+  return null;
 }

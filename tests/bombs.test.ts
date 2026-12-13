@@ -1,3 +1,4 @@
+import { VENDORS } from '../src/core/data/vendors';
 import { describe, expect, it } from 'vitest';
 import { createCombat, performAction, getCombatant, currentActor, bombDamage, bombPreview, distinctNames, type CombatState } from '../src/core/combat';
 import { enemyCombatant, playerCombatant } from '../src/core/combatants';
@@ -21,12 +22,12 @@ const duo = (cls: ClassId = 'warrior', a = 'bandit', b = 'bandit', seed = 3): Co
 const hpOf = (s: CombatState, id: string) => getCombatant(s, id).hp;
 
 describe('bombas y frascos', () => {
-  it('existen, se fabrican en la Mesa de alquimia al nivel de la propuesta y se lanzan', () => {
-    const lv: Record<string, number> = { nail_bomb: 1, pitch_flask: 1, silver_shrapnel: 2, sulfur_flask: 3 };
+  it('existen, ya no se fabrican (13/12, fase 4: las vende Orik) y se lanzan', () => {
+    const rank: Record<string, number> = { nail_bomb: 0, pitch_flask: 0, silver_shrapnel: 1, sulfur_flask: 2 };
     for (const id of Object.keys(BOMBS)) {
       expect(getItem(id).use).toEqual({ kind: 'bomb', bomb: id });
-      expect(recipeFor(id)?.station).toBe('alchemy');
-      expect(recipeFor(id)?.level).toBe(lv[id]);
+      expect(recipeFor(id)).toBeUndefined();
+      expect(VENDORS.orik.stock.find((s) => s.itemId === id)?.rank).toBe(rank[id]);
     }
   });
 

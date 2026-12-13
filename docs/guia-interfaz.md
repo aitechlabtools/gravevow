@@ -393,6 +393,12 @@ Todo a la vista, sin pestañas (`screens/Personaje.tsx`). Escritorio 22/44/34 y 
 - **Planos:** no se dibujan. Su icono es `bp:<icono del resultado>` (o `bpg:` si es legendario) y `drawBlueprint` en `shared/art.ts` pinta la hoja con la silueta del objeto que fabrica. Un plano nuevo solo necesita ese campo.
 - Regla general: un objeto nuevo lleva su propia clave de icono (igual a su id) y una forma que no exista ya. (propuestas en `mockups/sprites-unicos/`). Planos: pergamino con la miniatura de lo que fabrican, compuesto por código.
 
+## Oficios (13/12, g304)
+- Pestaña **Oficios** tras Habilidades (`CraftsTab.tsx`): 3 × 3 a pantalla completa (fila 1 Minería, Recolección, Desuello; filas 2–3 los seis de fabricación). Casilla alineada a la izquierda: icono con marco del color del rango, nombre, «Nivel N» a la izquierda y «X/X» a la derecha, barra. Al pasar el ratón (escritorio) o tocar (tableta y móvil) la casilla se da la vuelta (giro de 0,22 s; sin giro con reducir movimiento) y enseña, en su mismo tamaño: nombre, rango y nivel; experiencia y lo que falta; lo siguiente que se desbloquea; dónde se practica.
+- Menú de 9 pestañas: escritorio de 1800 px o más, icono y nombre en línea; de 1280 a 1799 px, icono encima del nombre (como la tableta); tableta con relleno lateral de 6 px y 4 px de hueco; móvil con inactivas de 44 × 44, 2 px de hueco y la activa a 11 px. En el móvil no hay «?» en el lobby: la Guía está en Ajustes.
+- Estaciones: barra del oficio (o de los dos que sirve la estación) sobre las recetas; etiqueta «Oficio N» (verde si llegas, roja con candado si no; «Of. N» en móvil); en la ficha, la experiencia con el color de dificultad y «¡primera vez!».
+- Avisos: la experiencia va en el aviso de lo fabricado; aviso aparte al subir de nivel y al subir de rango.
+
 ## Misiones fijadas en la mazmorra (13/12, g295)
 - `QuestTracker` (ui/QuestTracker.tsx): arriba a la derecha, bajo la fila de botones de menú y alineado con su borde derecho, en escritorio, tableta y móvil. Ya no va en `UnderHero` ni en `PhoneRight`.
 - Cada misión: ★ dorada · dibujo del objetivo (el de la lista de Misiones, escala entera, caja de 28 px) · «Acción: objetivo» (Matar, Derrotar, Conseguir, Abrir, Picar, Salir) · progreso. Línea de 44 px, texto 14 px; el texto se corta con «…», el progreso nunca. Anchos 300 / 280 / 232.

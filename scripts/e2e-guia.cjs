@@ -36,7 +36,10 @@ const DEVICE = process.argv[4];
   await tap('[data-testid=mini-skip]');
 
   // 1) El «?» mide 44 px y está junto al engranaje
-  ok(await size44('[data-testid=btn-lobby-guide]'), 'el «?» mide 44 px');
+  // 13/12: en móvil no hay «?» en la barra (cabe el menú); la Guía está en Ajustes
+  const hasQ = !!(await page.$('[data-testid=btn-lobby-guide]'));
+  if (hasQ) ok(await size44('[data-testid=btn-lobby-guide]'), 'el «?» mide 44 px');
+  else ok(true, 'en móvil, sin «?»: la Guía se abre desde Ajustes');
   // 2) Primera vez en Ajustes: su mini tutorial, encima de la ventana
   await tap('[data-testid=btn-lobby-settings]');
   await waitMini('screen.settings');
@@ -47,9 +50,16 @@ const DEVICE = process.argv[4];
   await tap('[data-testid=settings-close]');
 
   // 3) El «?» abre solo la Guía
-  await tap('[data-testid=btn-lobby-guide]');
-  await page.waitForSelector('[data-testid=settings-guide]');
-  ok(!!(await page.$('[data-testid=settings-section-guide]')) && !(await page.$('[data-testid=settings-nav]')), 'el «?» abre solo la Guía (sin las secciones de Ajustes)');
+  if (hasQ) {
+    await tap('[data-testid=btn-lobby-guide]');
+    await page.waitForSelector('[data-testid=settings-guide]');
+    ok(!!(await page.$('[data-testid=settings-section-guide]')) && !(await page.$('[data-testid=settings-nav]')), 'el «?» abre solo la Guía (sin las secciones de Ajustes)');
+  } else {
+    await tap('[data-testid=btn-lobby-settings]');
+    await tap('[data-testid=settings-tab-game]');
+    await page.waitForSelector('[data-testid=settings-guide]');
+    ok(true, 'la Guía se abre desde Ajustes');
+  }
   ok(!(await mini()), 'el «?» no repite el mini de Ajustes');
   await shot('02-guia');
   ok(await size44('[data-testid=guide-topic-bastion]'), 'los temas miden 44 px');
@@ -69,7 +79,8 @@ const DEVICE = process.argv[4];
   await tap('[data-testid=tab-quests]');
   await page.waitForTimeout(600);
   ok(!(await mini()), 'desactivados, Misiones no enseña nada');
-  await tap('[data-testid=btn-lobby-guide]');
+  if (hasQ) await tap('[data-testid=btn-lobby-guide]');
+  else { await tap('[data-testid=btn-lobby-settings]'); await tap('[data-testid=settings-tab-game]'); }
   await tap('[data-testid=minis-disabled]');
   ok(!(await G(() => window.__GRAVEVOW__.getState().tutorials.disabled)), 'activados otra vez');
 

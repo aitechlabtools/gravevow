@@ -5,6 +5,10 @@ import { TUTORIAL_BLOCK, TUTORIAL_STEPS } from '../../core/data/tutorial';
 import { getMerc } from '../../core/data/mercenaries';
 import { wornSkin } from '../../core/skins';
 import { bestPick, VEINS, type VeinId } from '../../core/mining';
+import { bestKnife, isSkinnable, SKINNABLE } from '../../core/skinning';
+import { bestSickle, PLANTS, type PlantId } from '../../core/gathering';
+import { craftOf } from '../../core/crafts';
+import { CRAFT_CFG } from '../../config/crafts';
 import { areaDef } from '../../core/data/zones';
 import { chestType } from '../../core/data/chests';
 import { getItem } from '../../core/data/items';
@@ -73,7 +77,11 @@ interface EnemyEnt extends Mob {
   aggro: number;
   dead: boolean;
   boss: boolean;
+  /** 13/12 (oficios, fase 3B): bestia muerta que sigue en el suelo, esperando el cuchillo. */
+  corpse?: boolean;
 }
+
+type WorkTool = 'pick' | 'sickle' | 'knife';
 
 interface TileVis {
   x: number;
@@ -99,9 +107,14 @@ export class DungeonScene extends Phaser.Scene {
   merc: (Mob & { gone: boolean }) | null = null;
   /** Prisionero encadenado esperando a que lo liberes. */
   captive: (Mob & { mercId: string; chains: Phaser.GameObjects.Image }) | null = null;
-  veins: { id: string; vein: VeinId; x: number; y: number; img: Phaser.GameObjects.Image; spent: boolean }[] = [];
+  veins: { id: string; vein: VeinId; x: number; y: number; img: Phaser.GameObjects.Image; spent: boolean}[] = [];
+  /** Oficios, fase 3 (13/12): plantas que se cortan con hoz. */
+  plants: { id: string; plant: PlantId; x: number; y: number; img: Phaser.GameObjects.Image; spent: boolean}[] = [];
   /** Lo que se está canalizando ahora: null = el portal. */
-  job: { label: string; seconds: number; done: () => void } | null = null;
+  job: { label: string; seconds: number; done: () => void; tool?: WorkTool } | null = null;
+  /** 13/12 (oficios, fase 3B): herramienta en la mano mientras picas, cortas o desuellas. */
+  workImg = false;
+  workTex: string | null = null;
   tiles: TileVis[] = [];
   tileIndex = new Map<string, TileVis>();
   doors = new Map<string, Door>();
@@ -150,6 +163,7 @@ export class DungeonScene extends Phaser.Scene {
     this.merc = null;
     this.captive = null;
     this.veins = [];
+    this.plants = [];
     this.job = null;
     this.tiles = [];
     this.tileIndex.clear();
@@ -248,7 +262,9 @@ export class DungeonScene extends Phaser.Scene {
   applyWorld(w: RunWorld) {
     this.player.x = w.pos[0];
     this.player.y = w.pos[1];
-    for (const e of this.enemies) if (w.dead.includes(e.id)) { e.dead = true; e.sprite.destroy(); e.shadow.destroy(); e.marker?.destroy(); e.marker = undefined; e.qmark?.destroy(); e.qmark = undefined; }
+    const mined = getState().mined;
+    for (const e of this.enemies) if (w.dead.includes(e.id) && isSkinnable(e.enemyId) && !mined[e.id]) { e.dead = true; this.layCorpse(e); }
+    else if (w.dead.includes(e.id)) { e.dead = true; e.sprite.destroy(); e.shadow.destroy(); e.marker?.destroy(); e.marker = undefined; e.qmark?.destroy(); e.qmark = undefined; }
     for (const d of this.doors.values()) if (w.doors.includes(d.id)) this.openDoor(d, true);
     for (const t of this.traps) { const st = w.traps[t.id]; if (st) { t.state = st; t.img.setTexture('trap_spent'); } }
     const seen = new Set(w.explored ? w.explored.split(';') : []);
@@ -375,6 +391,12 @@ export class DungeonScene extends Phaser.Scene {
         const mob = this.makeMob(def.sprite, isBat ? 3 : 4, cx, cy, def.boss ? 1.6 : def.elite ? 1.25 : def.sprite === 'imp' ? 0.85 : 1);
         if (isBat) mob.lift = 10;
         this.enemies.push({ ...mob, id: e.id, enemyId: e.enemyId, homeX: cx, homeY: cy, target: null, wait: Math.random() * 2, speed: def.wander.speed, aggro: def.wander.aggroRange, dead: false, boss: !!def.boss });
+        break;
+      }
+      case 'plant': {
+        const img = this.add.image(c.x, c.y + 2, `plant_${e.plant}`).setOrigin(0.5, 0.85).setDepth(depthAt(cx, cy) - 0.4);
+        this.plants.push({ id: e.id, plant: e.plant, x: e.x, y: e.y, img, spent: false });
+        vis?.imgs.push(img);
         break;
       }
       case 'vein': {
@@ -603,7 +625,8 @@ export class DungeonScene extends Phaser.Scene {
     this.questT -= dt;
     if (this.questT > 0) return;
     this.questT = 0.5;
-    const t = questTargets(getState());
+    const st = getState();
+    const t = questTargets(st);
     const want = (pinned: boolean | undefined) => pinned === undefined ? 0 : pinned ? 1 : 0.5;
     for (const e of this.enemies) {
       const a = e.dead ? 0 : want(t.enemies.get(e.enemyId));
@@ -641,6 +664,7 @@ export class DungeonScene extends Phaser.Scene {
       if (this.grace > 0) this.grace -= dt;
     }
     this.placeMob(this.player, dt);
+    this.updateWork();
     this.updateTutorialArrow(time);
     this.enemies.filter((e) => !e.dead).forEach((e) => this.placeMob(e, dt));
     if (this.rival && !this.rival.gone) this.placeMob(this.rival, dt);
@@ -976,13 +1000,49 @@ export class DungeonScene extends Phaser.Scene {
       if (v.spent || d(v.x, v.y) >= 1.35) continue;
       const pick = st.expedition ? bestPick(st.expedition.backpack) : null;
       const name = VEINS[v.vein].name;
+      const need = CRAFT_CFG.veinLevel[v.vein] ?? 1;
+      const lowLv = !!st.profile && craftOf(st.profile, 'mining').level < need;
       out.push({
         dist: d(v.x, v.y),
-        label: pick ? `Picar: ${name}` : `${name} (necesitas un pico)`,
+        label: lowLv ? `${name} · Necesitas Minería ${need}` : pick ? `Picar: ${name}` : `${name} · Necesitas un pico`,
         run: () => {
-          if (!pick) return actions.mineVein(v.id, v.vein);
+          if (!pick || lowLv) return actions.mineVein(v.id, v.vein);
           const secs = getItem(pick.stack.itemId).mineTime ?? 2.5;
-          this.startChannel({ label: `Picando la ${name.toLowerCase()}… no te muevas`, seconds: secs, done: () => { actions.mineVein(v.id, v.vein); this.cameras.main.shake(90, 0.003); } });
+          this.startChannel({ label: `Picando la ${name.toLowerCase()}… no te muevas`, seconds: secs, tool: 'pick', done: () => { actions.mineVein(v.id, v.vein); this.cameras.main.shake(90, 0.003); } });
+        },
+      });
+    }
+    for (const e of this.enemies) {
+      if (!e.corpse) continue;
+      if (st.mined[e.id]) { this.clearCorpse(e); continue; }
+      if (d(e.x - 0.5, e.y - 0.5) >= 1.3) continue;
+      const def = SKINNABLE[e.enemyId];
+      const name = getEnemy(e.enemyId).name;
+      const knife = st.expedition ? bestKnife(st.expedition.backpack) : null;
+      const lowLv = !!st.profile && craftOf(st.profile, 'skin').level < def.level;
+      out.push({
+        dist: d(e.x - 0.5, e.y - 0.5),
+        label: lowLv ? `${name} · Necesitas Desuello ${def.level}` : knife ? `Desollar: ${name}` : `${name} · Necesitas un cuchillo de desollar`,
+        run: () => {
+          if (!knife || lowLv) return actions.skinCorpse(e.id, e.enemyId);
+          const secs = getItem(knife.stack.itemId).skinTime ?? 3;
+          this.startChannel({ label: `Desollando: ${name.toLowerCase()}… no te muevas`, seconds: secs, tool: 'knife', done: () => actions.skinCorpse(e.id, e.enemyId) });
+        },
+      });
+    }
+    for (const pl of this.plants) {
+      if (st.mined[pl.id] && !pl.spent) { pl.spent = true; pl.img.setTexture('plant_cut'); }
+      if (pl.spent || d(pl.x, pl.y) >= 1.2) continue;
+      const def = PLANTS[pl.plant];
+      const sickle = st.expedition ? bestSickle(st.expedition.backpack) : null;
+      const lowLv = !!st.profile && craftOf(st.profile, 'gather').level < def.level;
+      out.push({
+        dist: d(pl.x, pl.y),
+        label: lowLv ? `${def.name} · Necesitas Recolección ${def.level}` : sickle ? `Cortar: ${def.name}` : `${def.name} · Necesitas una hoz`,
+        run: () => {
+          if (!sickle || lowLv) return actions.gatherPlant(pl.id, pl.plant);
+          const secs = getItem(sickle.stack.itemId).sickleTime ?? 2;
+          this.startChannel({ label: `Cortando: ${def.name.toLowerCase()}… no te muevas`, seconds: secs, tool: 'sickle', done: () => actions.gatherPlant(pl.id, pl.plant) });
         },
       });
     }
@@ -1098,6 +1158,24 @@ export class DungeonScene extends Phaser.Scene {
     sfx(job ? 'click' : 'portal');
   }
 
+  /**
+   * 13/12 (oficios, fase 3B): mientras picas, cortas o desuellas, el personaje guarda su arma y lleva la herramienta en la mano.
+   * Sin animación propia: es su mismo dibujo con el pico, la hoz o el cuchillo dibujados en la mano, como un arma.
+   */
+  updateWork() {
+    const tool = this.channel >= 0 ? this.job?.tool : undefined;
+    if (!tool) {
+      if (this.workImg) { this.workImg = false; if (this.workTex) { this.player.tex = this.workTex; this.workTex = null; } }
+      return;
+    }
+    if (!this.workImg) {
+      const st = getState(), ch = st.profile!.character;
+      this.workTex = this.player.tex;
+      this.player.tex = registerHeroTextures(this, `work_${tool}`, { classId: ch.classId, appearance: ch.appearance, equipment: st.expedition!.equipment, skin: wornSkin(st.profile), tool });
+      this.workImg = true;
+    }
+  }
+
   cancelChannel() {
     if (this.channel >= 0) {
       this.channel = -1;
@@ -1126,6 +1204,23 @@ export class DungeonScene extends Phaser.Scene {
     }
   }
 
+  /** 13/12 (oficios, fase 3B): la bestia queda tendida y oscurecida hasta que la desuellas. */
+  layCorpse(e: EnemyEnt) {
+    e.corpse = true;
+    e.qmark?.destroy(); e.qmark = undefined;
+    const c = iso(e.x, e.y);
+    // Tendida en el suelo (giro de 90°, sin vuelo) y oscurecida; se ve aunque estuviera en la penumbra al morir
+    e.sprite.setTexture(`${e.tex}0`).setAngle(90).setTint(0x8a7a7a).setOrigin(0.5, 0.5).setVisible(true).setAlpha(1).setPosition(c.x, c.y - 3).setDepth(depthAt(e.x, e.y) + 1);
+    e.shadow.setVisible(true).setAlpha(0.6).setPosition(c.x, c.y).setDepth(depthAt(e.x, e.y));
+  }
+
+  /** Cadáver ya desollado: se desvanece. */
+  clearCorpse(e: EnemyEnt) {
+    if (!e.corpse) return;
+    e.corpse = false;
+    this.tweens.add({ targets: [e.sprite, e.shadow], alpha: 0, duration: 500, onComplete: () => { e.sprite.destroy(); e.shadow.destroy(); } });
+  }
+
   onCombatEnded(p: { entityId: string | null; entityIds: string[]; killed: string[]; outcome: string; kind: string }) {
     for (const id of p.entityIds) {
       const e = this.enemies.find((x) => x.id === id);
@@ -1133,6 +1228,7 @@ export class DungeonScene extends Phaser.Scene {
       if (p.outcome === 'victory' || p.killed.includes(id)) {
         e.dead = true;
         e.marker?.destroy(); e.marker = undefined;
+        if (isSkinnable(e.enemyId) && !getState().tutorial) { this.layCorpse(e); continue; }
         this.tweens.add({ targets: [e.sprite, e.shadow], alpha: 0, duration: 500, onComplete: () => { e.sprite.destroy(); e.shadow.destroy(); } });
       } else if (p.outcome === 'fled') {
         e.x = e.homeX; e.y = e.homeY; e.target = null;

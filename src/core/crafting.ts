@@ -6,6 +6,7 @@
 //  · `craft` devuelve el perfil sin los componentes y lo fabricado; `storeCrafted` lo coloca en la mochila o el almacén
 //    (si no cabe, al almacén y, si tampoco, a la recepción). Nada se pierde.
 // ════════════════════════════════════════════════════════════════════
+import { craftLevelLock } from './crafts';
 import type { ItemStack, Profile, Rarity } from './types';
 import { CRAFT_RECIPES as BASE_RECIPES, type CraftRecipe, type CraftStation } from './data/crafting';
 import { RUNE_RECIPES } from './data/runes';
@@ -32,7 +33,7 @@ export function getRecipe(id: string): CraftRecipe {
   return r;
 }
 export function recipeFor(itemId: string): CraftRecipe | undefined {
-  return CRAFT_RECIPES.find((r) => r.result === itemId);
+  return CRAFT_RECIPES.find((r) => r.result === itemId && !r.alt) ?? CRAFT_RECIPES.find((r) => r.result === itemId);
 }
 export function stationRecipes(st: CraftStation): CraftRecipe[] {
   return CRAFT_RECIPES.filter((r) => r.station === st);
@@ -49,12 +50,21 @@ export function available(p: Profile, itemId: string): number {
   return countItem(p.stash, itemId) + countItem(p.backpack, itemId);
 }
 
-/** null si la receta está aprendida; si no, el motivo (nivel o plano). */
+/** null si la receta está aprendida; si no, el motivo (estación, oficio o plano). */
 export function recipeLock(p: Profile, r: CraftRecipe): string | null {
+  return stationLock(p, r) ?? blueprintLock(p, r) ?? craftLevelLock(p, r);
+}
+function blueprintLock(p: Profile, r: CraftRecipe): string | null {
+  return r.blueprint && !(p.blueprints ?? []).includes(r.blueprint) ? 'Te falta el plano.' : null;
+}
+/** Lo de antes de los oficios: estación y plano (para la migración de partidas antiguas). */
+export function recipeLockNoCraft(p: Profile, r: CraftRecipe): string | null {
+  return stationLock(p, r) ?? blueprintLock(p, r);
+}
+function stationLock(p: Profile, r: CraftRecipe): string | null {
   const lv = stationLevel(p, r.station);
   if (lv < 1) return `${STATION_NAMES[r.station]} cerrada.`;
   if (lv < r.level) return `Pide ${STATION_NAMES[r.station]} a nivel ${r.level}.`;
-  if (r.blueprint && !(p.blueprints ?? []).includes(r.blueprint)) return 'Te falta el plano.';
   return null;
 }
 

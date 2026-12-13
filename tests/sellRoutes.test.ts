@@ -31,13 +31,13 @@ describe('venta por oficio', () => {
     expect(buyerOf('golden_chalice')).toBe('grizk');
     expect(buyerOf('crypt_key')).toBe('grizk');
     expect(buyerOf('arcane_shard')).toBe('eldrin');
-    expect(buyerOf('nail_bomb')).toBe('eldrin');
+    expect(buyerOf('nail_bomb')).toBe('orik'); // 13/12 (fase 4): las bombas las vende Orik
     expect(buyerOf('murky_orb')).toBe('eldrin');
     expect(buyerOf('bp_bastion_plate')).toBe('valerius');
   });
   it('ligeras y pesadas: 16 pesadas (más los escudos); los guanteletes de forja, pesados', () => {
     const armor = Object.values(ITEMS).filter((d) => ['helmet', 'armor', 'gloves', 'boots'].includes(d.category) && !d.recruit);
-    expect(armor.filter(isHeavy).length).toBe(17);
+    expect(armor.filter(isHeavy).length).toBe(19); // 13/12 (fase 7): +yelmo de vidrio negro y guanteletes de pellejo de azufre
     expect(isHeavy(ITEMS.forge_gauntlets)).toBe(true);
     expect(isHeavy(ITEMS.leather_gloves)).toBe(false);
   });

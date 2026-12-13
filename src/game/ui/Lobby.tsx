@@ -25,8 +25,9 @@ import { PillBar, type PillTab } from './kit';
 import { useLayout } from '../../config/ui';
 import { ClassUnlockNotice } from './ClassSkills';
 import { DeskSheet } from './DeskSheet';
+import { CraftsTab } from './CraftsTab';
 
-export type LobbyTab = 'play' | 'character' | 'stash' | 'estado' | 'merchants' | 'quests' | 'bestiary' | 'shop';
+export type LobbyTab = 'play' | 'character' | 'crafts' | 'stash' | 'estado' | 'merchants' | 'quests' | 'bestiary' | 'shop';
 
 export function Lobby() {
   const profile = useGame((s) => s.profile)!;
@@ -56,7 +57,7 @@ export function Lobby() {
   const injuries = (() => { const w = profile.wounds; if (!w) return 0; const set = new Set<string>(w.fractures ?? []); for (const [r, v] of Object.entries(w.pct ?? {})) if ((v ?? 1) < 1) set.add(r); return set.size; })();
   const tutBadges = pendingBadges(useGame((s) => s.tutorials));
   const tabs: PillTab<LobbyTab>[] = ([
-    { id: 'play', label: 'Jugar' }, { id: 'character', label: 'Habilidades' }, { id: 'stash', label: 'Alijo' }, { id: 'estado', label: 'Estado', badge: injuries, badgeLabel: injuries === 1 ? 'lesión' : 'lesiones', alert: true }, { id: 'merchants', label: 'Bastión', badge: stationsReady },
+    { id: 'play', label: 'Jugar' }, { id: 'character', label: 'Habilidades' }, { id: 'crafts', label: 'Oficios' }, { id: 'stash', label: 'Alijo' }, { id: 'estado', label: 'Estado', badge: injuries, badgeLabel: injuries === 1 ? 'lesión' : 'lesiones', alert: true }, { id: 'merchants', label: 'Bastión', badge: stationsReady },
     { id: 'quests', label: 'Misiones', badge: questsReady }, { id: 'bestiary', label: 'Bestiario' }, { id: 'shop', label: 'Atuendos' },
   ] as PillTab<LobbyTab>[]).map((t) => ({ ...t, dot: !dev.skipMinis && tutBadges.has(`tab-${t.id}`) }));
   // Cada pestaña lanza su disparador de mini tutorial («tab:<id>»): solo sale la primera vez
@@ -98,8 +99,9 @@ export function Lobby() {
         <div className={`flex items-center justify-end min-w-0 ${layout === 'phone' ? 'gap-1.5' : 'gap-2.5'}`}>
         <GoldAmount value={profile.gold} className={layout === 'phone' ? 'text-sm' : 'text-lg'} />
         <FullscreenButton className="icon-btn nav-fs" />
-        <button className="btn icon-btn" onClick={() => { sfx('click'); setSettings('guide'); }} style={{ minWidth: 44, minHeight: 44 }}
-          aria-label="Guía" title={touch ? undefined : 'Guía'} data-testid="btn-lobby-guide"><span className="font-display text-lg leading-none" aria-hidden>?</span></button>
+        {/* 13/12: con 9 pestañas, en el móvil la Guía se abre desde Ajustes (ya la tiene) para que quepa el nombre de la pestaña activa */}
+        {layout !== 'phone' && <button className="btn icon-btn" onClick={() => { sfx('click'); setSettings('guide'); }} style={{ minWidth: 44, minHeight: 44 }}
+          aria-label="Guía" title={touch ? undefined : 'Guía'} data-testid="btn-lobby-guide"><span className="font-display text-lg leading-none" aria-hidden>?</span></button>}
         <button className="btn icon-btn relative" onClick={() => { sfx('click'); setSettings('menu'); }} style={{ minWidth: 44, minHeight: 44 }}
           aria-label={backupRemind ? 'Ajustes (copia de seguridad recomendada)' : 'Ajustes'} title={touch ? undefined : 'Ajustes (Esc)'} data-testid="btn-lobby-settings">
           <GearIcon />{backupRemind && <span className="gear-dot" data-testid="gear-dot" />}
@@ -111,6 +113,7 @@ export function Lobby() {
         <div key={tab} className="fade-in h-full">
           {tab === 'play' && <Jugar onNavigate={(t) => { if (t === 'contracts') setVendorTarget({ vendor: 'grizk', view: 'contracts' }); if (t === 'insure') setVendorTarget({ vendor: 'valerius', view: 'insure' }); go(t === 'contracts' || t === 'insure' ? 'merchants' : t); }} />}
           {tab === 'character' && <Personaje onStash={() => go('stash')} />}
+          {tab === 'crafts' && <CraftsTab />}
           {tab === 'stash' && <Alijo onShop={() => go('shop')} />}
           {tab === 'estado' && <Alijo section="status" onShop={() => go('shop')} />}
           {tab === 'merchants' && <Mercaderes target={vendorTarget} onConsumed={() => setVendorTarget(null)} onQuests={(v) => { setQuestVendor(v); go('quests'); }} />}
