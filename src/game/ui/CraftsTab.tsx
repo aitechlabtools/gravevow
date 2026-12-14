@@ -51,7 +51,8 @@ function CraftCard({ id, phone, open, onToggle, onHover }: { id: CraftId; phone:
         {vendor && <span className="craft-info-who">{vendor.name}</span>}
       </span>
       <span className="craft-info-body">
-        <span><span className="font-display craft-info-name">{def.name}</span> <span style={{ color }}>· {rank.name} · Nivel {level}</span></span>
+        <span className="font-display craft-info-name">{def.name}</span>
+        <span className="craft-info-rank" style={{ color }}>{rank.name} · Nivel {level}</span>
         {next ? <span className="craft-next" data-testid="craft-next">
           <span className="craft-next-lv" style={{ borderColor: color, color }}>Nv {next.level}</span>
           {next.itemId && <ItemIcon itemId={next.itemId} size={phone ? 24 : 44} />}
