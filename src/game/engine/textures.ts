@@ -78,5 +78,7 @@ export function registerTextures(scene: Phaser.Scene, subzone?: string) {
     for (const [name, spec] of Object.entries(Art.MONSTER_SPECS)) add(`${name}${f}`, Art.drawHumanoid(spec, f));
     for (const name of Object.keys(Art.BEAST_SPECS)) add(`${name}${f}`, Art.drawBeast(name, f));
   }
+  // 20/12: criaturas con dibujo propio (sustituyen a su plantilla) y su cadáver
+  for (const name of Art.UNIQUE_BEASTS) { for (let f = 0; f < 4; f++) add(`${name}${f}`, Art.drawUniqueBeast(name, f)); add(`${name}_dead`, Art.drawUniqueBeast(name, 0, 'dead')); for (let f = 0; f < 4; f++) add(`${name}_die${f}`, Art.uniqueFrame(name, 'dying', f)); }
   for (const name of Object.keys(Art.FLYER_SPECS)) for (let f = 0; f < 3; f++) add(`${name}${f}`, Art.drawBat(f, false, name));
 }

@@ -15,7 +15,7 @@ import { BOMBS, BOMB_DMG_NAME } from '../../config/bombs';
 const BOMB_ORDER = ['nail_bomb', 'pitch_flask', 'silver_shrapnel', 'sulfur_flask'];
 import { countItem } from '../../core/inventory';
 import { wornSkin } from '../../core/skins';
-import { allyBackUrl, heroBackUrl, monsterUrl, FLYER_SPECS, iconUrl, dangerSkullUrl } from '../../shared/art';
+import { allyBackUrl, heroBackUrl, monsterUrl, FLYER_SPECS, uniqueHeight, uniqueUrl, UNIQUE_BEASTS, UNIQUE_SEQ, iconUrl, dangerSkullUrl } from '../../shared/art';
 import { enemyDanger } from '../state/danger';
 import { ENEMIES } from '../../core/data/enemies';
 import type { Appearance, ClassId, Equipment } from '../../core/types';
@@ -263,7 +263,8 @@ export function CombatScreen() {
           const x = 75 + (i - (sideB.length - 1) / 2) * 16;
           const fly = c.sprite in FLYER_SPECS;
           const elite = !!(c.ref && c.ref !== 'rival' && c.ref !== 'merc' && getEnemy(c.ref).elite);
-          const h = c.boss ? 45 : fly ? 20 : c.sprite === 'rat' ? 15 : c.sprite === 'hound' ? 24 : c.sprite === 'imp' ? 30 : elite ? 42 : 38;
+          const uh = uniqueHeight(c.sprite); // 20/12: las criaturas con dibujo propio, a su tamaño
+          const h = c.boss ? 45 : fly ? 20 : uh ? Math.round(((elite ? 42 : 38) * uh) / 26) : c.sprite === 'rat' ? 15 : c.sprite === 'hound' ? 24 : c.sprite === 'imp' ? 30 : elite ? 42 : 38;
           return <StageFighter key={c.id} c={c} x={x} bottom={fly ? 52 : 41} h={h} shadowW={c.boss ? 15 : 11} shadowBottom={fly ? 39 : 41.5} flip anim={anim} floats={floats}
             active={actor?.id === c.id} selectable={playerTurn && c.hp > 0 && sideB.length > 1} selected={tgt?.id === c.id && sideB.length > 1} onSelect={() => setTarget(c.id)} fly={fly} />;
         })}
@@ -477,6 +478,20 @@ function useFigureUnit(): number {
   return u;
 }
 
+/** Fotograma de una secuencia: reposo en bucle; ataque, daño y muerte una vez (la muerte se queda en el último). */
+function useSeqFrame(pose: 'walk' | 'attack' | 'hurt' | 'dying' | null, key: string): number {
+  const [f, setF] = useState(0);
+  useEffect(() => {
+    setF(0);
+    if (!pose) return;
+    const n = UNIQUE_SEQ[pose], ms = pose === 'walk' ? 170 : pose === 'dying' ? 160 : 110;
+    let i = 0;
+    const t = window.setInterval(() => { i++; if (pose === 'walk') setF(i % n); else if (i < n) setF(i); else window.clearInterval(t); }, ms);
+    return () => window.clearInterval(t);
+  }, [pose, key]);
+  return f;
+}
+
 function StageFighter({ c, x, bottom, h, shadowW, shadowBottom, flip, anim, floats, active, selectable, selected, onSelect, hero, fly, dim }: {
   c: Combatant; x: number; bottom: number; h: number; shadowW: number; shadowBottom: number; flip?: boolean;
   anim: { step: number; actorId: string | null; hit: Set<string> }; floats: Float[]; active: boolean; selectable?: boolean; selected?: boolean; onSelect?: () => void;
@@ -488,13 +503,17 @@ function StageFighter({ c, x, bottom, h, shadowW, shadowBottom, flip, anim, floa
   const pose = hurt ? 'hurt' : acting ? 'attack' : 'idle';
   const motion = acting ? (flip ? 'lunge-left' : 'lunge-right') : hurt ? 'hit-shake' : '';
   // Tu grupo se ve de espaldas (primer plano); los enemigos, de frente
-  const src = hero ? heroBackUrl(hero.classId, hero.appearance, 8, pose, hero.equipment, hero.skin) : !flip ? allyBackUrl(c.sprite, 8, pose) : monsterUrl(c.sprite, 8, pose);
+  // 20/12: las criaturas con dibujo propio reproducen sus secuencias (reposo, ataque, daño y muerte)
+  const uniq = !hero && !!flip && UNIQUE_BEASTS.has(c.sprite);
+  const seqPose = dead ? 'dying' : hurt ? 'hurt' : acting ? 'attack' : 'walk';
+  const seqF = useSeqFrame(uniq ? seqPose : null, `${anim.step}-${dead}`);
+  const src = uniq ? uniqueUrl(c.sprite, seqPose, seqF, 8) : hero ? heroBackUrl(hero.classId, hero.appearance, 8, pose, hero.equipment, hero.skin) : !flip ? allyBackUrl(c.sprite, 8, pose) : monsterUrl(c.sprite, 8, pose);
   return (
     <>
       <div className={`fighter-shadow ${flip ? 'foe' : ''}`} style={{ left: `${x}%`, bottom: `${shadowBottom}%`, width: `${shadowW}%`, opacity: dead ? 0 : 1, transition: 'opacity .9s' }} />
       <div className={`absolute ${flip ? 'foe' : ''} ${selectable ? 'cursor-pointer' : ''}`} style={{ left: `${x}%`, bottom: `${bottom}%`, height: `${h}%`, translate: '-50% 0' }} onClick={selectable ? onSelect : undefined} data-testid={`fighter-${c.id}`}>
         {(active || selected) && !dead && <div className={`absolute left-1/2 -translate-x-1/2 -top-6 text-xl ${selected ? 'text-blood' : 'text-gold'} turn-arrow`}>▼</div>}
-        <div key={dead ? `dead-${c.id}` : `${anim.step}-${c.id}`} className={`h-full ${dead ? 'death-fade' : motion || (fly ? 'bob' : 'breathe')}`}>
+        <div key={dead ? `dead-${c.id}` : `${anim.step}-${c.id}`} className={`h-full ${dead ? (uniq ? '' : 'death-fade') : motion || (fly ? 'bob' : 'breathe')}`}>
           <img src={src} alt={c.name} draggable={false} className={`h-full w-auto pixelated ${flip ? '-scale-x-100' : ''}`} style={dim ? { filter: 'brightness(.85)' } : undefined} />
         </div>
         {floats.filter((f) => f.targetId === c.id).map((f, i) => (

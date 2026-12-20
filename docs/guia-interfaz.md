@@ -27,6 +27,19 @@ Todo está en un sitio: `src/config/ui.ts` (para el código) y el bloque «Base 
   que devuelve la escala entera para el formato actual (`UI.scale` en `config/ui.ts`).
 - Las imágenes llevan la clase `pixelated`.
 
+
+## Enemigos: reglas visuales (20/12)
+- **Silueta única:** cada enemigo se reconoce solo por su silueta negra (el Bestiario la saca del mismo dibujo con `brightness(0)`). Antes de dar uno por bueno, compáralo en negro con los de su zona.
+- **Fiel a lo que es:** sin patas si no las tiene (gusanos, sanguijuelas), arco si es arquero, alas si vuela. No reutilizar la plantilla de otra criatura cambiando solo el color.
+- **Escala por tipo** (alto en píxeles de la cuadrícula): alimaña 8–10, volador 10–12, bestia mediana 14–20, humanoide pequeño 20, humanoide 26, grande o constructo 30–32, jefe 34–40. Los multiplicadores de la mazmorra (élite ×1,25, jefe ×1,6) se mantienen.
+- **Animaciones propias:** cada criatura con su forma de moverse. Reposo 4 fotogramas con vida (respiración, alas, tentáculos, llamas, partículas); ataque en 3 tiempos muy marcados (preparación, golpe, recuperación); daño con destello blanco breve y retroceso (nunca teñir de rojo); muerte de 4 tiempos acorde con la criatura (no todas aplastadas contra el suelo).
+- **Volumen y contraste:** `p.volume()` antes del contorno; las criaturas oscuras con borde de luz; ojos, grietas mágicas y zonas incandescentes con un punto de brillo. Formas orgánicas asimétricas.
+- **Estilo:** colores planos de `PAL`, contorno de 1 px con `p.outline()`, escalado por enteros. Las bestias miran a la derecha (la mazmorra voltea).
+- **Humanoides:** parten de la plantilla del héroe (mismo artista) y se separan por tamaño, postura y piezas que salgan del contorno (`HUM_PLUS`). Si dos aún se confunden en negro, cambiarles la postura o añadir una pieza grande.
+- **Acabado (20/12):** `p.tidy()` antes del volumen (sin píxeles sueltos ni agujeros de 1 px); sombreado suave; pocas partículas. Los jefes, planos y limpios (sin `volume`). Escala: alimaña < bestia < humanoide (almas incluidas) < grandes < jefes.
+- **Dónde:** dibujos propios en `src/shared/art.ts` (`drawUniqueBeast`, lista `UNIQUE_BEASTS`); el fotograma «muerto» se registra como `<sprite>_dead` y lo usa el cadáver. Las marcas sobre el enemigo van a la altura real del dibujo.
+- Inventario y plan por fases: `docs/inventario-sprites-enemigos.md`; maquetas en `mockups/sprites-enemigos/`.
+
 ## Piezas comunes (`src/game/ui/kit`)
 
 | Pieza | Para qué |

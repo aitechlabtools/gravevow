@@ -9,15 +9,17 @@ import { BEARDS, HAIR_COLORS, HAIR_STYLES, SEXES, CLASS_LOOK_DEFAULT, randomName
 import { className } from '../../../core/gender';
 import { heroBackUrl, heroUrl } from '../../../shared/art';
 import { CLOAK_COLORS, CLOAK_NAMES, SKIN_COLORS, SKIN_NAMES } from '../../../shared/palette';
-import { HeroSprite } from '../common';
+import { HeroBust, HeroSprite } from '../common';
 import { starterEquipment } from '../../../shared/gearLook';
 import { combatLoadout } from '../../../core/loadout';
 import { getSkill } from '../../../core/data/skills';
 import { getItem, RARITY_INFO } from '../../../core/data/items';
-import { ItemIcon } from '../inventory';
-import { Panel, Segmented, usePixelScale } from '../kit';
+import { ItemIcon, ItemTooltip, TipBox } from '../inventory';
+import { Panel, usePixelScale } from '../kit';
 import { useLayout } from '../../../config/ui';
 import { sfx } from '../../audio';
+import { ActionIcon, skillLines } from '../combatActions';
+import { createPortal } from 'react-dom';
 
 import { emptyEquipment } from '../../../core/inventory';
 /** Las miniaturas de cabeza, sin yelmo ni equipo. */
@@ -37,7 +39,6 @@ export function CrearPersonaje() {
   const minScale = usePixelScale('heroSm');
   const stage = useRef<HTMLDivElement>(null);
   const heroScale = useFitScale(stage, minScale);
-  const portrait = usePixelScale('portrait');
   const def = CLASSES[cls];
   const cname = (id: ClassId) => className(id, ap.sex);
   // Giro: el sprite se estrecha, cambia de vista y vuelve a abrirse (solo escala en X, sin suavizado)
@@ -76,36 +77,38 @@ export function CrearPersonaje() {
   const create = () => { if (!valid) return; sfx('equip'); void actions.createCharacter(name, cls, ap, canSkip && skip); };
   const side = phone ? 236 : layout === 'tablet' ? 268 : 340;
 
+  const btnFs = phone ? 13 : 16;
   return (
     <div className="h-full flex flex-col" data-testid="create-screen"
       style={{ background: 'radial-gradient(ellipse at 50% 55%, #2a1b3a 0%, #120d19 45%, #07060a 80%)', padding: 'max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) max(var(--pad), env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left))', gap: 'var(--gap)' }}>
       <div className="flex-1 min-h-0 grid" style={{ gridTemplateColumns: `${side}px minmax(0,1fr) ${side}px`, gap: 'var(--gap)' }}>
-        {/* Clase o aspecto */}
-        <Panel title={tab === 'clase' ? 'Clases' : 'Aspecto'} className="min-h-0" bodyClassName="overflow-y-auto scroll-thin">
-          <Segmented full testId="create-tabs" options={[{ id: 'clase', label: 'Clase' }, { id: 'aspecto', label: 'Aspecto' }]} value={tab} onChange={(t) => { setTab(t); sfx('click'); }} />
+        {/* Izquierda: lista de clases o, con «Personalizar aspecto», las opciones de aspecto */}
+        <Panel title={tab === 'clase' ? 'Elige tu clase' : 'Aspecto'} className="min-h-0" bodyClassName="overflow-y-auto scroll-thin">
           {tab === 'clase' ? (
-          <div className="grid grid-cols-2 gap-2 mt-2">
+          <div className="flex flex-col gap-2" data-testid="class-list">
             {ORDER.map((id) => {
               const c = CLASSES[id];
               const on = id === cls;
               return (
                 <button key={id} data-testid={`class-${id}`} disabled={!c.playable} onClick={() => pickClass(id)}
                   aria-pressed={on} aria-label={c.playable ? cname(id) : `${cname(id)} (próximamente)`}
-                  className={`panel p-1.5 flex flex-col items-center relative ${on ? 'border-gold' : ''} ${c.playable ? 'hover:brightness-125' : 'cursor-not-allowed'}`}
-                  style={on ? { boxShadow: '0 0 0 1px #07060a, 0 0 16px #e8b33a55' } : undefined}>
-                  <span className={`font-display text-xs leading-tight ${on ? 'text-gold' : 'text-stone-300'}`}>{cname(id)}</span>
-                  {/* Retrato provisional: la parte de arriba del personaje (el definitivo, 24×24, lo dibujará el usuario) */}
-                  <div className="overflow-hidden flex justify-center mt-1" style={{ height: 24 * portrait, width: 28 * portrait }}>
-                    <HeroSprite classId={id} appearance={ap} scale={portrait} animate={false} className={c.playable ? '' : 'brightness-[.35] grayscale'} />
-                  </div>
-                  {!c.playable && <span className="absolute left-0 right-0 bottom-1 text-center text-[9px] tracking-[0.12em] uppercase bg-black/80 text-stone-300 py-0.5">Próximamente</span>}
+                  className={`panel flex items-center gap-3 text-left px-2 ${on ? 'border-gold' : ''} ${c.playable ? 'hover:brightness-125' : 'cursor-not-allowed opacity-60'}`}
+                  style={{ minHeight: phone ? 48 : 64, ...(on ? { boxShadow: '0 0 0 1px #07060a, 0 0 16px #e8b33a55', background: '#2a2010' } : {}) }}>
+                  <span className={`shrink-0 border border-[#3a3340] bg-[#0d0c11] flex ${c.playable ? '' : 'brightness-[.35] grayscale'}`} data-testid={`class-bust-${id}`}>
+                    <HeroBust size={phone ? 38 : 52} scale={phone ? 3 : 4} hero={{ classId: id, appearance: ap }} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className={`block font-display leading-tight ${on ? 'text-gold' : 'text-stone-200'}`} style={{ fontSize: phone ? 14 : 18 }} data-testid={on ? 'create-class-name' : undefined}>{cname(id)}</span>
+                    <span className="block text-stone-400 leading-tight" style={{ fontSize: phone ? 11 : 13 }}>{c.playable ? CLASS_SUB[id] : 'Próximamente'}</span>
+                  </span>
                 </button>
               );
             })}
+            <button className="btn w-full mt-1" style={{ minHeight: 44, fontSize: btnFs, letterSpacing: '.12em' }}
+              onClick={() => { setTab('aspecto'); sfx('click'); }} data-testid="seg-aspecto">PERSONALIZAR ASPECTO</button>
           </div>
           ) : (
             <div data-testid="look-panel">
-              {/* Género y, en la misma fila, Aleatorio (así cabe todo sin scroll en escritorio y tableta) */}
               <Heads label="Sexo" names={SEXES.map((x) => x.name)} value={SEXES.findIndex((x) => x.id === ap.sex)} testId="look-sex"
                 onChange={(i) => set('sex', SEXES[i].id as Sex)} make={(i) => heroUrl(cls, { ...ap, sex: SEXES[i].id, beard: 0 }, 3, 0, 'idle', NO_GEAR)}
                 extra={<button className="btn flex-1 flex items-center justify-center gap-2 px-2" style={{ minHeight: 'var(--touch)', minWidth: 'var(--touch)' }} onClick={random} data-testid="look-random" title="Aspecto al azar">
@@ -118,26 +121,22 @@ export function CrearPersonaje() {
                 make={(i) => heroUrl(cls, { ...ap, style: i, beard: 0 }, 3, 0, 'idle', NO_GEAR)} />
               <Heads label="Barba" names={BEARDS.map((h) => h.name)} value={ap.beard} onChange={(i) => set('beard', i)} testId="look-beard"
                 make={(i) => heroUrl(cls, { ...ap, beard: i }, 3, 0, 'idle', NO_GEAR)} />
+              <button className="btn w-full mt-3" style={{ minHeight: 44 }} onClick={() => { setTab('clase'); sfx('click'); }} data-testid="look-done">Listo</button>
             </div>
           )}
         </Panel>
 
-        {/* La clase elegida, en grande */}
+        {/* Centro: el personaje, lo más grande posible */}
         <div className="min-h-0 flex flex-col items-center text-center overflow-hidden">
-          <div className="text-[12px] tracking-[0.3em] uppercase text-stone-400">Elige tu clase</div>
-          <h1 className="font-display text-parchment leading-none mt-1" style={{ fontSize: phone ? 24 : 40 }} data-testid="create-class-name">
-            <span className="text-gold">{cname(cls)[0]}</span>{cname(cls).slice(1)}
-          </h1>
-          <div className="font-body italic text-stone-300 mt-1" style={{ fontSize: phone ? 13 : 17 }}>«{def.tagline}»</div>
-          <div ref={stage} className="flex-1 min-h-0 w-full flex items-center justify-center pb-5 relative select-none" data-testid="create-stage" data-view={view}
+          <div ref={stage} className="flex-1 min-h-0 w-full flex items-center justify-center relative select-none" data-testid="create-stage" data-view={view}
             style={{ touchAction: 'pan-y' }}
             onPointerDown={(e) => { drag.current = e.clientX; }}
             onPointerUp={(e) => { if (drag.current !== null && Math.abs(e.clientX - drag.current) > 30) turn(); drag.current = null; }}
             onPointerCancel={() => { drag.current = null; }}>
             <div className="flex items-center" style={{ gap: phone ? 8 : 32 }}>
               <TurnArrow dir="left" onClick={() => turn()} />
-              <div className="relative flex justify-center">
-                <div className="pedestal" style={{ width: 24 * heroScale, height: 6 * heroScale, bottom: -3 * heroScale }} />
+              <div className="relative flex justify-center" style={{ marginBottom: 4.5 * heroScale }}>
+                <div className="pedestal" style={{ width: 22 * heroScale, height: 3 * heroScale, bottom: -1.5 * heroScale }} />
                 <div className="relative" style={{ transform: `scaleX(${turning ? 0.08 : 1})`, transition: 'transform 110ms steps(3)' }}>
                   {view === 'front'
                     ? <HeroSprite classId={cls} appearance={ap} scale={heroScale} />
@@ -146,33 +145,27 @@ export function CrearPersonaje() {
               </div>
               <TurnArrow dir="right" onClick={() => turn()} />
             </div>
-            <div className="absolute left-0 right-0 bottom-0 flex justify-center gap-3 pointer-events-none" aria-hidden>
-              {(['front', 'back'] as const).map((v) => (
-                <span key={v} className={`text-[12px] tracking-[0.2em] uppercase ${view === v ? 'text-gold' : 'text-stone-500'}`}>{v === 'front' ? 'Frente' : 'Espalda'}</span>
-              ))}
-            </div>
           </div>
         </div>
 
-        {/* Sobre la clase */}
-        <Panel title="Sobre la clase" className="min-h-0" bodyClassName="overflow-y-auto scroll-thin font-body min12" testId="class-about">
-          <p className="text-parchment leading-snug" style={{ fontSize: phone ? 13 : 16 }}>{def.description}</p>
-          <div className="mt-3">
-            <div className="font-display text-gold text-sm">Arma preferida</div>
-            <div className="text-stone-200">{def.weapons}</div>
+        {/* Derecha: perfil de la clase */}
+        <Panel title="Perfil de clase" className="min-h-0" bodyClassName="overflow-y-auto scroll-thin font-body min12" testId="class-about">
+          <p className="text-parchment leading-snug" style={{ fontSize: phone ? 13 : 16 }} title={def.description}>{CLASS_ROLE[cls]}</p>
+          <ClassBars classId={cls} small={phone} />
+          <div className="border-t border-[#3a3340] mt-3 pt-3">
+            <div className="text-[12px] tracking-[0.2em] uppercase text-stone-400 mb-1">Habilidades</div>
+            <StartingSkills classId={cls} size={phone ? 32 : 44} />
           </div>
-          {def.pros && <ul className="mt-3 space-y-0.5 text-heal">{def.pros.map((p) => <li key={p}>+ {p}</li>)}</ul>}
-          {def.cons && <ul className="mt-2 space-y-0.5 text-[#ff7a6a]">{def.cons.map((p) => <li key={p}>− {p}</li>)}</ul>}
-          <StartingSkills classId={cls} />
           <div className="mt-3">
-            <div className="text-xs text-stone-400 mb-1">Equipo inicial</div>
+            <div className="text-[12px] tracking-[0.2em] uppercase text-stone-400 mb-1">Equipo inicial</div>
             <div className="flex flex-wrap gap-1">
               {def.starterKit.map((k) => {
                 const it = getItem(k.itemId);
                 return (
-                  <div key={k.itemId} className="slot" title={it.name} style={{ borderColor: RARITY_INFO[it.rarity].color + 'aa' }}>
+                  <Tip key={k.itemId} label={it.name} testId={`kit-${k.itemId}`} className="slot" style={{ borderColor: RARITY_INFO[it.rarity].color + 'aa' }}
+                    tip={<ItemTooltip stack={{ uid: `kit-${k.itemId}`, itemId: k.itemId, qty: k.qty }} />}>
                     <ItemIcon itemId={k.itemId} size={phone ? 28 : 36} />{k.qty > 1 && <span className="qty">{k.qty}</span>}
-                  </div>
+                  </Tip>
                 );
               })}
             </div>
@@ -180,29 +173,51 @@ export function CrearPersonaje() {
         </Panel>
       </div>
 
-      {/* Volver · nombre · Confirmar */}
-      <div className="grid items-end" style={{ gridTemplateColumns: `${side}px minmax(0,1fr) ${side}px`, gap: 'var(--gap)' }}>
-        <button className="btn cta text-base self-stretch" style={{ fontSize: phone ? 14 : 18, letterSpacing: '.1em' }} onClick={() => (hasRoster ? void actions.openSelect() : actions.goto('title'))} data-testid="btn-create-back">Volver</button>
-        <label className="flex flex-col items-center justify-self-center w-full max-w-sm">
-          {!phone && <span className="text-[12px] tracking-[0.25em] uppercase text-stone-400 mb-1">Nombre del personaje</span>}
-          <div className="flex w-full gap-1">
-            <input data-testid="name-input" value={name} maxLength={18} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && create()}
-              placeholder={phone ? 'Nombre del personaje' : 'Escribe un nombre'} aria-label="Nombre del personaje"
-              className="flex-1 min-w-0 text-center bg-[#0d0c11] border-2 border-[#6b4a12] px-3 font-display text-parchment tracking-[0.08em] focus:outline-none focus:border-gold"
-              style={{ height: 'var(--cta-h)', fontSize: phone ? 16 : 22 }} />
-            <button type="button" className="btn flex items-center justify-center shrink-0" title="Nombre al azar" aria-label="Nombre al azar" data-testid="name-random"
-              style={{ width: 'var(--cta-h)', height: 'var(--cta-h)' }} onClick={(e) => { e.preventDefault(); sfx('click'); setName(randomName(ap.sex)); }}><QuillIcon /></button>
-          </div>
+      {/* Volver · Saltar el tutorial · Comenzar aventura */}
+      <div className="grid items-center" style={{ gridTemplateColumns: `${side}px minmax(0,1fr) ${side}px`, gap: 'var(--gap)' }}>
+        <button className="btn cta self-stretch" style={{ fontSize: btnFs, letterSpacing: '.1em' }} onClick={() => (hasRoster ? void actions.openSelect() : actions.goto('title'))} data-testid="btn-create-back">‹ VOLVER</button>
+        <div className="flex items-center justify-self-center w-full gap-1" style={{ maxWidth: phone ? 360 : 560 }}>
+          <input data-testid="name-input" value={name} maxLength={18} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && create()}
+            placeholder="Nombre del personaje" aria-label="Nombre del personaje"
+            className="flex-1 min-w-0 text-center bg-[#0d0c11] border-2 border-[#6b4a12] px-3 font-display text-parchment tracking-[0.08em] focus:outline-none focus:border-gold"
+            style={{ height: 'var(--cta-h)', fontSize: phone ? 15 : 20 }} />
+          <button type="button" className="btn flex items-center justify-center shrink-0" title="Nombre al azar" aria-label="Nombre al azar" data-testid="name-random"
+            style={{ width: 'var(--cta-h)', height: 'var(--cta-h)' }} onClick={(e) => { e.preventDefault(); sfx('click'); setName(randomName(ap.sex)); }}><QuillIcon /></button>
           {canSkip && (
-            <span className="flex items-center gap-2 mt-1 text-sm text-stone-300 cursor-pointer" style={{ minHeight: 44 }}>
+            <label className="flex items-center gap-2 text-sm text-stone-300 cursor-pointer shrink-0 pl-2" style={{ minHeight: 44 }} title="Saltar el tutorial">
               <input type="checkbox" checked={skip} onChange={(e) => setSkip(e.target.checked)} className="accent-[#e8b33a] w-5 h-5" data-testid="skip-tutorial" />
-              <span onClick={() => setSkip(!skip)}>Saltar el tutorial</span>
-            </span>
+              {phone ? 'Sin tutorial' : 'Saltar el tutorial'}
+            </label>
           )}
-        </label>
-        <button className="btn btn-gold cta self-stretch" style={{ fontSize: phone ? 14 : 18, letterSpacing: '.1em' }} disabled={!valid} onClick={create} data-testid="btn-create"
-          title={valid ? undefined : 'Escribe un nombre (mín. 2 letras)'}>Confirmar</button>
+        </div>
+        <button className="btn btn-gold cta self-stretch" style={{ fontSize: btnFs, letterSpacing: '.1em' }} disabled={!valid} onClick={create} data-testid="btn-create"
+          title={valid ? undefined : 'Escribe un nombre (mín. 2 letras)'}>EMPEZAR ›</button>
       </div>
+    </div>
+  );
+}
+
+const CLASS_SUB: Record<ClassId, string> = { warrior: 'Fuerza y resistencia', mage: 'Magia y control', rogue: 'Sigilo y críticos', cleric: 'Fe y curación' };
+const CLASS_ROLE: Record<ClassId, string> = { warrior: 'Combatiente de primera línea.', mage: 'Daño mágico a distancia.', rogue: 'Golpes rápidos y venenos.', cleric: 'Sostén y luz sagrada.' };
+const BARS: { k: 'maxHp' | 'def' | 'atk' | 'spd' | 'mag'; name: string; color: string }[] = [
+  { k: 'maxHp', name: 'Vida', color: '#c0563b' }, { k: 'def', name: 'Defensa', color: '#8fa8c8' }, { k: 'atk', name: 'Daño', color: '#e8b33a' },
+  { k: 'spd', name: 'Velocidad', color: '#8fd14a' }, { k: 'mag', name: 'Magia', color: '#b07aff' },
+];
+/** Barras comparativas: cada atributo base frente al mayor de todas las clases. */
+function ClassBars({ classId, small }: { classId: ClassId; small: boolean }) {
+  const base = CLASSES[classId].base;
+  return (
+    <div className="mt-2 flex flex-col gap-1.5" data-testid="class-bars">
+      {BARS.map((b) => {
+        const max = Math.max(...ORDER.map((id) => CLASSES[id].base[b.k]));
+        const pct = Math.max(6, Math.round((base[b.k] / max) * 100));
+        return (
+          <div key={b.k}>
+            <div className="text-stone-300" style={{ fontSize: small ? 11 : 13 }}>{b.name}</div>
+            <div className="h-2 bg-[#1b1820] border border-[#2e2a35]"><i className="block h-full" style={{ width: `${pct}%`, background: b.color }} /></div>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -242,14 +257,17 @@ function Swatches({ label, names, colors, value, onChange, testId }: { label: st
   );
 }
 
-/** Habilidades con las que empieza: la de clase y las del arma y la secundaria iniciales. */
-function StartingSkills({ classId }: { classId: ClassId }) {
+/** Habilidades con las que empieza (icono y nombre en el título): la de clase y las del arma y la secundaria iniciales. */
+function StartingSkills({ classId, size }: { classId: ClassId; size: number }) {
   const kit = combatLoadout(classId, starterEquipment(classId));
   const ids = kit.groups.flatMap((g) => g.skills);
   return (
-    <div className="mt-3" data-testid="starting-skills">
-      <div className="text-xs text-stone-400 mb-1">Habilidades al empezar</div>
-      <div className="text-stone-200 leading-snug">{ids.map((id) => getSkill(id).name).join(' · ')}</div>
+    <div className="flex flex-wrap gap-1" data-testid="starting-skills">
+      {ids.map((id) => { const sk = getSkill(id); return (
+        <Tip key={id} label={sk.name} testId={`start-skill-${id}`} className="slot flex items-center justify-center" style={{ width: size, height: size }}
+          tip={<SkillTip id={id} classId={classId} />}>
+          <ActionIcon fx={sk.fx ?? 'slash'} size={Math.round(size * 0.65)} />
+        </Tip>); })}
     </div>
   );
 }
@@ -275,7 +293,7 @@ function Heads({ label, names, value, onChange, make, testId, extra }: { label: 
 function TurnArrow({ dir, onClick }: { dir: 'left' | 'right'; onClick: () => void }) {
   return (
     <button className="btn flex items-center justify-center shrink-0" aria-label={dir === 'left' ? 'Girar a la izquierda' : 'Girar a la derecha'} title="Girar"
-      style={{ width: 'var(--touch)', height: 56, fontSize: 22, padding: 0 }} onClick={onClick} data-testid={`turn-${dir}`}>{dir === 'left' ? '◂' : '▸'}</button>
+      style={{ width: 44, height: 44, fontSize: 16, padding: 0 }} onClick={onClick} data-testid={`turn-${dir}`}>{dir === 'left' ? '◂' : '▸'}</button>
   );
 }
 
@@ -294,5 +312,47 @@ function QuillIcon() {
       <rect x="8" y="1" width="2" height="1" fill="#d9d3c1" /><rect x="7" y="2" width="2" height="2" fill="#d9d3c1" /><rect x="6" y="4" width="2" height="2" fill="#a49c86" />
       <rect x="5" y="6" width="1" height="2" fill="#a49c86" /><rect x="4" y="8" width="1" height="2" fill="#e8b33a" /><rect x="3" y="10" width="1" height="1" fill="#e8b33a" /><rect x="1" y="11" width="5" height="1" fill="#6b4a12" />
     </svg>
+  );
+}
+
+/** Ficha de una habilidad inicial: nombre, coste, descripción y efectos (como en combate). */
+function SkillTip({ id, classId }: { id: string; classId: ClassId }) {
+  const sk = getSkill(id); const c = CLASSES[classId];
+  const lines = skillLines(sk, c.resourceName, c.base.maxMp);
+  return (
+    <div className="panel p-3 w-64 text-sm" style={{ borderColor: '#e8b33a' }} data-testid="skill-tip">
+      <div className="font-semibold text-base leading-tight text-gold">{sk.name}</div>
+      {sk.cost ? <div className="text-stone-300 text-xs">Coste: {sk.cost} de {c.resourceName.toLowerCase()}</div> : <div className="text-stone-300 text-xs">Sin coste</div>}
+      <div className="text-parchment mt-1.5 leading-snug">{sk.description}</div>
+      {lines.length > 0 && <ul className="mt-1.5 text-stone-300 text-xs space-y-0.5">{lines.map((l) => <li key={l}>· {l}</li>)}</ul>}
+    </div>
+  );
+}
+
+/** Icono con ficha: con ratón sale al pasar por encima; al tocar (o clic) se abre y se cierra tocando fuera o el mismo icono. */
+let closeOpenTip: (() => void) | null = null;
+function Tip({ tip, label, testId, className, style, children }: { tip: React.ReactNode; label: string; testId: string; className?: string; style?: React.CSSProperties; children: React.ReactNode }) {
+  const [at, setAt] = useState<DOMRect | null>(null);
+  const [pinned, setPinned] = useState(false);
+  const ref = useRef<HTMLButtonElement>(null);
+  const close = () => { setAt(null); setPinned(false); };
+  useEffect(() => {
+    if (!pinned) return;
+    const off = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) close(); };
+    document.addEventListener('pointerdown', off);
+    return () => document.removeEventListener('pointerdown', off);
+  }, [pinned]);
+  return (
+    <button ref={ref} type="button" className={className} style={style} aria-label={label} data-testid={testId}
+      onMouseEnter={(e) => { if (!pinned) setAt(e.currentTarget.getBoundingClientRect()); }}
+      onMouseLeave={() => { if (!pinned) setAt(null); }}
+      onClick={(e) => {
+        if (pinned) { close(); return; }
+        if (closeOpenTip) closeOpenTip();
+        closeOpenTip = close; setPinned(true); setAt(e.currentTarget.getBoundingClientRect()); sfx('click');
+      }}>
+      {children}
+      {at && createPortal(<TipBox at={at}>{tip}</TipBox>, document.body)}
+    </button>
   );
 }

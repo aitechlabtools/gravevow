@@ -4,6 +4,24 @@
 Este documento resume todo lo hablado y hecho para que otro chat de Claude pueda continuar sin perder contexto.
 Léelo junto con CLAUDE.md (reglas permanentes del proyecto).
 
+## Novedades del 20/12: sprites únicos de enemigos, fase 3 (humanoides)
+- 26 humanoides normales con silueta propia sobre la plantilla del héroe (`HUM_PLUS` y `drawHumPlus` en `src/shared/art.ts`): tamaño (`tall`, `wide`, `small`), postura (`hunch`, `float`) y piezas delante o detrás del cuerpo (arco y carcaj, soga, grilletes, escudo torre, incensario, alas, cuernos, cola, cadenas, vendas, llamas…), con `volume()`.
+- Usan el mismo sistema que las criaturas (`UNIQUE_BEASTS`, `uniqueFrame`): reposo, ataque en 3 tiempos, daño con destello y retroceso, y muerte según `death` (huesos, se parte, se desvanece, se derrite, estalla o cae). Cadáver: tendido (`humDead`) o montón de huesos (`boneRest`).
+- Quedan para la fase 4 los jefes y élites (siguen con la plantilla sin cambios).
+
+## Novedades del 20/12: sprites únicos de enemigos, fase 2 y animaciones
+- Diez criaturas más con dibujo propio (`drawUniqueCreature`): murciélago, cuervo, can del abismo, engendro del abismo, gárgolas de mármol y obsidiana, elemental de magma, espectro lamentador, alma ardiente y devorador de almas. Todas en `UNIQUE_BEASTS`.
+- `Pix.volume()`: luz de arriba a la izquierda (bordes claros arriba y sombra abajo; más marcado en criaturas oscuras), sin tocar ojos, lava ni fuego.
+- Animaciones (`uniqueFrame(kind, pose, f)`, `UNIQUE_SEQ`): reposo 4, ataque 3 (preparación, golpe con estela, recuperación), daño 2 (destello blanco y retroceso, sin teñir de rojo) y muerte 4 según la criatura (`DEATH`: cae, se encoge, se derrite, se hunde, se parte, se deshace o estalla). Los dibujos van en un lienzo con margen (`PAD`) para que el movimiento no se corte.
+- Combate (`CombatScreen`, `useSeqFrame`): las criaturas con dibujo propio reproducen sus secuencias; al morir hacen su muerte en lugar del fundido. Su alto en pantalla sale de `uniqueHeight`.
+- Mazmorra: texturas `<sprite>_die0..3`; al ganar, la criatura hace su muerte y luego queda el cadáver (`_dead`) o desaparece.
+
+## Novedades del 20/12: sprites únicos de enemigos, fase 1
+- Lobo famélico, Rata de osario, Gusano de pozo y Sanguijuela de cripta tienen dibujo propio (`drawUniqueBeast` en `src/shared/art.ts`, lista `UNIQUE_BEASTS`): lobo alto y flaco que trota, rata baja con cola pelada y hueso en la boca, gusano sin patas que asoma de un agujero con boca de dientes, sanguijuela anillada que se encoge y estira. Fotogramas: 4 de andar, ataque, daño y muerto.
+- `drawBeast` y `monsterUrl` los desvían a su dibujo; la mazmorra registra además `<sprite>_dead` y el cadáver lo usa (sin girarlo). Las marcas sobre el enemigo (calavera, «?») van a la altura real del dibujo.
+- Sin cambios en estadísticas, ids, nombres ni botín. Siguen con la plantilla de cuadrúpedo: can del abismo, engendro del abismo y Bestia de Azufre (fases 2 y 4).
+- Inventario y plan: `docs/inventario-sprites-enemigos.md`. Maquetas: `mockups/sprites-enemigos/fase-1`.
+
 ## Novedades del 01/12: Botín con el marco del Inventario
 - `LootModal` (DungeonScreen) reescrito sobre `DunFrame` (props nuevas `cls`, `onClose`) e `InvBagColumn` (props `lootId`, `onQuickBag`, `onSelect`, `onEmpty`). `--dun-slot` en la ventana = casilla de la mochila; la rejilla del botín (6 columnas) la usa. CSS `.dun-loot` (ancho justo, `--dun-lootw`).
 - `pointerDrag.tsx`: `SplitPicker` admite `all` (hasta el montón entero) y `buttons` (varios destinos); `SplitDrop` acepta botín → mochila (`takeFromLoot`). En táctil dentro de la mazmorra, arrastrar tras mantener pulsado también pregunta cuántos.

@@ -45,11 +45,44 @@ class Pix {
     this.ctx.fillStyle = col;
     this.ctx.fillRect(x, y, w, h);
   }
+  /** 20/12: volumen. Luz de arriba a la izquierda: aclara los bordes de arriba/izquierda y oscurece los de abajo/derecha. Respeta los colores que brillan (ojos, lava, fuego). */
+  /** 20/12: limpieza de forma. Quita píxeles sueltos (sin vecinos) y tapa agujeros de 1 px dentro del dibujo. Respeta brillos (ojos, chispas). */
+  tidy() {
+    const img = this.ctx.getImageData(0, 0, this.w, this.h); const d = img.data; const W = this.w, H = this.h;
+    const on = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && d[(y * W + x) * 4 + 3] > 0;
+    const del: number[] = [], fill: [number, number, number][] = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const k = (y * W + x) * 4, n = [on(x - 1, y), on(x + 1, y), on(x, y - 1), on(x, y + 1)].filter(Boolean).length;
+      if (d[k + 3] && n === 0 && !on(x - 1, y - 1) && !on(x + 1, y - 1) && !on(x - 1, y + 1) && !on(x + 1, y + 1)) { if (Math.max(d[k], d[k + 1], d[k + 2]) < 200) del.push(k); }
+      else if (!d[k + 3] && n === 4) { const j = (y * W + x - 1) * 4; fill.push([k, j, 0]); }
+    }
+    for (const k of del) d[k + 3] = 0;
+    for (const [k, j] of fill) { d[k] = d[j]; d[k + 1] = d[j + 1]; d[k + 2] = d[j + 2]; d[k + 3] = 255; }
+    this.ctx.putImageData(img, 0, 0); return this;
+  }
+  volume(light = 0.14, dark = 0.22) {
+    const img = this.ctx.getImageData(0, 0, this.w, this.h);
+    const d = img.data;
+    const solid = (x: number, y: number) => { if (x < 0 || y < 0 || x >= this.w || y >= this.h) return false; const k = (y * this.w + x) * 4; return d[k + 3] > 0 && d[k] + d[k + 1] + d[k + 2] >= 40; }; // el contorno cuenta como vacío
+    const hex = (r: number, g: number, b: number) => '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+    const ops: [number, number, string][] = [];
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+      if (!solid(x, y)) continue;
+      const k = (y * this.w + x) * 4; const r = d[k], g = d[k + 1], b = d[k + 2];
+      if (Math.max(r, g, b) > 215 || (r > 200 && g > 120)) continue; // brillos propios
+      const top = !solid(x, y - 1) || !solid(x - 1, y), bot = !solid(x, y + 1) || !solid(x + 1, y);
+      const dim = r + g + b < 150; // criaturas oscuras: borde de luz más marcado para separarlas del suelo
+      if (top && !bot) ops.push([x, y, shade(hex(r, g, b), dim ? light * 1.6 : light)]);
+      else if (bot && !top) ops.push([x, y, shade(hex(r, g, b), -dark)]);
+    }
+    for (const [x, y, c] of ops) this.px(x, y, c);
+    return this;
+  }
   /** Contorno oscuro de 1px alrededor de los píxeles opacos. */
   outline(col = PAL.outline) {
     const img = this.ctx.getImageData(0, 0, this.w, this.h);
     const d = img.data;
-    const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < this.w && y < this.h && d[(y * this.w + x) * 4 + 3] > 0;
+    const solid = (x: number, y: number) => { if (x < 0 || y < 0 || x >= this.w || y >= this.h) return false; const k = (y * this.w + x) * 4; return d[k + 3] > 0 && d[k] + d[k + 1] + d[k + 2] >= 40; }; // el contorno cuenta como vacío
     const out: [number, number][] = [];
     for (let y = 0; y < this.h; y++)
       for (let x = 0; x < this.w; x++)
@@ -701,7 +734,7 @@ export const BEAST_SPECS: Record<string, { body: string; belly: string; eye: str
   hound: { body: '#3a1414', belly: PAL.fire1, eye: PAL.fire3, big: true },
   starving_wolf: { body: '#5c5a5e', belly: '#8a8690', eye: PAL.gold3, big: false },
   pit_worm: { body: '#b8a08a', belly: '#d8c4ae', eye: PAL.threat3, big: false },
-  crypt_leech: { body: '#4a1a24', belly: '#7a3040', eye: PAL.ice, big: false },
+  crypt_leech: { body: '#6a2434', belly: '#8a3a4a', eye: PAL.ice, big: false },
   abyss_spawn: { body: PAL.magic0, belly: PAL.magic2, eye: PAL.fire3, big: true },
   sulfur_beast: { body: '#6b5a14', belly: '#e8d24a', eye: PAL.fire3, big: true },
 };
@@ -712,6 +745,7 @@ export const FLYER_SPECS: Record<string, { body: string; wing: string; wingLight
   carrion_crow: { body: '#3a3741', wing: '#2a2830', wingLight: '#625d69', eye: PAL.gold3, beak: PAL.bone1 },
 };
 export function drawBeast(kind: string, frame: number, hurt = false): Canvas {
+  if (UNIQUE_BEASTS.has(kind)) return drawUniqueBeast(kind, frame, hurt ? 'hurt' : 'walk', hurt);
   const b = BEAST_SPECS[kind] ?? BEAST_SPECS.rat;
   const p = new Pix(24, 18);
   const body = hurt ? PAL.threat2 : b.body, belly = hurt ? PAL.threat3 : b.belly;
@@ -734,6 +768,636 @@ export function drawBeast(kind: string, frame: number, hurt = false): Canvas {
   p.rect(x0 - 3, y0 + 1 + step, 3, 1, b.big ? belly : '#c49a8a');
   p.outline();
   return p.c;
+}
+
+/** 20/12 (sprites únicos, fase 1): pinta un dibujo de texto («.» transparente) con su leyenda. */
+function paintMap(p: Pix, rows: string[], legend: Record<string, string>, ox = 0, oy = 0) {
+  rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const c = legend[r[x]]; if (c) p.px(ox + x, oy + y, c); } });
+}
+export type BeastPose = 'walk' | 'windup' | 'attack' | 'hurt' | 'dying' | 'dead';
+/** Bestias con dibujo propio (fase 1). El resto sigue con la plantilla de cuadrúpedo. */
+export const UNIQUE_BEASTS = new Set(['starving_wolf', 'rat', 'pit_worm', 'crypt_leech', 'sulfur_beast', 'bat', 'carrion_crow', 'hound', 'abyss_spawn', 'marble_gargoyle', 'obsidian_gargoyle', 'magma_elemental', 'wraith', 'burning_soul', 'soul_devourer']);
+/** Alto del lienzo de una criatura con dibujo propio (para escalarla en combate); null si usa plantilla. */
+const UH = new Map<string, number>();
+export function uniqueHeight(sprite: string): number | null {
+  if (!UNIQUE_BEASTS.has(sprite)) return null;
+  if (!UH.has(sprite)) UH.set(sprite, drawUniqueBeast(sprite, 0).height); // alto del lienzo con margen: así cada píxel sale al mismo tamaño que en los humanoides de plantilla
+  return UH.get(sprite)!;
+}
+
+function legendFor(b: { body: string; belly: string; eye: string }, hurt: boolean, extra: Record<string, string> = {}) {
+  const body = hurt ? PAL.threat2 : b.body, belly = hurt ? PAL.threat3 : b.belly;
+  return { B: body, L: belly, D: shade(body, -0.3), H: shade(body, 0.18), E: b.eye, N: PAL.outline, W: PAL.bone3, ...extra };
+}
+
+/** Lobo famélico: alto y flaco, hocico largo, orejas de punta, costillas y cola peluda. Trote de 4 fotogramas. */
+function drawWolf(frame: number, pose: BeastPose, hurt: boolean): Canvas {
+  const p = new Pix(26, 20);
+  const L = legendFor(BEAST_SPECS.starving_wolf, hurt, { T: shade(hurt ? PAL.threat2 : BEAST_SPECS.starving_wolf.body, 0.1), M: PAL.threat1 });
+  if (pose === 'dead') {
+    paintMap(p, [
+      '..........................',
+      '..TTT.....................',
+      '.TTTTBBBBBBBBBBBBBBBB.....',
+      '..TTBBBBBBBBBBBBBBBBBBB...',
+      '....BDBDBDBDBBBBBBBBDBBBN.',
+      '....LLLLLLLLLLLLBBBBBBBBB.',
+      '.....BB..BB..BB..BB.......',
+    ], L, 0, 12);
+    p.outline(); return p.c;
+  }
+  const head = pose === 'attack'
+    ? ['..........D.D.......', '..........BDB.......', '.........BBBBB......', '........BBBEBBBBBN..', '........BBBBBWMMM...', '.........BBBWBBBN...']
+    : ['...........D.D......', '...........BDB......', '..........BBBBB.....', '.........BBBEBBBBN..', '.........BBBBBLLL...', '..........BBBB......'];
+  const up = frame === 1 || frame === 3 ? -1 : 0;
+  const ax = pose === 'attack' ? 2 : 0;
+  paintMap(p, head, L, 6 + ax, 1 + up);
+  paintMap(p, [
+    '.TT................',
+    'TTTT...........BB..',
+    '.TTTBBBBBBBBBBBBB..',
+    '..TTBBBBBBBBBBBBB..',
+    '....BHBDBDBDBBBBB..',
+    '....LLBLLLLLLLBBB..',
+  ], L, 1 + ax, 5 + up);
+  const legsA = ['....BB.........BB..', '....B.B........B.B.', '....B..B.......B..B', '...B...B......B...B', '...B...B......B...B', '..DD...DD....DD...DD'];
+  const legsB = ['....BB.........BB..', '....BB.........BB..', '.....B.........B...', '.....BB.......BB...', '.....B.B.....B.B...', '....DD.DD...DD.DD..'];
+  const legs = pose === 'attack' ? legsA : frame % 2 === 0 ? legsA : legsB;
+  paintMap(p, frame === 2 ? legs.map((r) => r) : legs, L, 1 + ax, 11 + up);
+  p.outline();
+  return p.c;
+}
+
+/** Rata de osario: baja, ancha y encorvada, orejas redondas, cola larga y pelada, con un hueso en la boca. */
+function drawRat(frame: number, pose: BeastPose, hurt: boolean): Canvas {
+  const p = new Pix(26, 20);
+  const L = legendFor(BEAST_SPECS.rat, hurt, { R: '#b86a6a', P: '#d9a3a0', T: '#c49a8a' });
+  if (pose === 'dead') {
+    paintMap(p, ['..........RR..........', '.....BBBBBBBBBBB......', '....BBBBBBBBBBBBBN....', 'TT..LLLLLLLLLLLBB.....', '..TTTT.D.D..D.D.......'], L, 2, 14);
+    p.outline(); return p.c;
+  }
+  const w = frame % 2;
+  const tail = w ? ['...........', 'TT.........', '..TT.......', '....TTTT...'] : ['...........', '...........', 'TTT........', '...TTTTT...'];
+  paintMap(p, tail, L, 0, 13);
+  const ax = pose === 'attack' ? 2 : 0;
+  paintMap(p, [
+    '..........RR........',
+    '......BBBBRPB.......',
+    '....BBBBBBBBBB......',
+    '...BBBBBBBBBBEB.....',
+    '..BBBBBBBBBBBBBBPN..',
+    '..BBBBBBBBBBBBBBB...',
+    '..BBBBBBBBBBBBLLWWW.',
+    '..BLLLLLLLLLLLL.....',
+  ], L, 6 + ax, 9 + (pose === 'attack' ? -1 : 0));
+  paintMap(p, w ? ['..BB.B......BB.B..', '...D..D.....D..D..'] : ['..B.BB......B.BB..', '..D..D......D..D..'], L, 6 + ax, 17);
+  p.outline();
+  return p.c;
+}
+
+/** Gusano de pozo: sin patas, anillos, sale de un agujero con la boca redonda de dientes. Ondula. */
+function drawWorm(frame: number, pose: BeastPose, hurt: boolean): Canvas {
+  const p = new Pix(24, 24);
+  const b = BEAST_SPECS.pit_worm;
+  const body = hurt ? PAL.threat2 : b.body, ring = shade(body, -0.22), hi = shade(body, 0.15);
+  // agujero
+  for (let x = 3; x < 21; x++) { const d = Math.abs(x - 11.5) / 9; const h = Math.round(3 * Math.sqrt(Math.max(0, 1 - d * d))); for (let y = 0; y < h; y++) p.px(x, 21 - y + 1, y === h - 1 ? PAL.earth0 : '#0b0a0c'); }
+  if (pose === 'dead') {
+    for (let x = 4; x < 20; x++) for (let y = 17; y < 20; y++) p.px(x, y, (x % 3 === 0) ? ring : body);
+    p.px(19, 18, PAL.threat1); p.outline(); return p.c;
+  }
+  const top = pose === 'attack' ? 1 : 4 + (frame % 2);
+  const ph = frame * (Math.PI / 2);
+  let cx = 12;
+  for (let y = 20; y >= top + 5; y--) {
+    const k = (20 - y) / 14;
+    cx = 12 + Math.round(2 * Math.sin(y * 0.45 + ph) * k);
+    const w = 7 - Math.round(k * 1.5);
+    const col = (y % 3 === 0) ? ring : body;
+    for (let x = 0; x < w; x++) p.px(cx - Math.floor(w / 2) + x, y, x === 1 ? hi : col);
+  }
+  // cabeza: boca redonda de cara, con dientes
+  const r = pose === 'attack' ? 5 : 4;
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+    const d = Math.hypot(x, y);
+    if (d > r + 0.3) continue;
+    p.px(cx + x, top + r + y, d > r - 1 ? body : d > r - 2.2 ? (((x + y) & 1) ? PAL.bone3 : PAL.bone1) : d > 1 ? PAL.threat0 : '#1a0606');
+  }
+  p.outline();
+  return p.c;
+}
+
+/** Sanguijuela de cripta: babosa plana y anillada con ventosa delante. Avanza encogiéndose y estirándose. */
+function drawLeech(frame: number, pose: BeastPose, hurt: boolean): Canvas {
+  const p = new Pix(24, 14);
+  const b = BEAST_SPECS.crypt_leech;
+  const body = hurt ? PAL.threat2 : b.body, belly = hurt ? PAL.threat3 : b.belly, ring = shade(body, -0.25), back = hurt ? PAL.threat3 : '#b0566a'; // lomo claro
+  const arch = pose === 'dead' ? 0 : pose === 'attack' ? 3 : [0, 2, 3, 2][frame % 4];
+  const len = 18 - arch;
+  const x0 = Math.round((24 - len) / 2);
+  for (let i = 0; i < len; i++) {
+    const t = i / (len - 1);
+    const lift = Math.round(arch * Math.sin(Math.PI * t));
+    const h = 4 + (t > 0.15 && t < 0.9 ? 1 : 0) + (t > 0.35 && t < 0.7 ? 1 : 0); // 20/12: más alta para que se vea en la penumbra
+    const base = 12 - lift;
+    for (let y = 0; y < h; y++) p.px(x0 + i, base - y, y === 0 ? belly : y === h - 1 ? back : (i % 3 === 0 ? ring : body));
+  }
+  // ventosa delante y ojitos
+  const fx = x0 + len - 1, fy = 12 - 3;
+  p.rect(fx, fy - 1, 2, 3, ring); p.px(fx + 1, fy, '#1a0606'); p.px(fx - 2, fy - 2, b.eye);
+  if (pose === 'dead') { p.px(fx - 2, fy - 2, ring); }
+  p.outline();
+  return p.c;
+}
+
+// ── Fase 2 (20/12): resto de criaturas no humanoides (v2: volumen, formas orgánicas y más detalle) ──
+/** Elipse rellena (para cuerpos redondeados). */
+function ell(p: Pix, cx: number, cy: number, rx: number, ry: number, col: string) {
+  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+    const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry; if (dx * dx + dy * dy <= 1) p.px(x, y, col);
+  }
+}
+/** Línea de 1 px (grietas, tentáculos, huesos de ala). */
+function line(p: Pix, x0: number, y0: number, x1: number, y1: number, col: string) {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+  for (let i = 0; i <= n; i++) p.px(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), col);
+}
+export const UNIQUE_CREATURES = new Set(['sulfur_beast', 'bat', 'carrion_crow', 'hound', 'abyss_spawn', 'marble_gargoyle', 'obsidian_gargoyle', 'magma_elemental', 'wraith', 'burning_soul', 'soul_devourer']);
+const hurtCol = (hurt: boolean, c: string, alt = PAL.threat2) => (hurt ? alt : c);
+const finish = (p: Pix) => { p.tidy(); p.volume(); p.outline(); return p.c; };
+
+/** Murciélago: alas de membrana festoneadas con dedos y garra, orejas de punta y colmillos. */
+function drawBatNew(frame: number, pose: BeastPose, hurt: boolean): Canvas {
+  const p = new Pix(28, 20);
+  const body = hurtCol(hurt, '#4a3346'), wing = hurtCol(hurt, '#2e1f30', PAL.threat1), bone = '#6e5670', mem = '#3a2a3c';
+  if (pose === 'dead') { ell(p, 14, 17, 4, 2, body); line(p, 4, 17, 9, 16, wing); line(p, 19, 16, 24, 17, wing); p.px(15, 16, PAL.bone3); return finish(p); }
+  const ph = pose === 'attack' ? 0 : pose === 'windup' ? 2 : [0, 1, 2, 1][frame % 4]; // en picado, alas recogidas arriba
+  const tipY = [2, 8, 14][ph], cy = 9 + (ph === 2 ? 1 : ph === 0 ? -1 : 0);
+  for (const dir of [-1, 1]) {
+    for (let i = 0; i < 8; i++) {
+      const x = 14 + dir * (3 + i), t = i / 7;
+      const top = Math.round(cy - 2 + (tipY - cy + 2) * t);
+      const scal = [0, 1, 2, 1][i % 4];                       // borde de salida festoneado
+      const bot = Math.round(cy + 3 - t * 2.5) + scal - (ph === 0 ? 0 : 1);
+      for (let y = Math.min(top, bot); y <= Math.max(top, bot); y++) p.px(x, y, (i % 4 === 3) ? bone : y > top + 1 ? mem : wing);
+    }
+    line(p, 14 + dir * 3, cy - 1, 14 + dir * 10, tipY, bone);   // brazo
+    p.px(14 + dir * 7, Math.round(cy - 1 + (tipY - cy + 1) * 0.4) - 1, PAL.bone2); // garra del codo
+  }
+  ell(p, 14, cy + 1, 3, 3.6, body);
+  p.px(12, cy - 3, body); p.px(12, cy - 4, body); p.px(11, cy - 5, body); p.px(16, cy - 3, body); p.px(16, cy - 4, body); p.px(17, cy - 5, body); // orejas de punta
+  p.px(13, cy, PAL.threat3); p.px(15, cy, PAL.threat3);
+  p.px(13, cy + 3, PAL.bone3); p.px(15, cy + 3, PAL.bone3);    // colmillos
+  return finish(p);
+}
+
+/** Cuervo carroñero: de perfil, pico ganchudo de dos tonos, plumas en capas, cola deshilachada y garras. */
+function drawCrow(frame: number, pose: BeastPose, hurt: boolean): Canvas {
+  const p = new Pix(28, 20);
+  const body = hurtCol(hurt, '#2e2c35'), wing = hurtCol(hurt, '#1d1b24', PAL.threat1), hi = '#5b5866', sheen = '#4b4e6a';
+  if (pose === 'dead') { ell(p, 13, 16, 6, 2, body); line(p, 19, 15, 22, 16, PAL.bone1); line(p, 3, 15, 7, 14, wing); p.px(10, 13, PAL.bone1); p.px(11, 12, PAL.bone1); return finish(p); }
+  const ph = pose === 'attack' ? 0 : pose === 'windup' ? 2 : [0, 1, 2, 1][frame % 4], ax = pose === 'attack' ? 2 : 0;
+  const peck = pose === 'attack', hb = peck ? 3 : pose === 'windup' ? -2 : [0, 1, 0, -1][frame % 4], hx = peck ? 3 : pose === 'windup' ? -1 : 0; // cabeza que cabecea y picotea
+  // cola de plumas irregulares
+  for (const [x, y, l] of [[2, 8, 5], [1, 10, 6], [2, 12, 5], [4, 13, 3]] as const) line(p, x + ax, y, x + l + ax, y, y % 4 === 0 ? hi : wing);
+  ell(p, 13 + ax, 10, 6.5, 3.2, body);
+  for (let x = 9; x < 18; x += 2) p.px(x + ax, 9 + (x % 3 ? 0 : 1), sheen);                // brillo del plumaje
+  const X = 19 + ax + hx, Y = 7 + hb;
+  line(p, 17 + ax, 9, X, Y + 1, body);                                                    // cuello
+  ell(p, X, Y, 2.8, 2.5, body); p.px(X - 2, Y - 2, body); p.px(X - 1, Y - 3, body);       // cabeza con cresta
+  line(p, X + 2, Y - 1, X + 6, Y + (peck ? 1 : 0), '#8a8070'); line(p, X + 2, Y + (peck ? 2 : 0), X + 5, Y + (peck ? 3 : 1), PAL.bone1); p.px(X + 6, Y + (peck ? 2 : 1), '#8a8070'); // pico (abierto al picar)
+  p.px(X, Y - 1, PAL.gold3); p.px(X + 1, Y - 1, '#fff0a0');
+  // ala en capas
+  const W = [[[9, 2], [10, 3], [11, 4], [12, 5], [13, 6], [14, 7]], [[6, 8], [7, 8], [8, 9], [9, 8], [10, 9], [11, 8], [12, 9]], [[8, 15], [9, 14], [10, 13], [11, 12], [12, 11], [13, 10]]][ph];
+  W.forEach(([x, y], i) => { p.rect(x + ax, y, 2, 2, wing); if (i % 2) p.px(x + ax, y, hi); });
+  // patas con garras
+  if (pose !== 'attack') { for (const lx of [11, 15]) { line(p, lx, 13, lx, 15, PAL.bone1); p.px(lx - 1, 16, PAL.bone1); p.px(lx + 1, 16, PAL.bone1); } }
+  else { line(p, 13, 13, 17, 15, PAL.bone1); p.px(18, 16, PAL.bone1); p.px(16, 16, PAL.bone1); }
+  return finish(p);
+}
+
+/** Can del abismo: postura de ataque (cabeza baja), mandíbula grande con dientes, ojos incandescentes, cuernos y cresta de llamas. */
+function drawHound(frame: number, pose: BeastPose, hurt: boolean): Canvas {
+  const p = new Pix(34, 26);
+  const body = hurtCol(hurt, '#3a1414'), dark = shade(body, -0.3), hi = shade(body, 0.25), belly = hurt ? PAL.threat3 : PAL.fire0;
+  if (pose === 'dead') { ell(p, 16, 22, 12, 2.5, body); for (let x = 8; x < 24; x += 3) p.px(x, 19, PAL.fire1); p.px(28, 21, PAL.bone3); return finish(p); }
+  const up = pose === 'windup' ? 2 : frame === 1 || frame === 3 ? -1 : 0, ax = pose === 'attack' ? 3 : 0;
+  // patas (traseras más altas: lomo inclinado hacia delante)
+  const st = frame % 2;
+  const legs: [number, number, number][] = st ? [[6, 13, 0], [10, 14, 1], [21, 15, 1], [25, 15, 0]] : [[5, 13, 1], [11, 14, 0], [20, 15, 0], [26, 15, 1]];
+  for (const [lx, ly, bend] of legs) { line(p, lx + ax, ly + up, lx + ax + (bend ? -1 : 1), 22, dark); line(p, lx + 1 + ax, ly + up, lx + 1 + ax + (bend ? -1 : 1), 22, body); p.rect(lx + ax - 1 + (bend ? -1 : 1), 23, 3, 1, PAL.outline); }
+  // cuerpo: cuartos traseros altos, pecho ancho
+  ell(p, 9 + ax, 9 + up, 6, 4.5, body); ell(p, 17 + ax, 10 + up, 7, 5, body); ell(p, 23 + ax, 11 + up, 4.5, 5, body);
+  line(p, 6 + ax, 13 + up, 24 + ax, 15 + up, belly);
+  for (let i = 0; i < 6; i++) p.px(10 + i * 2 + ax, 12 + up, dark);                         // costillas
+  // cresta de llamas irregular
+  for (let i = 0; i < 9; i++) { const x = 6 + i * 2 + ax, h = 2 + ((i * 7 + frame * 3) % 4); line(p, x, 5 + up + Math.floor(i / 3), x + (i % 2), 5 + up + Math.floor(i / 3) - h, i % 3 ? PAL.fire2 : PAL.fire3); }
+  // cola de látigo con punta de llama
+  line(p, 3 + ax, 7 + up, 0 + ax, 4 + up + st, body); p.px(0 + ax, 3 + up + st, PAL.fire2);
+  // cabeza baja, mandíbula abierta
+  const hx = 26 + ax, hy = 12 + up;
+  ell(p, hx + 2, hy, 4.2, 3.6, body); p.rect(hx + 3, hy, 5, 3, body); p.rect(hx + 6, hy + 1, 2, 1, dark);                    // cráneo y hocico
+  p.rect(hx + 2, hy + 3 + (pose === 'attack' ? 3 : 0), 6, 2, dark); if (pose === 'attack') p.rect(hx + 3, hy + 3, 5, 3, '#2a0606'); // fauces abiertas                          // mandíbula
+  for (let x = hx + 3; x < hx + 8; x += 2) { p.px(x, hy + 3, PAL.bone3); p.px(x + 1, hy + 2 + (pose === 'attack' ? 4 : 1), PAL.bone3); }
+  p.px(hx + 7, hy + 1, PAL.outline);
+  p.px(hx + 3, hy - 1, PAL.fire3); p.px(hx + 4, hy - 1, '#fff0a0'); p.px(hx + 5, hy - 2, PAL.fire2); // ojo incandescente con brillo
+  line(p, hx + 1, hy - 2, hx - 1, hy - 5, PAL.bone2); line(p, hx + 3, hy - 2, hx + 4, hy - 5, PAL.bone2); // cuernos
+  p.px(hx, hy + 1, hi);
+  return finish(p);
+}
+
+/** Engendro del abismo: masa deforme y asimétrica, ojos de tamaños distintos, boca dentada y tentáculos irregulares. */
+function drawSpawn(frame: number, pose: BeastPose, hurt: boolean): Canvas {
+  const p = new Pix(30, 26);
+  const body = hurtCol(hurt, '#3a1f52'), dark = shade(body, -0.32), flesh = hurt ? PAL.threat3 : '#7a3a6a', vein = '#9a4a8a';
+  if (pose === 'dead') { ell(p, 15, 22, 12, 3, body); ell(p, 9, 21, 3, 1.5, flesh); p.px(19, 21, PAL.fire3); line(p, 3, 23, 0, 24, dark); return finish(p); }
+  const pulse = pose === 'attack' ? 1.2 : [0, 0.5, 1, 0.5][frame % 4];
+  const TT = [[4, 6, 9, 0], [8, 5, 7, 1], [13, 4, 10, 2], [18, 5, 8, 3], [23, 6, 9, 4], [26, 4, 6, 5]];
+  for (const [bx, w0, len, i] of TT) {                       // tentáculos de largo y grosor distintos
+    let x = bx;
+    for (let y = 15; y < 15 + len; y++) {
+      x += Math.round(Math.sin(frame * 1.4 + i * 1.7 + y * 0.6) * 0.8);
+      const w = Math.max(1, Math.round(w0 / 2 - (y - 15) / 3));
+      p.rect(x, y, w, 1, (y + i) % 3 ? body : dark);
+      if (y === 14 + len) p.px(x, y, flesh);
+    }
+  }
+  const st = pose === 'attack' ? 4 : pose === 'windup' ? -2 : 0; // se estira hacia delante al atacar
+  if (pose === 'attack') for (const [y, l] of [[9, 6], [12, 5]] as const) { line(p, 24, y, 24 + l, y - 2, body); p.px(24 + l, y - 3, flesh); }
+  ell(p, 13 + st / 2, 10, 9 + pulse + Math.abs(st) / 2, 7 + pulse * 0.5 - st / 4, body); ell(p, 20 + st, 8, 6, 5 + pulse * 0.5, body); ell(p, 8, 7 + (frame % 2), 4, 3, body); // masa asimétrica
+  ell(p, 18, 11, 3, 2, flesh); line(p, 6, 5, 11, 9, vein); line(p, 21, 4, 24, 9, vein);
+  for (const [x, y, r] of [[9, 8, 2.3], [17, 5, 1.6], [22, 10, 1.2], [13, 4, 1], [6, 12, 0.9]] as const) { ell(p, x, y, r, r, '#e8d8a0'); p.px(Math.round(x), Math.round(y), r > 1.5 ? PAL.fire3 : PAL.threat2); }
+  const open = pose === 'attack' ? 3 : 1 + (frame % 2);
+  p.rect(11, 14, 9, open, '#14060e');
+  for (let x = 11; x < 20; x++) { if (x % 2) p.px(x, 14, PAL.bone3); if (x % 3 === 0) p.px(x, 13 + open, PAL.bone2); }
+  return finish(p);
+}
+
+/** Gárgolas. Mármol: agazapada en su peana, alas de piedra plegadas con nervios, músculos y grietas. Obsidiana: erguida, alas abiertas, roca volcánica moteada y grietas violetas que brillan. */
+function drawGargoyle(kind: string, frame: number, pose: BeastPose, hurt: boolean): Canvas {
+  const obs = kind === 'obsidian_gargoyle';
+  const p = new Pix(32, 32);
+  const body = hurtCol(hurt, obs ? '#3e3450' : '#b4b0a8'), dark = shade(body, obs ? -0.3 : -0.42), hi = shade(body, 0.25), crack = obs ? ['#7a3ac0', PAL.magic2, PAL.magic3, PAL.magic2][frame % 4] : '#5a5650'; // grietas que laten
+  if (pose === 'dead') {
+    for (const [x, y, w, h] of [[5, 27, 7, 3], [13, 26, 6, 4], [20, 28, 7, 2], [10, 24, 3, 2], [24, 25, 2, 2]] as const) { p.rect(x, y, w, h, body); p.px(x + 1, y + 1, crack); }
+    return finish(p);
+  }
+  const up = frame === 1 || frame === 3 ? -1 : 0, ax = pose === 'attack' ? 2 : 0, flap = pose === 'attack' ? -3 : pose === 'windup' ? 2 : [0, -1, -2, -1][frame % 4];
+  if (obs) {
+    for (const d of [-1, 1]) {                                       // alas abiertas, irregulares
+      for (let i = 0; i < 10; i++) { const x = 16 + d * (5 + i); const top = 5 + Math.floor(i * 0.6) + up + Math.round(flap * i / 9), bot = 17 - Math.floor(i / 2) + [0, 1, 0, 2][i % 4] + up; for (let y = top; y < bot; y++) p.px(x, y, i % 3 === 0 && y < top + 2 ? hi : dark); }
+      line(p, 16 + d * 5, 6 + up, 16 + d * 14, 10 + up + flap, hi);
+    }
+    p.rect(12, 9 + up, 9, 10, body); ell(p, 16, 11 + up, 5, 3, body);       // torso ancho
+    p.rect(12, 19 + up, 3, 7, body); p.rect(18, 19 + up, 3, 7, body); p.rect(11, 26, 4, 2, dark); p.rect(18, 26, 4, 2, dark);
+    for (const [x, y] of [[11, 27], [14, 27], [18, 27], [21, 27]] as const) p.px(x, y + 1, PAL.bone1); // garras
+    ell(p, 16, 6 + up, 3.5, 3, body); line(p, 13, 4 + up, 11, 0 + up, hi); line(p, 19, 4 + up, 21, 0 + up, hi); // cabeza y cuernos curvos
+    for (let i = 0; i < 10; i++) { const x = 12 + Math.floor(hash(i, 3, 7) * 9), y = 9 + Math.floor(hash(i, 5, 9) * 17); p.px(x, y + up, hash(i, 1, 2) > 0.5 ? hi : dark); } // roca volcánica
+    let cx = 16; for (let y = 9; y < 24; y++) { cx += Math.round(hash(y, 2, 4) * 2 - 1); p.px(cx, y + up, crack); } // grieta violeta en zigzag
+    line(p, 13, 13 + up, 15, 15 + up, crack);
+    p.px(15, 6 + up, PAL.magic3); p.px(17, 6 + up, PAL.magic3);
+    const reach = pose === 'attack' ? 3 : 0;
+    p.rect(8 - reach, 14 + up, 4, 3, body); p.rect(21 + reach, 14 + up, 4, 3, body); p.px(7 - reach, 17 + up, PAL.bone1); p.px(25 + reach, 17 + up, PAL.bone1);
+  } else {
+    p.rect(6, 29, 22, 3, PAL.stone2); p.rect(6, 29, 22, 1, PAL.stone3);     // peana
+    // ala de piedra plegada con nervios
+    for (let y = 6; y < 24; y++) { const w = 3 + Math.floor((y - 6) / 3); p.rect(9 - Math.floor(w / 3) + ax, y + up, w, 1, dark); }
+    for (const y of [9, 13, 17, 21]) line(p, 8 + ax, y + up, 11 + ax, y + 2 + up, hi);
+    for (const [x, y] of [[7, 5], [9, 3], [11, 4]] as const) line(p, x + ax, y + up + (pose === 'attack' ? -2 : 0), x + 1 + ax, y + 3 + up, dark); // puntas del ala de piedra
+    ell(p, 17 + ax, 19 + up, 7, 6, body);                                   // lomo agazapado
+    ell(p, 22 + ax, 12 + up, 3.8, 3.4, body);                               // cabeza
+    p.px(20 + ax, 8 + up, hi); p.px(19 + ax, 7 + up, hi); p.px(24 + ax, 8 + up, hi); p.px(25 + ax, 7 + up, hi); // cuernos
+    p.rect(24 + ax, 13 + up, 4, 2, body); p.px(27 + ax, 15 + up, PAL.bone3); p.px(25 + ax, 15 + up, PAL.bone3); // hocico y colmillos
+    p.px(23 + ax, 11 + up, PAL.fire2);
+    ell(p, 23 + ax, 20 + up, 2.5, 3, hi); p.rect(23 + ax, 22 + up, 4, 3, body);     // hombro y brazo musculado
+    p.rect(12, 24, 5, 5, body); p.rect(20, 24, 5, 5, body); p.px(12, 28, PAL.stone1); p.px(24, 28, PAL.stone1);
+    line(p, 4, 26, 8, 24, dark); p.px(3, 27, dark);                         // cola
+    line(p, 15 + ax, 15 + up, 18 + ax, 20 + up, crack); line(p, 18 + ax, 20 + up, 16 + ax, 23 + up, crack); line(p, 21 + ax, 10 + up, 23 + ax, 12 + up, crack); // grietas
+  }
+  return finish(p);
+}
+
+/** Elemental de magma: rocas sueltas con lava incandescente entre ellas; sin cuello y con puños de roca. */
+function drawMagma(frame: number, pose: BeastPose, hurt: boolean): Canvas {
+  const p = new Pix(32, 32);
+  const rock = hurtCol(hurt, '#3a2418'), dark = shade(rock, -0.3), hi = shade(rock, 0.3);
+  const lava = hurt ? PAL.threat3 : frame % 2 ? PAL.fire2 : PAL.fire3, lava2 = PAL.fire1;
+  if (pose === 'dead') { ell(p, 16, 28, 11, 2, lava2); for (let x = 5; x < 27; x += 4) { p.rect(x, 25 + (x % 3), 3, 3 - (x % 2), rock); p.px(x + 1, 25 + (x % 3), hi); } return finish(p); }
+  const up = frame === 1 || frame === 3 ? -1 : 0;
+  const arms = pose === 'windup' ? -10 : pose === 'attack' ? 5 : 0, ao = pose === 'attack' ? 3 : 0; // brazos arriba al prepararse; puñetazo contra el suelo
+  // núcleo de lava (se ve entre las rocas)
+  ell(p, 16, 13 + up, 8, 8, lava2); ell(p, 6 - ao, 18 + up + arms, 3, 5, lava2); ell(p, 26 + ao, 18 + up + arms, 3, 5, lava2);
+  p.rect(10, 20 + up, 5, 8, lava2); p.rect(18, 20 + up, 5, 8, lava2);
+  // rocas sueltas, cada una con su sombra
+  const R: [number, number, number, number][] = [[12, 9, 4, 3.5], [20, 9, 4, 3.5], [16, 4, 4, 3], [11, 15, 3.5, 3], [20, 15, 3.5, 3], [16, 17, 3, 2.5], [5, 14, 3, 3], [27, 14, 3, 3], [5, 21, 3.5, 3], [27, 21, 3.5, 3], [12, 23, 2.5, 3], [20, 23, 2.5, 3], [11, 28, 3, 1.6], [21, 28, 3, 1.6]];
+  R.forEach(([x, y, rx, ry], i) => { const arm = i >= 6 && i <= 9; const dx = arm ? (i % 2 ? ao : -ao) : 0, dy = arm ? arms : 0; ell(p, x + dx, y + up + dy, rx - 0.4 + (arm && pose === 'attack' ? 0.8 : 0), ry - 0.4, i % 3 ? rock : dark); });
+  if (pose === 'attack') for (let i = 0; i < 6; i++) p.px(2 + i * 5, 30 - (i % 2), i % 2 ? PAL.fire2 : rock); // cascotes del golpe
+  p.px(15, 4 + up, PAL.fire3); p.px(17, 4 + up, PAL.fire3);
+  for (let i = 0; i < 3; i++) p.px(10 + Math.floor(hash(i, frame, 3) * 12), 20 + Math.floor(hash(i, 4, frame) * 8) + up, lava); // goteo
+  for (let i = 0; i < 2; i++) p.px(11 + i * 8, 3 - ((frame + i) % 3), i % 2 ? PAL.fire3 : PAL.fire2); // brasas que suben
+  return finish(p);
+}
+
+/** Almas. Espectro: túnica hecha jirones, máscara pálida con ojos huecos, brazos etéreos que se deshacen. Alma ardiente: lenguas de fuego irregulares y brasas. Devorador: mandíbula enorme con dientes desiguales y cola espectral. */
+/** Pix que dibuja reducido (para bajar de tamaño un dibujo sin rehacer sus medidas). Al terminar se fija k = 1. */
+class ShrinkPix extends Pix {
+  k: number; ox: number; oy: number;
+  constructor(w: number, h: number, k: number, ox = 0, oy = 0) { super(w, h); this.k = k; this.ox = ox; this.oy = oy; }
+  px(x: number, y: number, col: string) { return super.px(Math.round(x * this.k) + this.ox, Math.round(y * this.k) + this.oy, col); }
+  rect(x: number, y: number, w: number, h: number, col: string) { if (this.k === 1) return super.rect(x, y, w, h, col); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.px(x + i, y + j, col); return this; }
+}
+function drawSoul(kind: string, frame: number, pose: BeastPose, hurt: boolean): Canvas {
+  // 20/12: las almas, a la altura de un humanoide (antes eran tan grandes como un jefe)
+  const p = new ShrinkPix(24, 27, 0.8, 1, 1);
+  const finish = (q: Pix) => { p.k = 1; p.ox = 0; p.oy = 0; q.tidy(); q.volume(); q.outline(); return q.c; };
+  const bob = [0, -1, -2, -1][frame % 4];
+  if (kind === 'wraith') {
+    const c = hurtCol(hurt, '#4a5468'), d = shade(c, -0.3), l = '#8a96aa', glow = PAL.ice;
+    if (pose === 'dead') { ell(p, 14, 28, 9, 2, d); p.px(10, 27, l); p.px(17, 28, l); return finish(p); }
+    ell(p, 14, 8 + bob, 5.5, 5.5, c); ell(p, 14, 9 + bob, 3.5, 3.5, '#e0e6ec');      // capucha y máscara pálida
+    p.rect(12, 8 + bob, 2, 2, '#0d0c12'); p.rect(15, 8 + bob, 2, 2, '#0d0c12'); p.px(12, 8 + bob, glow); p.px(16, 8 + bob, glow);
+    p.rect(13, 11 + bob, 3, 2, '#0d0c12');                                         // boca que grita
+    for (let y = 13; y < 26; y++) { const w = 4 + Math.floor((y - 13) / 2.3); const sh = Math.round(Math.sin(y * 0.6 + frame) * 1); p.rect(14 - w + sh, y + bob, w * 2, 1, (y + frame) % 4 === 0 ? d : c); }
+    for (let x = 6; x < 23; x++) { const l2 = Math.floor(hash(x, frame, 11) * 5); if (x % 2) line(p, x, 26 + bob, x + (frame % 2 ? 1 : -1), 26 + l2 + bob, x % 3 ? c : d); } // jirones de largo desigual
+    const raise = pose === 'attack' ? -3 : pose === 'windup' ? 2 : 0;
+    if (pose === 'attack') p.rect(13, 11 + bob, 3, 4, '#0d0c12'); // grito
+    for (const [sx, dir] of [[8, -1], [20, 1]] as const) {                          // brazos etéreos, se deshacen en puntos
+      line(p, sx, 14 + bob, sx + dir * 3, 6 + bob + raise, c); line(p, sx + dir, 14 + bob, sx + dir * 4, 7 + bob + raise, l);
+      p.px(sx + dir * 4, 4 + bob + raise, l); p.px(sx + dir * 5, 3 + bob + raise, c); p.px(sx + dir * 3, 2 + bob + raise, l);
+    }
+  } else if (kind === 'burning_soul') {
+    const f1 = hurt ? PAL.threat2 : PAL.fire0, f2 = PAL.fire1, f3 = PAL.fire2, f4 = PAL.fire3;
+    if (pose === 'dead') { ell(p, 14, 29, 5, 1.5, PAL.stone1); p.px(13, 28, f3); p.px(15, 29, f2); return finish(p); }
+    // lenguas de fuego de alto distinto que cambian cada fotograma
+    const tongues = [[7, 10], [10, 4], [13, 1], [16, 3], [19, 8], [21, 12]].map(([x, top]) => [x, top + Math.floor(hash(x, frame, 5) * 3)]);
+    for (const [x, top] of tongues) for (let y = top; y < 26; y++) { const t = (y - top) / (26 - top); const w = Math.round(1 + 3 * Math.sin(Math.PI * Math.min(1, t * 1.1))); const sh = Math.round(Math.sin(y * 0.5 + frame * 1.7 + x) * (1 - t) * 1.5); p.rect(x - w + sh, y + bob, w * 2, 1, t < 0.25 ? f4 : t < 0.55 ? f3 : t < 0.8 ? f2 : f1); }
+    for (let i = 0; i < 2; i++) p.px(8 + i * 11, 2 + ((frame + i) % 3) + bob, f3); // brasas
+    ell(p, 14, 16 + bob, 4, 4, PAL.bone2); p.rect(12, 15 + bob, 2, 2, '#1a0606'); p.rect(15, 15 + bob, 2, 2, '#1a0606'); p.px(12, 15 + bob, f4); p.px(16, 15 + bob, f4);
+    for (let x = 12; x < 17; x++) p.px(x, 19 + bob, x % 2 ? '#1a0606' : PAL.bone3);
+  } else {
+    const c = hurtCol(hurt, '#2e1440'), d = shade(c, -0.3), hi = '#6a3a8a';
+    if (pose === 'dead') { ell(p, 14, 28, 10, 2, d); for (let x = 7; x < 21; x += 3) p.px(x, 27, PAL.bone3); return finish(p); }
+    const open = pose === 'attack' ? 8 : pose === 'windup' ? 0 : 1 + (frame % 2);
+    ell(p, 14, 8 + bob - (pose === 'attack' ? 2 : 0), 7, 5.5, c);                                                   // cráneo-capucha
+    p.px(10, 6 + bob, PAL.magic3); p.px(17, 6 + bob, PAL.magic3); p.px(9, 5 + bob, hi); p.px(18, 5 + bob, hi);
+    // mandíbula enorme que sobresale hacia abajo y adelante
+    p.rect(5, 11 + bob, 18, 3 + open, '#14060e'); ell(p, 14, 15 + open + bob, 9, 3, c);
+    const teeth = [2, 3, 1, 3, 2, 4, 2, 1, 3];
+    teeth.forEach((h, i) => { const x = 6 + i * 2; line(p, x, 11 + bob, x, 11 + h + bob, PAL.bone3); line(p, x + 1, 13 + open + bob, x + 1, 13 + open - Math.max(1, h - 1) + bob, PAL.bone2); });
+    // cuerpo espectral que acaba en cola de humo
+    for (let y = 18 + open; y < 30; y++) { const w = Math.max(1, 6 - Math.floor((y - 18) / 2)); const sh = Math.round(Math.sin(y * 0.7 + frame * 1.3) * 2.5); p.rect(14 - w + sh, y + bob, w * 2, 1, y % 3 ? c : d); }
+    // brazos largos y finos con garras
+    for (const [sx, dir] of [[5, -1], [22, 1]] as const) { line(p, sx, 13 + bob, sx + dir * 2, 24 + bob, c); p.px(sx + dir * 2, 25 + bob, PAL.bone2); p.px(sx + dir * 3, 26 + bob, PAL.bone2); p.px(sx + dir, 26 + bob, PAL.bone2); }
+  }
+  return finish(p);
+}
+
+// ── Fase 3 (20/12): humanoides con silueta propia sobre la plantilla (tamaño, postura y piezas nuevas) ──
+interface HumPlus {
+  base: string;                // spec de MONSTER_SPECS (con retoques en `spec`)
+  spec?: Partial<HumanoidSpec>;
+  tall?: number; wide?: number; small?: number; hunch?: number; float?: boolean;
+  back?: (q: HumDraw) => void;  // detrás del cuerpo
+  front?: (q: HumDraw) => void; // delante
+  death?: 'collapse' | 'shatter' | 'fade' | 'melt' | 'burst' | 'bones';
+}
+interface HumDraw { p: Pix; T: (x: number, y: number) => [number, number]; px: (x: number, y: number, c: string) => void; rect: (x: number, y: number, w: number, h: number, c: string) => void; ln: (x0: number, y0: number, x1: number, y1: number, c: string) => void; frame: number; pose: BeastPose; b: number; rh: [number, number]; lh: [number, number]; atk: boolean }
+const HM = 5, HTOP = 7;
+const bow = (q: HumDraw, wood = PAL.earth2, str = PAL.bone1) => { const [x, y] = q.lh; const d = q.atk ? -1 : 0; for (let i = -6; i <= 6; i++) q.px(x - 2 + Math.round(Math.abs(i) * Math.abs(i) / 18) + d, y + i - 1, Math.abs(i) > 4 ? shade(wood, 0.2) : wood); q.ln(x - 2 + 2 + d, y - 7, x + (q.atk ? 3 : 0), y - 1, str); q.ln(x + (q.atk ? 3 : 0), y - 1, x + d, y + 5, str); if (q.atk) q.ln(x - 4, y - 1, x + 3, y - 1, PAL.bone2); };
+const quiver = (q: HumDraw) => { q.rect(12, 9 + q.b, 2, 7, PAL.earth1); for (const [x, c] of [[12, PAL.threat2], [13, PAL.bone2], [14, PAL.threat2]] as const) q.ln(x, 6 + q.b, x, 8 + q.b, c); };
+const chain = (q: HumDraw, x: number, y: number, len: number, dx = 0) => { for (let i = 0; i < len; i++) q.px(x + Math.round((dx * i) / len), y + i, i % 2 ? PAL.stone3 : PAL.stone2); };
+const horns = (q: HumDraw, c = PAL.bone2, big = false) => { q.ln(7, 6 + q.b, 5, (big ? 0 : 2) + q.b, c); q.ln(12, 6 + q.b, 14, (big ? 0 : 2) + q.b, c); if (big) { q.px(4, 1 + q.b, c); q.px(15, 1 + q.b, c); } };
+const flames = (q: HumDraw, x: number, y: number, h = 3) => { for (let i = 0; i < 3; i++) { const hh = h - ((q.frame + i) % 3 === 0 ? 1 : 0); q.ln(x - 1 + i, y, x - 1 + i + (i === 1 ? 0 : (q.frame % 2 ? 1 : -1)), y - hh + (i === 1 ? 0 : 1), i === 1 ? PAL.fire3 : PAL.fire2); } };
+const drips = (q: HumDraw, xs: number[], y: number, c: string) => xs.forEach((x, i) => q.px(x, y + ((q.frame + i) % 3), c));
+const wings = (q: HumDraw, c: string, span = 6) => { const f = [0, -1, -2, -1][q.frame % 4] + (q.atk ? -2 : 0); for (const d of [-1, 1]) { const sx = d < 0 ? 6 : 13; for (let i = 1; i <= span; i++) { const x = sx + d * i, top = 9 + q.b + f + Math.floor(i / 2) - (i === span ? 1 : 0), bot = 13 + q.b + Math.floor(i / 3) + [0, 1, 0, 2][i % 4]; for (let y = top; y < bot; y++) q.px(x, y, i % 3 === 0 && y === top ? shade(c, 0.25) : c); } } };
+const tail = (q: HumDraw, c: string) => { q.ln(12, 18 + q.b, 16, 20 + q.b, c); q.ln(16, 20 + q.b, 17, 17 + q.b + (q.frame % 2), c); q.px(17, 16 + q.b + (q.frame % 2), c); q.px(18, 16 + q.b + (q.frame % 2), c); };
+
+export const HUM_PLUS: Record<string, HumPlus> = {
+  bandit: { base: 'bandit', hunch: 2, front: (q) => { q.rect(8, 9 + q.b, 4, 2, PAL.earth0); q.px(7, 9 + q.b, PAL.earth0); } , death: 'collapse' },
+  archer: { base: 'archer', spec: { weapon: 'none' }, back: quiver, front: (q) => bow(q), death: 'collapse' },
+  skeleton: { base: 'skeleton', front: (q) => { q.px(8, 21 + q.b, PAL.bone1); q.px(12, 15 + q.b, PAL.outline); }, death: 'bones' },
+  hollow_armor: { base: 'hollow_armor', tall: 2, front: (q) => { q.rect(8, 7 + q.b, 4, 2, '#0a0a10'); q.px(8, 8 + q.b, PAL.ice); q.px(11, 8 + q.b, PAL.ice); q.rect(6, 18 + q.b, 8, 1, '#0a0a10'); } , death: 'shatter' },
+  hanged_servant: { base: 'hanged_servant', float: true, hunch: 1, front: (q) => { q.ln(10, 0, 10, 10 + q.b, PAL.earth2); q.rect(8, 10 + q.b, 4, 1, PAL.earth2); q.px(12, 6 + q.b, shade(PAL.bone1, -0.3)); }, death: 'fade' },
+  torturer: { base: 'torturer', wide: 3, small: 1, front: (q) => { q.rect(7, 15 + q.b, 8, 5, '#5a3a2a'); q.px(9, 17 + q.b, PAL.threat1); q.px(12, 16 + q.b, PAL.threat1); chain(q, q.lh[0], q.lh[1] + 1, 5, -1); }, death: 'collapse' },
+  mad_prisoner: { base: 'mad_prisoner', hunch: 2, front: (q) => { for (const [x, y] of [q.lh, q.rh]) { q.rect(x - 1, y - 1, 3, 1, PAL.stone2); chain(q, x, y + 1, 3, x < 10 ? -1 : 1); } q.ln(6, 4 + q.b, 4, 6 + q.b, PAL.bone1); q.ln(13, 4 + q.b, 15, 7 + q.b, PAL.bone1); }, death: 'collapse' },
+  bone_colossus: { base: 'bone_colossus', tall: 4, wide: 3, front: (q) => { q.ln(6, 12 + q.b, 4, 10 + q.b, PAL.bone2); q.ln(15, 12 + q.b, 17, 10 + q.b, PAL.bone2); q.px(10, 3 + q.b, PAL.bone3); for (let y = 12; y < 18; y += 2) q.ln(7, y + q.b, 14, y + q.b, PAL.bone2); }, death: 'bones' },
+  ossuary_monk: { base: 'ossuary_monk', hunch: 2, spec: { weapon: 'none' }, front: (q) => { const [x, y] = q.lh; const sw = [0, 1, 0, -1][q.frame % 4]; q.ln(x, y, x + sw, y + 3, PAL.stone2); q.rect(x - 1 + sw, y + 4, 3, 3, PAL.gold1); q.px(x + sw, y + 5, PAL.fire2); q.px(x + sw + (q.frame % 2), y + 3 - 1, PAL.stone3); q.rect(9, 13 + q.b, 2, 2, PAL.bone2); }, death: 'fade' },
+  drowned: { base: 'drowned', wide: 1, spec: { skin: '#9ab8bc', torso: '#3a6058' }, front: (q) => { q.ln(7, 5 + q.b, 6, 13 + q.b, '#2a3a30'); q.ln(12, 5 + q.b, 14, 14 + q.b, '#2a3a30'); q.px(9, 16 + q.b, PAL.moss1); q.px(11, 18 + q.b, PAL.moss1); drips(q, [6, 9, 13], 19 + q.b, '#6fb4d0'); }, death: 'melt' },
+  mourner: { base: 'mourner', float: true, spec: { torso: '#3a3a52', legs: '#2e2e44', headColor: '#2e2e44' }, front: (q) => { q.rect(7, 4 + q.b, 6, 3, PAL.night0); q.ln(8, 9 + q.b, 8, 12 + q.b + (q.frame % 2), PAL.ice); q.ln(11, 9 + q.b, 11, 11 + q.b + ((q.frame + 1) % 2), PAL.ice); for (let x = 6; x < 14; x += 2) q.px(x, 22 + q.b + (x % 4 ? 1 : 0), shade(PAL.night1, 0.2)); }, death: 'fade' },
+  ghoul: { base: 'ghoul', hunch: 3, wide: 1, front: (q) => { for (const [x, y] of [q.lh, q.rh]) for (const k of [-1, 0, 1]) q.ln(x + k, y + 1, x + k * 2, y + 3, PAL.bone1); }, death: 'collapse' },
+  tomb_guardian: { base: 'tomb_guardian', tall: 2, front: (q) => { const [x, y] = q.lh; q.rect(x - 3, y - 8, 5, 11, PAL.stone2); q.rect(x - 3, y - 8, 5, 1, PAL.stone3); q.px(x - 1, y - 3, PAL.bone2); q.px(x - 1, y - 4, PAL.bone2); }, death: 'shatter' },
+  necro_priest: { base: 'necro_priest', tall: 2, front: (q) => { const [x, y] = q.rh; q.rect(x - 1, y - 9, 3, 3, PAL.bone2); q.px(x - 1, y - 8, PAL.outline); q.px(x + 1, y - 8, PAL.outline); const g = q.frame % 2 ? '#7aff9a' : '#4ad16a'; q.px(x, y - 10, g); q.px(x - 2, y - 9 + (q.frame % 2), g); q.px(x + 2, y - 8, g); }, death: 'fade' },
+  bone_archer: { base: 'bone_archer', spec: { weapon: 'none' }, back: quiver, front: (q) => bow(q, PAL.bone1, PAL.stone3), death: 'bones' },
+  embalmed_noble: { base: 'embalmed_noble', spec: { head: 'hair' }, front: (q) => { for (let y = 5; y < 11; y++) q.ln(7, y + q.b, 12, y + q.b + (y % 2), y % 2 ? '#c8b890' : '#a8987a'); q.px(8, 8 + q.b, PAL.threat3); q.px(11, 8 + q.b, PAL.threat3); q.rect(6, 11 + q.b, 8, 1, PAL.gold2); q.ln(6, 19 + q.b, 4, 22 + q.b, '#c8b890'); }, death: 'collapse' },
+  flame_cultist: { base: 'flame_cultist', tall: 2, spec: { torsoStyle: 'robe' }, front: (q) => { flames(q, q.rh[0], q.rh[1] - 3, 5); flames(q, q.lh[0], q.lh[1] - 3, 5); q.rect(9, 13 + q.b, 2, 2, PAL.fire1); }, death: 'burst' },
+  bleeding_ghoul: { base: 'bleeding_ghoul', tall: 3, small: 0, front: (q) => { q.ln(q.lh[0], q.lh[1], q.lh[0] - 1, q.lh[1] + 6, PAL.bone1); q.ln(q.rh[0], q.rh[1], q.rh[0] + 1, q.rh[1] + 6, PAL.bone1); drips(q, [8, 11, 9], 15 + q.b, PAL.threat1); q.px(10, 13 + q.b, PAL.threat1); }, death: 'melt' },
+  flayed_penitent: { base: 'flayed_penitent', spec: { skin: '#a04a42' }, front: (q) => { const [x, y] = q.rh; const s2 = q.atk ? -1 : 1; for (const k of [0, 1, 2]) q.ln(x, y, x + s2 * (2 + k), y + 4 - k * 2 + (q.frame % 2), PAL.earth1); for (let x2 = 7; x2 < 13; x2 += 2) q.px(x2, 4 + q.b, PAL.earth0); q.ln(7, 13 + q.b, 12, 16 + q.b, PAL.threat0); }, death: 'collapse' },
+  imp: { base: 'imp', small: 4, back: (q) => { wings(q, '#5a1a1a', 4); tail(q, PAL.threat1); }, front: (q) => { horns(q, PAL.bone1); flames(q, q.rh[0], q.rh[1] - 2, 3); }, death: 'burst' },
+  temptress: { base: 'temptress', back: (q) => { wings(q, '#3a1030', 7); tail(q, '#7a2050'); }, front: (q) => { horns(q, '#2a1020'); q.ln(7, 6 + q.b, 6, 15 + q.b, '#1a0a14'); q.ln(12, 6 + q.b, 14, 15 + q.b, '#1a0a14'); }, death: 'fade' },
+  hell_knight: { base: 'hell_knight', tall: 1, front: (q) => { horns(q, PAL.bone2, true); q.px(8, 8 + q.b, PAL.fire3); q.px(11, 8 + q.b, PAL.fire3); const [x, y] = q.lh; for (const k of [-4, 0, 3]) q.px(x - 3, y + k - 2, PAL.bone2); q.px(6, 11 + q.b, PAL.bone2); q.px(13, 11 + q.b, PAL.bone2); }, death: 'collapse' },
+  sulfur_caller: { base: 'sulfur_caller', front: (q) => { const [x, y] = q.rh; for (let i = 0; i < 6; i++) { const a = (i + q.frame) * 1.05; q.px(x + Math.round(Math.cos(a) * 3), y - 10 + Math.round(Math.sin(a) * 2), i % 2 ? '#e8d84a' : '#b0a030'); } q.rect(x - 1, y - 10, 2, 2, '#f8ee7a'); }, death: 'burst' },
+  flayer: { base: 'flayer', wide: 2, tall: 1, spec: { weapon: 'axe' }, front: (q) => { q.rect(7, 15 + q.b, 8, 6, '#6a4a3a'); q.px(9, 16 + q.b, PAL.threat1); q.px(12, 18 + q.b, PAL.threat1); q.px(8, 19 + q.b, PAL.threat1); for (const x of [6, 14]) { q.ln(x, 10 + q.b, x, 12 + q.b, PAL.stone3); q.px(x + (x < 10 ? -1 : 1), 12 + q.b, PAL.stone3); } }, death: 'collapse' },
+  pit_lord: { base: 'pit_lord', tall: 3, wide: 2, spec: { head: 'hair' }, back: (q) => tail(q, '#4a0a0a'), front: (q) => { horns(q, PAL.bone2, true); q.px(8, 8 + q.b, PAL.fire3); q.px(11, 8 + q.b, PAL.fire3); q.rect(8, 10 + q.b, 4, 1, PAL.bone3); }, death: 'burst' },
+  chained_herald: { base: 'chained_herald', tall: 3, spec: { torso: '#4a4652', headColor: '#3a3644' }, front: (q) => { for (let i = 0; i < 9; i++) q.px(6 + i, 12 + Math.floor(i / 2) + q.b, i % 2 ? PAL.stone3 : PAL.stone2); for (let i = 0; i < 9; i++) q.px(14 - i, 15 + Math.floor(i / 2) + q.b, i % 2 ? PAL.stone3 : PAL.stone2); chain(q, 5, 13 + q.b, 11, -1); chain(q, 14, 13 + q.b, 11, 1); q.rect(9, 20 + q.b + (q.frame % 2), 2, 2, PAL.gold1); }, death: 'collapse' },
+};
+
+for (const k of Object.keys(HUM_PLUS)) UNIQUE_BEASTS.add(k);
+
+/** Dibuja un humanoide de la fase 3: plantilla + tamaño/postura + piezas, con volumen. */
+function drawHumPlus(id: string, frame: number, pose: BeastPose): Canvas {
+  const H = HUM_PLUS[id];
+  const spec = { ...MONSTER_SPECS[H.base], ...(H.spec ?? {}) } as HumanoidSpec;
+  const hp: 'idle' | 'attack' | 'hurt' = pose === 'attack' ? 'attack' : 'idle';
+  const fr = pose === 'windup' ? 1 : frame % 4;
+  const src = read(drawHumanoid(spec, fr, hp));
+  const tall = H.tall ?? 0, wide = H.wide ?? 0, small = H.small ?? 0, hunch = H.hunch ?? 0;
+  const W = src.w + wide + HM * 2, Hh = src.h + tall - small + HTOP;
+  const p = new Pix(W, Hh);
+  const dupRows = [14, 20, 16, 21, 13, 19].slice(0, tall), dropRows = [13, 15, 19, 21, 17].slice(0, small);
+  const rowMap = (y: number) => { let ny = y < 12 ? y + hunch : y; ny += dupRows.filter((r) => r < y).length; ny -= dropRows.filter((r) => r < y).length; return ny; };
+  const T = (x: number, y: number): [number, number] => [HM + x + (x >= 10 ? wide : 0), HTOP + rowMap(y) + (H.float ? -2 : 0)];
+  const b = fr === 1 || fr === 3 ? -1 : 0;
+  const swing = fr === 1 ? 1 : fr === 3 ? -1 : 0, lift = hp === 'attack' ? -3 : 0;
+  const q: HumDraw = { p, T, frame: fr, pose, b, atk: pose === 'attack', rh: [14, 17 + b + swing + lift], lh: [5, 17 + b - swing],
+    px: (x, y, c) => { const [a, bb] = T(x, y); p.px(a, bb, c); }, rect: (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) q.px(x + i, y + j, c); },
+    ln: (x0, y0, x1, y1, c) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) q.px(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), c); } };
+  H.back?.(q);
+  // cuerpo de la plantilla, con filas o columnas repetidas o quitadas
+  const put = (x: number, y: number, k: number) => { const [a, bb] = T(x, y); p.ctx.fillStyle = `rgba(${src.d[k]},${src.d[k + 1]},${src.d[k + 2]},${src.d[k + 3] / 255})`; p.ctx.fillRect(a, bb, 1, 1); };
+  const order = [...Array(src.h).keys()]; if (hunch) order.sort((m, n) => (m < 12 ? 1 : 0) - (n < 12 ? 1 : 0)); // con joroba, la cabeza va encima del torso
+  for (const y of order) {
+    if (dropRows.includes(y)) continue;
+    for (let x = 0; x < src.w; x++) {
+      const k = (y * src.w + x) * 4; if (!src.d[k + 3]) continue;
+      put(x, y, k);
+      if (wide && x === 9) for (let i = 1; i <= wide; i++) { const [a, bb] = T(9, y); p.ctx.fillStyle = `rgba(${src.d[k]},${src.d[k + 1]},${src.d[k + 2]},1)`; p.ctx.fillRect(a + i, bb, 1, 1); }
+      if (dupRows.includes(y)) { const [a, bb] = T(x, y); p.ctx.fillStyle = `rgba(${src.d[k]},${src.d[k + 1]},${src.d[k + 2]},1)`; p.ctx.fillRect(a, bb + 1, 1, 1); }
+    }
+  }
+  H.front?.(q);
+  p.tidy(); p.volume(); p.outline();
+  return p.c;
+}
+/** Montón de huesos con la calavera encima (esqueletos). */
+function boneRest(id: string): Canvas {
+  const live = drawHumPlus(id, 0, 'walk'); const p = new Pix(live.width, live.height); const y = live.height - 3, cx = Math.round(live.width / 2);
+  for (const [dx, dy, l, d] of [[-7, 0, 5, 0], [-2, 0, 6, 0], [3, -1, 4, 1], [-5, -1, 3, 1]] as const) line(p, cx + dx, y + dy, cx + dx + l, y + dy - d, PAL.bone2);
+  ell(p, cx + 1, y - 3, 2.6, 2.2, PAL.bone2); p.px(cx, y - 3, PAL.outline); p.px(cx + 2, y - 3, PAL.outline);
+  p.volume(); p.outline(); return p.c;
+}
+function humDead(id: string): Canvas { // tendido: el cuerpo girado
+  const live = drawHumPlus(id, 0, 'walk');
+  const [c, x] = canvas(live.height, live.width);
+  x.imageSmoothingEnabled = false; x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(live, 0, 0);
+  const [o, ox] = canvas(live.width, live.height); ox.drawImage(c, Math.round((live.width - c.width) / 2), live.height - c.height + 4); return o;
+}
+
+/** La Bestia de Azufre: mole con joroba, cuernos curvos de carnero y chimeneas de azufre en el lomo. Plana y limpia, como los demás jefes. */
+function drawSulfurBeast(frame: number, pose: BeastPose, hurt: boolean): Canvas {
+  const p = new Pix(36, 26);
+  const B = hurtCol(hurt, '#6a5a22'), D = shade(B, -0.32), Y = '#e8d84a', H = PAL.bone2;
+  if (pose === 'dead') { ell(p, 17, 22, 14, 3, B); ell(p, 17, 21, 10, 2, D); p.rect(28, 21, 4, 2, H); p.tidy(); p.outline(); return p.c; }
+  const up = pose === 'windup' ? 1 : frame === 1 || frame === 3 ? -1 : 0, ax = pose === 'attack' ? 3 : 0, st = frame % 2;
+  for (const [x, o] of [[7, st], [12, 1 - st], [22, st], [27, 1 - st]] as const) { p.rect(x + ax, 15 + up, 3, 8 - up - o, x % 2 ? B : D); p.rect(x - 1 + ax, 23 - o, 4, 1, PAL.outline); }
+  ell(p, 16 + ax, 12 + up, 12, 6, B); ell(p, 13 + ax, 8 + up, 7, 5, B);            // cuerpo y joroba
+  ell(p, 18 + ax, 15 + up, 9, 2, D);                                                  // vientre en sombra
+  for (const x of [9, 14, 19]) { p.rect(x + ax, 3 + up, 2, 3, H); p.px(x + ax, 2 + up - ((frame + x) % 2), Y); } // chimeneas de azufre
+  const hx = 28 + ax, hy = 13 + up;                                                   // cabeza baja con cuernos de carnero
+  ell(p, hx, hy, 4, 3.5, B); p.rect(hx + 2, hy + (pose === 'attack' ? 1 : 0), 4, 3, B);
+  line(p, hx - 2, hy - 3, hx - 4, hy - 6, H); line(p, hx - 4, hy - 6, hx - 1, hy - 7, H); line(p, hx - 1, hy - 7, hx, hy - 5, H);
+  p.px(hx + 1, hy - 1, Y); p.px(hx + 5, hy + 2, PAL.outline);
+  if (pose === 'attack') { p.rect(hx + 2, hy + 3, 4, 2, '#2a1a06'); p.px(hx + 3, hy + 3, PAL.bone3); p.px(hx + 5, hy + 3, PAL.bone3); }
+  line(p, 4 + ax, 10 + up, 1 + ax, 8 + up + st, D);                                  // cola
+  p.tidy(); p.outline(); return p.c;                                                  // sin sombreado extra: limpia como los jefes
+}
+
+export function drawUniqueCreature(kind: string, frame: number, pose: BeastPose = 'walk', hurt = false): Canvas {
+  if (kind === 'bat') return drawBatNew(frame, pose, hurt);
+  if (kind === 'carrion_crow') return drawCrow(frame, pose, hurt);
+  if (kind === 'hound') return drawHound(frame, pose, hurt);
+  if (kind === 'sulfur_beast') return drawSulfurBeast(frame, pose, hurt);
+  if (kind === 'abyss_spawn') return drawSpawn(frame, pose, hurt);
+  if (kind === 'magma_elemental') return drawMagma(frame, pose, hurt);
+  if (kind === 'marble_gargoyle' || kind === 'obsidian_gargoyle') return drawGargoyle(kind, frame, pose, hurt);
+  return drawSoul(kind, frame, pose, hurt);
+}
+
+function baseUnique(kind: string, frame: number, pose: BeastPose = 'walk', hurt = false): Canvas {
+  if (HUM_PLUS[kind]) return pose === 'dead' ? (HUM_PLUS[kind].death === 'bones' ? boneRest(kind) : humDead(kind)) : drawHumPlus(kind, frame, pose);
+  if (UNIQUE_CREATURES.has(kind)) return drawUniqueCreature(kind, frame, pose, hurt);
+  if (kind === 'starving_wolf') return drawWolf(frame, pose, hurt);
+  if (kind === 'rat') return drawRat(frame, pose, hurt);
+  if (kind === 'pit_worm') return drawWorm(frame, pose, hurt);
+  return drawLeech(frame, pose, hurt);
+}
+
+// ── Animaciones (20/12, v3): preparación, golpe, recuperación, destello de daño y muertes propias ──
+const PAD = { x: 5, top: 7 };
+type Img = { w: number; h: number; d: Uint8ClampedArray };
+const read = (c: Canvas): Img => ({ w: c.width, h: c.height, d: c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data });
+function blank(w: number, h: number): [Canvas, ImageData] { const [c, x] = canvas(w, h); return [c, x.createImageData(w, h)]; }
+/** Copia el dibujo en un lienzo con margen (para que los movimientos no se corten), desplazado dx, dy. */
+function framed(src: Canvas, dx = 0, dy = 0, map?: (x: number, y: number, k: number, s: Img) => [number, number] | null): Canvas {
+  const s = read(src); const W = s.w + PAD.x * 2, H = s.h + PAD.top;
+  const [c, out] = blank(W, H);
+  for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
+    const k = (y * s.w + x) * 4; if (!s.d[k + 3]) continue;
+    const m = map ? map(x, y, k, s) : [x, y]; if (!m) continue;
+    const tx = m[0] + PAD.x + dx, ty = m[1] + PAD.top + dy; if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
+    const o = (ty * W + tx) * 4; out.data[o] = s.d[k]; out.data[o + 1] = s.d[k + 1]; out.data[o + 2] = s.d[k + 2]; out.data[o + 3] = s.d[k + 3];
+  }
+  c.getContext('2d')!.putImageData(out, 0, 0); return c;
+}
+function tint(c: Canvas, fn: (r: number, g: number, b: number, x: number, y: number) => [number, number, number, number] | null): Canvas {
+  const x = c.getContext('2d')!; const im = x.getImageData(0, 0, c.width, c.height); const d = im.data;
+  for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const p = (i / 4); const r = fn(d[i], d[i + 1], d[i + 2], p % c.width, Math.floor(p / c.width)); if (!r) { d[i + 3] = 0; continue; } [d[i], d[i + 1], d[i + 2], d[i + 3]] = r; }
+  x.putImageData(im, 0, 0); return c;
+}
+function dots(c: Canvas, pts: [number, number, string][]) { const x = c.getContext('2d')!; for (const [px, py, col] of pts) { x.fillStyle = col; x.fillRect(px, py, 1, 1); } return c; }
+const isOutline = (r: number, g: number, b: number) => r + g + b < 40;
+const FLYING = new Set(['bat', 'carrion_crow', 'wraith', 'burning_soul', 'soul_devourer', 'hanged_servant', 'mourner']);
+const DEATH: Record<string, 'fall' | 'tumble' | 'collapse' | 'sink' | 'melt' | 'shatter' | 'fade' | 'burst'> = {
+  sulfur_beast: 'collapse',
+  bat: 'fall', carrion_crow: 'tumble', starving_wolf: 'collapse', rat: 'collapse', hound: 'collapse', crypt_leech: 'melt', abyss_spawn: 'melt', pit_worm: 'sink',
+  marble_gargoyle: 'shatter', obsidian_gargoyle: 'shatter', magma_elemental: 'shatter', wraith: 'fade', soul_devourer: 'fade', burning_soul: 'burst',
+};
+/** Muerte en 4 tiempos; el último es el cadáver (o lo que queda). */
+function deathFrame(kind: string, f: number): Canvas {
+  const ht = HUM_PLUS[kind]?.death;
+  const type = DEATH[kind] ?? (ht === 'bones' ? 'shatter' : ht) ?? 'collapse';
+  const live = baseUnique(kind, 0, 'walk'), rest = baseUnique(kind, 0, 'dead');
+  if (f >= 3 && type !== 'fade' && type !== 'burst') return framed(rest);
+  const H = live.height, W = live.width, cx = W / 2, cy = H / 2;
+  switch (type) {
+    case 'fall': case 'tumble': { // cae dando vueltas
+      const rot = type === 'fall' ? [0, 2, 2][f] : [1, 2, 3][f];
+      const drop = [1, 3, 5][f];
+      return framed(live, f, drop, (x, y) => (rot === 0 ? [x, y] : rot === 1 ? [Math.round(cx - (y - cy)), Math.round(cy + (x - cx))] : rot === 2 ? [W - 1 - x, H - 1 - y] : [Math.round(cx + (y - cy)), Math.round(cy - (x - cx))]));
+    }
+    case 'collapse': { // se le doblan las patas y cae de lado
+      if (f === 0) return tint(framed(live, -2, 1), (r, g, b) => [Math.min(255, r + 40), g, b, 255]);
+      // se encoge hacia el suelo (cada fila baja en proporción) y se ladea
+      const k = f === 1 ? 0.7 : 0.45;
+      return framed(live, f === 1 ? -1 : -2, 0, (x, y) => [x + (f === 2 && y < H / 2 ? 1 : 0), Math.round(H - 1 - (H - 1 - y) * k)]);
+    }
+    case 'sink': { const d = [4, 9, 14][f]; return framed(live, 0, d, (x, y) => (y + d > H - 4 && y < H - 4 ? null : [x, y])); }
+    case 'melt': { // se derrite y gotea
+      const t = (f + 1) / 4;
+      return framed(live, 0, 0, (x, y) => { const drop = Math.round(t * (H - y) * (0.5 + hash(x, 7, 3) * 0.7)); return [x + (hash(x, y, 1) > 0.8 ? 1 : 0), Math.min(H - 1, y + drop)]; });
+    }
+    case 'shatter': { // se parte en trozos que caen y se separan
+      const t = (f + 1) * 1.2;
+      const c = framed(live, 0, 0, (x, y) => { const bx = Math.floor(x / 4), by = Math.floor(y / 4); const vx = (hash(bx, by, 5) - 0.5) * 2 + (bx * 4 + 2 - cx) / 6, vy = hash(bx, by, 9) * 1.5; /* cada trozo de 4×4 se mueve entero */ const ox = Math.round(vx * t), oy = Math.round(vy * t + 0.3 * t * t); return [x + ox, Math.min(H - 1, y + oy)]; });
+      return dots(c, [0, 1, 2, 3, 4, 5].map((i) => [PAD.x + Math.round(cx + (hash(i, f, 3) - 0.5) * W), PAD.top + Math.round(H - 2 - hash(i, f, 4) * 6 * (3 - f)), i % 2 ? PAL.stone3 : PAL.stone2] as [number, number, string]));
+    }
+    case 'fade': { // se deshace hacia arriba
+      const t = (f + 1) / 4;
+      return framed(live, 0, -Math.round(t * 5), (x, y) => (hash(x, y, 13) < t * 1.05 ? null : [x + (hash(x, y, 2) > 0.7 ? Math.round(t * 2) : 0), y - Math.round(hash(x, 3, y) * t * 4)]));
+    }
+    case 'burst': { // estalla en chispas y queda ceniza
+      if (f === 0) return tint(framed(live), (r, g, b) => (isOutline(r, g, b) ? [r, g, b, 255] : [255, Math.min(255, g + 60), Math.min(255, b + 80), 255]));
+      const t = f * 3.2;
+      const c = framed(live, 0, 0, (x, y) => (hash(x, y, 21) > (f === 3 ? 0.05 : 0.45) ? null : [Math.round(x + (x - cx) * t * 0.35), Math.round(y + (y - cy) * t * 0.35)]));
+      if (f === 3) dots(c, [[PAD.x + Math.round(cx) - 2, PAD.top + H - 2, PAL.stone1], [PAD.x + Math.round(cx), PAD.top + H - 2, PAL.stone2], [PAD.x + Math.round(cx) + 1, PAD.top + H - 3, PAL.fire1]]);
+      return c;
+    }
+  }
+  return framed(rest);
+}
+/** Ataque en 3 tiempos: preparación (hacia atrás), golpe (exagerado, hacia delante) y recuperación. */
+function attackFrame(kind: string, f: number): Canvas {
+  const fly = FLYING.has(kind);
+  if (f === 0) return kind === 'magma_elemental' ? framed(baseUnique(kind, 0, 'windup')) : framed(baseUnique(kind, 1, 'windup'), -3, fly ? -4 : 0);
+  if (f === 1) {
+    const c = framed(baseUnique(kind, 0, 'attack'), kind === 'magma_elemental' ? 0 : 3, kind === 'bat' ? 5 : fly ? 2 : 0);
+    const W = c.width, H = c.height; // estela del golpe
+    return dots(c, [0, 1, 2].map((i) => [W - 2 - i, Math.round(H * 0.45) + i * 2, i ? '#e8dcc0' : '#ffffff'] as [number, number, string]));
+  }
+  return framed(baseUnique(kind, 2, 'walk'), 1, 0);
+}
+/** Daño en 2 tiempos: destello blanco breve y retroceso (sin teñir de rojo). */
+function hurtFrame(kind: string, f: number): Canvas {
+  const live = baseUnique(kind, 0, 'walk');
+  if (f === 0) return tint(framed(live), (r, g, b) => (isOutline(r, g, b) ? [r, g, b, 255] : [255, 246, 228, 255]));
+  const c = framed(live, -3, FLYING.has(kind) ? -2 : 0);
+  return dots(c, [[c.width - PAD.x - 1, Math.round(c.height * 0.4), '#ffffff'], [c.width - PAD.x, Math.round(c.height * 0.4) - 2, '#ffe9a0'], [c.width - PAD.x + 1, Math.round(c.height * 0.4) + 2, '#ffe9a0']]);
+}
+/** Criatura con dibujo propio. Poses: walk (4), attack (3: preparación, golpe, recuperación), hurt (2: destello y retroceso), dying (4), dead (cadáver). */
+export function drawUniqueBeast(kind: string, frame: number, pose: BeastPose = 'walk', hurt = false): Canvas {
+  if (pose === 'attack') return attackFrame(kind, frame === 0 ? 1 : frame); // por defecto, el golpe
+  if (pose === 'windup') return attackFrame(kind, 0);
+  if (pose === 'hurt') return hurtFrame(kind, hurt && frame === 0 ? 1 : frame);
+  if (pose === 'dying') return deathFrame(kind, frame);
+  if (pose === 'dead') return deathFrame(kind, 3);
+  return framed(baseUnique(kind, frame, 'walk'));
+}
+/** Secuencias para animar: fotogramas de cada pose. */
+export const UNIQUE_SEQ = { walk: 4, attack: 3, hurt: 2, dying: 4 } as const;
+export function uniqueFrame(kind: string, pose: keyof typeof UNIQUE_SEQ, f: number): Canvas {
+  if (pose === 'attack') return attackFrame(kind, f);
+  if (pose === 'hurt') return hurtFrame(kind, f);
+  if (pose === 'dying') return deathFrame(kind, f);
+  return framed(baseUnique(kind, f, 'walk'));
 }
 
 /** Murciélago: 3 fotogramas de aleteo. */
@@ -1925,7 +2589,13 @@ export function allyBackUrl(sprite: string, scale = 4, pose: 'idle' | 'attack' |
   return cachedUrl(`allyback:${sprite}:${pose}`, () => drawHumanoidBack(spec, pose), scale);
 }
 
+/** 20/12: fotograma de una criatura con dibujo propio (combate: reposo, ataque, daño y muerte). */
+export function uniqueUrl(sprite: string, pose: keyof typeof UNIQUE_SEQ, f: number, scale = 4): string {
+  return cachedUrl(`useq:${sprite}:${pose}:${f}`, () => uniqueFrame(sprite, pose, f), scale);
+}
+
 export function monsterUrl(sprite: string, scale = 4, pose: 'idle' | 'attack' | 'hurt' = 'idle', frame = 0): string {
+  if (UNIQUE_BEASTS.has(sprite)) return cachedUrl(`ub:${sprite}:${pose}`, () => drawUniqueBeast(sprite, 0, pose === 'idle' ? 'walk' : pose, pose === 'hurt'), scale);
   if (FLYER_SPECS[sprite]) return cachedUrl(`fly:${sprite}:${pose}`, () => drawBat(pose === 'attack' ? 0 : 1, pose === 'hurt', sprite), scale);
   if (BEAST_SPECS[sprite]) return cachedUrl(`beast:${sprite}:${pose}`, () => drawBeast(sprite, pose === 'attack' ? 1 : 0, pose === 'hurt'), scale);
   const spec = MONSTER_SPECS[sprite] ?? MONSTER_SPECS.skeleton;

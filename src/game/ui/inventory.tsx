@@ -241,7 +241,7 @@ function deskUse(loc: Loc, stack: ItemStack) {
 }
 
 /** 04/12: ventanita al pasar el ratón: a la derecha de la casilla si cabe; si no, a la izquierda. En vertical, sin salirse de la pantalla. */
-function TipBox({ at, children }: { at: DOMRect; children: ReactNode }) {
+export function TipBox({ at, children }: { at: DOMRect; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {

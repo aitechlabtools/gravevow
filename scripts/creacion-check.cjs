@@ -22,13 +22,15 @@ const ok = (c, m) => { if (!c) { console.error('FALLO:', m); process.exitCode = 
   await p.waitForTimeout(250);
   ok(await p.getAttribute('[data-testid=create-stage]', 'data-view') === 'back', 'arrastrar gira');
   await tap('[data-testid=turn-left]'); await p.waitForTimeout(250);
-  await tap('[data-testid=seg-aspecto]');
+  await tap('[data-testid=seg-aspecto]'); // 20/12: botón «Personalizar aspecto» bajo la lista de clases
   for (const id of ['look-random', 'look-sex-1', 'cloak-3', 'skin-2', 'hair-4', 'look-style-2', 'look-beard-1', 'turn-left', 'turn-right', 'name-random']) {
     const bb = await p.locator(`[data-testid=${id}]`).boundingBox();
     ok(bb && bb.width >= 44 && bb.height >= 44, `${id} mide al menos 44 × 44 (${bb && Math.round(bb.width)}×${bb && Math.round(bb.height)})`);
   }
   await tap('[data-testid=look-sex-1]');
+  await tap('[data-testid=look-done]'); // 20/12: el nombre de la clase está en la lista de clases
   ok(await p.textContent('[data-testid=create-class-name]') === 'Guerrera', 'Mujer → Guerrera');
+  await tap('[data-testid=seg-aspecto]');
   await tap('[data-testid=cloak-2]'); await p.waitForTimeout(300);
   ok(await p.getAttribute('[data-testid=create-stage]', 'data-view') === 'back', 'al cambiar la capa enseña la espalda');
   await p.waitForTimeout(1500);

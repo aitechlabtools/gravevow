@@ -388,7 +388,7 @@ export class DungeonScene extends Phaser.Scene {
       case 'enemy': {
         const def = getEnemy(e.enemyId);
         const isBat = def.sprite in FLYER_SPECS;
-        const mob = this.makeMob(def.sprite, isBat ? 3 : 4, cx, cy, def.boss ? 1.6 : def.elite ? 1.25 : def.sprite === 'imp' ? 0.85 : 1);
+        const mob = this.makeMob(def.sprite, 4, cx, cy, def.boss ? 1.6 : def.elite ? 1.25 : def.sprite === 'imp' ? 0.85 : 1);
         if (isBat) mob.lift = 10;
         this.enemies.push({ ...mob, id: e.id, enemyId: e.enemyId, homeX: cx, homeY: cy, target: null, wait: Math.random() * 2, speed: def.wander.speed, aggro: def.wander.aggroRange, dead: false, boss: !!def.boss });
         break;
@@ -590,8 +590,9 @@ export class DungeonScene extends Phaser.Scene {
     // 11/12: el triángulo de aliado (textura pequeña) un píxel más arriba
     // 11/12: el triángulo de los aliados (pequeño, hacia abajo) va 3 px más arriba, separado de la cabeza
     const ally = m.marker?.texture.key.startsWith('ally_');
-    m.marker?.setPosition(p.x, p.y - 26 * m.scale - m.lift - (ally ? 3 : 0)).setDepth(99980);
-    m.qmark?.setPosition(p.x, p.y - 26 * m.scale - m.lift - (m.marker ? 14 : 2)).setDepth(99981);
+    const tall = Math.min(26, m.sprite.frame.height); // 20/12: marcas a la altura real del dibujo (las alimañas son más bajas)
+    m.marker?.setPosition(p.x, p.y - tall * m.scale - m.lift - (ally ? 3 : 0)).setDepth(99980);
+    m.qmark?.setPosition(p.x, p.y - tall * m.scale - m.lift - (m.marker ? 14 : 2)).setDepth(99981);
     const flyer = m.tex in FLYER_SPECS;
     if (m.moving || flyer) m.animT += dt * (flyer ? 9 : 7);
     else m.animT = 0;
@@ -1210,7 +1211,9 @@ export class DungeonScene extends Phaser.Scene {
     e.qmark?.destroy(); e.qmark = undefined;
     const c = iso(e.x, e.y);
     // Tendida en el suelo (giro de 90°, sin vuelo) y oscurecida; se ve aunque estuviera en la penumbra al morir
-    e.sprite.setTexture(`${e.tex}0`).setAngle(90).setTint(0x8a7a7a).setOrigin(0.5, 0.5).setVisible(true).setAlpha(1).setPosition(c.x, c.y - 3).setDepth(depthAt(e.x, e.y) + 1);
+    // 20/12: las bestias con dibujo propio tienen fotograma de muerto; el resto se gira 90°
+    const own = this.textures.exists(`${e.tex}_dead`);
+    e.sprite.setTexture(own ? `${e.tex}_dead` : `${e.tex}0`).setAngle(own ? 0 : 90).setTint(0x8a7a7a).setOrigin(0.5, own ? 0.92 : 0.5).setVisible(true).setAlpha(1).setPosition(c.x, own ? c.y : c.y - 3).setDepth(depthAt(e.x, e.y) + 1);
     e.shadow.setVisible(true).setAlpha(0.6).setPosition(c.x, c.y).setDepth(depthAt(e.x, e.y));
   }
 
@@ -1228,8 +1231,17 @@ export class DungeonScene extends Phaser.Scene {
       if (p.outcome === 'victory' || p.killed.includes(id)) {
         e.dead = true;
         e.marker?.destroy(); e.marker = undefined;
-        if (isSkinnable(e.enemyId) && !getState().tutorial) { this.layCorpse(e); continue; }
-        this.tweens.add({ targets: [e.sprite, e.shadow], alpha: 0, duration: 500, onComplete: () => { e.sprite.destroy(); e.shadow.destroy(); } });
+        const corpse = isSkinnable(e.enemyId) && !getState().tutorial;
+        const fade = () => this.tweens.add({ targets: [e.sprite, e.shadow], alpha: 0, duration: 500, onComplete: () => { e.sprite.destroy(); e.shadow.destroy(); } });
+        // 20/12: las criaturas con dibujo propio hacen su animación de muerte antes de quedar tendidas o desaparecer
+        if (this.textures.exists(`${e.tex}_die0`)) {
+          e.sprite.setVisible(true).setAlpha(1);
+          [0, 1, 2, 3].forEach((f) => this.time.delayedCall(f * 130, () => e.sprite.active && e.sprite.setTexture(`${e.tex}_die${f}`)));
+          this.time.delayedCall(560, () => { if (!e.sprite.active) return; if (corpse) this.layCorpse(e); else fade(); });
+          continue;
+        }
+        if (corpse) { this.layCorpse(e); continue; }
+        fade();
       } else if (p.outcome === 'fled') {
         e.x = e.homeX; e.y = e.homeY; e.target = null;
       }

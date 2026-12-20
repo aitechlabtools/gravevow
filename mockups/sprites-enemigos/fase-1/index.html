@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Sprites de enemigos · fase 1</title>
+<style>body{background:#0d0c11;color:#e8dcc0;font-family:Georgia,serif;max-width:1500px;margin:0 auto;padding:24px}h1,h2{color:#e8b33a;font-weight:normal}img{image-rendering:pixelated;max-width:100%;border:1px solid #3a3340;margin:6px 0}.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}.row figure{margin:0}figcaption{color:#9a8f80;font-size:14px}p,li{color:#c9bfae;line-height:1.5}.warn{color:#ffb07a}</style></head><body>
+<h1>Sprites de enemigos · fase 1: lobo, rata, gusano y sanguijuela</h1>
+<p>Prototipo: dibujos nuevos, cada uno con su plantilla propia, en el mismo estilo (píxeles planos, paleta del juego y contorno de 1 px). Inventario completo y plan: <code>docs/inventario-sprites-enemigos.md</code>.</p>
+<h2>1. Antes y después</h2><img src="1-antes-despues.png">
+<h2>2. Siluetas de todo el Bestiario</h2><p>Con el filtro negro del Bestiario. En dorado, los de esta fase; el resto sigue igual (fases 2 a 4).</p><img src="2-siluetas.png">
+<h2>3. Tamaños a la misma escala</h2><p>Rata y sanguijuela pequeñas, gusano mediano (asomando), lobo mediano; humanoides de referencia.</p><img src="3-tamanos.png">
+<h2>4. Fotogramas</h2><p>Andar (4), ataque, daño y muerto. El lobo trota, la rata corretea con la cola ondeando, el gusano ondula fuera de su agujero y la sanguijuela avanza encogiéndose y estirándose.</p><img src="4-fotogramas.png">
+<div class="row"><figure><img src="starving_wolf.gif"><figcaption>Lobo</figcaption></figure><figure><img src="rat.gif"><figcaption>Rata</figcaption></figure><figure><img src="pit_worm.gif"><figcaption>Gusano</figcaption></figure><figure><img src="crypt_leech.gif"><figcaption>Sanguijuela</figcaption></figure></div>
+<h2>5. En la mazmorra: zona clara y zona oscura</h2><div class="row"><img src="5-escena-clara.png" width="720"><img src="6-escena-oscura.png" width="720"></div>
+<h2>6. Pares a revisar</h2><img src="7-pares.png"><ul><li>Sanguijuela (20/12): más alta (5–6 px) y con el lomo claro; ya se ve en la penumbra.</li><li>Rata y sanguijuela se distinguen por las orejas, la cola y las patas de la rata.</li><li>Gusano y sanguijuela: uno sale en vertical del suelo con la boca de frente; la otra va tumbada.</li></ul>
+<h2>7. Capturas del juego con el prototipo</h2><p>Bestiario y mazmorra (las Afueras, con los cuatro colocados junto al personaje).</p>
+<div class="row"><img src="capturas/bestiario-escritorio.png" width="720"><img src="capturas/mazmorra-clara-escritorio.png" width="720"><img src="capturas/bestiario-tableta.png" width="560"><img src="capturas/mazmorra-clara-tableta.png" width="560"><img src="capturas/bestiario-movil.png" width="560"><img src="capturas/mazmorra-clara-movil.png" width="560"></div>
+<h2>8. Qué cambiaría al integrar</h2><ul><li>Cadáver: hoy se gira 90°; con estos dibujos se usaría su fotograma «muerto».</li><li>Barra de vida y marcas: a la altura real de cada dibujo (hoy, a 26 px fijos).</li><li>Sin cambios en estadísticas, comportamiento, nombres, ids ni botín. El Bestiario saca las siluetas solo.</li></ul>
+</body></html>

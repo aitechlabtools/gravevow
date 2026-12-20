@@ -69,7 +69,7 @@ export function ActionIcon({ fx, color, size = 30 }: { fx: string; color?: strin
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const kindName = (k: string) => (k === 'magical' ? 'mágico' : 'físico');
 
-function skillLines(sk: SkillDef, res: string, maxMp = 0): string[] {
+export function skillLines(sk: SkillDef, res: string, maxMp = 0): string[] {
   const out: string[] = [];
   if (sk.target === 'enemy' && sk.power) out.push(`Daño ${kindName(sk.kind ?? 'physical')} ×${sk.power}`);
   if (sk.ignoresEvasion) out.push('No se puede esquivar');
