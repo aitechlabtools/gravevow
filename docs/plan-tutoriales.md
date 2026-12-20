@@ -239,11 +239,15 @@ Formato de cada uno:
   - Garth: comida.
   - Brand, Valerius y Eldrin: su tienda.
 
-**`tab.misiones`**
+**`tab.misiones`** (actualizado 20/12)
 - Disparador: primera vez en Misiones.
-- Pasos:
-  1. «Los **encargos** de todos los mercaderes, juntos. Llevan lo que piden en tu almacén y recoge la paga.»
-  2. Resalta el primer encargo. «Entendido».
+- Pasos: 1) mercaderes a la izquierda (resalta `quests-vendors`); 2) 5 encargos, la historia no ocupa hueco, renovación cada 3 bajadas (resalta `quests-active`); 3) reputación y la corona de la historia principal.
+
+**`quest.main`** (20/12)
+- Disparador: `quest:main`, la primera vez que ves un capítulo de la historia principal disponible (resalta `main-chapter`).
+
+**`quest.item`** (20/12)
+- Disparador: `quest:item`, al encontrar el primer objeto de misión en un cofre. Explica que no se vende y que se pierde si mueres con él.
 
 **`tab.refugio`**
 - Disparador: primera vez en el Refugio (tarjeta `bastion-refuge` de la entrada). Resalta las tarjetas de estación y «Detalles».

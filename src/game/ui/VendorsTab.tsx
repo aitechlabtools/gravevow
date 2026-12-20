@@ -1,3 +1,4 @@
+import { isDone } from '../../core/quests';
 // Piezas de los mercaderes (las usa screens/Mercaderes.tsx y screens/Misiones.tsx): barra de reputación,
 // mercancía con precio según tu reputación y lista de encargos.
 import { FoodLine } from './inventory';
@@ -39,9 +40,10 @@ export function ShopStock({ vid, cols = 'shop-list', sel, onSel, onOpen }: { vid
   const ch = profile.character;
   return (
     <div className={cols} data-testid="merchant-stock">
-      {v.stock.map(({ itemId, rank: need }) => {
+      {v.stock.map(({ itemId, rank: need, story }) => {
         const d = getItem(itemId);
-        const locked = rank < need;
+        const storyLock = !!story && !isDone(profile, `s_${vid}_10`);
+        const locked = rank < need || storyLock;
         const price = buyPrice(itemId, rep);
         const usable = !d.classes || d.classes.includes(ch.classId);
         return (
@@ -56,7 +58,7 @@ export function ShopStock({ vid, cols = 'shop-list', sel, onSel, onOpen }: { vid
               </span>
             </span>
             {locked
-              ? <span className="shop-lock" data-testid={`locked-${itemId}`} title={`Necesitas reputación «${REP_RANKS[need].name}»`}><LockGlyph /> <span className="shop-rank">{REP_RANKS[need].name}</span></span>
+              ? <span className="shop-lock" data-testid={`locked-${itemId}`} title={storyLock ? `Termina la historia de ${v.name}` : `Necesitas reputación «${REP_RANKS[need].name}»`}><LockGlyph /> <span className="shop-rank">{storyLock ? 'Historia' : REP_RANKS[need].name}</span></span>
               : <PriceTag value={price} short={profile.gold < price} />}
           </button>
         );
@@ -77,8 +79,9 @@ export function ShopCard({ vid, itemId }: { vid: VendorId; itemId: string | null
   if (!itemId) return <div className="flex-1" data-testid="shop-card-empty" />; // 02/12: sin objeto elegido, la ficha queda vacía
   const d = getItem(itemId);
   const rep = profile.reputation[vid] ?? 0;
-  const need = VENDORS[vid].stock.find((x) => x.itemId === itemId)?.rank ?? 0;
-  const locked = rankOf(rep) < need;
+  const ent = VENDORS[vid].stock.find((x) => x.itemId === itemId);
+  const need = ent?.rank ?? 0;
+  const locked = rankOf(rep) < need || (!!ent?.story && !isDone(profile, `s_${vid}_10`));
   const price = buyPrice(itemId, rep);
   const ch = profile.character;
   const usable = !d.classes || d.classes.includes(ch.classId);
@@ -99,7 +102,7 @@ export function ShopCard({ vid, itemId }: { vid: VendorId; itemId: string | null
       {low && <div className="text-[16px] text-danger">Necesitas nivel {d.levelReq}.</div>}
       <div className="mt-auto pt-2">
         {locked
-          ? <div className="text-[14px] text-stone-300 flex items-center gap-2"><LockGlyph />Hace falta el rango «{REP_RANKS[need].name}».</div>
+          ? <div className="text-[14px] text-stone-300 flex items-center gap-2"><LockGlyph />{rankOf(rep) >= need && ent?.story ? `Se desbloquea al terminar la historia de ${VENDORS[vid].name}.` : `Hace falta el rango «${REP_RANKS[need].name}».`}</div>
           : <button className={`btn ${poor ? '' : 'btn-gold'} w-full font-display text-[16px]`} style={{ minHeight: 52 }} disabled={poor} onClick={() => actions.buy(itemId, vid)} data-testid={`buy-${itemId}`}>
               {poor ? `Te faltan ${price - profile.gold} de oro` : `Comprar · ${price} oro`}
             </button>}

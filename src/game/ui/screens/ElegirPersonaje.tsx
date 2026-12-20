@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { actions, useGame, type RosterEntry } from '../../state/store';
 import { MAX_CHARACTERS } from '../../../core/save';
 import { GoldAmount, HeroSprite, Modal } from '../common';
+import { Crown } from '../QuestJournal';
 import { useLayout } from '../../../config/ui';
 import { CLASSES } from '../../../core/data/classes';
 import { portalIcon, skullIcon, stairsIcon } from '../uiIcons';
@@ -73,7 +74,7 @@ function HeroCard({ r, active, sc, onDelete }: { r: RosterEntry; active: boolean
   const [hover, setHover] = useState(false);
   const play = () => { sfx('click'); void actions.selectCharacter(r.id); };
   return (
-    <div className={`ch-card ${active ? 'on' : ''}`} style={{ ['--cc' as string]: CLASSES[r.classId].color }} data-testid={`slot-char-${r.slot}`}
+    <div className={`ch-card ${active ? 'on' : ''} ${r.oath ? 'ch-prestige' : ''}`} style={{ ['--cc' as string]: CLASSES[r.classId].color }} data-testid={`slot-char-${r.slot}`}
       onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
       <button className="ch-del" onClick={onDelete} aria-label={`Borrar a ${r.name}`} title="Borrar personaje" data-testid={`btn-delete-char-${r.slot}`}><IconTrash /></button>
       <button className="ch-main" onClick={play} aria-label={`Jugar con ${r.name}`} data-testid={`btn-play-char-${r.slot}`}>
@@ -83,7 +84,7 @@ function HeroCard({ r, active, sc, onDelete }: { r: RosterEntry; active: boolean
           <span className="ch-hero"><HeroSprite classId={r.classId} appearance={r.appearance} equipment={r.equipment} skin={r.skin} scale={sc} animate={hover} /></span>
           <span className="ch-base" aria-hidden />
         </span>
-        <span className="ch-name inline-flex items-center justify-center gap-2"><LevelBadge level={r.level} size="sm" />{r.name}</span>
+        <span className="ch-name inline-flex items-center justify-center gap-2"><LevelBadge level={r.level} size="sm" />{r.name}{r.oath && <span title="Juramento cumplido" data-testid={`prestige-${r.slot}`}><Crown big /></span>}</span>
         <span className="ch-class">{className(r.classId, r.appearance.sex)}</span>
         <Record r={r.record} slot={r.slot} />
         <span className="ch-foot"><GoldAmount value={r.gold} /><span className="text-stone-400">{lastPlayedLabel(r.lastPlayedAt)}</span></span>

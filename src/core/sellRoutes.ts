@@ -80,5 +80,5 @@ export const SPECIALIST_BONUS = 1.1;
 /** ¿Se puede vender a alguien? (monedas y equipo de recluta, no). */
 export function sellable(itemId: string): boolean {
   const d = getItem(itemId);
-  return !d.recruit && d.category !== 'coin' && d.category !== 'gold' && d.category !== 'cover';
+  return !d.recruit && d.category !== 'quest' && d.category !== 'coin' && d.category !== 'gold' && d.category !== 'cover';
 }

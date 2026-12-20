@@ -17,7 +17,8 @@ export interface VendorDef {
   /** Lugar del Bastión donde se le encuentra. */
   place: PlaceId;
   /** Lo que vende: objeto y rango mínimo de reputación (0 = desde el principio). */
-  stock: { itemId: string; rank: number }[];
+  /** `story`: solo al terminar su historia (capítulo 10). */
+  stock: { itemId: string; rank: number; story?: boolean }[];
   /** Puede comprar lo que le vendas. */
   buysItems: boolean;
 }

@@ -2,6 +2,12 @@ import type { Grid, Profile, QuestProgress } from './types';
 import { MAX_ACTIVE_QUESTS, OLD_QUEST_GAP, QUESTS, type QuestDef } from './data/quests';
 import type { VendorId } from './data/vendors';
 import { countItem } from './inventory';
+import { BOARD_SIZE, QUEST_REFRESH_RUNS, QUEST_TEMPLATES, TIER_LEVEL, TIER_REWARD, type Tier } from './data/questTemplates';
+import { rankOf } from '../config/reputation';
+import type { CraftId } from '../config/crafts';
+import { gatherXp } from './crafts';
+import { targetLevel } from './questReach';
+import { MAIN, STORY, STORY_FROM_OLD, STORY_QUESTS } from './data/storyChains';
 
 export function initialQuests(): QuestProgress[] {
   return QUESTS.map((q) => ({ id: q.id, progress: 0, claimed: false, accepted: false }));
@@ -16,18 +22,77 @@ export interface ExpeditionOutcomeForQuests {
   /** Cofres abiertos por tipo de tabla (para «abre N cofres de…»). */
   chestsOpened?: Record<string, number>;
   veinsMined?: number;
+  /** 20/12: `plant:<id>`, `skin:<enemigo>`, `vein:<id>` y `…:*` con el total. */
+  tally?: Record<string, number>;
 }
 
+// ── Encargos generados (20/12) ──
+// Id: g:<plantilla>:<cantidad>:<zona>:<hueco>:<época>:<cambio>. Todo sale del id, así que no hace falta guardar el tablón.
+const genCache = new Map<string, QuestDef>();
+function genDef(id: string): QuestDef | null {
+  const hit = genCache.get(id); if (hit) return hit;
+  const [, key, n, t] = id.split(':');
+  const tpl = QUEST_TEMPLATES.find((x) => x.key === key);
+  const tier = Number(t) as Tier, count = Number(n);
+  if (!tpl || !(tier in TIER_REWARD) || !count) return null;
+  const opts = tpl.counts[tier];
+  const k = opts.length > 1 ? 1 + 0.6 * (opts.indexOf(count) / (opts.length - 1)) : 1.3;
+  const base = TIER_REWARD[tier];
+  const def: QuestDef = {
+    id, vendor: tpl.vendor, type: tpl.type, name: tpl.name,
+    description: tpl.text.replace('{n}', String(count)).replace('{t}', tpl.label[tier]),
+    target: tpl.target[tier] || undefined, count,
+    reward: { gold: Math.round(base.gold * k), xp: Math.round(base.xp * k / 10) * 10, rep: Math.round(base.rep * k / 5) * 5 },
+    minLevel: TIER_LEVEL[tier], repeatable: true, generated: true,
+  };
+  genCache.set(id, def);
+  return def;
+}
+export const isGenerated = (id: string) => id.startsWith('g:');
+/** Pasos de historia: las misiones fijas no repetibles (provisional hasta las cadenas nuevas). No ocupan hueco. */
+export const isStory = (id: string) => !isGenerated(id) && !questDef(id).repeatable;
+export const isMain = (id: string) => id.startsWith('m_');
+export const isKnownQuest = (id: string) => { try { questDef(id); return true; } catch { return false; } };
+
 export function questDef(id: string): QuestDef {
-  const q = QUESTS.find((x) => x.id === id);
+  const q = isGenerated(id) ? genDef(id) : QUESTS.find((x) => x.id === id) ?? STORY_QUESTS.find((x) => x.id === id);
   if (!q) throw new Error(`Misión desconocida: ${id}`);
   return q;
 }
 
+const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const tierOf = (level: number): Tier => (level >= 60 ? 2 : level >= 30 ? 1 : 0);
+/** Huecos del tablón: 3, y uno más desde «Conocido». */
+export const boardSize = (profile: Profile, vendor: VendorId) => BOARD_SIZE + (rankOf(profile.reputation[vendor] ?? 0) >= 1 ? 1 : 0);
+
+/** El encargo que hay ahora en un hueco del tablón de un mercader (cada hueco con una plantilla distinta mientras haya). */
+export function offerId(profile: Profile, vendor: VendorId, slot: number): string | null {
+  const tier = tierOf(profile.character.level);
+  // 20/12: solo plantillas cuyo objetivo ya puedes cumplir (la subzona donde sale está abierta a tu nivel)
+  const all = QUEST_TEMPLATES.filter((t) => t.vendor === vendor);
+  const reach = all.filter((t) => targetLevel({ type: t.type, target: t.target[tier] || undefined }) <= profile.character.level);
+  const tpls = reach.length ? reach : all;
+  if (!tpls.length) return null;
+  const epoch = Math.floor((profile.questRuns ?? 0) / QUEST_REFRESH_RUNS);
+  const used = new Set<number>();
+  let id = '';
+  for (let i = 0; i <= slot; i++) {
+    const roll = profile.questRolls?.[`${vendor}:${i}`] ?? 0;
+    const h = hash(`${profile.character.name}|${vendor}|${i}|${epoch}|${roll}`);
+    let k = h % tpls.length;
+    for (let n = 0; n < tpls.length && used.has(k); n++) k = (k + 1) % tpls.length;
+    used.add(k);
+    const tpl = tpls[k], opts = tpl.counts[tier];
+    id = `g:${tpl.key}:${opts[(h >>> 8) % opts.length]}:${tier}:${i}:${epoch}:${roll}`;
+  }
+  return id;
+}
+const slotOf = (id: string) => Number(id.split(':')[4]);
+
 /** Progreso actual. Las entregas se miden con lo que tienes en la mochila y el almacén. */
 export function questProgress(p: QuestProgress, inv?: { backpack: Grid; stash: Grid }): number {
   const q = questDef(p.id);
-  if (q.type === 'deliver') return inv ? Math.min(q.count, countItem(inv.backpack, q.target!) + countItem(inv.stash, q.target!)) : 0;
+  if (q.type === 'deliver' || q.type === 'recover') return inv ? Math.min(q.count, countItem(inv.backpack, q.target!) + countItem(inv.stash, q.target!)) : 0;
   return p.progress;
 }
 
@@ -43,11 +108,15 @@ export function updateQuests(list: QuestProgress[], o: ExpeditionOutcomeForQuest
     const q = questDef(p.id);
     let progress = p.progress;
     if (q.type === 'kill' || q.type === 'kill_boss') progress += o.kills[q.target!] ?? 0;
+    if (q.type === 'craft') return p; // se cuenta al fabricar (craftQuests)
     if (q.type === 'extract' && o.extracted) progress += 1;
     if (q.type === 'extract_value' && o.extracted) progress = Math.max(progress, o.extractedValue);
     if (q.type === 'extract_zone' && o.extracted && (o.zone ?? 'mazmorra') === q.target) progress += 1;
     if (q.type === 'open_chest') progress += o.chestsOpened?.[q.target!] ?? 0;
-    if (q.type === 'mine') progress += o.veinsMined ?? 0;
+    if (q.type === 'mine') progress += q.target ? o.tally?.[`vein:${q.target}`] ?? 0 : o.veinsMined ?? 0;
+    if (q.type === 'gather') progress += o.tally?.[`plant:${q.target ?? '*'}`] ?? 0;
+    if (q.type === 'explore' || q.type === 'challenge') progress += o.extracted ? o.tally?.[`${q.type === 'explore' ? 'sub' : 'run'}:${q.target}`] ?? 0 : 0;
+    if (q.type === 'skin') progress += o.tally?.[`skin:${q.target ?? '*'}`] ?? 0;
     return { ...p, progress: Math.min(progress, q.count) };
   });
 }
@@ -68,23 +137,84 @@ export function isOldQuest(id: string, level: number): boolean {
 
 const entry = (profile: Profile, id: string): QuestProgress => profile.quests.find((x) => x.id === id) ?? { id, progress: 0, claimed: false };
 
-/** Misiones aceptadas sin cobrar (todas o de un mercader). */
-export function activeQuests(profile: Profile, vendor?: VendorId): QuestProgress[] {
-  return QUESTS.filter((q) => !vendor || q.vendor === vendor).map((q) => entry(profile, q.id)).filter((p) => p.accepted && !p.claimed);
+/** Hecho: cobrado, o cobrada la misión de antes que pasó a ser este capítulo. */
+export function isDone(profile: Profile, id: string): boolean {
+  if (entry(profile, id).claimed) return true;
+  return Object.entries(STORY_FROM_OLD).some(([old, to]) => to === id && entry(profile, old).claimed);
 }
 
-/** Tablón de un mercader: las de tu nivel no cobradas ni aceptadas, primero las de tu zona (las más altas que alcanzas). */
+/** Misiones aceptadas sin cobrar (todas, de un mercader o las de Ulric). Las de Ulric no salen con ningún mercader. */
+export function activeQuests(profile: Profile, vendor?: VendorId | 'ulric'): QuestProgress[] {
+  const seen = new Set<string>();
+  return profile.quests.filter((p) => {
+    if (!p.accepted || p.claimed || seen.has(p.id) || !isKnownQuest(p.id)) return false;
+    seen.add(p.id);
+    if (!vendor) return true;
+    const d = questDef(p.id);
+    return vendor === 'ulric' ? d.giver === 'ulric' : !d.giver && d.vendor === vendor;
+  });
+}
+
+/** El capítulo de la historia de un mercader que toca (el primero sin hacer), si ya tienes nivel y no lo llevas aceptado. */
+export function storyStep(profile: Profile, vendor: VendorId): QuestProgress | null {
+  const d = STORY[vendor].find((x) => !isDone(profile, x.id));
+  if (!d) return null;
+  const p = entry(profile, d.id);
+  // Si llevas aceptada la misión de antes que pasó a ser este capítulo, no se ofrece dos veces
+  if (Object.entries(STORY_FROM_OLD).some(([old, to]) => to === d.id && entry(profile, old).accepted)) return null;
+  return !p.accepted && (d.minLevel ?? 1) <= profile.character.level ? p : null;
+}
+
+/** Capítulo actual de la historia principal (aunque aún no tengas nivel), o null si ya la has terminado. */
+export function mainChapter(profile: Profile) {
+  const d = MAIN.find((x) => !isDone(profile, x.id));
+  return d ? { def: d, progress: entry(profile, d.id), open: (d.minLevel ?? 1) <= profile.character.level } : null;
+}
+/** Ulric aparece en Misiones al terminar el capítulo 10. */
+export const ulricMet = (profile: Profile) => isDone(profile, 'm_10');
+
+/** Tablón de un mercader: su paso de historia y los encargos generados (sin los que ya llevas). */
 export function boardQuests(profile: Profile, vendor: VendorId): QuestProgress[] {
-  const lv = profile.character.level;
-  return QUESTS.filter((q) => q.vendor === vendor && (q.minLevel ?? 1) <= lv)
-    .map((q) => entry(profile, q.id))
-    .filter((p) => !p.claimed && !p.accepted)
-    .sort((a, b) => questTier(b.id) - questTier(a.id));
+  const out: QuestProgress[] = [];
+  const st = storyStep(profile, vendor); if (st) out.push(st);
+  for (let i = 0; i < boardSize(profile, vendor); i++) {
+    const id = offerId(profile, vendor, i);
+    if (!id) continue;
+    const e = profile.quests.find((x) => x.id === id);
+    // Mientras llevas uno de este hueco, el hueco espera a que lo cobres
+    if (e || activeQuests(profile, vendor).some((x) => isGenerated(x.id) && slotOf(x.id) === i)) continue;
+    out.push({ id, progress: 0, claimed: false, accepted: false });
+  }
+  return out;
+}
+
+/** Cambiar un encargo del tablón por otro (cuesta rerollCost según la zona; el pago lo hace la tienda). */
+export function rerollOffer(profile: Profile, id: string): Profile {
+  const def = questDef(id);
+  const k = `${def.vendor}:${slotOf(id)}`;
+  return { ...profile, questRolls: { ...profile.questRolls, [k]: (profile.questRolls?.[k] ?? 0) + 1 } };
+}
+
+/** Objetos de misión que aún te faltan (encargos de recuperar aceptados cuyo objeto no llevas ni guardas). */
+export function missingQuestItems(profile: Profile, carried: Grid[], subzone?: string): string[] {
+  return activeQuests(profile).map((p) => questDef(p.id)).filter((q) => q.type === 'recover' && (!q.where || q.where === subzone) && ![...carried, profile.stash].some((g) => countItem(g, q.target!) > 0)).map((q) => q.target!);
+}
+
+/** Fabricar cuenta para los encargos de esa estación. */
+export function craftQuests(profile: Profile, station: string, units: number, fine = 0): Profile {
+  if (!profile.quests.some((p) => p.accepted && !p.claimed && questDef(p.id).type === 'craft')) return profile;
+  return { ...profile, quests: profile.quests.map((p) => {
+    if (!p.accepted || p.claimed) return p;
+    const q = questDef(p.id);
+    // «<estación>+fine»: solo cuentan las piezas con acabado fino
+    const add = q.type !== 'craft' ? 0 : q.target === station ? units : q.target === `${station}+fine` ? fine : 0;
+    return add ? { ...p, progress: Math.min(q.count, p.progress + add) } : p;
+  }) };
 }
 
 /** Por qué no puedes aceptar más (o null). */
 export function acceptBlock(profile: Profile): string | null {
-  return activeQuests(profile).length >= MAX_ACTIVE_QUESTS ? `Ya llevas ${MAX_ACTIVE_QUESTS} misiones. Cobra o deja alguna para aceptar otra.` : null;
+  return activeQuests(profile).filter((p) => !isStory(p.id)).length >= MAX_ACTIVE_QUESTS ? `Ya llevas ${MAX_ACTIVE_QUESTS} misiones. Cobra o deja alguna para aceptar otra.` : null;
 }
 
 const patch = (profile: Profile, id: string, f: (q: QuestProgress) => QuestProgress): Profile => {
@@ -96,15 +226,16 @@ const patch = (profile: Profile, id: string, f: (q: QuestProgress) => QuestProgr
 export function acceptQuest(profile: Profile, id: string): { ok: true; profile: Profile } | { ok: false; error: string } {
   const q = entry(profile, id);
   const def = questDef(id);
-  if (q.claimed || q.accepted) return { ok: false, error: 'Esa misión no está en el tablón.' };
+  if (q.claimed || q.accepted || isDone(profile, id)) return { ok: false, error: 'Esa misión no está en el tablón.' };
   if ((def.minLevel ?? 1) > profile.character.level) return { ok: false, error: `Necesitas nivel ${def.minLevel}.` };
-  const block = acceptBlock(profile);
+  const block = isStory(id) ? null : acceptBlock(profile);
   if (block) return { ok: false, error: block };
   return { ok: true, profile: patch(profile, id, (x) => ({ ...x, accepted: true, progress: 0 })) };
 }
 
 /** Dejar una misión: vuelve al tablón y pierde lo que llevabas. */
 export function abandonQuest(profile: Profile, id: string): Profile {
+  if (isGenerated(id)) return { ...profile, quests: profile.quests.filter((x) => x.id !== id) };
   return patch(profile, id, (x) => ({ ...x, accepted: false, pinned: false, progress: 0 }));
 }
 
@@ -114,6 +245,11 @@ export function togglePin(profile: Profile, id: string): Profile {
 
 /** Tras cobrarla: las repetibles vuelven al tablón desde cero; las demás quedan cobradas. */
 export function afterClaim(profile: Profile, id: string): Profile {
+  if (isGenerated(id)) {
+    // Sale de la lista y su hueco del tablón trae uno nuevo
+    const k = `${questDef(id).vendor}:${slotOf(id)}`;
+    return { ...profile, quests: profile.quests.filter((x) => x.id !== id), questRolls: { ...profile.questRolls, [k]: (profile.questRolls?.[k] ?? 0) + 1 } };
+  }
   const rep = !!questDef(id).repeatable;
   return patch(profile, id, (x) => (rep ? { ...x, progress: 0, accepted: false, pinned: false } : { ...x, claimed: true, accepted: false, pinned: false }));
 }
@@ -135,4 +271,21 @@ export function pinnedQuests(profile: Profile): QuestProgress[] {
 export function migrateQuests(list: QuestProgress[]): QuestProgress[] {
   if (list.some((q) => q.accepted !== undefined)) return list;
   return list.map((q) => ({ ...q, accepted: !q.claimed && q.progress > 0 }));
+}
+
+// ── 20/12: experiencia de oficio como recompensa (2× lo pedido) ──
+const STATION_CRAFT: Record<string, CraftId> = { forge: 'weapons', bench: 'weapons', armory: 'armor', kitchen: 'cook', alchemy: 'enchant', infirmary: 'herb', tannery: 'tanning' };
+/** Oficio y experiencia que da un encargo de recoger, desollar, picar o fabricar (o null). */
+export function questCraftXp(q: QuestDef): { craft: CraftId; xp: number } | null {
+  const craft: CraftId | undefined = q.type === 'gather' ? 'gather' : q.type === 'skin' ? 'skin' : q.type === 'mine' ? 'mining'
+    : q.type === 'craft' ? STATION_CRAFT[(q.target ?? '').replace('+fine', '')] : undefined;
+  if (!craft) return null;
+  const lvl = Math.max(1, Math.round((q.minLevel ?? 1) / 2));
+  return { craft, xp: 2 * q.count * gatherXp(lvl) };
+}
+
+/** 20/12: encargos generados del tablón de un mercader que aún no has visto. */
+export function unseenOffers(profile: Profile, vendor: VendorId): string[] {
+  const seen = new Set(profile.questSeen ?? []);
+  return boardQuests(profile, vendor).filter((p) => isGenerated(p.id) && !seen.has(p.id)).map((p) => p.id);
 }

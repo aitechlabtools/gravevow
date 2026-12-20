@@ -44,6 +44,11 @@ export function objective(q: QuestDef): { src: (s: number) => string; w: number;
   if (q.type === 'deliver' && q.target) { const it = getItem(q.target); return { src: (s) => iconUrl(it.icon, s), w: 12, h: 12, label: it.name }; }
   if (q.type === 'mine') return { src: (s) => cachedUrl('vein:iron', () => drawVein('#8a8178', '#e9e1cc', false), s), w: 16, h: 16, label: 'Veta de mineral' };
   if (q.type === 'open_chest') return { src: (s) => cachedUrl('chest:rich', () => drawChest('rich', false), s), w: 16, h: 16, label: 'Cofre' };
+  // 20/12: tipos nuevos con el icono de su herramienta u objeto
+  if (q.type === 'recover' && q.target) { const it = getItem(q.target); return { src: (s) => iconUrl(it.icon, s), w: 12, h: 12, label: it.name }; }
+  if ((q.type === 'skin') && q.target && q.target !== '*' && ENEMIES[q.target]) { const e = ENEMIES[q.target]; return { src: (s) => monsterUrl(e.sprite, s), w: 24, h: 26, label: e.name }; }
+  const tool: Record<string, [string, string]> = { gather: ['sickle_rusty', 'Plantas'], skin: ['skinning_knife', 'Criaturas'], craft: ['repair_kit', 'Fabricar'], challenge: ['iron_helm', 'Reto'] };
+  if (tool[q.type]) { const [ic, label] = tool[q.type]; return { src: (s) => iconUrl(ic, s), w: 12, h: 12, label }; }
   return { src: (s) => cachedUrl('portal:0', () => drawPortal(0), s), w: 24, h: 24, label: 'Portal' };
 }
 

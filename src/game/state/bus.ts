@@ -13,6 +13,8 @@ export interface BusEvents {
   'captive-released': string;
   'bags-changed': undefined;
   'cancel-channel': undefined;
+  /** 20/12: misión cobrada (para la tarjeta de recompensa en Misiones). */
+  'quest-claimed': { id: string; craft?: string; xp?: number };
 }
 
 const handlers = new Map<string, Set<Handler>>();
@@ -26,6 +28,7 @@ export const bus = {
   emit<K extends keyof BusEvents>(ev: K, p?: BusEvents[K]) {
     handlers.get(ev)?.forEach((fn) => (fn as (x: BusEvents[K] | undefined) => void)(p));
   },
+  has<K extends keyof BusEvents>(ev: K) { return (handlers.get(ev)?.size ?? 0) > 0; },
   clear() {
     handlers.clear();
   },

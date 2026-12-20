@@ -7,6 +7,7 @@ import type { Equipment, Grid, ItemStack, Profile } from './types';
 import { cloneGrid, gridValue, equippedValue, stackGoldValue } from './inventory';
 import { computeStats, applyXp } from './stats';
 import { updateQuests } from './quests';
+import { isHeavy } from './sellRoutes';
 import { addToGrid, emptyEquipment, emptyGrid, LAYOUTS } from './inventory';
 import { getItem } from './data/items';
 import { SUBZONE_ORDER } from './data/subzones';
@@ -76,6 +77,8 @@ export interface ExpeditionState {
   chestsOpened?: Record<string, number>;
   /** Vetas picadas en esta expedición. */
   veinsMined?: number;
+  /** 20/12: recuento para misiones: `plant:<id>`, `skin:<enemigo>`, `vein:<id>` (y `*` de cada uno). */
+  tally?: Record<string, number>;
   /** Recargas pendientes de tus acciones: pasan de un combate al siguiente (al volver al pueblo, todo listo). */
   cooldowns?: Record<string, number>;
 }
@@ -202,7 +205,18 @@ export function endExpedition(p: Profile, e: ExpeditionState, reason: EndReason,
   const extractedValue = extracted ? gridValue(e.backpack) + equippedValue(e.equipment) : 0;
   // 11/12 (B05): «Extrae botín por valor de…» cuenta solo lo conseguido en esta expedición, no lo que ya bajabas
   const loot = lootOf(e, extracted);
-  const quests = updateQuests(p.quests, { extracted, kills: e.kills, extractedValue: extracted ? loot.lootValue ?? 0 : 0, zone: e.zone, chestsOpened: e.chestsOpened, veinsMined: e.veinsMined ?? 0 });
+  // 20/12 (misiones, fase 2): retos y exploración, comprobados al salir con vida
+  const tally: Record<string, number> = { ...e.tally };
+  if (extracted) {
+    if (e.subzone) tally[`sub:${e.subzone}`] = 1;
+    const end = carriedCounts(e.equipment, e.backpack, e.pocket ?? p.pocket);
+    const drank = Object.entries(e.startCounts ?? {}).some(([k, n]) => { const d = getItem(k.split('|')[0]); return (d.use?.kind === 'heal' || d.use?.kind === 'mana') && (end[k] ?? 0) < n; });
+    if (e.startCounts && !drank) tally['run:no_potion'] = 1;
+    const armor = e.equipment.armor;
+    if (armor && isHeavy(getItem(armor.itemId))) tally['run:heavy'] = 1;
+    if (e.equipment.mainHand?.forgedBy) tally['run:crafted_weapon'] = 1;
+  }
+  const quests = updateQuests(p.quests, { extracted, kills: e.kills, extractedValue: extracted ? loot.lootValue ?? 0 : 0, zone: e.zone, chestsOpened: e.chestsOpened, veinsMined: e.veinsMined ?? 0, tally });
 
   const profile0: Profile = {
     ...p,
@@ -212,6 +226,7 @@ export function endExpedition(p: Profile, e: ExpeditionState, reason: EndReason,
     // El bolsillo seguro se conserva siempre, también al morir
     pocket: cloneGrid(e.pocket ?? p.pocket),
     quests,
+    questRuns: (p.questRuns ?? 0) + 1,
     activeExpedition: null,
     fallen: !extracted,
     ...(reforged.length ? { reforged: [...(p.reforged ?? []), ...reforged] } : {}),

@@ -37,7 +37,8 @@ export function TutorialGuide() {
     let el: Element | null = null;
     const find = () => {
       let now: Element | null = null;
-      for (const q of list) { now = document.querySelector(q); if (now) break; }
+      // 20/12: el primero que se vea (puede haber copias ocultas, p. ej. los botones de la ficha en el móvil)
+      for (const q of list) { now = [...document.querySelectorAll(q)].find((e) => e.getBoundingClientRect().width > 0) ?? null; if (now) break; }
       if (now !== el) { el?.classList.remove('tut-pulse'); el = now; }
       // React rehace el `class` al repintar: se vuelve a poner si se ha perdido
       if (el && !el.classList.contains('tut-pulse')) el.classList.add('tut-pulse');

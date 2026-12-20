@@ -22,7 +22,7 @@ import { loadOfMemo } from '../../core/carry';
 import { registerTextures, registerHeroTextures } from './textures';
 import { lookSignature } from '../../shared/gearLook';
 import { actions, getState, subscribe, toast, tutorialFrozen } from '../state/store';
-import { questTargets } from '../../core/questMarks';
+import { markOf, questTargets } from '../../core/questMarks';
 import { bus } from '../state/bus';
 import { sfx } from '../audio';
 import { getPact, pactPrice } from '../../core/data/altars';
@@ -636,9 +636,14 @@ export class DungeonScene extends Phaser.Scene {
       e.qmark?.setAlpha(a);
     }
     const objs: { id: string; img: Phaser.GameObjects.Image; a: number }[] = [
-      ...this.chests.map((c) => ({ id: c.id, img: c.img, a: c.opened ? 0 : want(t.chests.get(c.table) ?? t.chests.get(c.table.split(':').pop()!)) })),
-      ...this.veins.map((v) => ({ id: v.id, img: v.img, a: v.spent ? 0 : want(t.veins) })),
+      ...this.chests.map((c) => ({ id: c.id, img: c.img, a: c.opened ? 0 : want(t.chests.get(c.table) ?? t.chests.get(c.table.split(':').pop()!) ?? t.chests.get('*')) })),
+      ...this.veins.map((v) => { const b = t.veinsBy.get(v.vein), w = t.veins === undefined && b === undefined ? undefined : !!t.veins || !!b; return { id: v.id, img: v.img, a: v.spent ? 0 : want(w) }; }),
+      // 20/12: plantas y cadáveres que sirven para un encargo de recoger o desollar
+      ...this.plants.map((pl) => ({ id: pl.id, img: pl.img, a: pl.spent || st.mined[pl.id] ? 0 : want(markOf(t.plants, pl.plant)) })),
+      ...this.enemies.filter((e) => e.corpse && e.sprite.active).map((e) => ({ id: `c:${e.id}`, img: e.sprite, a: st.mined[e.id] ? 0 : want(markOf(t.skins, e.enemyId)) })),
     ];
+    // Cadáveres que ya no están: fuera su marca
+    for (const [id, mk] of this.objMarks) if (id.startsWith('c:') && !objs.some((o) => o.id === id)) { mk.destroy(); this.objMarks.delete(id); }
     for (const o of objs) {
       let mk = this.objMarks.get(o.id);
       if (o.a && !mk) { mk = this.add.image(o.img.x, o.img.y - o.img.displayHeight * 0.85 - 6, 'quest_mark').setDepth(99981); this.objMarks.set(o.id, mk); }

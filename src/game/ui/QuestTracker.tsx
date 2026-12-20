@@ -1,3 +1,5 @@
+import { VEINS, type VeinId } from '../../core/mining';
+import { PLANTS, type PlantId } from '../../core/gathering';
 // Misiones fijadas durante la partida (13/12, g295): arriba a la derecha, bajo los botones de menú, en todos los dispositivos.
 // Cada una: chincheta + dibujo del objetivo + «Acción: objetivo» y el progreso (el progreso nunca se corta).
 // Al tocarla, panel con el título, la descripción, la recompensa y una pista de dónde está el objetivo.
@@ -18,11 +20,12 @@ import { objective, Rewards } from './QuestNotes';
 type Variant = 'desktop' | 'tablet' | 'phone';
 
 /** Progreso en vivo: las bajas de esta bajada ya cuentan (se apuntan al salir). */
-export type Live = { kills?: Record<string, number>; chestsOpened?: Record<string, number>; veinsMined?: number };
+export type Live = { kills?: Record<string, number>; chestsOpened?: Record<string, number>; veinsMined?: number; tally?: Record<string, number> };
 export function liveProgress(p: QuestProgress, profile: Profile, e?: Live): number {
   const q = questDef(p.id);
   const extra = (q.type === 'kill' || q.type === 'kill_boss') ? e?.kills?.[q.target!] ?? 0
-    : q.type === 'open_chest' ? e?.chestsOpened?.[q.target!] ?? 0 : q.type === 'mine' ? e?.veinsMined ?? 0 : 0;
+    : q.type === 'open_chest' ? e?.chestsOpened?.[q.target!] ?? 0 : q.type === 'mine' ? (q.target ? e?.tally?.[`vein:${q.target}`] ?? 0 : e?.veinsMined ?? 0)
+    : q.type === 'gather' ? e?.tally?.[`plant:${q.target ?? '*'}`] ?? 0 : q.type === 'skin' ? e?.tally?.[`skin:${q.target ?? '*'}`] ?? 0 : 0;
   return Math.min(q.count, questProgress(p, profile) + extra);
 }
 
@@ -33,7 +36,13 @@ export function questAction(q: QuestDef): [string, string] {
     case 'kill_boss': return ['Derrotar', ENEMIES[q.target!]?.name ?? q.target!];
     case 'deliver': return ['Conseguir', getItem(q.target!).name];
     case 'open_chest': return ['Abrir', CHEST_TYPES[q.target!]?.name ?? 'Cofre'];
-    case 'mine': return ['Picar', 'Vetas de mineral'];
+    case 'mine': return ['Picar', q.target ? VEINS[q.target as VeinId]?.name ?? 'Vetas' : 'Vetas de mineral'];
+    case 'gather': return ['Recoger', q.target ? PLANTS[q.target as PlantId]?.name ?? 'Plantas' : 'Plantas'];
+    case 'skin': return ['Desollar', q.target ? ENEMIES[q.target]?.name ?? q.target : 'Criaturas'];
+    case 'craft': return ['Fabricar', q.target?.endsWith('+fine') ? 'con acabado fino' : 'En el Bastión'];
+    case 'recover': return ['Recuperar', getItem(q.target!).name];
+    case 'explore': return ['Salir', q.description.replace(/^Sal con vida desde /, 'desde ').replace(/\.$/, '')];
+    case 'challenge': return ['Reto', q.target === 'no_potion' ? 'sin pociones' : q.target === 'heavy' ? 'con armadura pesada' : 'con arma forjada'];
     case 'extract': return ['Salir', 'con vida'];
     case 'extract_value': return ['Salir', `con botín de ${q.count} monedas`];
     case 'extract_zone': return ['Salir', `desde ${ZONES[q.target as keyof typeof ZONES]?.name ?? q.target}`];

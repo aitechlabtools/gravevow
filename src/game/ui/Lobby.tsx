@@ -10,6 +10,7 @@ import { readyQuestCount } from '../../core/quests';
 import { readyStations } from '../../core/refuge';
 import { xpForNextLevel } from '../../core/stats';
 import { HeroBust, GoldAmount } from './common';
+import { Crown } from './QuestJournal';
 import { LevelBadge } from './kit/LevelBadge';
 import { SettingsModal } from './TitleScreen';
 import { sfx } from '../audio';
@@ -81,7 +82,7 @@ export function Lobby() {
         {/* Retrato, nombre y experiencia. Tocarlo abre el cambio de personaje. En el móvil, más compacto */}
         <button className={`flex items-center shrink-0 text-left ${layout === 'phone' ? 'gap-1.5' : 'gap-2'}`} style={{ minHeight: 44, minWidth: 44 }} data-testid="nav-chip"
           onClick={() => { sfx('click'); setSwitcher(!switcher); }} aria-label="Cambiar de personaje" aria-expanded={switcher}>
-          <div className={`flex overflow-hidden bg-[#0d0c11] border-2 ${switcher ? 'border-gold' : 'border-stone-700'}`}>{/* 11/12: en escritorio, el busto ocupa del borde de arriba del rombo de nivel a la barra de experiencia */}<HeroBust size={layout === 'phone' ? 32 : 50} scale={layout === 'phone' ? undefined : 4} /></div>
+          <div className={`relative flex overflow-hidden bg-[#0d0c11] border-2 ${profile?.oathDone ? 'prestige-frame' : switcher ? 'border-gold' : 'border-stone-700'}`} title={profile?.oathDone ? 'Juramento cumplido' : undefined} data-prestige={profile?.oathDone ? '' : undefined}>{profile?.oathDone && <Crown className="prestige-crown" />}{/* 11/12: en escritorio, el busto ocupa del borde de arriba del rombo de nivel a la barra de experiencia */}<HeroBust size={layout === 'phone' ? 32 : 50} scale={layout === 'phone' ? undefined : 4} /></div>
           <div className={`nav-chip-txt min-w-0 ${layout === 'phone' ? 'w-[96px]' : 'w-28'} leading-tight`}>
             {layout === 'phone' ? <>
               {/* 04/12: en el móvil, nombre y nivel en una línea y la barra de experiencia más gruesa debajo */}
@@ -144,7 +145,7 @@ function CharacterSwitcher({ onClose }: { onClose: () => void }) {
         {roster.map((r) => (
           <button key={r.id} className={`flex items-center gap-2 px-2 text-left ${r.id === activeId ? 'bg-[#2a2216]' : 'hover:bg-[#1c1920]'}`} style={{ minHeight: 48 }}
             onClick={() => { onClose(); if (r.id !== activeId) { sfx('click'); void actions.selectCharacter(r.id); } }} data-testid={`switch-char-${r.slot}`}>
-            <div className="flex overflow-hidden bg-[#0d0c11] border border-stone-700"><HeroBust size={36} hero={{ ...r, skin: r.skin ?? undefined }} /></div>
+            <div className={`relative flex overflow-hidden bg-[#0d0c11] border ${r.oath ? 'prestige-frame' : 'border-stone-700'}`} title={r.oath ? 'Juramento cumplido' : undefined}>{r.oath && <Crown className="prestige-crown" />}<HeroBust size={36} hero={{ ...r, skin: r.skin ?? undefined }} /></div>
             <div className="flex-1 min-w-0 leading-tight"><div className="font-display text-sm truncate">{r.name}</div><div className="text-[12px] text-stone-300">{className(r.classId, r.appearance.sex)} · Nv {r.level}</div></div>
             {r.id === activeId ? <span className="text-[12px] text-gold">ahora</span> : <span className="text-stone-400">›</span>}
           </button>

@@ -2,6 +2,7 @@ import { getEnemy } from '../../core/data/enemies';
 // Acciones de la expedición: entrar, tutorial, reloj, trampas, vetas, cofres, botín y errantes.
 import { VEINS } from '../../core/mining';
 import { addCraftXp, craftOf, gatherXp } from '../../core/crafts';
+import { missingQuestItems } from '../../core/quests';
 import { bestKnife, hasBrokenKnife, SKINNABLE, skinYield } from '../../core/skinning';
 import { bestSickle, hasBrokenSickle, PLANTS, plantYield, type PlantId } from '../../core/gathering';
 import { CRAFT_CFG } from '../../config/crafts';
@@ -52,6 +53,9 @@ import { receptionBlock } from '../../core/refuge';
 
 import { buyInsurance, consumeInsurance } from '../../core/insurance';
 import type { EquipSlot } from '../../core/types';
+/** 20/12: recuento para misiones (por tipo y en total). */
+const bumpTally = (t: Record<string, number> | undefined, kind: string, id: string) => ({ ...t, [`${kind}:${id}`]: (t?.[`${kind}:${id}`] ?? 0) + 1, [`${kind}:*`]: (t?.[`${kind}:*`] ?? 0) + 1 });
+
 export const expeditionActions = {
 
   // ── Expedición ──
@@ -96,7 +100,7 @@ export const expeditionActions = {
     const seen = visitedSubzones(p);
     const firstVisit = !first && !seen.includes(sub.id);
     const profile = first ? started.profile : { ...started.profile, lastSubzone: sub.id, kael, visitedSubzones: seen.includes(sub.id) ? seen : [...seen, sub.id] };
-    const expedition = { ...started.expedition, zone: dungeon.zone ?? 'mazmorra', subzone: dungeon.subzone, chestsOpened: {}, veinsMined: 0, firstVisit, ...(insured.length ? { insured } : {}) };
+    const expedition = { ...started.expedition, zone: dungeon.zone ?? 'mazmorra', subzone: dungeon.subzone ?? sub.id, chestsOpened: {}, veinsMined: 0, firstVisit, ...(insured.length ? { insured } : {}) };
     set({
       profile, expedition, dungeon, screen: 'dungeon', summary: null, combat: null, modal: null,
       rival: enc.who ? kaelAware(enc.who, enc.risk, enc.hostile, p) : noRival(), rivalLine: null, merc: dev.forceContract ? { ...rescuedMerc(dev.forceContract), rescued: false, hp: mercBaseStats(getMerc(dev.forceContract)).maxHp } : mercForExpedition(p), chests: {}, mined: {}, bags: {},
@@ -372,7 +376,7 @@ export const expeditionActions = {
     const worn = wearPick(s.expedition.backpack, knife.index);
     const r = addManyToGrid(worn.grid, items);
     const gained = s.profile ? addCraftXp(s.profile, 'skin', gatherXp(def.level), def.level, `s:${enemyId}`) : null;
-    set({ expedition: { ...state.expedition!, backpack: r.grid, found: [...s.expedition.found, ...items] }, mined: { ...s.mined, [corpseId]: true }, ...(gained ? { profile: gained.profile } : {}) });
+    set({ expedition: { ...state.expedition!, backpack: r.grid, found: [...s.expedition.found, ...items], tally: bumpTally(state.expedition!.tally, 'skin', enemyId) }, mined: { ...s.mined, [corpseId]: true }, ...(gained ? { profile: gained.profile } : {}) });
     if (r.leftovers.length) {
       const [x, y] = s.hud.playerTile;
       const bag: Bag = { id: makeUid('bag'), x, y, grid: lootGrid(r.leftovers), label: 'Lo que no cabía' };
@@ -399,7 +403,7 @@ export const expeditionActions = {
     const worn = wearPick(s.expedition.backpack, sickle.index);
     const r = addManyToGrid(worn.grid, items);
     const gained = s.profile ? addCraftXp(s.profile, 'gather', gatherXp(def.level), def.level, `p:${plant}`) : null;
-    set({ expedition: { ...state.expedition!, backpack: r.grid, found: [...s.expedition.found, ...items] }, mined: { ...s.mined, [plantId]: true }, ...(gained ? { profile: gained.profile } : {}) });
+    set({ expedition: { ...state.expedition!, backpack: r.grid, found: [...s.expedition.found, ...items], tally: bumpTally(state.expedition!.tally, 'plant', plant) }, mined: { ...s.mined, [plantId]: true }, ...(gained ? { profile: gained.profile } : {}) });
     if (r.leftovers.length) {
       const [x, y] = s.hud.playerTile;
       const bag: Bag = { id: makeUid('bag'), x, y, grid: lootGrid(r.leftovers), label: 'Plantas que no cabían' };
@@ -426,7 +430,7 @@ export const expeditionActions = {
     const items = mineYield(vein, makeRng(randomSeed()));
     const worn = wearPick(s.expedition.backpack, pick.index);
     const r = addManyToGrid(worn.grid, items);
-    const exp = { ...state.expedition!, backpack: r.grid, found: [...s.expedition.found, ...items], veinsMined: (s.expedition.veinsMined ?? 0) + 1 };
+    const exp = { ...state.expedition!, backpack: r.grid, found: [...s.expedition.found, ...items], veinsMined: (s.expedition.veinsMined ?? 0) + 1, tally: bumpTally(s.expedition.tally, 'vein', vein) };
     // Oficios (13/12): picar da experiencia de Minería (en esta fase ninguna veta se bloquea por nivel)
     const vl = CRAFT_CFG.veinLevel[vein] ?? 1;
     const gained = state.profile ? addCraftXp(state.profile, 'mining', gatherXp(vl), vl, `v:${vein}`) : null;
@@ -461,6 +465,8 @@ export const expeditionActions = {
       const loot = rollLoot(sub ? subzoneChestTable(base, sub.levels, subzonesOf(sub.zone).indexOf(sub), sub.id) : base, rng);
       const ct = chestType(table);
       const found = rollStacks(adaptDrops(loot.items, s.profile!.character.classId), getItem, { depth: subzoneDepth(), bonus: ct.look === 'boss' ? 2 : ct.key ? 1 : 0 }, () => rng.next());
+      // 20/12 (misiones): un objeto de misión que te falta puede salir en el cofre (40 %)
+      if (!s.tutorial && s.profile) { const miss = missingQuestItems(s.profile, [s.expedition.backpack, s.expedition.pocket ?? []], sub?.id); if (miss.length && rng.next() < 0.4) { found.push({ uid: makeUid(), itemId: miss[0], qty: 1 }); toast(`Objeto de misión: ${getItem(miss[0]).name}.`, 'good', getItem(miss[0]).icon); actions.tutorialEvent('quest:item'); } }
       if (!s.tutorial) found.push(...chestCraftDrops(subzoneTier(sub?.id), { locked: !!ct.key, boss: ct.look === 'boss' }, rng));
       gold = loot.gold;
       // El oro del cofre son monedas dentro del cofre: hay que cogerlas

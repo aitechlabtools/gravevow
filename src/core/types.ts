@@ -256,6 +256,15 @@ export interface Profile {
   shared: Grid | null;
   equipment: Equipment;
   quests: QuestProgress[];
+  /** 20/12: bajadas hechas (los tablones de encargos se renuevan cada 3) y cuántas veces se ha cambiado cada hueco del tablón (`vendor:hueco`). */
+  questRuns?: number;
+  /** 20/12: completó la historia principal (El juramento): prestigio en su retrato. */
+  oathDone?: boolean;
+  /** 20/12: mercaderes que ya te dieron su regalo de «De confianza». */
+  repGifts?: string[];
+  /** 20/12: encargos del tablón que ya has visto (para marcar «nuevo» en Misiones). */
+  questSeen?: string[];
+  questRolls?: Record<string, number>;
   stats: ProfileStats;
   /** Reputación con cada vendedor (orvel, vesper, garra, brand). */
   reputation: Record<string, number>;

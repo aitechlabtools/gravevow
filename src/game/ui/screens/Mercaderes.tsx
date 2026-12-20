@@ -211,7 +211,7 @@ function StationTab({ id, onGo, extraTop }: { id: ModuleId; onGo: (v: VendorId, 
   );
 }
 
-function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; initial: VendorView; onBack: () => void; onGo: (v: VendorId, x: VendorView) => void; onQuests?: (v: VendorId) => void }) {
+function VendorInterior({ vendor, initial, onBack, onGo, onQuests }: { vendor: VendorId; initial: VendorView; onBack: () => void; onGo: (v: VendorId, x: VendorView) => void; onQuests?: (v: VendorId) => void }) {
   const profile = useGame((s) => s.profile)!;
   const layout = useLayout();
   const phone = layout === 'phone';
@@ -305,8 +305,11 @@ function VendorInterior({ vendor, initial, onBack, onGo }: { vendor: VendorId; i
     </div>
   );
   // 02/12: en Vender (escritorio y tableta) la venta y la mochila/almacén van en dos paneles separados
-  const main = (view === 'sell' || view === 'scrap' || view === 'repair') && !phone ? <div className="min-h-0 flex-1 flex flex-col" data-testid={`vendor-main-${view}`}>{center}</div>
-    : <Panel className="min-h-0 flex-1" bodyClassName={`overflow-y-auto scroll-thin ${view === 'sell' ? 'flex flex-col' : ''}`} testId={`vendor-main-${view}`}>{center}</Panel>;
+  // 20/12: aviso pequeño de encargos listos; se cobran en Misiones
+  const notice = ready > 0 && onQuests ? <button type="button" className="vq-note" onClick={() => { onQuests(vendor); sfx('click'); }} data-testid="vendor-quests-link"><span>{v.name} tiene {ready} {ready === 1 ? 'encargo listo' : 'encargos listos'}</span><b>Misiones ›</b></button> : null;
+  const centerN: ReactNode = notice ? <>{notice}{center}</> : center;
+  const main = (view === 'sell' || view === 'scrap' || view === 'repair') && !phone ? <div className="min-h-0 flex-1 flex flex-col" data-testid={`vendor-main-${view}`}>{centerN}</div>
+    : <Panel className="min-h-0 flex-1" bodyClassName={`overflow-y-auto scroll-thin ${view === 'sell' ? 'flex flex-col' : ''}`} testId={`vendor-main-${view}`}>{centerN}</Panel>;
   const pad = { padding: '0 max(var(--pad), env(safe-area-inset-right)) var(--pad) max(var(--pad), env(safe-area-inset-left))', gap: 'var(--gap)' } as const;
 
   // Móvil: el cajón lateral solo para vender y para fabricar; la mochila se mira en el Alijo

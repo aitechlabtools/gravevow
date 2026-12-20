@@ -15,3 +15,6 @@ export function rankOf(rep: number): number {
   REP_RANKS.forEach((k, i) => { if (rep >= k.rep) r = i; });
   return r;
 }
+
+/** 20/12: lo que abre cada rango además del descuento (índice = rango). */
+export const RANK_PERK = ['', 'un 4.º encargo en su tablón', 'un regalo de su oficio', 'un objeto exclusivo en su tienda', 'su retrato dorado'];

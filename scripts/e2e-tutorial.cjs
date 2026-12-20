@@ -67,7 +67,9 @@ const DEVICE = process.argv[4];
   const txt = await page.textContent('[data-testid=tutorial-text]');
   ok(touch ? /toca|joystick/i.test(txt) : /WASD|clic/i.test(txt), `las indicaciones se adaptan al dispositivo (${touch ? 'toca' : 'teclado y ratón'})`);
   ok((await page.textContent('[data-testid=hud-timer]')).includes('Tutorial'), 'en el tutorial no corre el reloj');
-  ok(!!(await page.$('[data-testid=hud-needs]')), 'las necesidades se ven en el tutorial');
+  // 09/12 (HUD): las necesidades solo se avisan cuando penalizan (30 o menos); el tutorial empieza con Saciedad 45
+  { const low = await G(() => Object.values(window.__GRAVEVOW__.getState().expedition.needs ?? {}).some((v) => v <= 30));
+    ok(!!(await page.$('[data-testid=hud-needs]')) === low, 'las necesidades solo se avisan en el HUD cuando penalizan'); }
   ok(await size44('[data-testid=tutorial-skip]'), '«Saltar» mide al menos 44 px');
   // Saltar pide confirmación; «Seguir» la cierra sin saltar
   await tap('[data-testid=tutorial-skip]');
@@ -125,10 +127,15 @@ const DEVICE = process.argv[4];
   ok(!(await page.$('[data-testid=loot-modal]')), 'la rata no suelta saco (nada interrumpe la cura)');
   await page.screenshot({ path: `${OUT}/04-herida.png` });
   await tap('[data-testid=hud-body]');
-  await tap('[data-testid=body-row-legL]');
-  ok(await pulsing('[data-testid=treat-bandage-legL]'), 'con la pierna elegida, se resalta la venda');
+  // 20/12: se cura desde la Mochila del Estado: venda elegida → pierna
+  ok(await pulsing('[data-testid=status-side-bag]'), 'con el Estado abierto, se resalta la Mochila');
+  await tap('[data-testid=status-side-bag]');
+  const band = '[data-testid=dungeon-status-bag] [data-item=bandage]';
+  ok(await pulsing(band), 'en la Mochila, se resalta la venda');
+  await tap(band);
+  ok(await pulsing('[data-testid=body-row-legL]'), 'con la venda elegida, se resalta la pierna');
   await page.screenshot({ path: `${OUT}/05-venda.png` });
-  await tap('[data-testid=treat-bandage-legL]');
+  { const box = await (await page.$('[data-testid=body-row-legL] polygon')).boundingBox(); if (touch) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await page.waitForTimeout(250); }
   await tap('[data-testid=body-close]');
   ok(await waitStep('box'), 'paso 2c: la venda corta el sangrado de la pierna');
   ok((await page.textContent('[data-testid=tutorial-count]')).trim() === 'Paso 3 de 8', 'el cofre es el paso 3');
@@ -166,9 +173,9 @@ const DEVICE = process.argv[4];
   ok(await pulsing('[data-testid^="slot-backpack"][data-item="stale_bread"]'), 'dentro, se resalta el pan');
   await tap('[data-testid^="slot-backpack"][data-item="stale_bread"]');
   ok(!!(await page.$('[data-testid=item-food]')) || true, 'la ficha dice lo que aporta');
-  ok(await pulsing('[data-testid=act-eat]'), 'se resalta «Comer»');
-  await page.screenshot({ path: `${OUT}/07-comer.png` });
-  await tap('[data-testid=act-eat]');
+  // 20/12: en escritorio no hay botones en la mochila de la mazmorra: se come con doble clic; en táctil, «Comer»
+  if (touch) { await page.waitForTimeout(400); ok(await G(() => [...document.querySelectorAll('[data-testid=act-eat]')].some((e) => e.classList.contains('tut-pulse') && e.getBoundingClientRect().width > 0)), 'se resalta «Comer»'); await page.screenshot({ path: `${OUT}/07-comer.png` }); await page.locator('[data-testid=act-eat] >> visible=true').first().tap(); await page.waitForTimeout(250); }
+  else { await page.screenshot({ path: `${OUT}/07-comer.png` }); await page.dblclick('[data-testid^="slot-backpack"][data-item="stale_bread"]'); await page.waitForTimeout(250); }
   await G(() => window.__GRAVEVOW__.actions.closeModal());
   ok(await waitStep('ally'), 'paso 5: comer');
   ok((await G(() => window.__GRAVEVOW__.getState().expedition.needs.sat)) > sat0, 'la Saciedad sube al comer');

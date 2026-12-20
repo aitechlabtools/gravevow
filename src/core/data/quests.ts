@@ -9,13 +9,22 @@ export interface QuestDef {
   vendor: VendorId;
   /** kill: derrotar criaturas · kill_boss: un jefe · extract: extraer con vida · extract_value: extraer botín por valor ·
    *  extract_zone: extraer desde una zona · deliver: entregar objetos (se gastan al cobrar) · open_chest: abrir cofres de un tipo */
-  type: 'kill' | 'extract' | 'extract_value' | 'kill_boss' | 'extract_zone' | 'deliver' | 'open_chest' | 'mine';
+  type: 'kill' | 'extract' | 'extract_value' | 'kill_boss' | 'extract_zone' | 'deliver' | 'open_chest' | 'mine' | 'gather' | 'skin' | 'craft' | 'explore' | 'challenge' | 'recover';
   target?: string;
   count: number;
   reward: { gold: number; xp: number; rep: number };
   /** Nivel mínimo para que te la ofrezcan. */
   minLevel?: number;
   repeatable?: boolean;
+  /** 20/12: encargo generado con una plantilla (sale de su tablón al cobrarlo). */
+  generated?: boolean;
+  /** 20/12 (fase 5): capítulo de una historia (de mercader o principal), su frase y, en la principal, quién lo da. */
+  chapter?: number;
+  line?: string;
+  main?: boolean;
+  giver?: 'ulric';
+  /** Objeto de misión: solo sale en cofres de esta subzona. */
+  where?: string;
 }
 
 export const QUESTS: QuestDef[] = [

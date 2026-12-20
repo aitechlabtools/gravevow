@@ -1,3 +1,4 @@
+import { isDone } from './quests';
 import { RARITY_RULES } from './data/rarity';
 import type { ItemStack } from './types';
 import type { Profile } from './types';
@@ -31,6 +32,7 @@ export function buy(p: Profile, itemId: string, vendorId: VendorId = 'nira'): Ec
   const entry = VENDORS[vendorId].stock.find((s) => s.itemId === itemId);
   if (!entry) return { ok: false, error: 'Este vendedor no vende eso.' };
   const rep = p.reputation?.[vendorId] ?? 0;
+  if (entry.story && !isDone(p, `s_${vendorId}_10`)) return { ok: false, error: `Termina la historia de ${VENDORS[vendorId].name} para comprarlo.` };
   if (rankOf(rep) < entry.rank) return { ok: false, error: `Necesitas el rango «${REP_RANKS[entry.rank].name}» con ${VENDORS[vendorId].name}.` };
   const price = buyPrice(itemId, rep);
   if (p.gold < price) return { ok: false, error: NOT_ENOUGH };

@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Misiones por mercader · maqueta</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0a0e;color:#e8dcc0;font-family:Georgia,serif;height:100vh;overflow:hidden}
+img{image-rendering:pixelated}.gold{color:#e8b33a}.dim{color:#9a8f80}.ok{color:#5fd19a}
+.top{display:flex;gap:6px;padding:8px 12px;border-bottom:2px solid #2a2530;align-items:center}.top b{font-variant:small-caps;letter-spacing:.08em;font-size:20px;margin-right:auto}
+.tab{min-height:44px;padding:0 14px;border:2px solid #3a3340;background:#16141a;color:#c9bfae;display:flex;align-items:center}.tab.on{border-color:#e8b33a;color:#e8b33a}
+.wrap{display:grid;grid-template-columns:260px 1fr 320px;gap:10px;padding:10px;height:calc(100vh - 62px)}
+.panel{background:#16141a;border:2px solid #2e2a35;padding:10px;overflow:auto}
+h3{margin:0 0 8px;font-variant:small-caps;letter-spacing:.12em;font-size:14px;color:#e8b33a;font-weight:normal}
+.v{display:flex;gap:10px;align-items:center;min-height:60px;padding:6px;border:2px solid transparent;margin-bottom:4px;position:relative}
+.v.on{border-color:#e8b33a;background:#221c10}.v img{width:48px;height:48px;border:1px solid #3a3340;background:#0d0c11}
+.v .n{font-size:15px}.v .r{font-size:12px}.dot{position:absolute;right:6px;top:6px;background:#e8b33a;color:#000;font-size:11px;min-width:18px;height:18px;border-radius:9px;text-align:center;font-weight:bold}
+.chain{display:flex;align-items:center;gap:0;margin:8px 0 14px}.st{flex:1;border:2px solid #3a3340;padding:8px;min-height:84px;font-size:13px;background:#110f14}
+.st.done{border-color:#3e6b4e;color:#9ad1aa}.st.cur{border-color:#e8b33a}.st.lock{opacity:.45}.ar{width:16px;height:2px;background:#3a3340}
+.q{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;border:2px solid #2e2a35;padding:8px;margin-bottom:8px;background:#110f14;min-height:60px}
+.q img{width:40px;height:40px}.q .t{font-size:15px}.q .s{font-size:12px}.bar{height:6px;background:#2a2530;margin-top:5px}.bar i{display:block;height:100%;background:#e8b33a}
+.rw{display:flex;gap:8px;font-size:12px;align-items:center;flex-wrap:wrap}.chip{border:1px solid #3a3340;padding:2px 6px}
+.btn{min-height:44px;min-width:44px;padding:0 14px;border:2px solid #6b4a12;background:#2a2010;color:#e8b33a;font-family:inherit;font-size:14px}
+.btn.g{border-color:#3e6b4e;background:#14281c;color:#7fe0a0}
+.filters{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}.f{min-height:44px;min-width:44px;border:2px solid #3a3340;background:#110f14;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 8px;font-size:12px;color:#c9bfae}.f.on{border-color:#e8b33a}.f img{width:24px;height:24px}
+.slots{display:flex;gap:4px;margin-bottom:8px}.slots i{flex:1;height:8px;background:#2a2530}.slots i.on{background:#e8b33a}
+.say{font-style:italic;color:#c9bfae;border-left:3px solid #e8b33a;padding-left:8px;margin:6px 0 10px;font-size:14px}
+.toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:440px;background:#16141a;border:2px solid #e8b33a;padding:16px;box-shadow:0 0 0 4px #07060a}
+.rep{display:flex;gap:4px;margin:6px 0}.rep i{flex:1;height:10px;background:#2a2530}.rep i.on{background:#e8b33a}
+.unl{font-size:13px;display:grid;grid-template-columns:110px 1fr;gap:4px 8px}
+@media (max-width:900px){.wrap{grid-template-columns:190px 1fr;}.side3{display:none}.v img{width:40px;height:40px}.v{min-height:48px}.st{min-height:64px;font-size:11px;padding:5px}.top b{font-size:16px}.tab{padding:0 8px;font-size:13px}.q{grid-template-columns:36px 1fr auto}.q img{width:32px;height:32px}.toast{width:380px}}
+</style></head><body>
+<div class="top"><b>Misiones</b><span class="tab on">Por mercader</span><span class="tab">Mis misiones <span class="gold">&nbsp;3/5</span></span><span class="tab">?</span></div>
+<div class="wrap" id="w"></div>
+<script>
+const V=[['nira','Nira','Curtidora',2,2,1],['brand','Maese Brand','Herrero de armas',1,1,0],['valerius','Valerius','Armero',0,0,1],['grizk','Grizk','Coleccionista',3,0,0],['vesper','Hermana Vesper','Sanadora',2,1,0],['garth','Garth','Cocinero',1,0,1],['orik','Orik','Chatarrero',0,0,0],['eldrin','Eldrin','Alquimista',1,0,0]];
+const RK=['Desconocido','Conocido','De confianza','Aliado','Leyenda'];
+const T={recolectar:'Recolectar',desollar:'Desollar',fabricar:'Fabricar',recuperar:'Recuperar',matar:'Matar',explorar:'Explorar',reto:'Reto',historia:'Historia'};
+const v=new URLSearchParams(location.search).get('v')||'pantalla';
+const list=V.map(([id,n,r,rk,ready,nu],i)=>`<div class="v ${id==='garth'?'on':''}"><img src="img/${id}.png"><div><div class="n">${n}</div><div class="r dim">${RK[rk]}</div></div>${ready?`<span class="dot">${ready}</span>`:''}${nu&&!ready?'<span class="dot" style="background:#5fa0ff">!</span>':''}</div>`).join('');
+const q=(ic,t,s,p,m,rw,btn)=>`<div class="q"><img src="img/i-${ic}.png"><div><div class="t">${t} <span class="dim" style="font-size:11px">· ${T[ic]}</span></div><div class="s dim">${s}</div>${m?`<div class="bar"><i style="width:${p/m*100}%"></i></div>`:''}<div class="rw" style="margin-top:4px">${rw}</div></div>${btn||''}</div>`;
+const R=(o,x,ofi,r)=>`<span class="chip gold">${o} oro</span><span class="chip">${x} xp</span>${ofi?`<span class="chip ok">${ofi}</span>`:''}<span class="chip">+${r} rep</span>`;
+const chain=`<div class="chain"><div class="st done">1 · Carne fresca<br><span class="dim">Desolla 4 de carne</span><br>✓</div><div class="ar"></div><div class="st cur">2 · Al fuego<br><span class="dim">Cocina 2 platos de carne</span><br><span class="gold">1/2</span></div><div class="ar"></div><div class="st lock">3 · El capitán<br><span class="dim">Caza al Capitán</span></div><div class="ar"></div><div class="st lock">4 · La gran olla<br><span class="dim">Plato de Maestro</span><br><span class="dim">Nivel 21</span></div></div>`;
+const garth=`<div style="display:flex;gap:12px;align-items:center"><img src="img/garth.png" style="width:72px;height:72px;border:1px solid #3a3340"><div><div style="font-size:22px;font-variant:small-caps">Garth</div><div class="dim">Cocinero y cazador · <span class="gold">Conocido</span></div><div class="rep" style="width:220px"><i class="on"></i><i></i><i></i><i></i></div></div></div>
+<div class="say">«Con hambre no se pelea. Tráeme carne buena y te pongo un plato que resucita muertos.»</div>
+<h3>Historia · La gran olla</h3>${chain}
+<h3>Encargos (se renuevan en 2 bajadas)</h3>
+<div class="filters"><span class="f on">Todos</span>${['desollar','fabricar','matar','recolectar'].map(k=>`<span class="f"><img src="img/i-${k}.png"></span>`).join('')}<span class="f">Disponibles</span><span class="f">Activos</span></div>
+${q('desollar','Lobos para la despensa','Desolla 4 lobos famélicos',0,0,R(6,60,'+40 Desuello',50),'<button class="btn">Aceptar</button>')}
+${q('fabricar','Brochetas para la guardia','Cocina 3 brochetas de lobo',2,3,R(9,120,'+60 Cocina',70),'<button class="btn" disabled style="opacity:.5">Activa</button>')}
+${q('matar','Plaga','Derrota a 6 ratas de osario',6,6,R(5,60,'',35),'<button class="btn g">Entregar</button>')}`;
+const mine=`<h3>Tus misiones</h3><div class="slots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+${q('historia','Al fuego (Garth)','Cocina 2 platos de carne',1,2,'')}${q('matar','Plaga (Garth)','6 ratas',6,6,'<span class="ok">Lista para entregar</span>')}${q('recolectar','Hierba para vendas (Vesper)','Recoge 5 hierbas amargas',3,5,'')}${q('reto','Sin pociones (Vesper)','Sal vivo sin usar pociones',0,1,'')}`;
+const W=document.getElementById('w');
+if(v==='pantalla'||v==='detalle'){W.innerHTML=`<div class="panel"><h3>Mercaderes</h3>${list}</div><div class="panel">${garth}</div><div class="panel side3">${mine}</div>`;}
+if(v==='tipos'){W.style.gridTemplateColumns='1fr 1fr';W.innerHTML=`<div class="panel"><h3>Un encargo de cada tipo</h3>
+${q('recolectar','Hierba para vendas','Recoge 5 hierbas amargas · Recolección',3,5,R(6,60,'+40 Recolección',50))}
+${q('desollar','Pieles de invierno','Desolla 3 lobos famélicos · Desuello',1,3,R(6,60,'+40 Desuello',50))}
+${q('fabricar','El temple','Forja 1 daga de hierro · Forja de armas',0,1,R(9,120,'+60 Forja',70))}
+${q('recuperar','El engranaje de bronce','Recupera el engranaje del Taller abandonado · se pierde si mueres',0,1,R(12,150,'',90))}</div><div class="panel">
+${q('matar','Silenciar el lamento','Derrota a 5 espectros lamentadores',3,5,R(22,700,'',120))}
+${q('explorar','Hasta el Foso','Llega a la subzona del Foso',0,1,R(40,1500,'',160))}
+${q('reto','Manos limpias','Sal vivo de una bajada sin usar pociones',0,1,R(10,150,'',80))}
+${q('historia','La gran olla · paso 2/4','Cocina 2 platos de carne',1,2,R(14,180,'+80 Cocina',100))}</div>`;}
+if(v==='entrega'){W.innerHTML=`<div class="panel"><h3>Mercaderes</h3>${list}</div><div class="panel">${garth}</div><div class="panel side3">${mine}</div>
+<div style="position:fixed;inset:0;background:#000a"></div><div class="toast"><div style="display:flex;gap:12px;align-items:center"><img src="img/garth.png" style="width:64px;height:64px"><div><div class="gold" style="font-size:20px;font-variant:small-caps">¡Encargo entregado!</div><div>Plaga</div></div></div>
+<div class="say">«¡Así me gusta! Ni una rata más en mi despensa.»</div><div class="rw" style="font-size:14px">${R(5,60,'',35)}</div><div class="rep" style="margin-top:10px"><i class="on"></i><i class="on" style="background:#f8dc7a"></i><i></i><i></i></div><div class="gold" style="font-size:13px">¡Nuevo rango con Garth: De confianza! Desbloqueas la receta «Estofado del cazador».</div>
+<div style="text-align:right;margin-top:10px"><button class="btn">Continuar</button></div></div>`;}
+if(v==='reputacion'){W.style.gridTemplateColumns='260px 1fr';W.innerHTML=`<div class="panel"><h3>Mercaderes</h3>${list}</div><div class="panel"><h3>Reputación con Garth</h3>
+<div style="display:flex;gap:12px;align-items:center"><img src="img/garth.png" style="width:72px;height:72px"><div style="flex:1"><div class="gold" style="font-size:20px">Conocido · 180 / 300</div><div class="rep"><i class="on"></i><i class="on" style="width:30%;flex:none"></i><i></i><i></i></div></div></div>
+<div class="unl" style="margin-top:12px">${[['Conocido','−5 % y un 4.º encargo en su tablón',1],['De confianza','−10 % y receta de su oficio',0],['Aliado','−15 % y objeto exclusivo en su tienda',0],['Leyenda','−20 % y retrato dorado',0]].map(([a,b,o])=>`<span class="${o?'ok':'dim'}">${o?'✓ ':''}${a}</span><span class="${o?'':'dim'}">${b}</span>`).join('')}</div></div>`;}
+</script></body></html>

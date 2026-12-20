@@ -16,7 +16,8 @@ import { CLASSES } from './data/classes';
 import { addToGrid, removeAt, BACKPACK_SIZE, emptyEquipment, emptyGrid, LAYOUTS, repairGrid, repairGridEx, STASH_SIZE } from './inventory';
 import { STASH_PAGE_SIZE } from '../config/stash';
 import { getItem } from './data/items';
-import { initialQuests, migrateQuests } from './quests';
+import { initialQuests, isKnownQuest, migrateQuests } from './quests';
+import { QUESTS } from './data/quests';
 import { makeUid } from './rng';
 import { POCKET_SIZE } from './data/chests';
 import { legacyLevelToNew } from '../config/progression';
@@ -104,7 +105,8 @@ export function sanitizeProfile(raw: unknown): Profile | null {
   for (const k of Object.keys(eq) as (keyof typeof eq)[]) eq[k] = known(eq[k]) as typeof eq[typeof k];
   p.equipment = eq;
   const oldQuests = migrateQuests(p.quests ?? []);
-  p.quests = initialQuests().map((q) => oldQuests.find((x) => x.id === q.id) ?? q);
+  // 20/12: se conservan también los encargos generados y los capítulos de historia (antes se perdían al cargar)
+  p.quests = [...initialQuests().map((q) => oldQuests.find((x) => x.id === q.id) ?? q), ...oldQuests.filter((x) => !QUESTS.some((q) => q.id === x.id) && isKnownQuest(x.id))];
   p.tutorialSeen = p.tutorialSeen ?? { lobby: true, dungeon: true };
   // Subzonas, tutorial y Kael (4/11/2026): quien ya ha bajado alguna vez no repite el tutorial
   if (typeof p.tutorialDone !== 'boolean') p.tutorialDone = (p.stats?.expeditions ?? 0) > 0;

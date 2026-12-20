@@ -76,7 +76,7 @@ describe('Requisitos de nivel', () => {
     expect(countItem(g, 'dread_blade')).toBe(1);
   });
   it('lo básico de las tiendas (sin reputación) es de nivel 7 o menos', () => {
-    for (const id of Object.values(VENDORS).flatMap((v) => v.stock.filter((s) => s.rank === 0).map((s) => s.itemId))) expect(ITEMS[id].levelReq ?? 1, id).toBeLessThanOrEqual(7);
+    for (const id of Object.values(VENDORS).flatMap((v) => v.stock.filter((s) => s.rank === 0 && !s.story).map((s) => s.itemId))) expect(ITEMS[id].levelReq ?? 1, id).toBeLessThanOrEqual(7);
   });
   it('los cofres del jefe dan objetos de nivel 5 a 8', () => {
     const gear = CHEST_TABLES.boss.entries.map((e) => ITEMS[e.itemId]).filter((d) => d?.slot);

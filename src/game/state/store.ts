@@ -21,17 +21,20 @@ import { addToPage, buySharedPage, buyStashPage, joinPages, pageCount, pageSlice
 import { equipBag } from '../../core/bag';
 import { coins as coinsStack, gridGold, groupGold, splitCoins, withdrawCoins } from '../../core/gold';
 import { spendGold } from '../../core/wallet';
+import { QUEST_REFRESH_RUNS, rerollCost } from '../../core/data/questTemplates';
+import { GIFT_RANK, REP_GIFT } from '../../core/vendors';
+import { RANK_PERK } from '../../config/reputation';
 import { earnGoldSafe, NO_ROOM_FOR_GOLD, putCoinsPartial, setGoldExactly } from '../../core/wallet';
 import { COIN_ID } from '../../config/gold';
 import { repair, type RepairRef } from '../../core/repair';
 import { fieldRepair } from '../../core/durability';
-import { VENDORS, type VendorId } from '../../core/data/vendors';
+import { VENDORS, VENDOR_ORDER, type VendorId } from '../../core/data/vendors';
 import { REP_RANKS, rankOf } from '../../config/reputation';
 import { getItem } from '../../core/data/items';
 import { CLASSES } from '../../core/data/classes';
 import { equipClassSkill, unlockClassSkill } from '../../core/classSkills';
 import { getSkill } from '../../core/data/skills';
-import { questDef, isComplete, acceptQuest as acceptQuestCore, abandonQuest as abandonQuestCore, togglePin as togglePinCore, afterClaim } from '../../core/quests';
+import { questDef, isComplete, acceptQuest as acceptQuestCore, abandonQuest as abandonQuestCore, togglePin as togglePinCore, afterClaim, craftQuests, rerollOffer, questCraftXp, unseenOffers, boardQuests } from '../../core/quests';
 import { applyXp } from '../../core/stats';
 import { potionAmount, resourcePotionAmount } from '../../config/progression';
 import { makeUid, randomSeed } from '../../core/rng';
@@ -821,7 +824,8 @@ export const actions = {
     // Oficios (13/12): fabricar da experiencia al oficio de la receta (también los componentes)
     const craftId = recipeCraft(rec);
     const gained = craftId ? addCraftXp(placed.profile, craftId, makeXp(rec, n), recipeCraftLevel(rec), `r:${rec.id}`) : null;
-    set({ profile: gained ? gained.profile : placed.profile });
+    // 20/12: fabricar cuenta para los encargos de esa estación
+    set({ profile: craftQuests(gained ? gained.profile : placed.profile, rec.station, n, r.crafted.fineCount) });
     sfx('equip');
     const def = getItem(rec.result);
     toast(`${def.name} ×${units}${r.crafted.fineCount ? ` · ${r.crafted.fineCount} con acabado fino` : ''}.${gained ? craftXpText(gained.gain) : ''}${placed.toReception ? RECEPTION_NOTE : ''}`, 'good', def.icon);
@@ -1103,6 +1107,27 @@ export const actions = {
     void saveNow();
   },
 
+  /** 20/12: cambiar un encargo del tablón por otro, pagando poco oro. */
+  rerollQuest(id: string) {
+    const p = state.profile;
+    if (!p) return;
+    const paid = spendGold(p, rerollCost(id));
+    if (!paid.ok) return invError(paid.error);
+    set({ profile: rerollOffer(paid.profile, id) });
+    sfx('coin');
+    void saveNow();
+  },
+
+  /** 20/12: has visto el tablón de un mercader (quita su marca de «nuevo»). Guarda solo los de los tablones actuales. */
+  seeOffers(vendor: VendorId) {
+    const p = state.profile;
+    if (!p) return;
+    const ids = unseenOffers(p, vendor);
+    if (!ids.length) return;
+    const live = new Set(VENDOR_ORDER.flatMap((v) => boardQuests(p, v).map((x) => x.id)));
+    set({ profile: { ...p, questSeen: [...(p.questSeen ?? []).filter((x) => live.has(x)), ...ids] } });
+  },
+
   togglePinQuest(id: string) {
     const p = state.profile;
     if (!p) return;
@@ -1120,7 +1145,7 @@ export const actions = {
     const xp = applyXp(p.character.level, p.character.xp, def.reward.xp);
     // Las entregas se gastan: primero de la mochila, luego del almacén
     let { backpack, stash } = p;
-    if (def.type === 'deliver') {
+    if (def.type === 'deliver' || def.type === 'recover') {
       let left = def.count;
       const fromB = Math.min(left, countItem(backpack, def.target!));
       if (fromB) { backpack = removeItem(backpack, def.target!, fromB) ?? backpack; left -= fromB; }
@@ -1135,17 +1160,39 @@ export const actions = {
         reputation: { ...p.reputation, [def.vendor]: after },
         // Las repetibles vuelven al tablón desde cero; las demás quedan cobradas
         quests: afterClaim(p, id).quests,
+        // 20/12: derrotar a Belzar para Ulric cierra la historia principal: prestigio en el retrato
+        ...(id === 'm_13' ? { oathDone: true } : {}),
       },
     });
+    // 20/12: los encargos de oficio dan también experiencia de ese oficio
+    { const cx = questCraftXp(def); if (cx && state.profile) { const g = addCraftXp(state.profile, cx.craft, cx.xp, 1); set({ profile: g.profile }); craftGainToasts(g.gain, true); } }
+    // 20/12 (reputación con usos): al llegar a «De confianza», su regalo (una vez por mercader)
+    { const pr = state.profile!; const g = REP_GIFT[def.vendor];
+      if (!def.giver && rankOf(after) >= GIFT_RANK && !(pr.repGifts ?? []).includes(def.vendor)) {
+        let np: Profile = { ...pr, repGifts: [...(pr.repGifts ?? []), def.vendor] };
+        const names: string[] = [];
+        if (g.blueprint) { np = { ...np, blueprints: [...new Set([...(np.blueprints ?? []), g.blueprint])] }; names.push(getItem(g.blueprint).name); }
+        if (g.items?.length) { np = storeCrafted(np, g.items.map((x) => ({ uid: makeUid(), itemId: x.itemId, qty: x.qty })), 'stash').profile; names.push(...g.items.map((x) => `${getItem(x.itemId).name} ×${x.qty}`)); }
+        set({ profile: np });
+        toast(`${VENDORS[def.vendor].name} te hace un regalo por tu confianza: ${names.join(', ')}.`, 'good', getItem(g.blueprint ?? g.items![0].itemId).icon);
+      } }
+    if (id === 'm_13') toast('Juramento cumplido. Ulric descansa, y el fuego del Bastión se apaga.', 'good');
     sfx('victory');
-    toast(`Misión completada: +${def.reward.gold} oro, +${def.reward.xp} XP, +${def.reward.rep} de reputación${xp.levelsGained ? ' · ¡Subes de nivel!' : ''}`, 'good');
+    // 20/12: la recompensa se enseña en una tarjeta (Misiones); fuera de ella, el aviso de siempre
+    const cx0 = questCraftXp(def);
+    if (!bus.has('quest-claimed')) toast(`Misión completada: +${def.reward.gold} oro, +${def.reward.xp} XP${def.reward.rep ? `, +${def.reward.rep} de reputación` : ''}`, 'good');
+    else bus.emit('quest-claimed', { id, craft: cx0?.craft, xp: cx0?.xp });
+    if (xp.levelsGained) toast('¡Subes de nivel!', 'good');
     if (rankOf(after) > rankOf(before)) {
-      toast(`${VENDORS[def.vendor].name} te considera ahora «${REP_RANKS[rankOf(after)].name}»: ${Math.round(REP_RANKS[rankOf(after)].discount * 100)}% de descuento y mercancía nueva.`, 'good');
+      toast(`${VENDORS[def.vendor].name} te considera ahora «${REP_RANKS[rankOf(after)].name}»: ${Math.round(REP_RANKS[rankOf(after)].discount * 100)}% de descuento y ${RANK_PERK[rankOf(after)]}.`, 'good');
       actions.tutorialEvent('bastion:rank-up');
     }
   },
   backToLobby() {
     set({ screen: 'lobby', summary: null });
+    // 20/12 (misiones, fase 6): aviso cuando los tablones de encargos se acaban de renovar
+    const runs = state.profile?.questRuns ?? 0;
+    if (runs > 0 && runs % QUEST_REFRESH_RUNS === 0) toast('Los mercaderes tienen encargos nuevos en Misiones.', 'info');
     // Seguro: al volver al Bastión con piezas reforjadas esperando, un aviso con quién las tiene
     const rf = state.profile?.reforged ?? [];
     if (rf.length) {

@@ -4,18 +4,20 @@
 import { useEffect, useState } from 'react';
 import { actions, useGame } from '../state/store';
 import { VENDORS, VENDOR_ORDER, type VendorId } from '../../core/data/vendors';
-import { MAX_ACTIVE_QUESTS, QUESTS } from '../../core/data/quests';
-import { acceptBlock, activeQuests, boardQuests, isComplete, isOldQuest, questDef, questProgress } from '../../core/quests';
+import { MAX_ACTIVE_QUESTS } from '../../core/data/quests';
+import { CRAFTS } from '../../config/crafts';
+import { unseenOffers, questCraftXp, acceptBlock, activeQuests, boardQuests, isComplete, isDone, isGenerated, isMain, isStory, mainChapter, questDef, questProgress, ulricMet } from '../../core/quests';
+import { MAIN, MAIN_CHAPTERS, STORY } from '../../core/data/storyChains';
+import { bus } from '../state/bus';
+import { rerollCost } from '../../core/data/questTemplates';
 import type { QuestProgress } from '../../core/types';
 import { iconUrl } from '../../shared/art';
+import { RANK_PERK, REP_RANKS, rankOf } from '../../config/reputation';
 import { sfx } from '../audio';
 import { Modal, MonsterSprite } from './common';
 import { ClaimButton, ObjectiveArt, Px, objective } from './QuestNotes';
-import { loopIcon, nailIcon, pinIcon, repIcon, xpIcon } from './uiIcons';
+import { loopIcon, repIcon, xpIcon } from './uiIcons';
 
-const QUEST_VENDORS = VENDOR_ORDER.filter((id) => QUESTS.some((q) => q.vendor === id));
-type State = 'board' | 'progress' | 'done';
-const STATE_TXT: Record<State, string> = { board: 'Disponible', progress: 'En progreso', done: 'Completada' };
 
 /** Qué hay que hacer, en una línea. */
 function goalText(id: string): string {
@@ -24,236 +26,15 @@ function goalText(id: string): string {
   return `${verb}: ${objective(q).label.toLowerCase()}`;
 }
 
-export function QuestJournal({ onVisit, onHelp, initial, phone }: { onVisit?: (v: VendorId) => void; onHelp: () => void; initial?: VendorId | null; phone?: boolean }) {
+export function QuestJournal({ onHelp, initial, phone }: { onVisit?: (v: VendorId) => void; onHelp: () => void; initial?: VendorId | null; phone?: boolean }) {
   const profile = useGame((s) => s.profile)!;
+  // Listas para cobrar primero, luego las fijadas
   const active = activeQuests(profile).sort((a, b) => Number(isComplete(b, profile)) - Number(isComplete(a, profile)) || Number(!!b.pinned) - Number(!!a.pinned));
-  const [selId, setSelId] = useState<string | null>(null);
-  const sel = active.find((p) => p.id === selId) ?? active[0] ?? null;
-  const free = Math.max(0, MAX_ACTIVE_QUESTS - active.length);
-  // Móvil: misiones a la izquierda; a la derecha, Detalle o Tablón con pestañas (mismo diseño, menos ancho)
-  const [right, setRight] = useState<'detail' | 'board'>(initial || !active.length ? 'board' : 'detail');
-  useEffect(() => { if (phone && right === 'detail' && !sel) setRight('board'); }, [phone, right, sel]); // sin misiones: el tablón
-  const tabs = phone && (
-    <div className="qj-tabs" role="tablist" data-testid="quests-tabs">
-      {(['detail', 'board'] as const).map((t) => (
-        <button key={t} role="tab" aria-selected={right === t} className={right === t ? 'on' : ''} onClick={() => { setRight(t); sfx('click'); }} data-testid={`quests-tab-${t}`}>{t === 'detail' ? 'Detalle' : 'Tablón'}</button>
-      ))}
-    </div>
-  );
-  return <DeskJournal active={active} initial={initial ?? null} onHelp={onHelp} phone={phone} />;
-  return (
-    <div className={`qj ${phone ? 'qj-phone' : ''}`} data-testid="quest-journal">
-      <section className="panel qj-col" data-testid="quests-active">
-        <div className="qj-head"><span className="phead-t">Tus misiones</span><span className="font-display text-gold text-[18px] ml-auto" data-testid="quests-count">{active.length}/{MAX_ACTIVE_QUESTS}</span>
-          <button className="btn font-display" style={{ minWidth: 44, minHeight: 44 }} onClick={() => { onHelp(); sfx('click'); }} aria-label="Cómo funcionan las misiones" data-testid="quests-help">?</button></div>
-        <div className="qj-slots" aria-hidden>{Array.from({ length: MAX_ACTIVE_QUESTS }, (_, i) => <span key={i} className={i < active.length ? 'on' : ''} />)}</div>
-        <div className="qj-list scroll-thin">
-          {active.map((p) => <ActiveCard key={p.id} p={p} on={sel?.id === p.id} onPick={() => { setSelId(p.id); setRight('detail'); sfx('click'); }} />)}
-          {free > 0 && <div className="qj-free" data-testid="quest-empty">+ {free} {free === 1 ? 'espacio disponible' : 'espacios disponibles'}</div>}
-        </div>
-      </section>
-      {phone && <div className="qj-right">{tabs}{right === 'board' ? <Board initial={initial ?? null} phone /> : (
-      <section className="panel qj-col qj-center" data-testid="quest-detail-col">
-        {sel ? <Detail key={sel.id} p={sel} onVisit={onVisit} />
-          : <div className="qj-empty"><span className="font-display text-parchment text-[16px]">Sin misiones aceptadas</span><span>Elige un encargo del tablón para empezar.</span></div>}
-      </section>)}</div>}
-      {!phone && <>
-      <section className="panel qj-col qj-center" data-testid="quest-detail-col">
-        <div className="qj-head justify-center"><span className="phead-t">Detalle de misión</span></div>
-        {sel ? <Detail key={sel.id} p={sel} onVisit={onVisit} />
-          : <div className="qj-empty"><span className="font-display text-parchment text-[16px]">Sin misiones aceptadas</span><span>Elige un encargo del tablón para empezar.</span></div>}
-      </section>
-      <Board initial={initial ?? null} />
-      </>}
-    </div>
-  );
+  return <VendorJournal active={active} initial={initial ?? null} onHelp={onHelp} phone={phone} />;
 }
-
-function ActiveCard({ p, on, onPick }: { p: QuestProgress; on: boolean; onPick: () => void }) {
-  const profile = useGame((s) => s.profile)!;
-  const q = questDef(p.id), v = VENDORS[q.vendor];
-  const prog = Math.min(questProgress(p, profile), q.count);
-  const st: State = prog >= q.count ? 'done' : 'progress';
-  return (
-    <button type="button" className={`qj-card st-${st} ${on ? 'on' : ''}`} onClick={onPick} aria-pressed={on} data-testid={`quest-${q.id}`} data-mode="active">
-      <span className="qj-nail" aria-hidden><Px src={p.pinned ? pinIcon(2) : nailIcon(2)} title={p.pinned ? 'Fijada' : undefined} /></span>
-      <span className="qj-ico"><ObjectiveArt q={q} /></span>
-      {st === 'done' && <span className="qj-seal" data-testid={`quest-ready-${q.id}`}>● {q.type === 'deliver' ? 'Lista' : 'Cumplida'}</span>}
-      <span className="qj-card-main">
-        <span className="qj-vname" style={{ color: v.color }}>{v.name}</span>
-        <span className="qj-name">{q.name}</span>
-        <span className="qj-row"><span className={`qj-st st-${st}`}>{STATE_TXT[st]}</span><span className="qj-n">{prog}/{q.count}</span></span>
-        <span className="qj-bar"><span style={{ width: `${(prog / q.count) * 100}%` }} /></span>
-      </span>
-    </button>
-  );
-}
-
-function RewardCards({ id }: { id: string }) {
-  const q = questDef(id), v = VENDORS[q.vendor];
-  return (
-    <div className="qj-rw" data-testid={`quest-rewards-${q.id}`}>
-      <div><Px src={iconUrl('coin', 2)} /><b className="text-gold">+{q.reward.gold}</b><span>Oro</span></div>
-      <div><Px src={xpIcon(2)} /><b className="text-arcane">+{q.reward.xp}</b><span>Experiencia</span></div>
-      <div><Px src={repIcon(v.color, 2)} /><b style={{ color: v.color }}>+{q.reward.rep}</b><span>Reputación</span></div>
-    </div>
-  );
-}
-
-function Detail({ p, onVisit }: { p: QuestProgress; onVisit?: (v: VendorId) => void }) {
-  const profile = useGame((s) => s.profile)!;
-  const [confirm, setConfirm] = useState(false);
-  const q = questDef(p.id), v = VENDORS[q.vendor];
-  const prog = Math.min(questProgress(p, profile), q.count);
-  const done = prog >= q.count;
-  return (
-    <div className="qj-detail" data-testid="quest-detail">
-      <div className="qj-art"><ObjectiveArt q={q} big seal={done ? (q.type === 'deliver' ? 'Lista' : 'Cumplida') : undefined} /></div>
-      <div className="text-center">
-        <div className="qj-title">{q.name}{q.repeatable && <span className="ml-2 align-middle"><Px src={loopIcon(2)} title="Repetible" /></span>}</div>
-        <div className="text-[13px] text-stone-400">Encargo de <span style={{ color: v.color }}>{v.name}</span>{q.repeatable ? ' · repetible' : ''}</div>
-      </div>
-      <p className="qj-desc">{q.description}</p>
-      <div className="qj-sec">
-        <div className="qj-cap">Objetivo</div>
-        <div className="flex justify-between text-[14px]"><span className="text-stone-200">{q.type === 'deliver' ? 'Tienes en la mochila y el alijo' : goalText(q.id)}</span><b className={done ? 'text-[#5fd19a]' : 'text-parchment'}>{prog}/{q.count}</b></div>
-        <div className="qj-bar big"><span style={{ width: `${(prog / q.count) * 100}%`, background: done ? '#5fd19a' : undefined }} /></div>
-      </div>
-      <div className="qj-sec"><div className="qj-cap">Recompensas</div><RewardCards id={q.id} /></div>
-      <div className="qj-actions">
-        {done && <ClaimButton q={q} done className="w-full" />}
-        <div className="flex gap-2">
-          {onVisit && <button className="btn flex-1 font-display" style={{ minHeight: 44 }} onClick={() => { sfx('click'); onVisit(q.vendor); }} data-testid={`visit-${q.id}`}>Visitar a {v.name}</button>}
-          <button className={`btn font-display px-4 ${p.pinned ? 'btn-gold' : ''}`} style={{ minHeight: 44 }} onClick={() => actions.togglePinQuest(q.id)} aria-pressed={!!p.pinned} title="Se recuerda en Jugar y en la mazmorra" data-testid={`pin-${q.id}`}>{p.pinned ? '★ Fijada' : '☆ Fijar'}</button>
-        </div>
-        {confirm
-          ? <div className="flex gap-2 items-center justify-center"><span className="text-[13px] text-[#ff8a8a]">¿Dejarla? Pierdes lo hecho.</span>
-              <button className="btn btn-danger font-display px-3" style={{ minHeight: 44 }} onClick={() => { actions.abandonQuest(q.id); setConfirm(false); }} data-testid={`abandon-yes-${q.id}`}>Sí, dejar</button>
-              <button className="btn font-display px-3" style={{ minHeight: 44 }} onClick={() => setConfirm(false)}>No</button></div>
-          : <button className="qj-abandon" onClick={() => setConfirm(true)} data-testid={`abandon-${q.id}`}>Abandonar misión</button>}
-      </div>
-    </div>
-  );
-}
-
-function Board({ initial, phone }: { initial: VendorId | null; phone?: boolean }) {
-  const profile = useGame((s) => s.profile)!;
-  const lv = profile.character.level;
-  const [vid, setVid] = useState<VendorId | 'all'>(initial && QUEST_VENDORS.includes(initial) ? initial : 'all');
-  const [old, setOld] = useState(false);
-  const list = (id: VendorId) => boardQuests(profile, id);
-  const fresh = (id: VendorId) => list(id).filter((p) => !isOldQuest(p.id, lv));
-  const ids = vid === 'all' ? QUEST_VENDORS : [vid];
-  const shown = ids.flatMap((id) => fresh(id));
-  const stale = ids.flatMap((id) => list(id).filter((p) => isOldQuest(p.id, lv)));
-  const total = QUEST_VENDORS.reduce((n, id) => n + fresh(id).length, 0);
-  const block = acceptBlock(profile);
-  return (
-    <section className="panel qj-col" data-testid="quests-board">
-      <div className="qj-head"><span className="phead-t">Tablón de encargos</span><span className="text-[12px] text-stone-400 ml-auto">{total} {total === 1 ? 'disponible' : 'disponibles'}</span></div>
-      <div className={`qj-filter ${phone ? 'chips' : ''}`} role="tablist">
-        {(['all', ...QUEST_VENDORS] as const).map((id) => {
-          const n = id === 'all' ? total : fresh(id).length;
-          const name = id === 'all' ? 'Todos' : VENDORS[id].name;
-          return (
-            <button key={id} role="tab" aria-selected={vid === id} className={`qj-fopt ${vid === id ? 'on' : ''} ${n ? '' : 'none'}`} onClick={() => { setVid(id); sfx('click'); }} data-testid={`quests-${id}`}>
-              <span className="qj-radio" aria-hidden /><span className="flex-1 truncate" style={id !== 'all' && n ? { color: VENDORS[id].color } : undefined}>{name}</span><span className="qj-fn">{n}</span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="qj-list scroll-thin">
-        {shown.map((p) => <BoardCard key={p.id} p={p} block={block} />)}
-        {old && stale.map((p) => <BoardCard key={p.id} p={p} block={block} />)}
-        {stale.length > 0 && <button className="qj-free" onClick={() => { setOld(!old); sfx('click'); }} data-testid={`old-quests-${vid}`}>{old ? 'Ocultar encargos antiguos' : `Encargos antiguos (${stale.length})`}</button>}
-        {!shown.length && !stale.length && <p className="text-[13px] text-stone-400 italic px-1" data-testid={`quests-none-${vid}`}>Sin encargos ahora mismo. Vuelve más adelante o cuando seas más fuerte.</p>}
-      </div>
-    </section>
-  );
-}
-
-function BoardCard({ p, block }: { p: QuestProgress; block: string | null }) {
-  const q = questDef(p.id), v = VENDORS[q.vendor];
-  return (
-    <div className="qj-bcard" data-testid={`quest-${q.id}`} data-mode="board">
-      <span className="qj-nail" aria-hidden><Px src={nailIcon(2)} /></span>
-      <div className="flex gap-3 items-center">
-        <div className="qj-bart"><ObjectiveArt q={q} /></div>
-        <div className="min-w-0 flex-1">
-          <div className="text-[12px]" style={{ color: v.color }}>{v.name}{q.repeatable && <span className="ml-1 align-middle"><Px src={loopIcon(2)} title="Repetible" /></span>}</div>
-          <div className="qj-bname">{q.name}</div>
-          <div className="text-[13px] text-stone-300 leading-snug">{q.description}</div>
-        </div>
-      </div>
-      <div className="qj-bmini font-display"><span className="text-gold"><Px src={iconUrl('coin', 2)} />+{q.reward.gold}</span><span className="text-arcane"><Px src={xpIcon(2)} />+{q.reward.xp}</span><span style={{ color: v.color }}><Px src={repIcon(v.color, 2)} />+{q.reward.rep}</span></div>
-      <button className={`btn ${block ? '' : 'btn-gold'} font-display uppercase tracking-[0.08em]`} style={{ minHeight: 44 }} disabled={!!block} title={block ?? undefined}
-        onClick={() => { actions.acceptQuest(q.id); sfx('click'); }} data-testid={`accept-${q.id}`}>{block ? 'Tablón lleno' : 'Aceptar encargo'}</button>
-    </div>
-  );
-}
-
+// Detalle de una misión (se abre en ventana desde Misiones): objetivo, recompensa y acciones.
 // ── Escritorio (05/12): dos columnas. Izquierda una sola lista a toda altura con pestañas (Activas · Tablón · Antiguas)
 // y filtro de mercader; derecha el detalle compacto de la elegida (activa o del tablón) con sus acciones abajo.
-type DTab = 'active' | 'board' | 'old';
-
-function DeskJournal({ active, initial, onHelp, phone }: { active: QuestProgress[]; initial: VendorId | null; onHelp: () => void; phone?: boolean }) {
-  const profile = useGame((s) => s.profile)!;
-  const lv = profile.character.level;
-  const [tab, setTab] = useState<DTab>(initial || !active.length ? 'board' : 'active');
-  const [vid, setVid] = useState<VendorId | 'all'>(initial && QUEST_VENDORS.includes(initial) ? initial : 'all');
-  const [selId, setSelId] = useState<string | null>(null);
-  const ids = vid === 'all' ? QUEST_VENDORS : [vid];
-  const all = QUEST_VENDORS.flatMap((id) => boardQuests(profile, id));
-  const nBoard = all.filter((p) => !isOldQuest(p.id, lv)).length, nOld = all.length - nBoard;
-  const board = ids.flatMap((id) => boardQuests(profile, id)).filter((p) => isOldQuest(p.id, lv) === (tab === 'old'));
-  const list = tab === 'active' ? active : board;
-  const sel = list.find((p) => p.id === selId) ?? list[0] ?? null;
-  const free = Math.max(0, MAX_ACTIVE_QUESTS - active.length);
-  const block = acceptBlock(profile);
-  const TABS: [DTab, string, string][] = [['active', 'Activas', `${active.length}/${MAX_ACTIVE_QUESTS}`], ['board', 'Tablón', String(nBoard)], ['old', 'Antiguas', String(nOld)]];
-  return (
-    <div className={`qx ${phone ? 'qx-phone' : ''}`} data-testid="quest-journal">
-      <section className="panel qx-left" data-testid="quests-active">
-        <div className="qx-tabs" role="tablist">
-          {TABS.map(([t, txt, n]) => (
-            <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => { setTab(t); setSelId(null); sfx('click'); }} data-testid={`quests-tab-${t}`}>
-              <span>{txt}</span><b data-testid={t === 'active' ? 'quests-count' : undefined}>{n}</b>
-            </button>
-          ))}
-          <button className="qx-help font-display" onClick={() => { onHelp(); sfx('click'); }} aria-label="Cómo funcionan las misiones" data-testid="quests-help">?</button>
-        </div>
-        {tab !== 'active' && (
-          <VendorPick value={vid} onChange={(x) => { setVid(x); setSelId(null); }} />
-        )}
-        <div className={`qj-list scroll-thin ${tab === 'active' ? 'qx-five' : ''}`} data-testid={tab === 'active' ? 'quests-active-list' : 'quests-board'}>
-          {tab === 'active' && active.map((p) => <ActiveCard key={p.id} p={p} on={sel?.id === p.id} onPick={() => { setSelId(p.id); sfx('click'); }} />)}
-          {tab === 'active' && Array.from({ length: free }, (_, i) => <button key={`f${i}`} className="qj-free" onClick={() => { setTab('board'); setSelId(null); sfx('click'); }} data-testid={i ? undefined : 'quest-empty'}>+ Hueco libre</button>)}
-          {tab !== 'active' && board.map((p) => <BoardRow key={p.id} p={p} on={sel?.id === p.id} onPick={() => { setSelId(p.id); sfx('click'); }} />)}
-          {tab !== 'active' && !board.length && <p className="text-[13px] text-stone-400 italic px-1" data-testid={`quests-none-${vid}`}>{tab === 'old' ? 'No hay encargos antiguos.' : 'Sin encargos ahora mismo. Vuelve más adelante o cuando seas más fuerte.'}</p>}
-        </div>
-      </section>
-      <section className="panel qx-right" data-testid="quest-detail-col">
-        {sel ? <DeskDetail key={sel.id} p={sel} board={tab !== 'active'} block={block} />
-          : <div className="qj-empty"><span className="font-display text-parchment text-[16px]">{tab === 'active' ? 'Sin misiones aceptadas' : 'Nada que mostrar'}</span><span>{tab === 'active' ? 'Elige un encargo del tablón para empezar.' : 'Prueba con otro mercader.'}</span></div>}
-      </section>
-    </div>
-  );
-}
-
-function BoardRow({ p, on, onPick }: { p: QuestProgress; on: boolean; onPick: () => void }) {
-  const q = questDef(p.id), v = VENDORS[q.vendor];
-  return (
-    <button type="button" className={`qj-card st-board ${on ? 'on' : ''}`} onClick={onPick} aria-pressed={on} data-testid={`quest-${q.id}`} data-mode="board">
-      <span className="qj-ico"><ObjectiveArt q={q} /></span>
-      <span className="qj-card-main">
-        <span className="qj-vname" style={{ color: v.color }}>{v.name}{q.repeatable && <Px src={loopIcon(2)} title="Repetible" />}</span>
-        <span className="qj-name">{q.name}</span>
-        <span className="qx-mini font-display"><span className="text-gold"><Px src={iconUrl('coin', 2)} />{q.reward.gold}</span><span className="text-arcane"><Px src={xpIcon(2)} />{q.reward.xp}</span><span style={{ color: v.color }}><Px src={repIcon(v.color, 2)} />{q.reward.rep}</span></span>
-      </span>
-    </button>
-  );
-}
-
 function DeskDetail({ p, board, block }: { p: QuestProgress; board: boolean; block: string | null }) {
   const profile = useGame((s) => s.profile)!;
   const [confirm, setConfirm] = useState(false);
@@ -318,33 +99,220 @@ function DeskDetail({ p, board, block }: { p: QuestProgress; board: boolean; blo
 }
 
 /** Busto del mercader: su sprite recortado por arriba. */
-function Bust({ id, big }: { id: VendorId; big?: boolean }) {
-  return <span className={`qx-bust ${big ? 'big' : ''}`} style={{ borderColor: VENDORS[id].color }} aria-hidden><MonsterSprite sprite={VENDORS[id].sprite} scale={big ? 4 : 3} /></span>;
+/** 20/12: icono por tipo de encargo (iconos de objetos que ya existen). */
+const TYPE_ICON: Record<string, string> = {
+  kill: 'iron_sword', kill_boss: 'executioner_axe', gather: 'sickle_rusty', skin: 'skinning_knife', mine: 'pick', craft: 'repair_kit',
+  recover: 'relic_key', explore: 'key', challenge: 'iron_helm', deliver: 'pouch', open_chest: 'iron_key', extract: 'sack', extract_value: 'coins', extract_zone: 'key',
+};
+const TYPE_NAME: Record<string, string> = {
+  kill: 'Cazar', kill_boss: 'Jefe', gather: 'Recoger', skin: 'Desollar', mine: 'Picar', craft: 'Fabricar', recover: 'Recuperar', explore: 'Explorar',
+  challenge: 'Reto', deliver: 'Entregar', open_chest: 'Cofres', extract: 'Volver con vida', extract_value: 'Botín', extract_zone: 'Explorar',
+};
+export function TypeIcon({ type }: { type: string }) {
+  return <span className="vj-ti" title={TYPE_NAME[type]} aria-label={TYPE_NAME[type]}><Px src={iconUrl(TYPE_ICON[type] ?? 'sack', 2)} /></span>;
+}
+const THANKS: Record<VendorId, string> = {
+  nira: 'Trato hecho. Vuelve cuando quieras.', brand: 'Buen trabajo. El yunque te lo agradece.', valerius: 'Cumpliste. Así se sirve al Bastión.',
+  grizk: 'Un placer hacer negocios contigo.', vesper: 'Que la luz te acompañe abajo.', garth: 'Hoy se come bien gracias a ti.',
+  orik: 'Funciona. No preguntes cómo.', eldrin: 'Fascinante. Apuntado.',
+};
+
+/** 20/12: tarjeta al cobrar: el mercader, lo que ganas y su frase. */
+function ClaimCard({ id, craft, xp, onClose }: { id: string; craft?: string; xp?: number; onClose: () => void }) {
+  const q = questDef(id), v = VENDORS[q.vendor], ul = q.giver === 'ulric';
+  // Historia principal: quién da el siguiente capítulo
+  const next = MAIN.some((m) => m.id === id) ? MAIN.find((m) => m.chapter === q.chapter! + 1) : undefined;
+  const line = next ? `Ve a ver a ${next.giver ? 'Lord Ulric' : VENDORS[next.vendor].name}.` : q.id === 'm_13' ? 'Cumplí. Ahora puedo descansar.' : undefined;
+  return (
+    <Modal onClose={onClose} testId="claim-card">
+      <div className="vj-claim">
+        {ul ? <span className="qx-bust big vj-ulric" aria-hidden><Crown big /></span> : <Bust id={q.vendor} big />}
+        <div className="vj-cap">{ul ? 'Lord Ulric' : v.name}</div>
+        <div className="vj-claim-t">{q.name}</div>
+        <div className="vj-qr vj-claim-r font-display">
+          <span className="text-gold"><Px src={iconUrl('coin', 3)} />+{q.reward.gold}</span>
+          <span className="text-arcane"><Px src={xpIcon(3)} />+{q.reward.xp}</span>
+          {q.reward.rep > 0 && <span style={{ color: v.color }}><Px src={repIcon(v.color, 3)} />+{q.reward.rep}</span>}
+          {craft && xp ? <span className="text-stone-300">+{xp} {CRAFTS[craft as keyof typeof CRAFTS].name}</span> : null}
+        </div>
+        <p className="vj-line-q">{next ? line : `«${line ?? (ul ? 'Un paso más. Sigue.' : THANKS[q.vendor])}»`}</p>
+        <button className="btn btn-gold font-display vj-btn" onClick={onClose} data-testid="claim-card-ok">Seguir</button>
+      </div>
+    </Modal>
+  );
+}
+
+/** Corona de la historia principal (pixel, minimalista). */
+export function Crown({ big, className = '' }: { big?: boolean; className?: string }) {
+  const k = big ? 3 : 2;
+  return <svg className={`inline-block align-middle ${className}`} width={7 * k} height={5 * k} viewBox="0 0 7 5" shapeRendering="crispEdges" aria-hidden><path fill="#e8b33a" d="M0 0h1v1h1v1h1V0h1v2h1V1h1V0h1v5H0z" /></svg>;
+}
+
+function Bust({ id, big, legend }: { id: VendorId; big?: boolean; legend?: boolean }) {
+  return <span className={`qx-bust ${big ? 'big' : ''} ${legend ? 'legend' : ''}`} title={legend ? 'Leyenda' : undefined} style={{ borderColor: VENDORS[id].color }} aria-hidden><MonsterSprite sprite={VENDORS[id].sprite} scale={big ? 4 : 3} /></span>;
 }
 
 /** Selector de mercader con su busto (un <select> nativo no admite imágenes). */
-function VendorPick({ value, onChange }: { value: VendorId | 'all'; onChange: (v: VendorId | 'all') => void }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: Event) => { if (!(e.target as HTMLElement).closest?.('.qx-pick')) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('pointerdown', close); document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', esc); };
-  }, [open]);
-  const row = (id: VendorId | 'all') => id === 'all'
-    ? <><span className="qx-bust qx-all" aria-hidden>★</span><span>Todos los mercaderes</span></>
-    : <><Bust id={id} /><span style={{ color: VENDORS[id].color }}>{VENDORS[id].name}</span></>;
+// ── Misiones por mercader (20/12, fase 1 de docs/diseno-misiones.md) ──
+// Izquierda los 8 mercaderes · centro el elegido (reputación, historia y sus encargos) · derecha «Tus misiones». En móvil, «Tus misiones» es una pestaña.
+type VFilter = 'all' | 'board' | 'active';
+function repInfo(rep: number) {
+  const r = rankOf(rep), cur = REP_RANKS[r], next = REP_RANKS[r + 1];
+  return { r, name: cur.name, pct: next ? Math.round(((rep - cur.rep) / (next.rep - cur.rep)) * 100) : 100, next };
+}
+function VendorJournal({ active, initial, onHelp, phone }: { active: QuestProgress[]; initial: VendorId | null; onHelp: () => void; phone?: boolean }) {
+  const profile = useGame((s) => s.profile)!;
+  const [vid, setVid] = useState<VendorId | 'ulric'>(initial ?? VENDOR_ORDER.find((id) => readyOf(profile, id) > 0) ?? 'nira');
+  const main = mainChapter(profile);
+  const mainBy = main && main.open && !main.progress.accepted ? (main.def.giver ?? main.def.vendor) : null;
+  const [filter, setFilter] = useState<VFilter>('all');
+  const [open, setOpen] = useState<QuestProgress | null>(null);
+  const [mine, setMine] = useState(false);
+  const nEnc = active.filter((p) => !isStory(p.id)).length;
+  const [claimed, setClaimed] = useState<{ id: string; craft?: string; xp?: number } | null>(null);
+  useEffect(() => { const off = bus.on('quest-claimed', (c) => setClaimed(c)); return () => { off(); }; }, []);
+  const openNow = open && profile.quests.find((x) => x.id === open.id);
+  useEffect(() => { if (open?.accepted && !openNow?.accepted) setOpen(null); }, [open, openNow]); // al abandonarla se cierra el detalle
   return (
-    <div className="qx-pick">
-      <button type="button" className="qx-pick-btn" aria-haspopup="listbox" aria-expanded={open} onClick={() => { setOpen(!open); sfx('click'); }} data-testid="quests-filter">{row(value)}<span className="ml-auto text-stone-400">▾</span></button>
+    <div className={`vj ${phone ? 'vj-phone' : ''}`} data-testid="quest-journal">
+      <section className="panel vj-col vj-vendors scroll-thin" data-testid="quests-vendors">
+        <div className="vj-cap">Mercaderes</div>
+        {VENDOR_ORDER.map((id) => {
+          const v = VENDORS[id], rep = repInfo(profile.reputation[id] ?? 0), ready = readyOf(profile, id);
+          return (
+            <button key={id} type="button" className={`vj-v ${vid === id ? 'on' : ''}`} onClick={() => { setVid(id); setMine(false); sfx('click'); }} aria-pressed={vid === id} data-testid={`quests-vendor-${id}`}>
+              <Bust id={id} />
+              <span className="min-w-0 flex-1"><span className="vj-vn">{v.name}{mainBy === id && <Crown className="ml-1.5" />}</span><span className={`vj-vr ${rep.r >= 4 ? 'legend' : ''}`}>{rep.name}</span></span>
+              {ready > 0 ? <span className="vj-n ready" title="Listas para cobrar">{ready}</span> : unseenOffers(profile, id).length > 0 && vid !== id ? <span className="vj-new" title="Encargos nuevos" data-testid={`quests-new-${id}`} /> : null}
+            </button>
+          );
+        })}
+        {ulricMet(profile) && (
+          <button type="button" className={`vj-v ${vid === 'ulric' ? 'on' : ''}`} onClick={() => { setVid('ulric'); setMine(false); sfx('click'); }} aria-pressed={vid === 'ulric'} data-testid="quests-vendor-ulric">
+            <span className="qx-bust vj-ulric" aria-hidden><Crown big /></span>
+            <span className="min-w-0 flex-1"><span className="vj-vn">Lord Ulric{mainBy === 'ulric' && <Crown className="ml-1.5" />}</span><span className="vj-vr">El señor que no muere</span></span>
+            {readyOf(profile, 'ulric') > 0 && <span className="vj-n ready">{readyOf(profile, 'ulric')}</span>}
+          </button>
+        )}
+      </section>
+      {(!phone || !mine) && <VendorPanel vid={vid} filter={filter} setFilter={setFilter} onOpen={setOpen} phone={phone} onMine={() => setMine(true)} nActive={nEnc} />}
+      {(!phone || mine) && (
+        <section className="panel vj-col vj-mine scroll-thin" data-testid="quests-active">
+          <div className="vj-head"><span className="vj-cap">Mis misiones</span><b className="vj-cap ml-auto" data-testid="quests-count" title="Encargos (la historia no ocupa hueco)">{nEnc}/{MAX_ACTIVE_QUESTS}</b>
+            {phone && <button className="vj-link" onClick={() => setMine(false)}>‹ Volver</button>}
+            <button className="vj-link" onClick={() => { onHelp(); sfx('click'); }} aria-label="Cómo funcionan las misiones" data-testid="quests-help">?</button></div>
+          {active.map((p) => <MineCard key={p.id} p={p} onOpen={() => { setOpen(p); sfx('click'); }} />)}
+          {Array.from({ length: Math.max(0, MAX_ACTIVE_QUESTS - nEnc) }, (_, i) => <span key={i} className="vj-slot" data-testid={i ? undefined : 'quest-empty'} />)}
+        </section>
+      )}
+      {claimed && <ClaimCard {...claimed} onClose={() => setClaimed(null)} />}
       {open && (
-        <div className="qx-pick-list" role="listbox">
-          {(['all', ...QUEST_VENDORS] as const).map((id) => (
-            <button key={id} type="button" role="option" aria-selected={value === id} className={value === id ? 'on' : ''} onClick={() => { onChange(id); setOpen(false); sfx('click'); }} data-testid={`quests-${id}`}>{row(id)}</button>
-          ))}
+        <Modal onClose={() => setOpen(null)} testId="quest-modal" wide>
+          <DeskDetail p={profile.quests.find((x) => x.id === open.id) ?? open} board={!open.accepted} block={acceptBlock(profile)} />
+        </Modal>
+      )}
+    </div>
+  );
+}
+function MineCard({ p, onOpen }: { p: QuestProgress; onOpen: () => void }) {
+  const profile = useGame((s) => s.profile)!;
+  const q = questDef(p.id), prog = Math.min(questProgress(p, profile), q.count), done = prog >= q.count;
+  return (
+    <button type="button" className="vj-mc" onClick={onOpen} data-testid={`quest-${q.id}`} data-mode="active">
+      <span className="vj-mv">{isMain(q.id) && <Crown className="mr-1" />}{q.giver ? 'Lord Ulric' : VENDORS[q.vendor].name}{p.pinned && <span className="text-gold"> ★</span>}</span>
+      <span className="vj-mt"><TypeIcon type={q.type} />{q.name}</span>
+      <span className="vj-bar"><i style={{ width: `${(prog / q.count) * 100}%` }} className={done ? 'ok' : ''} /></span>
+      <span className="vj-mf">{done ? <span className="vj-ok" data-testid={`quest-ready-${q.id}`}>✓ Completada</span> : <span />}<span>{prog}/{q.count}</span></span>
+    </button>
+  );
+}
+const readyOf = (profile: Parameters<typeof activeQuests>[0], id: VendorId | 'ulric') => activeQuests(profile, id).filter((q) => isComplete(q, profile)).length;
+
+function VendorPanel({ vid, filter, setFilter, onOpen, phone, onMine, nActive }: { vid: VendorId | 'ulric'; filter: VFilter; setFilter: (f: VFilter) => void; onOpen: (p: QuestProgress) => void; phone?: boolean; onMine: () => void; nActive: number }) {
+  const profile = useGame((s) => s.profile)!;
+  const ul = vid === 'ulric';
+  const v = ul ? null : VENDORS[vid], rep = repInfo(ul ? 0 : profile.reputation[vid] ?? 0), lv = profile.character.level;
+  // Historia del mercader: 10 capítulos (solo se ve el título del actual)
+  const story = ul ? [] : STORY[vid];
+  const cur = story.findIndex((q) => !isDone(profile, q.id));
+  const main = mainChapter(profile);
+  const mainHere = main && !main.progress.accepted && (main.def.giver ?? main.def.vendor) === vid ? main : null;
+  const act = activeQuests(profile, vid), board = ul ? [] : boardQuests(profile, vid);
+  useEffect(() => { if (mainHere?.open) actions.tutorialEvent('quest:main'); }, [!!mainHere?.open]);
+  useEffect(() => { if (!ul) actions.seeOffers(vid); }, [vid, board.map((b) => b.id).join()]);
+  const list = filter === 'active' ? act : filter === 'board' ? board : [...act, ...board];
+  const block = acceptBlock(profile);
+  return (
+    <section className="panel vj-col vj-center scroll-thin" data-testid="quests-vendor-panel">
+      <div className="vj-who">
+        {ul ? <span className="qx-bust big vj-ulric" aria-hidden><Crown big /></span> : <Bust id={vid} big />}
+        <div className="min-w-0 flex-1">
+          <div className="vj-name">{ul ? 'Lord Ulric de Umbravel' : v!.name}</div>
+          <div className={`vj-role ${rep.r >= 4 ? 'legend' : ''}`} data-testid="quests-rep">{ul ? 'El señor que no muere' : rep.name}</div>
+          {!ul && <div className="vj-bar rep" title={rep.next ? `${profile.reputation[vid] ?? 0}/${rep.next.rep} para «${rep.next.name}»: ${RANK_PERK[REP_RANKS.indexOf(rep.next)]}` : 'Rango máximo'}><i style={{ width: `${rep.pct}%` }} /></div>}
+        </div>
+        {phone && <button className="vj-link" onClick={onMine} data-testid="quests-mine">Mis misiones {nActive}/{MAX_ACTIVE_QUESTS}</button>}
+      </div>
+      {mainHere && (
+        <div className="vj-main" data-testid="main-chapter">
+          <Crown big />
+          <div className="min-w-0 flex-1">
+            <div className="vj-cap">Historia principal · capítulo {Math.min(mainHere.def.chapter!, MAIN_CHAPTERS)} de {MAIN_CHAPTERS}{mainHere.def.giver ? ' · Ulric' : ''}</div>
+            <div className="vj-qt">{mainHere.def.name}</div>
+            <div className="vj-qd">{mainHere.def.description}</div>
+            {mainHere.def.line && <div className="vj-line-q">«{mainHere.def.line}»</div>}
+          </div>
+          {mainHere.open
+            ? <button className="btn btn-gold font-display vj-btn" onClick={() => { actions.acceptQuest(mainHere.def.id); sfx('click'); }} data-testid={`accept-${mainHere.def.id}`}>Aceptar</button>
+            : <span className="vj-lock">Nivel {mainHere.def.minLevel}</span>}
         </div>
       )}
+      {story.length > 0 && (
+        <div data-testid="quests-story">
+          <div className="vj-cap">Historia · capítulo {cur < 0 ? story.length : cur + 1} de {story.length}</div>
+          <div className="vj-steps">
+            {story.map((q, i) => {
+              const st = isDone(profile, q.id) ? 'done' : i === cur ? 'cur' : 'lock';
+              return (<span key={q.id} className="contents">
+                {i > 0 && <span className={`vj-line ${st !== 'lock' ? 'on' : ''}`} />}
+                <span className={`vj-dotc ${st}`} title={`${q.name}${st === 'lock' && (q.minLevel ?? 1) > lv ? ` · nivel ${q.minLevel}` : ''}`} data-testid={`story-${q.id}`}>{st === 'done' ? '✓' : i + 1}{st === 'cur' && <em className="vj-stt cur">{q.name}{(q.minLevel ?? 1) > lv ? <small>Nivel {q.minLevel}</small> : null}</em>}</span>
+              </span>);
+            })}
+          </div>
+        </div>
+      )}
+      <div className="vj-sep" />
+      <div className="vj-head">
+        <span className="vj-h2">Encargos</span>
+        <span className="ml-auto flex" role="tablist">
+          {([['all', 'Todos'], ['board', 'Nuevos'], ['active', 'Activos']] as const).map(([k, t], i) => (
+            <span key={k} className="flex items-center">{i > 0 && <span className="vj-sepdot">·</span>}
+              <button role="tab" aria-selected={filter === k} className={`vj-link ${filter === k ? 'on' : ''}`} onClick={() => { setFilter(k); sfx('click'); }} data-testid={`quests-filter-${k}`}>{t}</button></span>
+          ))}
+        </span>
+      </div>
+      {list.map((p) => <VendorQuestRow key={p.id} p={p} block={block} onOpen={() => onOpen(p)} />)}
+      {!list.length && <p className="vj-empty" data-testid={`quests-none-${vid}`}>Sin encargos.</p>}
+    </section>
+  );
+}
+
+function VendorQuestRow({ p, block, onOpen }: { p: QuestProgress; block: string | null; onOpen: () => void }) {
+  const profile = useGame((s) => s.profile)!;
+  const q = questDef(p.id);
+  const accepted = !!p.accepted;
+  const prog = accepted ? Math.min(questProgress(p, profile), q.count) : 0, done = accepted && prog >= q.count;
+  return (
+    <div className="vj-q" data-testid={`quest-${q.id}`} data-mode={accepted ? 'active' : 'board'}>
+      <button type="button" className="vj-qmain" onClick={onOpen} aria-label={`Ver ${q.name}`}>
+        <span className="vj-qt"><TypeIcon type={q.type} />{q.name}{p.pinned && <span className="text-gold"> ★</span>}</span>
+        <span className="vj-qd">{q.description}</span>
+        <span className="vj-qr font-display"><span className="text-gold"><Px src={iconUrl('coin', 2)} />{q.reward.gold}</span><span className="text-arcane"><Px src={xpIcon(2)} />{q.reward.xp}</span>{q.reward.rep > 0 && <span style={{ color: VENDORS[q.vendor].color }}><Px src={repIcon(VENDORS[q.vendor].color, 2)} />{q.reward.rep}</span>}{(() => { const cx = questCraftXp(q); return cx ? <span className="text-stone-300" title={`Experiencia de ${CRAFTS[cx.craft].name}`}>+{cx.xp} {CRAFTS[cx.craft].name}</span> : null; })()}</span>
+        {accepted && <span className="vj-qp"><span className="vj-bar"><i style={{ width: `${(prog / q.count) * 100}%` }} className={done ? 'ok' : ''} /></span><span>{prog}/{q.count}</span></span>}
+      </button>
+      {done ? <ClaimButton q={q} done className="vj-btn" />
+        : !accepted && isGenerated(q.id) && <button className="vj-link vj-reroll" onClick={() => actions.rerollQuest(q.id)} title={`Cambiar por otro encargo (${rerollCost(q.id)} de oro)`} aria-label="Cambiar encargo" data-testid={`reroll-${q.id}`}>↻ <Px src={iconUrl('coin', 2)} />{rerollCost(q.id)}</button>}
+      {!done && !accepted && <button className="btn btn-gold font-display vj-btn" disabled={!!block && !isStory(q.id)} title={isStory(q.id) ? undefined : block ?? undefined} onClick={() => { actions.acceptQuest(q.id); sfx('click'); }} data-testid={`accept-${q.id}`}>{block && !isStory(q.id) ? 'Lleno' : 'Aceptar'}</button>}
     </div>
   );
 }

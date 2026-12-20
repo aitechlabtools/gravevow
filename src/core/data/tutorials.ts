@@ -85,8 +85,23 @@ export const MINI_TUTORIALS: MiniTutorial[] = [
   {
     id: 'tab.misiones', topic: 'mercaderes', trigger: 'tab:quests', badge: 'tab-quests',
     steps: [
-      { text: 'Tus **misiones**: cada una es un encargo aceptado. Haz clic en una para ver qué piden, fijarla o dejarla; cuando está cumplida lleva un sello verde y puedes **Cobrar**.', touch: 'Tus **misiones**: cada una es un encargo aceptado. Toca una para ver qué piden, fijarla o dejarla; cuando está cumplida lleva un sello verde y puedes **Cobrar**.', target: 'screen-quests' },
-      { text: 'Cada encargo cumplido sube tu **reputación** con quien te lo dio.' },
+      { text: 'A la izquierda, los **mercaderes**. Elige uno para ver su **historia** y sus **encargos**.', touch: 'A la izquierda, los **mercaderes**. Toca uno para ver su **historia** y sus **encargos**.', target: 'quests-vendors' },
+      { text: 'Llevas hasta **5 encargos** a la vez; los capítulos de historia no ocupan hueco. Los tablones se renuevan cada **3 bajadas**.', target: 'quests-active' },
+      { text: 'Cada encargo cumplido sube tu **reputación** con quien te lo dio. La **corona** marca el siguiente capítulo de la historia principal.' },
+    ],
+  },
+  {
+    id: 'quest.main', topic: 'mercaderes', trigger: 'quest:main',
+    steps: [
+      { text: 'Un capítulo de la **historia principal**. Alguien en el Bastión sabe qué pasó con el fuego; cada capítulo te lleva más abajo.', target: 'main-chapter' },
+      { text: 'Los capítulos no ocupan hueco de encargos. Al cobrar uno, te dirán a quién ir después.' },
+    ],
+  },
+  {
+    id: 'quest.item', topic: 'objetos', trigger: 'quest:item',
+    steps: [
+      { text: 'Un **objeto de misión**. No se vende: llévalo a quien te lo pidió y cóbralo en **Misiones**.' },
+      { text: 'Si mueres con él en la mochila, lo pierdes; volverá a salir en otra bajada. Guárdalo en el **Alijo** para no arriesgarlo.' },
     ],
   },
   {
