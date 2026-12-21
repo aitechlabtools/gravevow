@@ -220,14 +220,15 @@ html{-webkit-tap-highlight-color:transparent}
 
 /* ── Combate con escenario (perspectiva frontal) ── */
 .fighter-shadow{position:absolute;height:5%;translate:-50% 50%;border-radius:50%;background:radial-gradient(closest-side,#000f,#000b 45%,#0000);pointer-events:none}
-.turn-arrow{animation:arrowBob .9s ease-in-out infinite;text-shadow:0 2px 0 #000}
+.turn-arrow{text-shadow:0 2px 0 #000} /* 21/12: quieto (antes rebotaba) */
 @keyframes arrowBob{50%{translate:0 4px}}
 .bob{animation:bobFly 1.6s ease-in-out infinite}
 @keyframes bobFly{50%{translate:0 -8px}}
 .proj{animation:projUp .42s ease-in forwards}
+/* 21/12: la bola desaparece al llegar (no se queda flotando sobre el enemigo) */
 .proj-up{animation-name:projUp}.proj-down{animation-name:projDown}
-@keyframes projUp{from{left:27%;top:62%}to{left:74%;top:34%}}
-@keyframes projDown{from{left:74%;top:34%}to{left:27%;top:62%}}
+@keyframes projUp{from{left:27%;top:62%}90%{opacity:1}to{left:74%;top:34%;opacity:0}}
+@keyframes projDown{from{left:74%;top:34%}90%{opacity:1}to{left:27%;top:62%;opacity:0}}
 .frame{position:relative;width:min(34vw,330px);padding:9px 13px 7px;background:linear-gradient(180deg,#1d1a22f2,#121017f2);border:2px solid #6b4a12;
   box-shadow:inset 0 0 0 1px #07060a,inset 0 0 0 3px #2a2116,0 8px 24px #000a}
 .frame::before,.frame::after{content:'';position:absolute;width:11px;height:11px;border:2px solid #e8b33a}
@@ -1380,7 +1381,7 @@ button.share-slot{cursor:pointer}
 .cb-card.cb-foe.pick{cursor:pointer}.cb-card.cb-foe.tgt{border:2px solid #c4283b;padding:calc(4px * var(--k) - 1px) calc(6px * var(--k) - 1px)}.cb-card.cb-foe.tgt .cb-name{color:#ff8a7a}
 .cb-card.dead{opacity:.45}
 /* 09/12: la ficha del caído también desaparece */
-.cb-card.cb-foe.dead{animation:cb-gone .6s ease-in forwards}
+/* 21/12: la ficha del enemigo muerto se queda (atenuada, con la vida vacía) */
 @keyframes cb-gone{to{opacity:0;visibility:hidden}}
 .cb-card.ally{display:flex;align-items:center;gap:calc(6px * var(--k));height:calc(28px * var(--k));border-color:#2f6b4c}.cb-card.ally .cb-name{color:#9fe0bd;flex:none}.cb-card.ally .w-full{flex:1}
 .cb-card.hero{display:flex;align-items:center;gap:calc(6px * var(--k));padding:2px calc(6px * var(--k)) 2px 2px;border-color:#6b4a12}
@@ -2266,8 +2267,8 @@ div.hb-acard{cursor:default}
 .insd-acts{display:block}
 .insd-phone .insd-alltg{font-size:13px;padding:0 10px}
 /* 04/12 g138: diálogo antes de bajar */
-.dtalk{display:flex;align-items:center;gap:24px;max-width:760px}
-.dtalk-bust{flex:0 0 auto;display:grid;place-items:center;border:2px solid #3a3530;background:radial-gradient(circle at 50% 40%,#2a2430,#121016);padding:8px 12px 0}
+.dtalk{display:flex;align-items:stretch;gap:24px;max-width:760px} /* 21/12: el busto, de arriba (nombre) a abajo (casilla) */
+.dtalk-bust{flex:0 0 auto;display:grid;place-items:end center;border:2px solid #3a3530;background:radial-gradient(circle at 50% 40%,#2a2430,#121016);padding:8px 12px 0}
 .dtalk-main{display:flex;flex-direction:column;gap:12px;min-width:0}
 .dtalk-name{font-size:24px;letter-spacing:.06em}
 .dtalk-line{font-size:20px;color:#e8dcc0;font-style:italic;line-height:1.35}
@@ -3163,3 +3164,23 @@ div:has(> .ruin){display:flex;flex-direction:column;min-height:0}
 .vj-phone .vj-main .vj-line-q{display:none}.vj-phone .vj-main{padding:8px 10px}.vj-phone .vj-stt{max-width:200px}
 /* 20/12: en pantallas bajas (móvil apaisado), el detalle usa la cabecera compacta: dibujo pequeño, mercader, nombre y objetivo */
 @media (max-height:500px){[data-testid=quest-modal] .qx-top,[data-testid=quest-modal] .qx-dtop{display:none!important}[data-testid=quest-modal] .qx-phead{display:flex;gap:10px;align-items:stretch}[data-testid=quest-modal] .qx-phead .qj-vname{font-size:12px}[data-testid=quest-modal] .qx-phead .qx-desc{font-size:13px;line-height:1.25}}
+
+/* 21/12: casilla del resumen (criaturas y botín): cuadrada, icono centrado y ×N debajo */
+.sum-tile{width:84px;height:84px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#121118;border:2px solid #3a3644;position:relative}
+.sum-tile b{font-size:13px;color:#e8e0cc;line-height:1}
+.sum-tile.gold{border-color:#e8b33a}.sum-tile.gold b{color:#e8b33a}
+.sum-tile img{image-rendering:pixelated;flex:none}
+/* 21/12: el ×N fijo abajo; el dibujo ocupa el resto (los sprites altos se recortan por arriba, no tapan el número) */
+.sum-tile .sum-art{flex:1;min-height:0;width:100%;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.sum-tile b{flex:none;padding-bottom:4px}
+.sum-tile.sm{width:56px;height:56px;gap:2px}.sum-tile.sm b{font-size:11px}
+.sum-tile.xs{width:48px;height:48px;gap:0}.sum-tile.xs b{font-size:10px;padding-bottom:2px}
+
+/* 21/12: sin contorno de foco en los botones del resumen (siguen enfocados para Intro) */
+.no-ring:focus,.no-ring:focus-visible{outline:none!important;box-shadow:none!important}
+
+/* 21/12 (progresión): mercader aún sin presentar */
+.vtile-unknown{cursor:default;opacity:.85}.vtile-shadow img{filter:brightness(0) opacity(.55)}
+
+/* 21/12: fichas de heridas del resumen, más compactas (letra más pequeña) */
+.sum-wounds .st-alert{padding:5px 8px;gap:8px}.sum-wounds .st-alert-t{font-size:12px!important;letter-spacing:.03em}.sum-wounds .st-alert-s{font-size:11px!important}.sum-wounds .st-alert-ico{transform:scale(.75)}

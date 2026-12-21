@@ -35,9 +35,14 @@ const ok = (c, m) => { console.log(`${c ? '✓' : '✗'} ${m}`); if (!c) fails++
   // 1 · Primera visita
   await misiones('vesper');
   ok(!!(await p.$('[data-testid=main-chapter]')), 'Hermana Vesper da el capítulo 1 de la historia principal');
-  ok((await p.$$('[data-testid=quests-vendors] [data-testid^=quests-vendor-]')).length === 8, 'ocho mercaderes, sin Ulric al empezar');
+  // 21/12 (progresión): al empezar conoces a Vesper y Nira
+  ok((await p.$$('[data-testid=quests-vendors] [data-testid^=quests-vendor-]')).length === 2, 'Vesper y Nira al empezar, sin Ulric');
   await tap('[data-testid=accept-m_1]');
   await tap('[data-testid=quests-vendor-nira]');
+  ok(!!(await p.$('[data-testid=accept-s_nira_1]')) && !(await p.$('[data-testid=accept-s_nira_0]')), 'Nira empieza por «Primer género» (reconstruir va después)');
+  // Se dan por hechas las cuatro reconstrucciones para seguir con el resto de la partida
+  await G(() => { const d = window.__GRAVEVOW__, pr = d.getState().profile; d.setState({ profile: { ...pr, refuge: { ...pr.refuge, tannery: 1, kitchen: 1, infirmary: 1, bench: 1 }, quests: [...pr.quests, ...['nira', 'garth', 'vesper', 'orik'].map((v) => ({ id: `s_${v}_0`, progress: 1, accepted: true, claimed: true }))] } }); });
+  await tap('[data-testid=quests-vendor-vesper]'); await tap('[data-testid=quests-vendor-nira]');
   await tap('[data-testid=accept-s_nira_1]');
   const offer = await p.getAttribute('[data-testid=quests-vendor-panel] [data-mode=board][data-testid^="quest-g:"]', 'data-testid');
   await tap(`[data-testid="accept-${offer.slice(6)}"]`);
@@ -67,7 +72,7 @@ const ok = (c, m) => { console.log(`${c ? '✓' : '✗'} ${m}`); if (!c) fails++
       got = await G(() => window.__GRAVEVOW__.getState().expedition.backpack.some((x) => x?.itemId === 'q_dinnerware'));
     }
   });
-  if (!got) console.log('DBG', JSON.stringify(await G(() => { const s = window.__GRAVEVOW__.getState(); return { screen: s.screen, sub: s.expedition?.subzone, m2: s.profile.quests.find((x) => x.id === 'm_2'), modal: s.modal?.type, toasts: s.toasts?.map((t) => t.text) }; })));
+  if (!got)
   ok(got, 'la vajilla del señor sale en un cofre del Bastión en ruinas');
   await misiones('garth');
   const c3 = await claim('m_2');
@@ -82,7 +87,8 @@ const ok = (c, m) => { console.log(`${c ? '✓' : '✗'} ${m}`); if (!c) fails++
   got = false;
   await run('afueras', 'died', async () => {
     for (let i = 0; i < 40 && !got; i++) {
-      await G((k) => { const a = window.__GRAVEVOW__.actions; a.openChest(`m_${k}`, 'common', true); a.takeAll(`m_${k}`); a.closeModal(); }, i);
+      // 21/12: se vacía la mochila entre cofre y cofre (con tantos cofres se llenaba y el libro no cabía)
+      await G((k) => { const d = window.__GRAVEVOW__, e = d.getState().expedition; d.setState({ expedition: { ...e, backpack: e.backpack.map(() => null) } }); const a = d.actions; a.openChest(`m_${k}`, 'common', true); a.takeAll(`m_${k}`); a.closeModal(); }, i);
       got = await G(() => window.__GRAVEVOW__.getState().expedition.backpack.some((x) => x?.itemId === 'q_ledger'));
     }
   });

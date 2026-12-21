@@ -17,12 +17,28 @@ function reward(level: number, main = false) {
 
 // 20/12: el nivel de cada capítulo sube hasta el de la subzona donde se puede cumplir y la cadena se ordena por nivel
 // (el id no cambia: es el de su posición en la lista de abajo).
-const chain = (vendor: VendorId, steps: Step[]): QuestDef[] => steps
+// 21/12 (progresión): el primer capítulo de cada mercader es reconstruir su estación (id s_<v>_0; el resto no cambia de id)
+// 21/12: [estación, nombre, descripción, frase, nivel]; el nivel decide dónde cae en la cadena (Nira: tras su capítulo 1,
+// porque su Curtiduría pide chatarra y la chatarra sale del desguace de Orik, a quien ella te presenta)
+const BUILD: Partial<Record<VendorId, [station: string, name: string, description: string, line: string, level?: number]>> = {
+  vesper: ['infirmary', 'Una cama limpia', 'Reconstruye la Enfermería.', 'Sin vendas ni agua limpia no hay milagros. Levantemos la enfermería.'],
+  garth: ['kitchen', 'Fuego en el hogar', 'Reconstruye la Cocina.', 'Un fogón apagado no alimenta a nadie. Tráeme lo que falta.'],
+  nira: ['tannery', 'Mostrador nuevo', 'Reconstruye la Curtiduría.', 'Sin mostrador no hay trato. Y sin trato no como.', 2],
+  orik: ['bench', 'Banco de trabajo', 'Reconstruye el Banco de trabajo.', 'Dame chatarra y te doy un banco. Dame un banco y te arreglo el mundo.'],
+  brand: ['forge', 'Encender la forja', 'Reconstruye la Forja.', 'Una forja fría es una piedra cara. Vamos a calentarla.'],
+  valerius: ['armory', 'La armería en pie', 'Reconstruye la Armería.', 'La guardia necesita un sitio donde colgar el acero.'],
+  eldrin: ['alchemy', 'Alambiques rotos', 'Reconstruye el Laboratorio.', 'Vidrio, fuego y paciencia. Lo primero lo pones tú.'],
+};
+const chain = (vendor: VendorId, steps: Step[]): QuestDef[] => {
+  const b = BUILD[vendor];
+  const build: QuestDef[] = b ? [{ id: `s_${vendor}_0`, vendor, name: b[1], type: 'build', target: b[0], count: 1, description: b[2], line: b[3], minLevel: b[4] ?? 1, reward: reward(1) } as QuestDef] : [];
+  return [...build.map((q) => ({ q, i: -1 })), ...steps
   .map(([lv, name, type, target, count, description, line], i) => {
     const minLevel = Math.max(lv, targetLevel({ type, target: target || undefined }));
     return { id: `s_${vendor}_${i + 1}`, vendor, name, type, target: target || undefined, count, description, line, minLevel, reward: reward(minLevel) } as QuestDef;
   })
-  .map((q, i) => ({ q, i })).sort((a, b) => (a.q.minLevel! - b.q.minLevel!) || a.i - b.i).map(({ q }, i) => ({ ...q, chapter: i + 1 }));
+  .map((q, i) => ({ q, i }))].sort((a, b) => (a.q.minLevel! - b.q.minLevel!) || a.i - b.i).map(({ q }, i) => ({ ...q, chapter: i + 1 }));
+};
 
 export const STORY: Record<VendorId, QuestDef[]> = {
   nira: chain('nira', [

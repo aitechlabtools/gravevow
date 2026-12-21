@@ -1,6 +1,7 @@
 // Diario de misiones (25/11): tres columnas en escritorio y tableta.
 // Izquierda «Tus misiones» (tarjetas compactas, listas para cobrar primero) · centro el detalle de la elegida · derecha el «Tablón de encargos»
 // con filtro por mercader (Todos por defecto). Estados: disponible (gris), en progreso (dorado), completada (verde).
+import { vendorMet } from '../../core/intro';
 import { useEffect, useState } from 'react';
 import { actions, useGame } from '../state/store';
 import { VENDORS, VENDOR_ORDER, type VendorId } from '../../core/data/vendors';
@@ -177,7 +178,8 @@ function VendorJournal({ active, initial, onHelp, phone }: { active: QuestProgre
     <div className={`vj ${phone ? 'vj-phone' : ''}`} data-testid="quest-journal">
       <section className="panel vj-col vj-vendors scroll-thin" data-testid="quests-vendors">
         <div className="vj-cap">Mercaderes</div>
-        {VENDOR_ORDER.map((id) => {
+        {/* 21/12 (progresión): solo los mercaderes que ya conoces */}
+        {VENDOR_ORDER.filter((id) => vendorMet(profile, id)).map((id) => {
           const v = VENDORS[id], rep = repInfo(profile.reputation[id] ?? 0), ready = readyOf(profile, id);
           return (
             <button key={id} type="button" className={`vj-v ${vid === id ? 'on' : ''}`} onClick={() => { setVid(id); setMine(false); sfx('click'); }} aria-pressed={vid === id} data-testid={`quests-vendor-${id}`}>

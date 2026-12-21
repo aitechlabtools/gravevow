@@ -25,7 +25,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await p.fill('[data-testid=name-input]', 'Aldric');
   await tap('[data-testid=btn-create]');
   // 20/12: «Polvo eres» (esqueletos, Bastión en ruinas) se abre a nivel 10 y tras las hierbas de Vesper
-  await G(() => { const d = window.__GRAVEVOW__; const pr = d.getState().profile; d.setState({ profile: { ...pr, character: { ...pr.character, level: 10 }, quests: [...pr.quests, { id: 's_vesper_2', progress: 0, claimed: true, accepted: false }] } }); });
+  await G(() => { const d = window.__GRAVEVOW__; const pr = d.getState().profile; d.setState({ profile: { ...pr, character: { ...pr.character, level: 10 }, quests: [...pr.quests, { id: 's_vesper_2', progress: 0, claimed: true, accepted: false }, { id: 's_vesper_0', progress: 1, claimed: true, accepted: true }, { id: 's_nira_1', progress: 1, claimed: true, accepted: true }, { id: 's_orik_0', progress: 1, claimed: true, accepted: true }] /* 21/12: enfermería reconstruida; Nira presentó a Orik y Orik a Garth */ } }); });
   await tap('[data-testid=tab-quests]');
   await p.waitForSelector('[data-testid=quests-active]');
   ok(!(await p.$('[data-testid=claim-s_vesper_1]')), 'al empezar no llevas misiones aceptadas');
@@ -34,7 +34,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   // 20/12: Hermana Vesper da su paso de historia (no ocupa hueco) y se aceptan 5 encargos generados
   await tap('[data-testid=quests-vendor-vesper]'); await tap('[data-testid=accept-s_vesper_1]');
   const offers = [];
-  for (const v of ['nira', 'garth', 'garth', 'orik', 'eldrin']) { await tap(`[data-testid=quests-vendor-${v}]`); const id = await p.getAttribute('[data-testid=quests-vendor-panel] [data-mode=board][data-testid^="quest-g:"]', 'data-testid'); offers.push(id.slice(6)); await tap(`[data-testid="accept-${id.slice(6)}"]`); }
+  for (const v of ['nira', 'garth', 'garth', 'orik', 'vesper'] /* 21/12: a nivel 10 aún no conoces a Eldrin */) { await tap(`[data-testid=quests-vendor-${v}]`); const id = await p.getAttribute('[data-testid=quests-vendor-panel] [data-mode=board][data-testid^="quest-g:"]', 'data-testid'); offers.push(id.slice(6)); await tap(`[data-testid="accept-${id.slice(6)}"]`); }
   const gen = await G(() => window.__GRAVEVOW__.getState().profile.quests.filter((x) => x.accepted && x.id.startsWith('g:')).map((x) => x.id));
   ok(gen.length === 5, 'cinco encargos generados aceptados');
   const RATS = gen[2];

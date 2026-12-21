@@ -30,10 +30,9 @@ const ok = (c, m) => { if (!c) { console.error('FALLO:', m); process.exitCode = 
   await G(() => window.__GRAVEVOW__.actions.trapHit(25));
   await G(() => window.__GRAVEVOW__.actions.finishExpedition('extracted'));
   await p.waitForSelector('[data-testid=summary]');
-  ok(await page() === 1 && Number(await p.getAttribute('[data-testid=summary]', 'data-pages')) === 3, 'herido: tres páginas, empieza en la 1');
+  ok(await page() === 1 && Number(await p.getAttribute('[data-testid=summary]', 'data-pages')) === 4, 'herido y con bajas: cuatro páginas, empieza en la 1');
   ok(/escapado/i.test(await p.textContent('[data-testid=summary-title]')), 'título «Has escapado»');
-  ok(await p.isVisible('[data-testid=summary-kills]'), 'criaturas abatidas con miniatura');
-  await p.screenshot({ path: path.join(out, `resultados-${tag}-1.png`) });
+  await p.waitForTimeout(450); await p.screenshot({ path: path.join(out, `resultados-${tag}-1.png`) });
   if (dev) {
     const bb = await p.locator('[data-testid=summary]').boundingBox();
     await p.mouse.move(bb.x + bb.width * 0.8, bb.y + bb.height / 2); await p.mouse.down(); await p.mouse.move(bb.x + bb.width * 0.2, bb.y + bb.height / 2, { steps: 5 }); await p.mouse.up();
@@ -43,6 +42,10 @@ const ok = (c, m) => { if (!c) { console.error('FALLO:', m); process.exitCode = 
     await p.keyboard.press('ArrowRight'); await p.waitForTimeout(150);
     ok(await page() === 2, 'la flecha pasa de página');
   }
+  // 21/12: página 2, las criaturas abatidas; página 3, el botín
+  ok(await p.isVisible('[data-testid=summary-kills]'), 'criaturas abatidas en su propia página');
+  await p.waitForTimeout(450); await p.screenshot({ path: path.join(out, `resultados-${tag}-1b.png`) });
+  await tap('[data-testid=summary-next]'); await p.waitForTimeout(150);
   const loot = await p.$$eval('[data-testid=summary-loot] [data-item]', (els) => els.map((e) => e.getAttribute('data-item')));
   ok(loot[0] === 'dread_blade' && loot.includes('iron_ore') && !loot.includes('gold_coins'), `solo lo nuevo, por rareza, sin monedas: ${loot}`);
   const kit = await G(() => window.__GRAVEVOW__.getState().profile.equipment.mainHand?.itemId);
@@ -51,12 +54,16 @@ const ok = (c, m) => { if (!c) { console.error('FALLO:', m); process.exitCode = 
   await p.click('[data-testid=summary-loot] [data-item=dread_blade]', { force: true });
   await p.hover('[data-testid=summary-loot] [data-item=iron_ore]', { force: true }).catch(() => {});
   ok(!(await p.$('[data-testid=summary-item-card]')) && !(await p.$('[data-testid=tooltip-carry]')), 'tocar o pasar por encima no abre ninguna ficha');
-  await p.screenshot({ path: path.join(out, `resultados-${tag}-2.png`) });
-  await tap('[data-testid=summary-prev]'); ok(await page() === 1, '◂ Atrás vuelve');
+  await p.waitForTimeout(450); await p.screenshot({ path: path.join(out, `resultados-${tag}-2.png`) });
+  await tap('[data-testid=summary-prev]'); ok(await page() === 2, '◂ Atrás vuelve');
+  await tap('[data-testid=summary-dot-1]'); ok(await page() === 1, 'tocar un punto lleva a su página');
+  ok(/Nivel 1 → 2/.test(await p.textContent('[data-testid=summary-level]')), 'la subida de nivel sale como «Nivel 1 → 2»');
   await tap('[data-testid=summary-skip]'); await p.waitForTimeout(150);
-  ok(await page() === 3, 'Saltar, herido, lleva a «Tu cuerpo»');
-  for (const id of ['cure-btn', 'cure-later', 'summary-prev']) { const bb = await p.locator(`[data-testid=${id}]`).boundingBox(); ok(bb.height >= 43.5 && bb.width >= 43.5, `${id} mide 44 px o más`); }
-  await p.screenshot({ path: path.join(out, `resultados-${tag}-3.png`) });
+  ok(await page() === 4, 'Saltar, herido, lleva a «Estado»');
+  for (const id of ['cure-btn', 'cure-later']) { const bb = await p.locator(`[data-testid=${id}]`).boundingBox(); ok(bb.height >= 43.5 && bb.width >= 43.5, `${id} mide 44 px o más`); }
+  ok(!!(await p.$('[data-testid=summary-prev]')), 'en «Estado» también hay Atrás');
+  await p.waitForTimeout(450); await p.screenshot({ path: path.join(out, `resultados-${tag}-3.png`) });
+  await tap('[data-testid=summary-wounds]'); await p.waitForTimeout(200); ok(await p.isVisible('[data-testid=summary-wound-list]'), 'la flecha despliega las heridas'); await p.screenshot({ path: path.join(out, `resultados-${tag}-3b.png`) }); await tap('[data-testid=summary-wounds]');
   const over = await p.evaluate(() => { const e = document.querySelector('[data-testid=summary] .overflow-y-auto'); return e.scrollHeight - e.clientHeight; });
   ok(over <= 2, `«Tu cuerpo» cabe sin desplazar (${over})`);
   const g0 = await G(() => window.__GRAVEVOW__.getState().profile.gold);
@@ -72,7 +79,7 @@ const ok = (c, m) => { if (!c) { console.error('FALLO:', m); process.exitCode = 
   await p.waitForSelector('[data-testid=summary]');
   ok(Number(await p.getAttribute('[data-testid=summary]', 'data-pages')) === 2, 'sano: dos páginas');
   await tap('[data-testid=summary-next]');
-  ok(await p.isVisible('[data-testid=summary-empty]'), 'sin botín: «Vuelves con las manos vacías…»');
+  ok(await p.isVisible('[data-testid=summary-empty]'), 'sin botín: «Sin botín»');
   await tap('[data-testid=btn-back-lobby]');
   // Morir: lo perdido, el bolsillo y la cura por 1 de oro
   await enter();
@@ -82,10 +89,10 @@ const ok = (c, m) => { if (!c) { console.error('FALLO:', m); process.exitCode = 
   ok(/muerto/i.test(await p.textContent('[data-testid=summary-title]')), 'muerte: «Has muerto»');
   await tap('[data-testid=summary-next]');
   ok(await p.isVisible('[data-testid=summary-saved]'), 'muerte: lo que salvó el bolsillo');
-  await p.screenshot({ path: path.join(out, `resultados-${tag}-muerte-2.png`) });
+  await p.waitForTimeout(450); await p.screenshot({ path: path.join(out, `resultados-${tag}-muerte-2.png`) });
   await tap('[data-testid=summary-next]');
-  ok(/1 de oro|gratis/.test(await p.textContent('[data-testid=cure-btn]')), 'muerte: cura por 1 de oro (o gratis)');
-  await p.screenshot({ path: path.join(out, `resultados-${tag}-muerte-3.png`) });
+  ok(/por 1 de oro|gratis/.test(await p.textContent('[data-testid=cure-btn]')), 'muerte: cura por 1 de oro (o gratis)');
+  await p.waitForTimeout(450); await p.screenshot({ path: path.join(out, `resultados-${tag}-muerte-3.png`) });
   await tap('[data-testid=cure-later]');
   await p.waitForSelector('[data-testid=tab-play]');
   ok(await G(() => !!window.__GRAVEVOW__.getState().profile.fallen), '«Ahora no» vuelve sin curarse');

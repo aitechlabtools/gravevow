@@ -18,7 +18,8 @@ import type { Profile } from '../src/core/types';
 
 // Fase 9: Refugio, desguace y cocina. Ninguna combinación de comprar y transformar da oro sin riesgo.
 
-const base = () => createProfile('Sim', 'warrior', { cloak: 0, skin: 0 });
+// 21/12: con los mercaderes ya presentados (nivel 15); lo de no conocerlos se prueba en progresion.test.ts
+const base = () => { const p = createProfile('Sim', 'warrior', { cloak: 0, skin: 0 }); return { ...p, character: { ...p.character, level: 15 } }; };
 function give(p: Profile, itemId: string, qty: number): Profile {
   const r = addToGrid(p.stash, { uid: makeUid(), itemId, qty }, LAYOUTS.stash);
   expect(r.leftover).toBeNull();

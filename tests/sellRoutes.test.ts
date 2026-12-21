@@ -7,7 +7,8 @@ import { addToGrid } from '../src/core/inventory';
 import { refugeOf } from '../src/core/refuge';
 import type { Profile } from '../src/core/types';
 
-const base = () => createProfile('A', 'warrior', { cloak: 0, skin: 0 });
+// 21/12: con los ocho mercaderes ya presentados (nivel 15); lo de no conocerlos se prueba en progresion.test.ts
+const base = () => { const p = createProfile('A', 'warrior', { cloak: 0, skin: 0 }); return { ...p, character: { ...p.character, level: 15 } }; };
 const withStations = (p: Profile, lv: number): Profile => ({ ...p, refuge: { ...refugeOf(p), infirmary: lv, kitchen: lv, bench: lv, forge: lv, armory: lv, alchemy: lv, tannery: lv } });
 
 describe('venta por oficio', () => {

@@ -1,5 +1,6 @@
 // Venta por oficio: qué mercader compra cada objeto. Ver docs/plan-venta-oficio.md.
 // Cada especialista compra lo suyo cuando su estación está en pie; mientras siga en ruinas, lo compra Nira.
+import { vendorMet } from './intro';
 import type { ItemDef, Profile } from './types';
 import { getItem } from './data/items';
 import type { VendorId } from './data/vendors';
@@ -57,13 +58,14 @@ export function buyerOf(itemId: string): VendorId {
 }
 
 /** ¿Está en marcha para comprar? (su estación reconstruida, o no depende de ninguna). */
-export function buyerOpen(p: Pick<Profile, 'refuge'>, v: VendorId): boolean {
+export function buyerOpen(p: Pick<Profile, 'refuge'> & Partial<Profile>, v: VendorId): boolean {
+  if (p.character && p.quests && !vendorMet(p as Profile, v)) return false; // 21/12: aún no te lo han presentado
   const st = NEEDS[v];
   return !st || ((refugeOf(p) as unknown as Record<string, number>)[st] ?? 0) >= 1;
 }
 
 /** Quién lo compra hoy: el especialista, o Nira si el especialista aún no tiene su estación. */
-export function whoBuys(p: Pick<Profile, 'refuge'>, itemId: string): VendorId {
+export function whoBuys(p: Pick<Profile, 'refuge'> & Partial<Profile>, itemId: string): VendorId {
   const b = buyerOf(itemId);
   return buyerOpen(p, b) ? b : 'nira';
 }

@@ -111,10 +111,15 @@ fs.mkdirSync(out, { recursive: true });
   step('Herida y tratamiento');
   await G(() => { const g = window.__GRAVEVOW__, e = g.getState().expedition; const body = structuredClone(e.body); body.parts.legL.bleed = 1; body.parts.legL.hp = Math.floor(body.parts.legL.hp * 0.6); g.setState({ expedition: { ...e, body } }); });
   await tap('[data-testid=hud-body]'); await p.waitForSelector('[data-testid=body-modal]');
-  await tap('[data-testid=body-row-legL]');
-  const bandBtn = await p.$('[data-testid=treat-bandage-legL]');
-  if (!bandBtn) fail('no se ofrece la venda para la pierna que sangra');
-  else await tap('[data-testid=treat-bandage-legL]');
+  // 21/12: el Estado de la mazmorra cura así: se elige la venda en la mochila y se toca la parte (que se marca con «+»)
+  await tap('[data-testid=status-side-bag]'); await p.waitForTimeout(150);
+  const band = await p.$('[data-testid=body-modal] [data-item=bandage]');
+  if (!band) fail('no hay venda en la mochila para la pierna que sangra');
+  else {
+    await band.click(); await p.waitForTimeout(150);
+    if (!(await p.$('[data-testid=apply-legL]'))) fail('no se ofrece la venda para la pierna que sangra');
+    await p.$eval('[data-testid=body-row-legL]', (e) => e.dispatchEvent(new MouseEvent('click', { bubbles: true }))); // la silueta exacta va encima (20/12)
+  }
   await p.waitForTimeout(200);
   await shot('3-herida');
   const healed = await G(() => window.__GRAVEVOW__.getState().expedition.body.parts.legL.bleed);
@@ -159,22 +164,29 @@ fs.mkdirSync(out, { recursive: true });
 
   // ── Reparar con Nira ──
   step('Reparar');
-  await tap('[data-testid=tab-merchants]'); await tap('[data-testid=vendor-nira]'); await tap('[data-testid=vendor-view-repair]');
+  // 21/12: reparar es de Maese Brand (desde 24/11); para visitarlo, ya presentado (nivel 15)
+  const lv0 = await G(() => window.__GRAVEVOW__.getState().profile.character.level);
+  await G(() => { const d = window.__GRAVEVOW__, pr = d.getState().profile; d.setState({ profile: { ...pr, character: { ...pr.character, level: 15 } } }); });
+  await tap('[data-testid=tab-merchants]'); await tap('[data-testid=vendor-brand]'); await tap('[data-testid=vendor-view-repair]');
   await p.waitForSelector('[data-testid=repair]');
   if (await p.$('[data-testid=repair-all]')) { await tap('[data-testid=repair-all]'); await p.waitForTimeout(200); }
   if (await p.$('[data-testid^=repair-eq-]')) fail('quedan piezas sin reparar');
   await shot('5-reparar');
   await tap('[data-testid=vendor-back]');
+  await G((l) => { const d = window.__GRAVEVOW__, pr = d.getState().profile; d.setState({ profile: { ...pr, character: { ...pr.character, level: l } } }); }, lv0);
 
   // ── Bajar otra vez y morir ──
   step('Morir');
   await G(() => { const g = window.__GRAVEVOW__, pr = g.getState().profile; const pk = [...pr.pocket]; pk[pk.findIndex((x) => !x)] = { uid: 'pk', itemId: 'health_potion', qty: 1 }; g.setState({ profile: { ...pr, pocket: pk } }); });
-  await tap('[data-testid=tab-play]'); await tap('[data-testid=btn-enter-dungeon]'); await p.waitForTimeout(1000);
+  await tap('[data-testid=tab-play]'); await tap('[data-testid=btn-enter-dungeon]'); await p.waitForTimeout(500);
+  // 21/12: si sale el aviso de bajada (curarse, asegurar), «Bajar así»
+  for (let k = 0; k < 2 && (await p.$('[data-testid=talk-skip]')); k++) { await tap('[data-testid=talk-skip]'); await p.waitForTimeout(300); }
+  await p.waitForTimeout(800);
   const w2 = await G(() => { const s = window.__GRAVEVOW__.getState(); return { sub: s.dungeon?.subzone ?? null, seed: s.dungeon?.seed ?? null }; });
   if (w2.sub !== 'afueras' || w2.seed === null) fail('la segunda bajada no es un mapa de S1 con semilla: ' + JSON.stringify(w2));
   await G(() => window.__GRAVEVOW__.actions.trapHit(9999));
   await p.waitForSelector('[data-testid=summary]');
-  await summaryPage(p, 3);
+  await summaryPage(p, 99); // la última (Estado)
   const rk = await p.waitForSelector('[data-testid=recruit-kit]', { timeout: 3000 }).catch(() => null);
   if (!rk) fail('al volver sin arma no sale el aviso del equipo de recluta');
   else if (!/Has vuelto sin nada/.test(await rk.textContent())) fail('el aviso de recluta no dice el texto acordado');
@@ -215,7 +227,7 @@ fs.mkdirSync(out, { recursive: true });
   if (!/^recruit_/.test(rec.main ?? '') || !/^recruit_/.test(rec.armor ?? '')) fail('el equipo de recluta se perdió al morir: ' + JSON.stringify(rec));
   // Sin armadura: el intendente la ofrece a mano, una sola vez
   await G(() => { const g = window.__GRAVEVOW__, pr = g.getState().profile; g.setState({ profile: { ...pr, equipment: { ...pr.equipment, armor: null } } }); });
-  await tap('[data-testid=tab-stash]'); await tap('[data-testid=seg-gear]');
+  await tap('[data-testid=tab-stash]'); await p.waitForTimeout(200); if (await p.$('[data-testid=seg-gear]')) await tap('[data-testid=seg-gear]'); // 21/12: en escritorio ya no hay pestañas en el Alijo
   const ro = await p.waitForSelector('[data-testid=recruit-claim]', { timeout: 3000 }).catch(() => null);
   if (!ro) fail('el intendente no ofrece el equipo de recluta sin armadura');
   else {
@@ -239,19 +251,22 @@ fs.mkdirSync(out, { recursive: true });
   // ── Curar partes desde Intendencia → Estado: tocar la parte y elegir, o arrastrar la férula ──
   step('Curar partes desde Estado');
   await G(() => { const g = window.__GRAVEVOW__, pr = g.getState().profile; const bp = [...pr.backpack]; bp[bp.findIndex((x) => !x)] = { uid: 'fer', itemId: 'splint', qty: 2 }; g.setState({ profile: { ...pr, backpack: bp, wounds: { pct: { armR: 0.6 }, fractures: ['armR', 'armL'] } } }); });
-  await tap('[data-testid=tab-stash]'); await tap('[data-testid=seg-status]');
+  await tap('[data-testid=tab-estado]'); // 21/12: Estado es una pestaña propia
   await p.waitForSelector('[data-testid=intendencia-status] [data-testid=body-row-armR]');
-  if (!/Rota/.test(await p.textContent('[data-testid=body-state-armR]'))) fail('la parte rota no dice «Rota»');
-  if (!/Sana/.test(await p.textContent('[data-testid=body-state-head]'))) fail('la parte sana no dice «Sana»');
-  await tap('[data-testid=body-row-armR]');
-  if (!(await p.$('[data-testid=treat-splint-armR]'))) fail('al tocar el brazo roto no se ofrece la férula');
+  // 21/12: el estado de cada parte va en data-state (el muñeco ya no lleva texto)
+  if ((await p.getAttribute('[data-testid=intendencia-status] [data-testid=body-state-armR]', 'data-state')) !== 'frac') fail('la parte rota no figura como rota');
+  if ((await p.getAttribute('[data-testid=intendencia-status] [data-testid=body-state-head]', 'data-state')) !== 'ok') fail('la parte sana no figura como sana');
+  // 21/12: se elige la férula en la mochila y se toca el brazo (marcado con «+»)
+  { const sp = await p.$('[data-testid^=slot-backpack][data-item=splint]'); if (!sp) fail('no hay férula en la mochila'); else await sp.click(); }
+  await p.waitForTimeout(150);
+  if (!(await p.$('[data-testid=apply-armR]'))) fail('con la férula elegida no se marca el brazo roto');
   await shot('8-estado');
-  await tap('[data-testid=treat-splint-armR]'); await p.waitForTimeout(200);
+  await p.$eval('[data-testid=intendencia-status] [data-testid=body-row-armR]', (e) => e.dispatchEvent(new MouseEvent('click', { bubbles: true }))); await p.waitForTimeout(200);
   const fr1 = await G(() => window.__GRAVEVOW__.getState().profile.wounds?.fractures ?? []);
   if (fr1.includes('armR')) fail('la férula no curó el brazo derecho');
   // Arrastrar la férula al brazo izquierdo (ratón y dedo usan el mismo arrastre por puntero)
   const slot = await p.$('[data-testid^=slot-backpack][data-item=splint]');
-  const arm = await p.$('[data-testid=body-row-armL]');
+  const arm = await p.$('[data-testid=intendencia-status] [data-testid=body-row-armL] polygon'); // 21/12: el contorno del brazo (la caja del grupo es mayor)
   if (!slot || !arm) fail('no se ve la férula en la mochila o el brazo izquierdo');
   else {
     await slot.scrollIntoViewIfNeeded(); await arm.scrollIntoViewIfNeeded();
@@ -272,7 +287,10 @@ fs.mkdirSync(out, { recursive: true });
 
   // ── Y puede volver a bajar ──
   await tap('[data-testid=tab-play]');
-  if (!(await p.$('[data-testid=jugar-cure] [data-testid=cure-btn]'))) fail('Jugar no ofrece curarse yendo herido');
+  // 21/12: herido, al bajar te para Hermana Vesper y ofrece curarte (aviso de bajada)
+  await tap('[data-testid=btn-enter-dungeon]'); await p.waitForTimeout(400);
+  if ((await p.getAttribute('[data-testid=descend-talk] [data-step]', 'data-step').catch(() => null)) !== 'vesper') fail('al bajar herido, Vesper no ofrece curarte');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   const lock = await G(() => !!document.querySelector('[data-testid=btn-enter-dungeon]')?.disabled);
   if (lock) fail('tras morir no se puede volver a bajar');
   await shot('7-listo');

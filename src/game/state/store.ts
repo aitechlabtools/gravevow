@@ -2,6 +2,7 @@
 // Estado global del juego y acciones. Orquesta el núcleo (lógica pura),
 // la persistencia y la comunicación con la escena de Phaser.
 // ════════════════════════════════════════════════════════════════════
+import { newIntros, vendorMet, INTRO } from '../../core/intro';
 import { buffLine, expStats, hasBuff, replacing, startBuff } from '../../core/foodBuffs';
 import { effectiveMaxMp, feed, needsOf, sleep, toSaved } from '../../core/needs';
 import type { Appearance, ClassId, ItemStack, Profile } from '../../core/types';
@@ -41,7 +42,7 @@ import { makeUid, randomSeed } from '../../core/rng';
 import { STATION_FX } from '../../config/stations';
 import { addCraftXp, makeXp, recipeCraft, recipeCraftLevel } from '../../core/crafts';
 import { craftGainToasts, craftXpText } from './craftToasts';
-import { craft as craftItems, getRecipe, learnBlueprints, settlePendingJobs, storeCrafted, fitsBackpack } from '../../core/crafting';
+import { craft as craftItems, getRecipe, settlePendingJobs, storeCrafted, fitsBackpack } from '../../core/crafting';
 import { applyRune, type RuneLoc } from '../../core/runes';
 import { RUNE_LEVEL, RUNE_RECIPES } from '../../core/data/runes';
 import { canSleepForPrep, cotGold, cotPrepCut, giveItems, refugeOf, receptionDiscard, receptionSell, receptionWithdraw, RECEPTION_NOTE, upgradeModule } from '../../core/refuge';
@@ -73,8 +74,8 @@ export { getState, subscribe, useGame, getSave, toast, containersFor, holdsToast
 /** Carga un personaje. Un fogón, yunque o mezcla que quedó a medias (minijuegos retirados) se entrega ya terminado. */
 function compose(save: SaveData, id: string): Profile | null {
   const c = composeProfile(save, id);
-  // Planos que quedaron sin aprender en la mochila o el almacén (partidas de antes de la fase 4)
-  const p = c ? learnBlueprints(c).profile : c;
+  // 21/12: los planos sin aprender se quedan como objetos (se aprenden desde su ficha)
+  const p = c;
   if (!p || (!p.cooking && !p.workshop)) return p;
   const r = settlePendingJobs(p);
   if (!r.ok) return p;
@@ -530,7 +531,11 @@ export const actions = {
     applyContainers({ ...c, stash });
   },
 
-  setActiveVendor(v: VendorId | null) { set({ activeVendor: v, buyback: [] }); },
+  setActiveVendor(v: VendorId | null) {
+    // 21/12 (progresión): a quien aún no te han presentado no se le puede visitar
+    if (v && state.profile && !vendorMet(state.profile, v)) { const by = INTRO[v]?.by; toast(by ? `Aún no conoces a ese mercader. ${VENDORS[by].name} te lo presentará.` : 'Aún no conoces a ese mercader.', 'info'); return; }
+    set({ activeVendor: v, buyback: [] });
+  },
 
   /** Se pone otra mochila (solo en el refugio). La que llevabas ocupa su sitio. */
   equipBag(loc: Loc) {
@@ -649,6 +654,21 @@ export const actions = {
   },
 
   /** Comer o beber (Fase 5): en la mazmorra, en el Bastión antes de salir y en combate (gasta el turno). */
+  /** 21/12: aprende el plano de esta casilla (se gasta uno). En el Bastión, desde la mochila, el almacén o el alijo compartido. */
+  learnBlueprint(loc: Loc) {
+    const s = state;
+    const c = containersFor(s);
+    if (!c || !s.profile || loc.kind !== 'grid' || s.expedition) return;
+    const st = stackAt(c, loc);
+    if (!st || getItem(st.itemId).category !== 'blueprint') return;
+    if ((s.profile.blueprints ?? []).includes(st.itemId)) return invError('Ya conoces este plano.');
+    const grid = [...c[loc.container]];
+    grid[loc.index] = st.qty > 1 ? { ...st, qty: st.qty - 1 } : null;
+    applyContainers({ ...c, [loc.container]: grid });
+    set({ profile: { ...state.profile!, blueprints: [...(state.profile!.blueprints ?? []), st.itemId] } });
+    sfx('equip');
+    toast(`Plano aprendido: ${getItem(st.itemId).name.replace(/^Plano: /, '')}. Ya puedes fabricarlo.`, 'good', getItem(st.itemId).icon);
+  },
   eat(loc: Loc, confirmed = false) {
     const s = state;
     const c = containersFor(s);
@@ -764,10 +784,9 @@ export const actions = {
     const r = buy(p, itemId, vendorId);
     if (!r.ok) return invError(r.error);
     sfx('coin');
-    // Un plano comprado en el Bastión se aprende al momento
-    const bp = getItem(itemId).category === 'blueprint' ? learnBlueprints(r.profile) : null;
-    set({ profile: bp ? bp.profile : r.profile });
-    toast(bp?.learned.includes(itemId) ? `Plano aprendido: ${getItem(itemId).name.replace(/^Plano: /, '')}. Ya puedes fabricarlo.` : `Compras ${getItem(itemId).name}.`, 'good', getItem(itemId).icon);
+    // 21/12: un plano comprado llega como objeto; se aprende desde su ficha
+    set({ profile: r.profile });
+    toast(`Compras ${getItem(itemId).name}.`, 'good', getItem(itemId).icon);
   },
 
   /** Refugio (Fase 9): mejorar un módulo. */
@@ -1177,6 +1196,8 @@ export const actions = {
         toast(`${VENDORS[def.vendor].name} te hace un regalo por tu confianza: ${names.join(', ')}.`, 'good', getItem(g.blueprint ?? g.items![0].itemId).icon);
       } }
     if (id === 'm_13') toast('Juramento cumplido. Ulric descansa, y el fuego del Bastión se apaga.', 'good');
+    // 21/12 (progresión): al terminar ciertos capítulos, un mercader te presenta a otro
+    { const intros = newIntros(p, state.profile!); for (const [by, nv] of intros) toast(`${VENDORS[by].name} te ha presentado a ${VENDORS[nv].name}. Ya puedes visitarlo en el Bastión.`, 'good'); if (intros.length) actions.tutorialEvent('vendor:intro'); }
     sfx('victory');
     // 20/12: la recompensa se enseña en una tarjeta (Misiones); fuera de ella, el aviso de siempre
     const cx0 = questCraftXp(def);

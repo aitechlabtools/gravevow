@@ -49,7 +49,9 @@ describe('Vendedores y reputación', () => {
 describe('Misiones de los vendedores', () => {
   it('el tablón: el paso de historia y 3 encargos generados de tu zona', () => {
     const p = createProfile('A', 'warrior', { cloak: 0, skin: 0 });
-    for (const id of VENDOR_ORDER) {
+    // 21/12: a los que aún no te han presentado, tablón vacío
+    for (const id of ['orik', 'garth', 'grizk', 'brand', 'valerius', 'eldrin'] as const) expect(boardQuests(p, id)).toHaveLength(0);
+    for (const id of ['vesper', 'nira'] as const) {
       const o = boardQuests(p, id);
       expect(o.filter((x) => isGenerated(x.id)).length).toBe(3);
       for (const x of o.filter((y) => isGenerated(y.id))) { const d = questDef(x.id); expect(d.vendor).toBe(id); expect(d.minLevel).toBe(1); expect(d.reward.gold).toBeGreaterThan(0); }
@@ -58,7 +60,7 @@ describe('Misiones de los vendedores', () => {
     const hi = { ...p, character: { ...p.character, level: 45 } };
     expect(boardQuests(hi, 'garth').filter((x) => isGenerated(x.id)).every((x) => questDef(x.id).minLevel === 30)).toBe(true);
     // Conocido: un hueco más
-    expect(boardQuests({ ...p, reputation: { ...p.reputation, garth: 150 } }, 'garth').filter((x) => isGenerated(x.id)).length).toBe(4);
+    expect(boardQuests({ ...p, reputation: { ...p.reputation, nira: 150 } }, 'nira').filter((x) => isGenerated(x.id)).length).toBe(4);
     expect(isOldQuest('q_bones', 45)).toBe(true);
   });
   it('los tablones se renuevan cada 3 bajadas; al cobrar sale uno nuevo; cambiar uno', () => {
@@ -212,7 +214,9 @@ describe('Historias (20/12, fase 5)', () => {
     const { VEINS } = await import('../src/core/mining');
     const { SUBZONES } = await import('../src/core/data/subzones');
     const { SKINNABLE } = await import('../src/core/skinning');
-    for (const v of VENDOR_ORDER) expect(STORY[v].length).toBe(10);
+    // 21/12: 10 capítulos, más el de reconstruir la estación (todos menos Grizk, cuyo catre ya está en pie)
+    for (const v of VENDOR_ORDER) expect(STORY[v].length).toBe(v === 'grizk' ? 10 : 11);
+    for (const v of VENDOR_ORDER) if (v !== 'grizk') { const i = v === 'nira' ? 1 : 0; /* Nira: tras su capítulo 1 */ expect(STORY[v][i].type).toBe('build'); expect(STORY[v][i].id).toBe(`s_${v}_0`); }
     for (const q of STORY_QUESTS) {
       const t = q.target, m = `${q.id}: ${t}`;
       if (q.type === 'kill' || q.type === 'kill_boss') expect(ENEMIES[t!], m).toBeTruthy();
@@ -226,9 +230,12 @@ describe('Historias (20/12, fase 5)', () => {
   });
   it('la historia del mercader avanza en orden; lo cobrado antes cuenta', () => {
     let p = createProfile('A', 'warrior', { cloak: 0, skin: 0 });
+    // 21/12: Nira empieza por «Primer género»; reconstruir su mostrador va después (pide chatarra de Orik)
     expect(storyStep(p, 'nira')!.id).toBe('s_nira_1');
-    p = { ...p, character: { ...p.character, level: 5 }, quests: p.quests.map((q) => (q.id === 'q_first_escape' ? { ...q, claimed: true } : q)) };
+    p = { ...p, character: { ...p.character, level: 15 }, quests: [...p.quests.map((q) => (q.id === 'q_first_escape' ? { ...q, claimed: true } : q)), { id: 's_brand_0', progress: 1, accepted: true, claimed: true }] };
     expect(isDone(p, 's_nira_1')).toBe(true);
+    expect(storyStep(p, 'nira')!.id).toBe('s_nira_0');
+    p = { ...p, quests: [...p.quests, { id: 's_nira_0', progress: 1, accepted: true, claimed: true }] };
     expect(storyStep(p, 'nira')!.id).toBe('s_nira_2');
     expect(storyStep(p, 'brand')!.id).toBe('s_brand_1');
     const r = acceptQuest(p, 's_nira_2'); if (!r.ok) throw new Error(r.error);
@@ -300,11 +307,12 @@ describe('Historia completa (20/12)', () => {
       const r = acceptQuest(x, id); if (!r.ok) throw new Error(`${id}: ${r.error}`);
       let y = r.profile; const d = questDef(id);
       if (d.type === 'deliver' || d.type === 'recover') y = { ...y, stash: addToGrid(y.stash, { uid: id, itemId: d.target!, qty: d.count }).grid };
+      else if (d.type === 'build') y = { ...y, refuge: { ...y.refuge!, [d.target!]: 1 } as typeof y.refuge };
       else y = { ...y, quests: y.quests.map((q) => (q.id === id ? { ...q, progress: d.count } : q)) };
       expect(isComplete(y.quests.find((q) => q.id === id)!, y), id).toBe(true);
       return afterClaim(y, id);
     };
-    for (const v of VENDOR_ORDER) for (let i = 0; i < 10; i++) {
+    for (const v of VENDOR_ORDER) for (let i = 0; i < STORY[v].length; i++) {
       const st = storyStep(p, v); expect(st?.id, `${v} ${i + 1}`).toBe(STORY[v][i].id);
       p = finish(p, st!.id);
     }

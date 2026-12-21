@@ -76,8 +76,8 @@ export function FoodLine({ itemId, className = 'text-xs mb-2' }: { itemId: strin
 export function ItemTooltip({ stack, equipment, mode }: { stack: ItemStack; equipment?: Equipment; mode?: InvMode }) {
   const def = getItem(stack.itemId);
   const who = useGame((s) => s.profile?.character);
-  const tipRefuge = useGame((s) => s.profile?.refuge);
-  const buyerNow = !isCoins(stack) && sellable(stack.itemId) ? whoBuys({ refuge: tipRefuge }, stack.itemId) : null;
+  const tipProfile = useGame((s) => s.profile);
+  const buyerNow = !isCoins(stack) && sellable(stack.itemId) && tipProfile ? whoBuys(tipProfile, stack.itemId) : null;
   const activeV = useGame((s) => s.activeVendor);
   const r = RARITY_INFO[stackRarity(stack, def)];
   const equipped = def.slot && equipment ? equipment[def.slot] : null;
@@ -178,7 +178,7 @@ export function isUpgrade(stack: ItemStack, equipment: Equipment | undefined, wh
 }
 
 function categoryName(c: string) {
-  return ({ potion: 'Consumible', material: 'Material', relic: 'Reliquia', jewel: 'Joya', key: 'Llave', quest: 'Objeto de misión', coin: 'Moneda', gold: 'Oro', container: 'Saco de oro', weapon: 'Arma', shield: 'Escudo', tool: 'Herramienta' } as Record<string, string>)[c] ?? c;
+  return ({ potion: 'Consumible', material: 'Material', relic: 'Reliquia', jewel: 'Joya', key: 'Llave', quest: 'Objeto de misión', coin: 'Moneda', gold: 'Oro', container: 'Saco de oro', weapon: 'Arma', shield: 'Escudo', tool: 'Herramienta', blueprint: 'Plano', food: 'Comida', bag: 'Mochila' } as Record<string, string>)[c] ?? c;
 }
 
 interface SlotProps {
@@ -237,6 +237,7 @@ function deskUse(loc: Loc, stack: ItemStack) {
   if (loc.kind === 'equip') return actions.unequip(loc);
   const d = getItem(stack.itemId);
   if (d.slot) return actions.quickEquip(loc);
+  if (d.category === 'blueprint') return actions.learnBlueprint(loc); // 21/12: doble clic aprende el plano
   if (d.use) return actions.useItem(loc);
 }
 
@@ -270,9 +271,10 @@ export function ItemSlot({ stack, loc, lootId, equipment, mode, selected, placeh
   const testId = loc.kind === 'equip' ? `slot-equip-${loc.slot}` : `slot-${loc.container}-${loc.index}`;
   // Venta por oficio: iniciales de quien lo compra (en el Bastión) y, en la venta, apagado lo que este mercader no compra
   const refuge = useGame((s) => s.profile?.refuge);
+  const refugeProfile = useGame((s) => s.profile);
   const activeVendor = useGame((s) => s.activeVendor);
   const shelf = loc.kind === 'grid' && (loc.container === 'backpack' || loc.container === 'stash' || loc.container === 'shared');
-  const buyer = stack && shelf && (mode === 'lobby' || mode === 'merchant') && !isCoins(stack) && sellable(stack.itemId) ? whoBuys({ refuge }, stack.itemId) : null;
+  const buyer = stack && shelf && (mode === 'lobby' || mode === 'merchant') && !isCoins(stack) && sellable(stack.itemId) ? whoBuys(refugeProfile ?? { refuge }, stack.itemId) : null;
   const noBuy = !!stack && mode === 'merchant' && shelf && !!activeVendor && (loc.container === 'shared' || !!stack.locked || buyer !== activeVendor);
   const filt = useContext(SellFilter);
   const filtered = !!stack && !!filt && shelf && !filt(stack);

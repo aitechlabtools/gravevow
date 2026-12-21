@@ -1,3 +1,4 @@
+import { MODULES } from '../../core/data/refuge';
 import { VEINS, type VeinId } from '../../core/mining';
 import { PLANTS, type PlantId } from '../../core/gathering';
 // Misiones fijadas durante la partida (13/12, g295): arriba a la derecha, bajo los botones de menú, en todos los dispositivos.
@@ -41,6 +42,7 @@ export function questAction(q: QuestDef): [string, string] {
     case 'skin': return ['Desollar', q.target ? ENEMIES[q.target]?.name ?? q.target : 'Criaturas'];
     case 'craft': return ['Fabricar', q.target?.endsWith('+fine') ? 'con acabado fino' : 'En el Bastión'];
     case 'recover': return ['Recuperar', getItem(q.target!).name];
+    case 'build': return ['Reconstruir', (MODULES as Record<string, { name: string }>)[q.target!]?.name ?? q.target!];
     case 'explore': return ['Salir', q.description.replace(/^Sal con vida desde /, 'desde ').replace(/\.$/, '')];
     case 'challenge': return ['Reto', q.target === 'no_potion' ? 'sin pociones' : q.target === 'heavy' ? 'con armadura pesada' : 'con arma forjada'];
     case 'extract': return ['Salir', 'con vida'];

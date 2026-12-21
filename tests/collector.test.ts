@@ -53,7 +53,7 @@ describe('Grizk', () => {
     expect(d.profile.backpack).toHaveLength(30);
   });
   it('compra joyas y tesoros que no se equipan (cálices, gemas) y paga mejor; lo demás, no', () => {
-    const p0 = createProfile('A', 'warrior', { cloak: 0, skin: 0 });
+    const p0 = lvl(createProfile('A', 'warrior', { cloak: 0, skin: 0 })); // 21/12: Grizk, ya presentado
     expect(buysThis('grizk', 'golden_chalice', p0)).toBe(true);
     expect(buysThis('grizk', 'blood_gem', p0)).toBe(true);
     expect(buysThis('grizk', 'copper_ring', p0)).toBe(false); // 11/12: los anillos que se equipan, Eldrin

@@ -142,7 +142,7 @@ export function settleMerc(p: Profile, ms: MercState | null, extracted: boolean)
   if (!p.contract || p.contract.mercId !== m.id) return { profile: p, note: null };
   if (!ms.alive) return { profile: { ...p, contract: null }, note: `${m.name} ha muerto: el contrato se rompe.` };
   const left = p.contract.left - 1;
-  if (left <= 0) return { profile: { ...p, contract: null }, note: `El contrato con ${m.name} ha terminado.` };
+  if (left <= 0) return { profile: { ...p, contract: null }, note: null }; // 21/12: el fin del contrato ya no sale en el resumen
   return { profile: { ...p, contract: { ...p.contract, left } }, note: null };
 }
 

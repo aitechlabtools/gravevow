@@ -66,7 +66,7 @@ describe('Mercenarios', () => {
     const last = { ...after, contract: { ...after.contract!, left: 1 } };
     const end = settleMerc(last, ms, true);
     expect(end.profile.contract).toBeNull();
-    expect(end.note).toMatch(/terminado/);
+    expect(end.note).toBeNull(); // 21/12: el fin del contrato ya no se avisa en el resumen
   });
 
   it('rescatar: liberado queda desbloqueado con descuento aunque caiga o no extraigas (09/12)', () => {

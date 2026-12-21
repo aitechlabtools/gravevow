@@ -265,7 +265,7 @@ export function CombatScreen() {
           const elite = !!(c.ref && c.ref !== 'rival' && c.ref !== 'merc' && getEnemy(c.ref).elite);
           const uh = uniqueHeight(c.sprite); // 20/12: las criaturas con dibujo propio, a su tamaño
           const h = c.boss ? 45 : fly ? 20 : uh ? Math.round(((elite ? 42 : 38) * uh) / 26) : c.sprite === 'rat' ? 15 : c.sprite === 'hound' ? 24 : c.sprite === 'imp' ? 30 : elite ? 42 : 38;
-          return <StageFighter key={c.id} c={c} x={x} bottom={fly ? 52 : 41} h={h} shadowW={c.boss ? 15 : 11} shadowBottom={fly ? 39 : 41.5} flip anim={anim} floats={floats}
+          return <StageFighter key={c.id} c={c} x={x} bottom={fly && c.hp > 0 ? 52 : 41} h={h} shadowW={c.boss ? 15 : 11} shadowBottom={fly && c.hp > 0 ? 39 : 41.5} flip anim={anim} floats={floats}
             active={actor?.id === c.id} selectable={playerTurn && c.hp > 0 && sideB.length > 1} selected={tgt?.id === c.id && sideB.length > 1} onSelect={() => setTarget(c.id)} fly={fly} />;
         })}
         {allies.map((c, i) => <StageFighter key={c.id} c={c} x={allies.length > 1 ? 36 + i * 13 : 39} bottom={allies.length > 1 ? 11 - i * 3 : 9} h={allies.length > 1 ? 37 : 40} shadowW={allies.length > 1 ? 11 : 12} shadowBottom={allies.length > 1 ? 11.5 - i * 3 : 9.5} anim={anim} floats={floats} active={actor?.id === c.id} dim />)}
@@ -478,6 +478,23 @@ function useFigureUnit(): number {
   return u;
 }
 
+/** 21/12: fracción de la altura de la imagen donde empieza el dibujo (primera fila no transparente). */
+const ART_TOP = new Map<string, number>();
+function useArtTop(src: string): number {
+  const [v, setV] = useState(() => ART_TOP.get(src) ?? 0);
+  useEffect(() => {
+    const k = ART_TOP.get(src); if (k !== undefined) { setV(k); return; }
+    const im = new Image(); im.onload = () => {
+      const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const x = cv.getContext('2d'); if (!x) return;
+      x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, im.width, im.height).data; let top = 0;
+      outer: for (let y = 0; y < im.height; y++) for (let i = 0; i < im.width; i++) if (d[(y * im.width + i) * 4 + 3]) { top = y; break outer; }
+      const f = im.height ? top / im.height : 0; ART_TOP.set(src, f); setV(f);
+    };
+    im.src = src;
+  }, [src]);
+  return v;
+}
+
 /** Fotograma de una secuencia: reposo en bucle; ataque, daño y muerte una vez (la muerte se queda en el último). */
 function useSeqFrame(pose: 'walk' | 'attack' | 'hurt' | 'dying' | null, key: string): number {
   const [f, setF] = useState(0);
@@ -506,15 +523,18 @@ function StageFighter({ c, x, bottom, h, shadowW, shadowBottom, flip, anim, floa
   // 20/12: las criaturas con dibujo propio reproducen sus secuencias (reposo, ataque, daño y muerte)
   const uniq = !hero && !!flip && UNIQUE_BEASTS.has(c.sprite);
   const seqPose = dead ? 'dying' : hurt ? 'hurt' : acting ? 'attack' : 'walk';
-  const seqF = useSeqFrame(uniq ? seqPose : null, `${anim.step}-${dead}`);
+  const seqF = useSeqFrame(uniq ? seqPose : null, dead ? 'dead' : `${anim.step}`); // 21/12: muerto, la caída no se repite en cada turno
+  const idleSrc = uniq ? uniqueUrl(c.sprite, 'walk', 0, 8) : hero ? heroBackUrl(hero.classId, hero.appearance, 8, 'idle', hero.equipment, hero.skin) : !flip ? allyBackUrl(c.sprite, 8, 'idle') : monsterUrl(c.sprite, 8, 'idle');
+  const artTop = useArtTop(idleSrc);
   const src = uniq ? uniqueUrl(c.sprite, seqPose, seqF, 8) : hero ? heroBackUrl(hero.classId, hero.appearance, 8, pose, hero.equipment, hero.skin) : !flip ? allyBackUrl(c.sprite, 8, pose) : monsterUrl(c.sprite, 8, pose);
   return (
     <>
       <div className={`fighter-shadow ${flip ? 'foe' : ''}`} style={{ left: `${x}%`, bottom: `${shadowBottom}%`, width: `${shadowW}%`, opacity: dead ? 0 : 1, transition: 'opacity .9s' }} />
-      <div className={`absolute ${flip ? 'foe' : ''} ${selectable ? 'cursor-pointer' : ''}`} style={{ left: `${x}%`, bottom: `${bottom}%`, height: `${h}%`, translate: '-50% 0' }} onClick={selectable ? onSelect : undefined} data-testid={`fighter-${c.id}`}>
-        {(active || selected) && !dead && <div className={`absolute left-1/2 -translate-x-1/2 -top-6 text-xl ${selected ? 'text-blood' : 'text-gold'} turn-arrow`}>▼</div>}
+      <div className={`absolute w-max ${flip ? 'foe' : ''} ${selectable ? 'cursor-pointer' : ''}`} style={{ left: `${x}%`, bottom: `${bottom}%`, height: `${h}%`, translate: '-50% 0', transition: 'bottom .45s ease-in' /* 21/12: los voladores caen al suelo al morir */ }} onClick={selectable ? onSelect : undefined} data-testid={`fighter-${c.id}`}>
+        {/* 21/12: el triángulo, justo encima del dibujo (los sprites con margen vacío arriba lo dejaban demasiado alto) */}
+        {(active || selected) && !dead && <div className={`absolute left-1/2 -translate-x-1/2 text-xl ${selected ? 'text-blood' : 'text-gold'} turn-arrow`} style={{ top: `calc(${artTop * 100}% - 1.6rem)` }}>▼</div>}
         <div key={dead ? `dead-${c.id}` : `${anim.step}-${c.id}`} className={`h-full ${dead ? (uniq ? '' : 'death-fade') : motion || (fly ? 'bob' : 'breathe')}`}>
-          <img src={src} alt={c.name} draggable={false} className={`h-full w-auto pixelated ${flip ? '-scale-x-100' : ''}`} style={dim ? { filter: 'brightness(.85)' } : undefined} />
+          <img src={src} alt={c.name} draggable={false} className={`h-full w-auto max-w-none pixelated ${flip ? '-scale-x-100' : ''}`} style={dim ? { filter: 'brightness(.85)' } : undefined} />
         </div>
         {floats.filter((f) => f.targetId === c.id).map((f, i) => (
           <div key={f.id} className="dmg-float absolute left-1/2 font-pixel text-2xl font-semibold" style={{ top: `${10 + i * 12}%`, color: f.color, textShadow: '2px 2px 0 #000, -1px -1px 0 #000' }}>{f.text}</div>

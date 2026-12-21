@@ -1321,12 +1321,18 @@ const DEATH: Record<string, 'fall' | 'tumble' | 'collapse' | 'sink' | 'melt' | '
   bat: 'fall', carrion_crow: 'tumble', starving_wolf: 'collapse', rat: 'collapse', hound: 'collapse', crypt_leech: 'melt', abyss_spawn: 'melt', pit_worm: 'sink',
   marble_gargoyle: 'shatter', obsidian_gargoyle: 'shatter', magma_elemental: 'shatter', wraith: 'fade', soul_devourer: 'fade', burning_soul: 'burst',
 };
+/** 21/12: copia con margen y baja el dibujo hasta que su píxel más bajo toque el borde inferior (sin flotar). */
+function grounded(src: Canvas): Canvas {
+  const s = read(src); let low = -1;
+  for (let y = s.h - 1; y >= 0 && low < 0; y--) for (let x = 0; x < s.w; x++) if (s.d[(y * s.w + x) * 4 + 3]) { low = y; break; }
+  return framed(src, 0, low < 0 ? 0 : s.h - 1 - low);
+}
 /** Muerte en 4 tiempos; el último es el cadáver (o lo que queda). */
 function deathFrame(kind: string, f: number): Canvas {
   const ht = HUM_PLUS[kind]?.death;
   const type = DEATH[kind] ?? (ht === 'bones' ? 'shatter' : ht) ?? 'collapse';
   const live = baseUnique(kind, 0, 'walk'), rest = baseUnique(kind, 0, 'dead');
-  if (f >= 3 && type !== 'fade' && type !== 'burst') return framed(rest);
+  if (f >= 3 && type !== 'fade' && type !== 'burst') return grounded(rest); // 21/12: el cadáver, apoyado en el suelo
   const H = live.height, W = live.width, cx = W / 2, cy = H / 2;
   switch (type) {
     case 'fall': case 'tumble': { // cae dando vueltas
@@ -1362,16 +1368,15 @@ function deathFrame(kind: string, f: number): Canvas {
       return c;
     }
   }
-  return framed(rest);
+  return grounded(rest);
 }
 /** Ataque en 3 tiempos: preparación (hacia atrás), golpe (exagerado, hacia delante) y recuperación. */
 function attackFrame(kind: string, f: number): Canvas {
   const fly = FLYING.has(kind);
   if (f === 0) return kind === 'magma_elemental' ? framed(baseUnique(kind, 0, 'windup')) : framed(baseUnique(kind, 1, 'windup'), -3, fly ? -4 : 0);
   if (f === 1) {
-    const c = framed(baseUnique(kind, 0, 'attack'), kind === 'magma_elemental' ? 0 : 3, kind === 'bat' ? 5 : fly ? 2 : 0);
-    const W = c.width, H = c.height; // estela del golpe
-    return dots(c, [0, 1, 2].map((i) => [W - 2 - i, Math.round(H * 0.45) + i * 2, i ? '#e8dcc0' : '#ffffff'] as [number, number, string]));
+    // 21/12: sin estela de puntos (se veían como píxeles sueltos)
+    return framed(baseUnique(kind, 0, 'attack'), kind === 'magma_elemental' ? 0 : 3, kind === 'bat' ? 5 : fly ? 2 : 0);
   }
   return framed(baseUnique(kind, 2, 'walk'), 1, 0);
 }
@@ -1379,8 +1384,7 @@ function attackFrame(kind: string, f: number): Canvas {
 function hurtFrame(kind: string, f: number): Canvas {
   const live = baseUnique(kind, 0, 'walk');
   if (f === 0) return tint(framed(live), (r, g, b) => (isOutline(r, g, b) ? [r, g, b, 255] : [255, 246, 228, 255]));
-  const c = framed(live, -3, FLYING.has(kind) ? -2 : 0);
-  return dots(c, [[c.width - PAD.x - 1, Math.round(c.height * 0.4), '#ffffff'], [c.width - PAD.x, Math.round(c.height * 0.4) - 2, '#ffe9a0'], [c.width - PAD.x + 1, Math.round(c.height * 0.4) + 2, '#ffe9a0']]);
+  return framed(live, -3, FLYING.has(kind) ? -2 : 0); // 21/12: sin chispas sueltas
 }
 /** Criatura con dibujo propio. Poses: walk (4), attack (3: preparación, golpe, recuperación), hurt (2: destello y retroceso), dying (4), dead (cadáver). */
 export function drawUniqueBeast(kind: string, frame: number, pose: BeastPose = 'walk', hurt = false): Canvas {

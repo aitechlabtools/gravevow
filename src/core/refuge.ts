@@ -5,6 +5,7 @@
 //  · Cocina: los platos se cocinan con el menú de crafteo común (core/crafting.ts); aquí solo se comen y preparan.
 //  · Preparación: el catre mejorado y los platos recortan el consumo de necesidades en la siguiente incursión.
 // ════════════════════════════════════════════════════════════════════
+import { vendorMet } from './intro';
 import type { ItemStack, Profile } from './types';
 import type { Need } from '../config/needs';
 import { REFUGE_CFG } from '../config/refuge';
@@ -153,6 +154,7 @@ export function missingFor(p: Profile, id: ModuleId): { itemId: string; have: nu
 export function upgradeBlock(p: Profile, id: ModuleId): string | null {
   const cost = nextCost(p, id);
   if (!cost) return 'Está al máximo.';
+  if (p.character && p.quests && !vendorMet(p, MODULES[id].by)) return `Aún no conoces a ${VENDORS[MODULES[id].by].name}.`; // 21/12
   const miss = missingFor(p, id)[0];
   if (miss) return `Te falta ${getItem(miss.itemId).name.toLowerCase()} (${miss.have}/${miss.need}).`;
   if (p.gold < cost.gold) return `Oro insuficiente: necesitas ${cost.gold}.`;

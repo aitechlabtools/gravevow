@@ -133,6 +133,11 @@ export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false, b
   // Comer o beber desde el objeto: en la expedición, solo de la mochila; en el Bastión, también del almacén (los platos, en la Cocina)
   if (eatVerb && !(def.use as { dish?: boolean }).dish && mode === 'dungeon' && inGrid && loc.container === 'backpack') btns.push(b(eatVerb, () => actions.eat(loc), 'btn-gold', 'act-eat'));
   if (eatVerb && mode === 'lobby' && inGrid && (loc.container === 'backpack' || loc.container === 'stash')) btns.push(b(eatVerb, () => { actions.eat(loc); }, 'btn-gold', 'act-eat'));
+  // 21/12: los planos se aprenden a mano (así puedes guardarlos para otro personaje o venderlos)
+  if (def.category === 'blueprint' && mode === 'lobby' && inGrid && (loc.container === 'backpack' || loc.container === 'stash' || loc.container === 'shared')) {
+    const known = (s.profile?.blueprints ?? []).includes(st.itemId);
+    btns.push(b(known ? 'Ya lo conoces' : 'Aprender', () => { actions.learnBlueprint(loc); onClear(); }, known ? '' : 'btn-gold', 'act-learn', known));
+  }
   if (mode === 'lobby' && inGrid && loc.container === 'backpack') btns.push(b('Al almacén', () => { actions.quickMove(loc, 'stash'); onClear(); }, '', 'act-stash'));
   if (mode === 'lobby' && inGrid && (loc.container === 'stash' || loc.container === 'shared')) btns.push(b('A la mochila', () => { actions.quickMove(loc, 'backpack'); onClear(); }, '', 'act-backpack'));
   if (mode === 'lobby' && inGrid && BAG_SIZES[st.itemId] && loc.container !== 'loot' && loc.container !== 'pocket') btns.push(b('Equipar mochila', () => { actions.equipBag(loc); onClear(); }, 'btn-gold', 'act-equip-bag'));

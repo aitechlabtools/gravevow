@@ -72,7 +72,7 @@ describe('Saquito y saco', () => {
     expect(canPocket('gold_sack')).toBe(false);
   });
   it('no se venden monedas ni sacos con oro; un saco vacío sí', () => {
-    const p = createProfile('A', 'warrior', { cloak: 0, skin: 0 });
+    const p = ({ ...createProfile('A', 'warrior', { cloak: 0, skin: 0 }), character: { ...createProfile('A', 'warrior', { cloak: 0, skin: 0 }).character, level: 15 } }) /* 21/12: Grizk, ya presentado */;
     const bp = emptyGrid(24); bp[0] = coins('a', 5); bp[1] = pouch('p', 3); bp[2] = pouch('q', 0);
     const q = { ...p, backpack: bp };
     expect(sell(q, 'backpack', 0).ok).toBe(false);

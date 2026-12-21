@@ -1,11 +1,11 @@
 // Antes de bajar (04/12): en lugar de la ventana del seguro, te para quien tenga algo que decir.
 // Primero Hermana Vesper si vas herid@ (misma cura que en Estado), luego Valerius si llevas piezas sin asegurar.
 // Cada uno con su casilla «No volver a preguntar» (se reactiva en Ajustes).
+import { MiniBust } from './QuestNotes';
 import { useState } from 'react';
 import { actions, useGame } from '../state/store';
 import { unpaidSlots } from '../../core/insurance';
 import { VENDORS, type VendorId } from '../../core/data/vendors';
-import { monsterUrl } from '../../shared/art';
 import { useLayout } from '../../config/ui';
 import { g } from '../../core/gender';
 import { Modal } from './common';
@@ -42,11 +42,11 @@ export function DescendTalk({ steps, onGo, onClose, onPick }: { steps: Step[]; o
     : `Llevas ${take.length} piezas sin asegurar. Por ${cost} monedas te las reforjo si caes.`;
   const ask = step === 'vesper' ? p.healAsk !== false : p.insureAsk !== false;
   const setAsk = (on: boolean) => { sfx('click'); if (step === 'vesper') actions.setHealAsk(on); else actions.setInsureAsk(on); };
-  const k = phone ? 4 : 7;
+  const k = phone ? 8 : 12; // 21/12: el busto llena el alto del bloque
   return (
     <Modal onClose={onClose} fit testId="descend-talk">
       <div className={`dtalk ${phone ? 'dtalk-phone' : ''}`} data-step={step}>
-        <div className="dtalk-bust"><img src={monsterUrl(v.sprite, k)} className="pixelated" alt="" draggable={false} style={{ width: 20 * k, height: 26 * k }} /></div>
+        <div className="dtalk-bust">{/* 21/12: busto (medio pecho), como en el resumen */}<MiniBust sprite={v.sprite} scale={k} /></div>
         <div className="dtalk-main">
           <div className="dtalk-name font-display" style={{ color: v.color }}>{v.name}</div>
           <p className="dtalk-line">«{line}»</p>

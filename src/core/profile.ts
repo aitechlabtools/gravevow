@@ -49,7 +49,8 @@ export function createProfile(name: string, classId: ClassId, appearance: Appear
     gold: STARTING_GOLD,
     backpack,
     // El oro inicial son monedas de verdad en el almacén
-    stash: [coins(STARTING_COINS), ...emptyGrid(STASH_SIZE - 1)],
+    // 21/12: comida y agua para las primeras bajadas (Garth llega hacia el nivel 2)
+    stash: [coins(STARTING_COINS), { uid: makeUid(), itemId: 'ration', qty: 2 }, { uid: makeUid(), itemId: 'water', qty: 2 }, ...emptyGrid(STASH_SIZE - 3)],
     shared: null,
     goldPhysical: true,
     bag: { uid: makeUid(), itemId: STARTING_BAG, qty: 1 },

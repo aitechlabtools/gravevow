@@ -3,9 +3,9 @@
 // summaryPage: avanza hasta la página n.
 async function summaryPage(page, n) {
   await page.waitForSelector('[data-testid=summary]');
-  for (let k = 0; k < 4; k++) {
+  for (let k = 0; k < 5; k++) {
     const cur = Number(await page.getAttribute('[data-testid=summary]', 'data-page'));
-    if (cur >= n) return;
+    if (cur >= n || !(await page.$('[data-testid=summary-next]'))) return; // 21/12: n grande = la última
     await page.click('[data-testid=summary-next]');
     await page.waitForTimeout(80);
   }

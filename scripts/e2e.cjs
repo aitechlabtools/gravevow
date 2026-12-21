@@ -264,7 +264,7 @@ fs.mkdirSync(OUT, { recursive: true });
     await page.evaluate(() => window.__GRAVEVOW__.actions.trapHit(9999));
     await page.waitForSelector('[data-testid=summary]');
     // Se pierde todo lo transportado y el intendente entrega el kit de recluta automáticamente
-    await summaryPage(page, 3);
+    await summaryPage(page, 99); // la última (Estado)
     await page.waitForSelector('[data-testid=recruit-kit]');
     await shot('18-death');
     await leaveSummary(page);

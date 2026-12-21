@@ -3,6 +3,8 @@
 const { leaveSummary, summaryPage } = require('./lib/summary.cjs');
 const { chromium, devices } = require('playwright');
 const [,, url = 'http://localhost:5173/play/', out = 'fuentes', dev] = process.argv;
+// 21/12: en el móvil, la ficha de la tienda se cierra con Escape si no hay botón de cerrar a mano
+const closeCard = async (p) => { const c = await p.$('[data-testid=shop-card-close]'); if (c) await c.tap().catch(() => c.click()); else if (await p.$('[data-testid=item-sheet].open')) await p.click('[data-testid=item-sheet].open [aria-label="Cerrar la ficha"]'); await p.waitForTimeout(350); };
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext(dev ? devices[dev] : { viewport: { width: 1440, height: 900 } });
@@ -18,36 +20,34 @@ const [,, url = 'http://localhost:5173/play/', out = 'fuentes', dev] = process.a
   await p.fill('[data-testid=name-input]', 'Aldric'); await tap('[data-testid=btn-create]'); 
   await G(() => { const g = window.__GRAVEVOW__, pr = g.getState().profile;
     pr.tutorialSeen.dungeon = true; pr.tutorialDone = true;
-    g.setState({ profile: { ...pr, character: { ...pr.character, level: 12 }, gold: 5000, reputation: { ...pr.reputation, brand: 400 } } }); });
-  await tap('[data-testid=tab-merchants]'); // Garth vende harina; Nira, madera
+    g.setState({ profile: { ...pr, character: { ...pr.character, level: 15 } /* 21/12: con todos los mercaderes presentados */, gold: 5000, reputation: { ...pr.reputation, brand: 400 } } }); });
+  await tap('[data-testid=tab-merchants]'); // Garth vende harina; Orik, madera (21/12)
   await p.waitForSelector('[data-testid=vendor-garth]'); await tap('[data-testid=vendor-garth]');
   await p.waitForSelector('[data-testid=shop-row-flour]'); await small('[data-testid=shop-row-flour]', 'Fila de la harina');
-  await tap('[data-testid=shop-row-flour]'); await tap('[data-testid=buy-flour]'); await p.$('[data-testid=shop-card-close]').then((c) => c && c.tap()); await p.waitForTimeout(150);
+  await tap('[data-testid=shop-row-flour]'); if (/iPhone|Pixel|Galaxy/.test(dev || '')) await p.dblclick('[data-testid=shop-row-flour]'); /* 21/12: en el móvil la ficha se abre con doble toque */ await tap('[data-testid=buy-flour]'); await closeCard(p);
   await tap('[data-testid=vendor-back]');
-  await tap('[data-testid=vendor-nira]'); await p.waitForSelector('[data-testid=shop-row-old_wood]');
-  await tap('[data-testid=shop-row-old_wood]'); await tap('[data-testid=buy-old_wood]'); await p.$('[data-testid=shop-card-close]').then((c) => c && c.tap()); await p.waitForTimeout(150);
+  await tap('[data-testid=vendor-orik]'); await p.waitForSelector('[data-testid=shop-row-old_wood]');
+  await tap('[data-testid=shop-row-old_wood]'); if (/iPhone|Pixel|Galaxy/.test(dev || '')) await p.dblclick('[data-testid=shop-row-old_wood]'); await tap('[data-testid=buy-old_wood]'); await closeCard(p);
   const has = await G(() => { const pr = window.__GRAVEVOW__.getState().profile; const all = [...pr.backpack, ...pr.stash]; return ['flour', 'old_wood'].map((id) => all.some((x) => x && x.itemId === id)); });
   if (!has[0] || !has[1]) fail('no se compraron harina y madera: ' + has);
   await tap('[data-testid=vendor-back]');
 
-  // Brand: plano raro con reputación «De confianza»; comprarlo lo aprende
+  // Brand: plano raro con reputación «De confianza»; 21/12: comprarlo NO lo aprende: llega como objeto
   await tap('[data-testid=vendor-brand]'); await p.waitForSelector('[data-testid=shop-row-bp_tempered_sword]');
   await p.$eval('[data-testid=shop-row-bp_tempered_sword]', (e) => e.scrollIntoView({ block: 'center' }));
   await small('[data-testid=shop-row-bp_tempered_sword]', 'Fila del plano');
   await wide('Tienda de Brand');
   await p.screenshot({ path: out + '-brand.png' });
-  await tap('[data-testid=shop-row-bp_tempered_sword]'); await tap('[data-testid=buy-bp_tempered_sword]'); await p.$('[data-testid=shop-card-close]').then((c) => c && c.tap()); await p.waitForTimeout(150);
+  await tap('[data-testid=shop-row-bp_tempered_sword]'); if (/iPhone|Pixel|Galaxy/.test(dev || '')) await p.dblclick('[data-testid=shop-row-bp_tempered_sword]'); await tap('[data-testid=buy-bp_tempered_sword]'); await closeCard(p);
   const st = await G(() => { const pr = window.__GRAVEVOW__.getState().profile; return { known: (pr.blueprints || []).includes('bp_tempered_sword'), left: [...pr.backpack, ...pr.stash].some((x) => x && x.itemId === 'bp_tempered_sword') }; });
-  if (!st.known || st.left) fail('el plano comprado no se aprendió: ' + JSON.stringify(st));
+  if (st.known || !st.left) fail('el plano comprado debía llegar como objeto, sin aprender: ' + JSON.stringify(st));
   await tap('[data-testid=vendor-back]');
+  // 21/12: se aprende a mano desde su casilla («Aprender»)
+  const learned = await G(() => { const g = window.__GRAVEVOW__, pr = g.getState().profile;
+    for (const c of ['backpack', 'stash']) { const i = pr[c].findIndex((x) => x && x.itemId === 'bp_tempered_sword'); if (i >= 0) { g.actions.learnBlueprint({ kind: 'grid', container: c, index: i }); break; } }
+    const q = g.getState().profile; return { known: (q.blueprints || []).includes('bp_tempered_sword'), left: [...q.backpack, ...q.stash].some((x) => x && x.itemId === 'bp_tempered_sword') }; });
+  if (!learned.known || learned.left) fail('«Aprender» no aprendió el plano: ' + JSON.stringify(learned));
 
-  // Resumen: un plano traído de abajo se aprende al volver
-  await G(() => { const g = window.__GRAVEVOW__, s = g.getState(); g.setState({ summary: { reason: 'extracted', durationMs: 60000, goldGained: 0, goldLost: 0, xpGained: 0, levelsGained: 0, kills: {}, kept: [], lost: [], found: [], extractedValue: 0, blueprintsLearned: ['bp_knight_helm'] }, screen: 'summary' }); });
-  await summaryPage(p, 2);
-  await p.waitForSelector('[data-testid=blueprints-note]');
-  if (!/Yelmo del caballero/.test(await p.textContent('[data-testid=blueprints-note]'))) fail('el resumen no nombra el plano');
-  await wide('Resumen');
-  await p.screenshot({ path: out + '-resumen.png' });
   console.log(dev || 'escritorio', 'errores', errs.length ? errs : 'ninguno');
   if (errs.length) process.exitCode = 1;
   await b.close();

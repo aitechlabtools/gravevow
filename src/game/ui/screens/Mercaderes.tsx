@@ -4,6 +4,7 @@
 // tiene: Tienda, Vender, Misiones, sus servicios y SU estación, que es una por mercader) y «◂ Bastión»; a la derecha, tu
 // mochila, tus materiales o la zona de venta. La estación se reconstruye, se usa y se mejora dentro de su pestaña.
 // En el móvil, el retrato y el nombre van en la misma línea que las pestañas y la tercera zona en un cajón.
+import { vendorMet } from '../../../core/intro';
 import { InsureTab, Seal } from '../InsurePanels';
 import { pendingFor } from '../../../core/insurance';
 import { REFORGER } from '../../../config/insurance';
@@ -158,6 +159,15 @@ function VendorTile({ id, onTalk }: { id: VendorId; onTalk: (v: VendorId) => voi
   const lvl = st ? refugeOf(profile)[st] : 0;
   const pend = pendingOf(profile, id);
   const status = st ? `${MODULES[st].name} · ${lvl < 1 ? 'En ruinas' : `Nv ${lvl}/3`}` : '';
+  // 21/12 (progresión): aún no te lo han presentado: silueta y quién te lo presentará
+  if (!vendorMet(profile, id)) {
+    return (
+      <div className="panel vtile vtile-unknown text-left" data-testid={`vendor-${id}`} data-unknown aria-label="Mercader sin conocer">
+        <span className="vtile-name font-display text-stone-500" data-testid={`vendor-card-${id}`}>¿?</span>
+        <span className="vtile-port vtile-shadow"><Bust sprite={v.sprite} /></span>
+      </div>
+    );
+  }
   return (
     <button type="button" className="panel vtile text-left" onClick={() => onTalk(id)} data-testid={`vendor-${id}`}>
       <span className="vtile-name font-display relative" data-testid={`vendor-card-${id}`}>{v.name}<TutDot testId={`vendor-card-${id}`} inset /></span>

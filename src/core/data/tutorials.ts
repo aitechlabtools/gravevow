@@ -98,6 +98,14 @@ export const MINI_TUTORIALS: MiniTutorial[] = [
     ],
   },
   {
+    // 21/12 (progresión): la primera vez que un mercader te presenta a otro
+    id: 'vendor.intro', topic: 'mercaderes', trigger: 'vendor:intro',
+    steps: [
+      { text: 'Te han presentado a un **mercader nuevo**. Ya está en el **Bastión**: con su tienda, sus encargos y su historia.' },
+      { text: 'Su primer capítulo es **reconstruir su estación**. Los que aún salen en sombra te los presentará otro mercader cuando avances en su historia.' },
+    ],
+  },
+  {
     id: 'quest.item', topic: 'objetos', trigger: 'quest:item',
     steps: [
       { text: 'Un **objeto de misión**. No se vende: llévalo a quien te lo pidió y cóbralo en **Misiones**.' },
@@ -151,10 +159,10 @@ export const MINI_TUTORIALS: MiniTutorial[] = [
     ],
   },
   {
-    id: 'tab.refugio', topic: 'bastion', trigger: 'bastion:station', narrator: 'orik',
+    id: 'tab.refugio', topic: 'bastion', trigger: 'bastion:station', narrator: 'nira', // 21/12: Orik aún no está al empezar
     steps: [
       { text: 'El Bastión de Ceniza está en ruinas, y es tuyo. Cada mercader cuida una **estación**: se reconstruye con tu oro y tus materiales, en su última pestaña.', target: 'vendor-view-station' },
-      { text: 'Aquí ves qué pide, dónde conseguir lo que falta y, ya en pie, qué fabrica. Para **dormir**, el Catre de Grizk.', target: 'station-panel' },
+      { text: 'Aquí ves qué pide, dónde conseguir lo que falta y, ya en pie, qué fabrica. Reconstruirla es el **primer capítulo** de la historia de cada mercader.', target: 'station-panel' },
     ],
   },
   {

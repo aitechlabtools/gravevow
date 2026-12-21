@@ -22,7 +22,6 @@ import { getSubzone, isSubzoneId, subzonesOf } from '../../core/data/subzones';
 import { getItem } from '../../core/data/items';
 import { rollLoot, adaptDrops, CHEST_TABLES, subzoneChestTable } from '../../core/loot';
 import { chestCraftDrops, subzoneTier } from '../../core/craftDrops';
-import { learnBlueprints } from '../../core/crafting';
 import { makeRng, makeUid, randomSeed } from '../../core/rng';
 import { noRival, initialRival, talk, greetLine, proposeAlliance, rejectRival, leaveAlliance, shareLoot, evaluateBetrayal, playerBetrays, playerAttacksNeutral, rollEncounter, goldShare, sharePct, demandLine, refusedLine, refuseShare, kaelTrustAfter, witnessBetrayal, partWays } from '../../core/social';
 import type { RiskLevel } from '../../config/wanderers';
@@ -316,10 +315,7 @@ export const expeditionActions = {
       profile = grantRecruitKit(profile);
       summary = { ...summary, recruitKit: true };
     }
-    // Planos (bloque 2, fase 4): los que traes se aprenden al volver y ya no se pierden
-    const bp = learnBlueprints(profile);
-    profile = bp.profile;
-    if (bp.learned.length) summary = { ...summary, blueprintsLearned: bp.learned };
+    // 21/12: los planos ya no se aprenden solos: llegan como objetos y se aprenden desde su ficha («Aprender»)
     set({ profile, summary, expedition: null, screen: 'summary', combat: null, modal: null, merc: null });
     sfx(reason === 'extracted' ? 'victory' : 'defeat');
     await saveNow();

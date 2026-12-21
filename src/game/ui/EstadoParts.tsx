@@ -173,7 +173,8 @@ export function BodyMap({ body, shown, onPick, sel = null }: { body: Body; shown
         })}
         {/* 20/12: encima, la silueta exacta de cada parte: tocar dentro de una parte la elige a ella aunque el margen
             ampliado de la vecina (12 px) la tape */}
-        {REGIONS.map((r) => <polygon key={`hit-${r}`} points={SIL[r]} fill="transparent" pointerEvents="all" onClick={() => onPick(r)} style={{ cursor: 'pointer' }} aria-hidden />)}
+        {/* 21/12: también es destino al soltar un objeto (arrastrar la venda o la férula a la parte) */}
+        {REGIONS.map((r) => <polygon key={`hit-${r}`} points={SIL[r]} fill="transparent" pointerEvents="all" onClick={() => onPick(r)} style={{ cursor: 'pointer' }} aria-hidden data-drop={JSON.stringify({ type: 'body', region: r })} />)}
         {/* 11/12: el muñeco está de frente: la derecha del personaje queda a la izquierda de la pantalla */}
         <text x={281} y={313} fontSize={11} textAnchor="middle" fill="#8c8693" pointerEvents="none" aria-hidden>D</text>
         <text x={319} y={313} fontSize={11} textAnchor="middle" fill="#8c8693" pointerEvents="none" aria-hidden>I</text>

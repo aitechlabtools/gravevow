@@ -9,7 +9,7 @@ export interface QuestDef {
   vendor: VendorId;
   /** kill: derrotar criaturas · kill_boss: un jefe · extract: extraer con vida · extract_value: extraer botín por valor ·
    *  extract_zone: extraer desde una zona · deliver: entregar objetos (se gastan al cobrar) · open_chest: abrir cofres de un tipo */
-  type: 'kill' | 'extract' | 'extract_value' | 'kill_boss' | 'extract_zone' | 'deliver' | 'open_chest' | 'mine' | 'gather' | 'skin' | 'craft' | 'explore' | 'challenge' | 'recover';
+  type: 'kill' | 'extract' | 'extract_value' | 'kill_boss' | 'extract_zone' | 'deliver' | 'open_chest' | 'mine' | 'gather' | 'skin' | 'craft' | 'explore' | 'challenge' | 'recover' | 'build';
   target?: string;
   count: number;
   reward: { gold: number; xp: number; rep: number };

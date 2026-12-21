@@ -1,3 +1,4 @@
+import { vendorMet } from './intro';
 import type { Grid, Profile, QuestProgress } from './types';
 import { MAX_ACTIVE_QUESTS, OLD_QUEST_GAP, QUESTS, type QuestDef } from './data/quests';
 import type { VendorId } from './data/vendors';
@@ -90,13 +91,15 @@ export function offerId(profile: Profile, vendor: VendorId, slot: number): strin
 const slotOf = (id: string) => Number(id.split(':')[4]);
 
 /** Progreso actual. Las entregas se miden con lo que tienes en la mochila y el almacén. */
-export function questProgress(p: QuestProgress, inv?: { backpack: Grid; stash: Grid }): number {
+export function questProgress(p: QuestProgress, inv?: { backpack: Grid; stash: Grid; refuge?: Profile['refuge'] }): number {
   const q = questDef(p.id);
+  // 21/12: reconstruir una estación se mide con el Bastión (cuenta aunque la reconstruyeras antes de aceptarla)
+  if (q.type === 'build') return inv?.refuge && ((inv.refuge as unknown as Record<string, number>)[q.target!] ?? 0) >= 1 ? 1 : 0;
   if (q.type === 'deliver' || q.type === 'recover') return inv ? Math.min(q.count, countItem(inv.backpack, q.target!) + countItem(inv.stash, q.target!)) : 0;
   return p.progress;
 }
 
-export function isComplete(p: QuestProgress, inv?: { backpack: Grid; stash: Grid }): boolean {
+export function isComplete(p: QuestProgress, inv?: { backpack: Grid; stash: Grid; refuge?: Profile['refuge'] }): boolean {
   return questProgress(p, inv) >= questDef(p.id).count;
 }
 
@@ -157,6 +160,7 @@ export function activeQuests(profile: Profile, vendor?: VendorId | 'ulric'): Que
 
 /** El capítulo de la historia de un mercader que toca (el primero sin hacer), si ya tienes nivel y no lo llevas aceptado. */
 export function storyStep(profile: Profile, vendor: VendorId): QuestProgress | null {
+  if (!vendorMet(profile, vendor)) return null; // 21/12: aún no te lo han presentado
   const d = STORY[vendor].find((x) => !isDone(profile, x.id));
   if (!d) return null;
   const p = entry(profile, d.id);
@@ -176,6 +180,7 @@ export const ulricMet = (profile: Profile) => isDone(profile, 'm_10');
 /** Tablón de un mercader: su paso de historia y los encargos generados (sin los que ya llevas). */
 export function boardQuests(profile: Profile, vendor: VendorId): QuestProgress[] {
   const out: QuestProgress[] = [];
+  if (!vendorMet(profile, vendor)) return out;
   const st = storyStep(profile, vendor); if (st) out.push(st);
   for (let i = 0; i < boardSize(profile, vendor); i++) {
     const id = offerId(profile, vendor, i);
