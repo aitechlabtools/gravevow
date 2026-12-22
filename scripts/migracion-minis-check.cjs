@@ -47,6 +47,7 @@ fs.mkdirSync(out, { recursive: true });
   await tap('[data-testid=btn-play]');
   await p.waitForSelector('[data-testid=tab-play]', { timeout: 8000 });
   await p.waitForTimeout(600);
+  if ((await p.$$('.ui-pills [role=tab]')).length !== 9) fail('una partida de antes no conserva las nueve pestañas');
   const seen = await G(() => window.__GRAVEVOW__.getState().tutorials.seen);
   for (const id of ['bienvenida', 'tab.misiones', 'vendor.nira', 'station.kitchen', 'exp.clock']) if (!seen.includes(id)) fail(`no se dio por visto ${id}`);
   for (const id of ['vendor.garth', 'station.forge']) if (seen.includes(id)) fail(`se dio por visto ${id} sin haberlo usado`);
@@ -56,7 +57,7 @@ fs.mkdirSync(out, { recursive: true });
 
   await tap('[data-testid=tab-merchants]');
   if (await has('[data-testid=tut-dot-bastion-merchants]')) fail('«!» en Mercaderes');
-  await tap('[data-testid=btn-merchants]'); await p.waitForTimeout(300);
+  await p.waitForTimeout(300);
   if (await has('[data-testid=tut-dot-vendor-card-nira]')) fail('«!» en Nira, con la que ya ha comerciado');
   if (!(await has('[data-testid=tut-dot-vendor-card-garth]'))) fail('falta el «!» en Garth, al que nunca ha visitado');
   await shot('2-mercaderes');

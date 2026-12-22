@@ -1,3 +1,4 @@
+import { onSale } from './tienda.ayuda';
 import { describe, expect, it } from 'vitest';
 import { skillCost, IMPETUS_ON_HIT } from '../src/config/progression';
 import { getSkill } from '../src/core/data/skills';
@@ -102,7 +103,7 @@ describe('Inventario', () => {
 describe('Economía', () => {
   it('comprar una poción descuenta oro y la añade', () => {
     const p = warriorProfile();
-    const r = buy(p, 'health_potion', 'vesper');
+    const r = buy(onSale(p, 'health_potion', 'vesper'), 'health_potion', 'vesper');
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.profile.gold).toBe(p.gold - Math.round(ITEMS.health_potion.value / 10)); // economía ÷10

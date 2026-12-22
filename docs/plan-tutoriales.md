@@ -241,7 +241,7 @@ Formato de cada uno:
 
 **`tab.misiones`** (actualizado 20/12)
 - Disparador: primera vez en Misiones.
-- Pasos: 1) mercaderes a la izquierda (resalta `quests-vendors`); 2) 5 encargos, la historia no ocupa hueco, renovación cada 3 bajadas (resalta `quests-active`); 3) reputación y la corona de la historia principal.
+- Pasos: 1) mercaderes a la izquierda (resalta `quests-vendors`); 2) 5 misiones, historia incluida (22/12), renovación cada 3 bajadas (resalta `quests-active`); 3) reputación y la corona de la historia principal.
 
 **`quest.main`** (20/12)
 - Disparador: `quest:main`, la primera vez que ves un capítulo de la historia principal disponible (resalta `main-chapter`).

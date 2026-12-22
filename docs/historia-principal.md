@@ -8,7 +8,7 @@
 - El culpable es **Belzar, Señor de las Cadenas** (el jefe final del Infierno, ya existe). Prendió el fuego para quedarse el alma de Ulric y lo mantiene encendido. Derrotarlo apaga el fuego.
 
 ## Cómo funciona
-- La historia te la van dando **los mercaderes**, uno tras otro. Cada capítulo es un encargo especial con un sello de corona en Misiones. No ocupa hueco.
+- La historia te la van dando **los mercaderes**, uno tras otro. Cada capítulo es un encargo especial con un sello de corona en Misiones. Desde el 22/12 ocupa uno de los 5 huecos.
 - Cada capítulo te manda a una subzona y te deja **una pista** (una nota, un objeto, lo que cuenta el mercader). Al cobrarlo, el mercader te dice a quién ir después.
 - **Reconstruir el Bastión no depende de la historia**: sigue libre, como ahora.
 - Al llegar al Trono encuentras a Ulric. Desde ahí aparece como un mercader más en Misiones y te da las misiones finales.

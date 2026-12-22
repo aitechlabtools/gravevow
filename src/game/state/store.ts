@@ -188,7 +188,7 @@ export const actions = {
     const base = ss.save ?? emptySave();
     const p0 = createProfile(name, classId, appearance);
     // Los atuendos comprados y los ajustes son de la cuenta: el personaje nuevo también los tiene
-    const p1 = { ...p0, skins: { owned: [...base.account.skinsOwned], equipped: null }, settings: { ...base.account.settings }, shared: base.account.shared.owned ? [...base.account.shared.grid] : null };
+    const p1 = { ...p0, skins: { owned: [...base.account.skinsOwned], equipped: null }, settings: { ...base.account.settings }, shared: base.account.shared.owned ? [...base.account.shared.grid] : null, acct: { vendors: [...base.account.vendors] } };
     // Saltar el tutorial de expedición: la bienvenida del intendente en el Bastión sí sale (tiene su propio «Saltar»)
     const p = skipTutorial ? { ...p1, tutorialDone: true, tutorialSeen: { lobby: false, dungeon: true } } : p1;
     const r = addCharacter(base, p, slot ?? state.createSlot ?? undefined);

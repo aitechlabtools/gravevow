@@ -4,10 +4,9 @@ import { DISCORD_URL, DiscordIcon, EXTERNAL } from '../shared/community';
 import { monsterUrl } from '../shared/art';
 
 export const DISCORD_COPY = {
-  kicker: 'La hermandad',
   title: 'Nadie baja solo a VarkHollow',
-  text: 'Únete a los saqueadores en Discord: novedades de la alpha antes que nadie, avisos de fallos y opiniones que cambian el juego.',
-  cta: 'Únete a la hermandad en Discord',
+  text: 'Novedades, fallos e ideas. Lo que digas cambia el juego.',
+  cta: 'Entrar en Discord',
 };
 
 export function DiscordBanner() {
@@ -19,8 +18,7 @@ export function DiscordBanner() {
           <img src={monsterUrl('wand_malek', 6)} alt="" className="pixelated discord-art discord-art-r" width={120} />
           <div className="discord-body">
             <span className="discord-badge"><DiscordIcon size={34} /></span>
-            <p className="font-display text-gold tracking-[0.3em] text-sm uppercase mt-4">{DISCORD_COPY.kicker}</p>
-            <h2 id="discord-title" className="font-display text-3xl md:text-5xl text-parchment mt-2 leading-tight">{DISCORD_COPY.title}</h2>
+            <h2 id="discord-title" className="font-display text-2xl md:text-4xl text-parchment mt-5 leading-tight">{DISCORD_COPY.title}</h2>
             <p className="font-body text-xl text-stone-300 mt-4 max-w-2xl mx-auto leading-snug">{DISCORD_COPY.text}</p>
             <a href={DISCORD_URL} {...EXTERNAL} className="btn-discord discord-cta" data-testid="discord-banner-cta"
               aria-label={`${DISCORD_COPY.cta} (se abre en una pestaña nueva)`}>

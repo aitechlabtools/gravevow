@@ -20,6 +20,10 @@ require('fs').mkdirSync(OUT, { recursive: true });
   const ok = (cond, msg) => { if (!cond) throw new Error(msg); console.log('✓ ' + msg); };
   const G = (fn, arg) => p.evaluate(fn, arg);
 
+  // En móvil las dos vistas van en un selector; en el resto se ven juntas
+  const mine = async () => { if (await p.$('[data-testid=quests-mine]')) await tap('[data-testid=quests-mine]'); };
+  const openMine = async (id) => { await mine(); const s = `[data-testid=quests-active] [data-testid="quest-${id}"]`; await tap((await p.$(`${s} .vj-cmain`)) ? `${s} .vj-cmain` : s); };
+
   await p.goto(BASE + '?debug');
   await tap('[data-testid=btn-play]');
   await p.fill('[data-testid=name-input]', 'Aldric');
@@ -27,16 +31,16 @@ require('fs').mkdirSync(OUT, { recursive: true });
   // 20/12: «Polvo eres» (esqueletos, Bastión en ruinas) se abre a nivel 10 y tras las hierbas de Vesper
   await G(() => { const d = window.__GRAVEVOW__; const pr = d.getState().profile; d.setState({ profile: { ...pr, character: { ...pr.character, level: 10 }, quests: [...pr.quests, { id: 's_vesper_2', progress: 0, claimed: true, accepted: false }, { id: 's_vesper_0', progress: 1, claimed: true, accepted: true }, { id: 's_nira_1', progress: 1, claimed: true, accepted: true }, { id: 's_orik_0', progress: 1, claimed: true, accepted: true }] /* 21/12: enfermería reconstruida; Nira presentó a Orik y Orik a Garth */ } }); });
   await tap('[data-testid=tab-quests]');
-  await p.waitForSelector('[data-testid=quests-active]');
+  await p.waitForSelector('[data-testid=quests-vendor-panel]');
   ok(!(await p.$('[data-testid=claim-s_vesper_1]')), 'al empezar no llevas misiones aceptadas');
   await shot('01-tablon');
 
-  // 20/12: Hermana Vesper da su paso de historia (no ocupa hueco) y se aceptan 5 encargos generados
+  // 20/12: Hermana Vesper da su paso de historia (ocupa hueco desde el 22/12) y se aceptan 4 secundarias
   await tap('[data-testid=quests-vendor-vesper]'); await tap('[data-testid=accept-s_vesper_1]');
   const offers = [];
-  for (const v of ['nira', 'garth', 'garth', 'orik', 'vesper'] /* 21/12: a nivel 10 aún no conoces a Eldrin */) { await tap(`[data-testid=quests-vendor-${v}]`); const id = await p.getAttribute('[data-testid=quests-vendor-panel] [data-mode=board][data-testid^="quest-g:"]', 'data-testid'); offers.push(id.slice(6)); await tap(`[data-testid="accept-${id.slice(6)}"]`); }
+  for (const v of ['nira', 'garth', 'garth', 'orik'] /* 21/12: a nivel 10 aún no conoces a Eldrin */) { await tap(`[data-testid=quests-vendor-${v}]`); const id = await p.getAttribute('[data-testid=quests-vendor-panel] [data-mode=board][data-testid^="quest-g:"]', 'data-testid'); offers.push(id.slice(6)); await tap(`[data-testid="accept-${id.slice(6)}"]`); }
   const gen = await G(() => window.__GRAVEVOW__.getState().profile.quests.filter((x) => x.accepted && x.id.startsWith('g:')).map((x) => x.id));
-  ok(gen.length === 5, 'cinco encargos generados aceptados');
+  ok(gen.length === 4, 'cuatro secundarias aceptadas, más un capítulo');
   const RATS = gen[2];
   await G((r) => { window.__RATS = r; }, RATS);
   const READY = await G(() => window.__GRAVEVOW__.getState().profile.quests.find((x) => x.accepted && /^g:(nira|garth)_/.test(x.id) && !/:nira_coins:/.test(x.id) && x.id !== window.__RATS).id);
@@ -48,14 +52,15 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await tap('[data-testid=quests-vendor-vesper]');
   ok(!(await p.$('[data-testid=accept-q_lord]')), '«El trono vacío» no sale antes del nivel 20');
   ok(!(await p.$('[data-testid=pin-s_vesper_1]')), 'Fijar no se ve sin abrir la nota');
-  ok(!(await p.$('[data-testid=quest-empty]')), 'con 5/5 no hay huecos libres');
-  await tap('[data-testid=quests-active] [data-testid=quest-s_vesper_1]');
+  await tap('[data-testid=quests-vendor-panel] [data-mode=board] .vj-ctop'); ok(!(await p.$('[data-testid=quest-detail]')), 'una misión sin aceptar no se abre: ya lo enseña todo');
+  await mine(); ok(!(await p.$('[data-testid=quest-empty]')), 'con 5/5 no hay huecos libres');
+  await openMine('s_vesper_1');
   await p.waitForSelector('[data-testid=quest-detail]'); await p.waitForTimeout(450);
   await shot('03-detalle');
   await tap('[data-testid=pin-s_vesper_1]');
   ok(/★/.test(await p.textContent('[data-testid=quests-active] [data-testid=quest-s_vesper_1]')), 'la misión fijada lleva la estrella');
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-  await tap(`[data-testid=quests-active] [data-testid="quest-${RATS}"]`);
+  await openMine(RATS);
   await tap(`[data-testid="abandon-${RATS}"]`);
   await tap(`[data-testid="abandon-yes-${RATS}"]`);
   ok(!(await p.$(`[data-testid=quests-active] [data-testid="quest-${RATS}"]`)), 'dejar una la quita de Mis misiones');
@@ -64,14 +69,15 @@ require('fs').mkdirSync(OUT, { recursive: true });
   // Lista para cobrar: Cobrar sale en la nota, sin abrirla
   await G((id) => { const s = window.__GRAVEVOW__.getState(); const q = s.profile.quests.find((x) => x.id === id); q.progress = 999; window.__GRAVEVOW__.actions.setHud({}); }, READY);
   await tap('[data-testid=tab-play]'); await tap('[data-testid=tab-quests]');
+  await tap(`[data-testid=quests-vendor-${READY.split(':')[1].split('_')[0]}]`);
   await p.waitForSelector(`[data-testid="claim-${READY}"]`);
   await p.waitForTimeout(400); await shot('03c-lista');
-  ok(!!(await p.$(`[data-testid="quest-ready-${READY}"]`)), 'la cumplida sale como Completada y tiene Cobrar');
+  ok(!!(await p.$(`.vj-card.done[data-testid="quest-${READY}"]`)), 'la cumplida sale en verde y tiene Cobrar');
   await tap('[data-testid=quests-help]');
   ok(/Si dejas una misión/.test(await p.textContent('[data-testid=quests-help-modal]')), 'el «?» explica cómo funcionan');
   await tap('[data-testid=quests-help-ok]');
   // El tablón sigue a la vista con todos los mercaderes que dan encargos
-  ok(!!(await p.$('[data-testid=quests-vendor-panel]')) && !!(await p.$('[data-testid=quests-active]')), 'los encargos y tus misiones se ven juntos');
+  ok(!!(await p.$('[data-testid=quests-vendor-panel]')) && (!!(await p.$('[data-testid=quests-active]')) || !!(await p.$('[data-testid=quests-mine]'))), 'las misiones del mercader y las tuyas, a la vista o a un toque');
   if (!DEV) ok(!(await p.$eval('[data-testid=screen-quests]', (e) => e.scrollHeight > e.clientHeight + 2)), 'en escritorio la pantalla no necesita desplazarse');
   await tap('[data-testid=tab-merchants]'); await p.waitForSelector('[data-testid=screen-merchants]');
   // El mercader ya no tiene pestaña Misiones: su aviso de encargos lleva a Misiones con él elegido

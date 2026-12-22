@@ -88,7 +88,7 @@ export const MINI_TUTORIALS: MiniTutorial[] = [
     id: 'tab.misiones', topic: 'mercaderes', trigger: 'tab:quests', badge: 'tab-quests',
     steps: [
       { text: 'A la izquierda, los **mercaderes**. Elige uno para ver su **historia** y sus **encargos**.', touch: 'A la izquierda, los **mercaderes**. Toca uno para ver su **historia** y sus **encargos**.', target: 'quests-vendors' },
-      { text: 'Llevas hasta **5 encargos** a la vez; los capítulos de historia no ocupan hueco. Los tablones se renuevan cada **3 bajadas**.', target: 'quests-active' },
+      { text: 'Llevas hasta **5 misiones** a la vez, contando la **historia** (libro dorado) y las **secundarias** (pergamino). Los tablones se renuevan cada **3 bajadas**.', target: 'quests-active' },
       { text: 'Cada encargo cumplido sube tu **reputación** con quien te lo dio. La **corona** marca el siguiente capítulo de la historia principal.' },
     ],
   },
@@ -96,7 +96,7 @@ export const MINI_TUTORIALS: MiniTutorial[] = [
     id: 'quest.main', topic: 'mercaderes', trigger: 'quest:main',
     steps: [
       { text: 'Un capítulo de la **historia principal**. Alguien en el Bastión sabe qué pasó con el fuego; cada capítulo te lleva más abajo.', target: 'main-chapter' },
-      { text: 'Los capítulos no ocupan hueco de encargos. Al cobrar uno, te dirán a quién ir después.' },
+      { text: 'Ocupa uno de tus 5 huecos. Al cobrarlo, te dirán a quién ir después.' },
     ],
   },
   {
@@ -276,7 +276,7 @@ function VENDOR_MINIS(): MiniTutorial[] {
   const v = (id: VendorId, steps: TutStep[]): MiniTutorial => ({ id: `vendor.${id}`, topic: 'mercaderes', trigger: `vendor:${id}`, narrator: id, badge: `vendor-card-${id}`, steps });
   return [
     v('nira', [
-      { text: 'Cuero, comida, saquitos para tu oro. Lo que necesites para no morir de tont{o|a}.', target: 'vendor-view-shop' },
+      { text: 'Cuero, telas y mochilas. Aquí las tiendas cambian cada **3 bajadas** y hay **pocas unidades**. Lo que falte, **fabrícalo**.', target: 'vendor-view-shop' },
       { text: 'Te compro cuero, tela y armadura ligera. Y lo de quien aún no tenga su taller en pie. En **Vender**, «Marcar todo» te lo marca de una vez.', target: 'vendor-view-sell' },
       { text: 'Te iré pidiendo cosas: mis **encargos** están en **Misiones**. Cúmplelos y subirá tu **reputación** conmigo.', target: 'tab-quests' },
       { text: 'Y en mi **Curtiduría** te enseño a trabajar el cuero y la tela.', target: 'vendor-view-station' },

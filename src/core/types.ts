@@ -265,6 +265,8 @@ export interface Profile {
   /** 20/12: encargos del tablón que ya has visto (para marcar «nuevo» en Misiones). */
   questSeen?: string[];
   questRolls?: Record<string, number>;
+  /** 22/12: tanda de las tiendas (core/shopRotation.ts): lo que cada mercader podía venderte al empezarla y lo ya comprado (`mercader:objeto`). */
+  shop?: { epoch: number; open: Record<string, string[]>; sold: Record<string, number> };
   stats: ProfileStats;
   /** Reputación con cada vendedor (orvel, vesper, garra, brand). */
   reputation: Record<string, number>;
@@ -276,6 +278,8 @@ export interface Profile {
   bossesDefeated: string[];
   /** Atuendos (skins): los comprados y el que llevas puesto. Fuera del inventario: morir no los toca. */
   skins: { owned: string[]; equipped: string | null };
+  /** 22/12: de la cuenta (save.ts): mercaderes ya presentados con algún personaje. */
+  acct?: { vendors: string[] };
   /** Contrato de mercenario en vigor (máximo uno). */
   contract: Contract | null;
   /** Mercenarios rescatados de la mazmorra: ya se pueden contratar con Grizk. */

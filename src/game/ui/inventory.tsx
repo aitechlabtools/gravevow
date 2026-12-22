@@ -42,7 +42,7 @@ export const SellFilter = createContext<((s: ItemStack) => boolean) | null>(null
 
 export function ItemIcon({ itemId, size = 36 }: { itemId: string; size?: number }) {
   const def = getItem(itemId);
-  return <img src={iconUrl(def.icon, 3)} width={size} height={size} alt={def.name} className="pixelated" draggable={false} />;
+  return <img src={iconUrl(def.icon, size % 12 === 0 ? size / 12 : 3)} width={size} height={size} alt={def.name} className="pixelated" draggable={false} />;
 }
 
 export function statLine(k: keyof Stats, v: number) {

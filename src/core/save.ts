@@ -2,6 +2,7 @@
 // El juego sigue trabajando con un `Profile` (el personaje activo con los datos de la cuenta encima):
 // `composeProfile` lo monta y `applyProfile` lo vuelve a repartir antes de guardar.
 // Preparado para un futuro guardado en la nube: la cuenta tiene un identificador propio y fechas de cambio.
+import { metVendors } from './intro';
 import { emptyTutorials, sanitizeTutorials, type TutorialsSave } from './tutorials';
 import { seenFromHistory } from './tutorialsMigration';
 import type { Grid, Profile, Settings } from './types';
@@ -42,12 +43,14 @@ export interface AccountData {
   migratedFrom?: number;
   /** Mini tutoriales vistos y si están desactivados (son de la cuenta, no de cada personaje). */
   tutorials: TutorialsSave;
+  /** 22/12: mercaderes ya presentados (con cualquier personaje). */
+  vendors: string[];
   /** Avisos pendientes de enseñar una vez (p. ej., el oro devuelto por las ampliaciones del almacén antiguo). */
   notes: string[];
 }
 
 /** Un personaje: todo lo del `Profile` que no es de la cuenta, con su almacén por páginas. */
-export type CharacterSave = Omit<Profile, 'skins' | 'settings' | 'tutorialDone' | 'stash' | 'shared'> & {
+export type CharacterSave = Omit<Profile, 'acct' | 'skins' | 'settings' | 'tutorialDone' | 'stash' | 'shared'> & {
   id: string;
   /** Hueco que ocupa en la pantalla de selección (0–3). */
   slot: number;
@@ -75,6 +78,7 @@ export function emptySave(now = Date.now()): SaveData {
       id: makeUid('acc'), createdAt: now, updatedAt: now, skinsOwned: [], tutorialDone: false,
       settings: { ...DEFAULT_SETTINGS }, shared: { owned: false, grid: [] }, lastCharacterId: null,
       backup: { lastAt: null, expeditionsSince: 0, remindedAt: null }, notes: [], tutorials: emptyTutorials(),
+      vendors: [],
     },
     characters: [],
   };
@@ -82,7 +86,7 @@ export function emptySave(now = Date.now()): SaveData {
 
 /** Separa un perfil en su parte de personaje (lo de la cuenta se ignora aquí). */
 function toCharacter(p: Profile, id: string, slot: number, prev?: CharacterSave): CharacterSave {
-  const { skins, settings: _settings, tutorialDone: _t, stash, shared: _shared, ...rest } = p;
+  const { skins, settings: _settings, tutorialDone: _t, stash, shared: _shared, acct: _acct, ...rest } = p;
   void prev;
   // El almacén antiguo (40–72 casillas) se guarda tal cual: sanitizeSave lo pasa a páginas y devuelve lo pagado
   const pages = stash.length % STASH_PAGE_SIZE === 0 ? splitPages(stash) : [stash];
@@ -102,6 +106,7 @@ export function composeProfile(save: SaveData, charId: string): Profile | null {
     skins: { owned: [...owned], equipped: skinEquipped && owned.includes(skinEquipped) ? skinEquipped : null },
     settings: { ...save.account.settings },
     tutorialDone: save.account.tutorialDone,
+    acct: { vendors: [...save.account.vendors] },
   } as Profile;
 }
 
@@ -120,6 +125,7 @@ export function applyProfile(save: SaveData, p: Profile, charId: string, now = D
       ...save.account, updatedAt: now, skinsOwned, settings: { ...p.settings },
       shared: p.shared ? { owned: true, grid: [...p.shared] } : save.account.shared,
       tutorialDone: save.account.tutorialDone || p.tutorialDone, lastCharacterId: charId,
+      vendors: [...new Set([...save.account.vendors, ...metVendors(p)])],
     },
   };
 }
@@ -223,6 +229,7 @@ export function sanitizeSave(raw: unknown, now = Date.now()): SaveData | null {
     },
     notes: Array.isArray(a.notes) ? a.notes.filter((x) => typeof x === 'string') : [],
     tutorials: sanitizeTutorials(a.tutorials),
+    vendors: strings(a.vendors),
     ...(a.migratedFrom ? { migratedFrom: a.migratedFrom } : {}),
   };
   if (account.shared.owned) account.shared.grid = padTo(account.shared.grid, STASH_PAGE_SIZE);
@@ -275,6 +282,8 @@ export function sanitizeSave(raw: unknown, now = Date.now()): SaveData | null {
   }
   save.characters = sortBySlot(save.characters);
   if (unreadable.length) save.unreadable = unreadable;
+  // 22/12: lo que ya conoce cada personaje pasa a la cuenta
+  save.account.vendors = [...new Set([...save.account.vendors, ...save.characters.flatMap((c) => metVendors(c as unknown as Profile))])];
   // Partida de antes de los mini tutoriales: se dan por vistos los de lo que ya ha usado (plan-tutoriales.md, fase 8)
   if (a.tutorials === undefined) {
     save.account.tutorials = {
@@ -304,6 +313,10 @@ function padTo(g: Grid, n: number): Grid {
   const out = g.map((x) => x ?? null);
   while (out.length < n) out.push(null);
   return out.slice(0, Math.max(n, out.length));
+}
+
+function strings(v: unknown): string[] {
+  return Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string'))] : [];
 }
 
 function num(v: unknown, d: number): number {

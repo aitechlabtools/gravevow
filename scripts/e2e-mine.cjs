@@ -1,4 +1,5 @@
-// Prueba de minería: comprar un pico a Brand, picar una veta y ver el mineral en la mochila.
+// Prueba de minería: comprar un pico a Orik, picar una veta y ver el mineral en la mochila.
+const traer = require('./tienda-ayuda.cjs');
 const { chromium, devices } = require('playwright');
 const BASE = process.argv[2] || 'http://localhost:5173/play/';
 const OUT = process.argv[3] || '/tmp/claude-0/mine';
@@ -21,9 +22,9 @@ const DEVICE = process.argv[4];
   await tap('[data-testid=class-warrior]');
   await tap('[data-testid=btn-create]');
   
-  await page.evaluate(() => { const d = window.__GRAVEVOW__; const p = d.getState().profile; d.setState({ profile: { ...p, gold: 500, stats: { ...p.stats, expeditions: 1 } } }); });
-  await tap('[data-testid=tab-merchants]'); await tap('[data-testid=vendor-nira]');
-  await tap('[data-testid=shop-row-miner_pick]'); await tap('[data-testid=buy-miner_pick]'); await page.$('[data-testid=shop-card-close]').then((c) => c && c.tap());
+  await page.evaluate(() => { const d = window.__GRAVEVOW__; const p = d.getState().profile; d.setState({ profile: { ...p, gold: 500, stats: { ...p.stats, expeditions: 1 }, acct: { vendors: [...(p.acct?.vendors ?? []), 'orik'] } } }); });
+  await tap('[data-testid=tab-merchants]'); await tap('[data-testid=vendor-orik]');
+  await traer(page, 'miner_pick'); await tap('[data-testid=shop-row-miner_pick]'); await tap('[data-testid=buy-miner_pick]'); await page.$('[data-testid=shop-card-close]').then((c) => c && c.tap());
   await tap('[data-testid=tab-play]');
   await tap('[data-testid=btn-enter-dungeon]');
   

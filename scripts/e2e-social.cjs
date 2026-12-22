@@ -56,14 +56,14 @@ const OUT = process.argv[3] || '/tmp/claude-0/social';
   // 1 · Kael en el castillo: triángulo verde, aviso especial, presentación, alianza (sin duelo)
   await enter('castillo', 15, { forceKael: true, forceBetrayal: true });
   ok((await S()).who === 'kael' && (await S()).risk === 'kael', 'Kael aparece en la Mazmorra con triángulo verde');
-  ok(await G(() => window.__GRAVEVOW__.scene().rival.marker.texture.key === 'risk_kael'), 'sobre su cabeza se ve el triángulo de riesgo bajo');
+  ok(await G(() => window.__GRAVEVOW__.scene().rival.marker.texture.key === 'ally_low'), 'sobre su cabeza se ve el triángulo verde de Kael');
   await toRival();
   await page.waitForTimeout(400);
   ok(await G(() => window.__GRAVEVOW__.scene().kaelAnnounced), 'al acercarte salta el aviso de encuentro especial');
   await page.keyboard.press('e');
   await page.waitForSelector('[data-testid=rival-modal]');
   ok(!(await page.$('[data-testid=rival-duel]')), 'ya no hay duelo amistoso');
-  ok((await page.textContent('[data-testid=rival-line]')).includes('Kael'), 'Kael se presenta');
+  ok((await page.textContent('[data-testid=rival-name]')).includes('Kael') && (await page.textContent('[data-testid=rival-line]')).includes('«'), 'Kael se presenta');
   await page.screenshot({ path: `${OUT}/kael-dialogo.png` });
   await page.click('[data-testid=rival-ally]');
   ok((await S()).rival === 'allied', 'alianza aceptada');

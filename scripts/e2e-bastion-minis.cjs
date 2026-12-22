@@ -19,7 +19,8 @@ const DEVICE = process.argv[4];
   const tap = async (sel) => { await page.waitForSelector(sel, { timeout: 8000 }); if (touch) await page.tap(sel); else await page.click(sel); await page.waitForTimeout(250); };
   const G = (fn, a) => page.evaluate(fn, a);
   const ok = (c, msg) => { if (!c) throw new Error(msg); console.log('✓', msg); };
-  const size44 = async (sel) => { const r = await page.$eval(sel, (e) => { const b = e.getBoundingClientRect(); return [b.width, b.height]; }); return r[0] >= 44 && r[1] >= 44; };
+  // La ventana entra con una animación de tamaño: se mide cuando ha terminado (como mucho 1 s)
+  const size44 = async (sel) => { let r; for (let i = 0; i < 10; i++) { r = await page.$eval(sel, (e) => { const b = e.getBoundingClientRect(); return [b.width, b.height]; }); if (r[0] >= 44 && r[1] >= 44) return true; await page.waitForTimeout(100); } console.log('   mide', r); return false; };
   const mini = () => G(() => { const e = document.querySelector('[data-testid=mini-tutorial]'); return e ? { id: e.dataset.mini, step: +e.dataset.step } : null; });
   const waitMini = async (id) => { for (let i = 0; i < 30; i++) { const m = await mini(); if (m && m.id === id) return m; await page.waitForTimeout(200); } throw new Error(`no sale el mini tutorial ${id} (está ${JSON.stringify(await mini())})`); };
   const count = (id) => G((id) => { const pr = window.__GRAVEVOW__.getState().profile; return [...pr.backpack, ...pr.stash].filter((x) => x && x.itemId === id).reduce((t, x) => t + x.qty, 0); }, id);

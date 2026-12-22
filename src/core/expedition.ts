@@ -7,6 +7,7 @@ import type { Equipment, Grid, ItemStack, Profile } from './types';
 import { cloneGrid, gridValue, equippedValue, stackGoldValue } from './inventory';
 import { computeStats, applyXp } from './stats';
 import { updateQuests } from './quests';
+import { refreshShop } from './shopRotation';
 import { isHeavy } from './sellRoutes';
 import { addToGrid, emptyEquipment, emptyGrid, LAYOUTS } from './inventory';
 import { getItem } from './data/items';
@@ -241,7 +242,7 @@ export function endExpedition(p: Profile, e: ExpeditionState, reason: EndReason,
       kills: p.stats.kills + totalKills,
     },
   };  // Oro físico: lo que traes son las monedas de tu mochila (y del bolsillo); al morir, las de la mochila se pierden
-  const profile = profile0;
+  const profile = refreshShop(profile0); // cada 3 bajadas cambia la mercancía de las tiendas
 
   return {
     profile,

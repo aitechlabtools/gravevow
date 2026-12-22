@@ -34,7 +34,7 @@ export const LEGAL_LINKS = [
   { href: './cookies.html', label: 'Política de cookies' },
 ];
 
-const NAV = [['varkhollow', 'VarkHollow'], ['mecanicas', 'Mecánicas'], ['galeria', 'Galería'], ['hoja-de-ruta', 'Hoja de ruta']] as const;
+const NAV = [['mecanicas', 'El juego'], ['varkhollow', 'El mundo'], ['hoja-de-ruta', 'Hoja de ruta'], ['preguntas', 'Preguntas']] as const;
 
 /** Menú fijo: 4 enlaces (en móvil, plegados en ☰), Jugar siempre visible; Apoyar y Discord con texto en escritorio y solo icono en móvil. Resalta la sección visible. */
 export function SiteHeader({ home = '' }: { home?: string }) {
@@ -46,7 +46,7 @@ export function SiteHeader({ home = '' }: { home?: string }) {
     const ids: string[] = ['top', 'trailer', ...NAV.map(([id]) => id)];
     const els = ids.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
     const inNav = (id: string) => NAV.some(([n]) => n === id);
-    const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) setActive(inNav(e.target.id) ? e.target.id : ''); }, { rootMargin: '-45% 0px -50% 0px' });
+    const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) setActive(inNav(e.target.id) ? e.target.id : ''); }, { rootMargin: '-30% 0px -65% 0px' });
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, [home]);
@@ -59,16 +59,14 @@ export function SiteHeader({ home = '' }: { home?: string }) {
   return (
     <header className="fixed top-0 inset-x-0 z-30 site-nav">
       <nav className="max-w-6xl mx-auto px-4 h-14 flex items-center gap-4 sm:gap-6" aria-label="Principal">
-        <a href={home ? home : '#top'} className="font-display font-extrabold whitespace-nowrap text-sm sm:text-base tracking-[0.08em] sm:tracking-[0.14em] text-parchment py-3" aria-label="Gravevow, ir al inicio">GRAVEVOW</a>
+        <a href={home ? home : '#top'} className="font-display font-extrabold whitespace-nowrap text-sm sm:text-base tracking-[0.08em] sm:tracking-[0.14em] text-parchment inline-flex items-center min-h-11" aria-label="Gravevow, ir al inicio">GRAVEVOW</a>
         <div className="nav-links gap-6 font-body text-lg">
           {NAV.map(([id, label]) => <a key={id} href={`${home}#${id}`} className={`nav-link ${active === id ? 'is-on' : ''}`} aria-current={active === id ? 'location' : undefined}>{label}</a>)}
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <a href={PLAY_URL} className="btn-play px-4 py-1.5 text-sm whitespace-nowrap" data-testid="nav-play">Jugar</a>
-          <span className="nav-desk"><DonateButton className="px-3 py-1.5 text-sm" /></span>
-          <span className="nav-desk"><DiscordButton className="px-3 py-1.5 text-sm" /></span>
-          <span className="nav-mob"><DonateButton iconOnly /></span>
-          <span className="nav-mob"><DiscordButton iconOnly /></span>
+          <span className="nav-desk"><DonateButton iconOnly /></span>
+          <span className="nav-desk"><DiscordButton iconOnly /></span>
+          <a href={PLAY_URL} className="btn-play px-5 min-h-11 inline-flex items-center text-sm whitespace-nowrap" data-testid="nav-play">Jugar</a>
           <button className="nav-burger" aria-expanded={open} aria-controls="menu-movil" aria-label={open ? 'Cerrar el menú' : 'Abrir el menú'} onClick={() => setOpen(!open)} data-testid="nav-burger">{open ? '✕' : '☰'}</button>
         </div>
       </nav>
@@ -86,20 +84,18 @@ export function SiteFooter({ home = '' }: { home?: string }) {
   const year = new Date().getFullYear();
   return (
     <footer className="site-footer border-t border-stone-800" data-testid="site-footer">
-      <div className="max-w-6xl mx-auto px-4 py-12 grid gap-8 md:grid-cols-[1.3fr_1fr_1fr] font-body text-base text-stone-400">
-        <div>
-          <a href={home ? home : '#top'} className="font-display tracking-[0.14em] text-stone-300 hover:text-parchment">GRAVEVOW</a>
-          <p className="mt-2 max-w-sm">Juego independiente en desarrollo, en fase alpha: el arte y el sonido actuales son provisionales.</p>
+      <div className="max-w-6xl mx-auto px-4 py-12 grid gap-8 grid-cols-2 md:grid-cols-[1.3fr_1fr_1fr] font-body text-base text-stone-400">
+        <div className="col-span-2 md:col-span-1">
+          <a href={home ? home : '#top'} className="font-display tracking-[0.14em] text-stone-300 hover:text-parchment inline-flex items-center min-h-11">GRAVEVOW</a>
+          <p className="mt-2 max-w-sm">Juego independiente en desarrollo, en fase alpha.</p>
           <p className="mt-3 text-stone-500">© {year} Gravevow. Todos los derechos reservados.</p>
         </div>
         <nav aria-label="El juego">
           <h2 className="font-display text-sm tracking-[0.2em] uppercase text-stone-300 mb-3">El juego</h2>
           <ul className="space-y-1">
             <li><a href={PLAY_URL} className="footer-link">Jugar la alpha</a></li>
-            {NAV.map(([id, label]) => <li key={id}><a href={`${home}#${id}`} className="footer-link">{label}</a></li>)}
-            {DONATE_URL && <li><a href={DONATE_URL} {...EXTERNAL} title={SUPPORT_HINT} className="footer-link" data-testid="footer-kofi">Apoya el proyecto en Ko-fi</a></li>}
-            <li><a href={DISCORD_URL} {...EXTERNAL} title={DISCORD_HINT} className="footer-link" data-testid="footer-discord">Comunidad en Discord</a></li>
-            <li><a href={home ? home : '#top'} className="footer-link">Volver al inicio</a></li>
+            {DONATE_URL && <li><a href={DONATE_URL} {...EXTERNAL} title={SUPPORT_HINT} className="footer-link" data-testid="footer-kofi">Apoyar en Ko-fi</a></li>}
+            <li><a href={DISCORD_URL} {...EXTERNAL} title={DISCORD_HINT} className="footer-link" data-testid="footer-discord">Discord</a></li>
           </ul>
         </nav>
         <nav aria-label="Legal">

@@ -50,7 +50,7 @@ function genDef(id: string): QuestDef | null {
   return def;
 }
 export const isGenerated = (id: string) => id.startsWith('g:');
-/** Pasos de historia: las misiones fijas no repetibles (provisional hasta las cadenas nuevas). No ocupan hueco. */
+/** Pasos de historia: las misiones fijas no repetibles (provisional hasta las cadenas nuevas). Desde el 22/12 ocupan hueco como las demás. */
 export const isStory = (id: string) => !isGenerated(id) && !questDef(id).repeatable;
 export const isMain = (id: string) => id.startsWith('m_');
 export const isKnownQuest = (id: string) => { try { questDef(id); return true; } catch { return false; } };
@@ -219,7 +219,7 @@ export function craftQuests(profile: Profile, station: string, units: number, fi
 
 /** Por qué no puedes aceptar más (o null). */
 export function acceptBlock(profile: Profile): string | null {
-  return activeQuests(profile).filter((p) => !isStory(p.id)).length >= MAX_ACTIVE_QUESTS ? `Ya llevas ${MAX_ACTIVE_QUESTS} misiones. Cobra o deja alguna para aceptar otra.` : null;
+  return activeQuests(profile).length >= MAX_ACTIVE_QUESTS ? `Ya llevas ${MAX_ACTIVE_QUESTS} misiones. Cobra o deja alguna para aceptar otra.` : null;
 }
 
 const patch = (profile: Profile, id: string, f: (q: QuestProgress) => QuestProgress): Profile => {
@@ -233,7 +233,7 @@ export function acceptQuest(profile: Profile, id: string): { ok: true; profile: 
   const def = questDef(id);
   if (q.claimed || q.accepted || isDone(profile, id)) return { ok: false, error: 'Esa misión no está en el tablón.' };
   if ((def.minLevel ?? 1) > profile.character.level) return { ok: false, error: `Necesitas nivel ${def.minLevel}.` };
-  const block = isStory(id) ? null : acceptBlock(profile);
+  const block = acceptBlock(profile); // 22/12: la historia también ocupa hueco
   if (block) return { ok: false, error: block };
   return { ok: true, profile: patch(profile, id, (x) => ({ ...x, accepted: true, progress: 0 })) };
 }

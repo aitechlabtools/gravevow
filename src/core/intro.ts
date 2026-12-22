@@ -47,6 +47,8 @@ function stationOf(v: VendorId): string | null {
 
 export function vendorMet(p: Profile, v: VendorId, seen = new Set<VendorId>()): boolean {
   if (STARTERS.includes(v) || p.character.level >= ALL_MET_LEVEL) return true;
+  // 22/12: son de la cuenta: quien te presentaron con un personaje, lo conocen todos (reputación y misiones, de cada uno)
+  if (p.acct?.vendors.includes(v)) return true;
   // Partidas de antes: lo que ya usabas no se cierra (estación reconstruida o alguna misión suya)
   const st = stationOf(v);
   if (st && ((refugeOf(p) as unknown as Record<string, number>)[st] ?? 0) >= 1) return true;

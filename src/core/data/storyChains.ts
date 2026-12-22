@@ -1,5 +1,5 @@
 // 20/12 (misiones, fase 5): historias de los mercaderes (10 capítulos cada una) e historia principal (El juramento).
-// Textos: docs/historias-mercaderes.md y docs/historia-principal.md. Los capítulos no ocupan hueco de encargos.
+// Textos: docs/historias-mercaderes.md y docs/historia-principal.md. Los capítulos ocupan uno de los cinco huecos (22/12).
 import type { VendorId } from './vendors';
 import type { QuestDef } from './quests';
 import { TIER_REWARD } from './questTemplates';

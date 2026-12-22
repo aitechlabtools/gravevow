@@ -19,6 +19,7 @@ import { getItem } from './data/items';
 import { initialQuests, isKnownQuest, migrateQuests } from './quests';
 import { QUESTS } from './data/quests';
 import { makeUid } from './rng';
+import { refreshShop, sanitizeShop } from './shopRotation';
 import { POCKET_SIZE } from './data/chests';
 import { legacyLevelToNew } from '../config/progression';
 import { xpForNextLevel } from './stats';
@@ -41,7 +42,7 @@ export function createProfile(name: string, classId: ClassId, appearance: Appear
   }
   // 13/12 (oficios, fase 3B): todo personaje nuevo empieza con un cuchillo de desollar
   backpack = addToGrid(backpack, { uid: makeUid(), itemId: 'skinning_knife', qty: 1 }, LAYOUTS.backpack).grid;
-  return {
+  return refreshShop({
     gotKnife: true,
     version: 2,
     classSkills: initialClassSkills(classId),
@@ -72,7 +73,7 @@ export function createProfile(name: string, classId: ClassId, appearance: Appear
     lastSubzone: null,
     settings: { volume: 0.6, music: true, musicVolume: MUSIC_DEFAULT, sfxVolume: 1 },
     createdAt: Date.now(),
-  };
+  });
 }
 
 /** Lleva un perfil guardado con una versión antigua al formato actual sin que el jugador pierda nada. */
@@ -183,7 +184,7 @@ export function sanitizeProfile(raw: unknown): Profile | null {
   } else p.needs = null;
   p.fallen = p.fallen === true;
   p.recruitClaimed = p.recruitClaimed === true;
-  return p;
+  return sanitizeShop(p);
 }
 
 /** Si el jugador no tiene arma en ningún sitio, el intendente le presta una de recluta. */

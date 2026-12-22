@@ -92,7 +92,7 @@ Cada mercader tiene **una cadena de historia** (4 pasos) que presenta su persona
 
 ## 2. Estructura
 
-- **Historia (Propuesta):** 8 cadenas, una por mercader, de 4 pasos. Un paso se abre al cobrar el anterior y, en algunos, con un nivel mínimo. **No ocupan hueco** de encargos: siempre hay como mucho un paso de historia activo por mercader. No se pueden dejar (se puede ignorar).
+- **Historia (Propuesta):** 8 cadenas, una por mercader, de 4 pasos. Un paso se abre al cobrar el anterior y, en algunos, con un nivel mínimo. ~~No ocupan hueco~~ (22/12: ocupan uno de los 5 huecos): siempre hay como mucho un paso de historia activo por mercader. No se pueden dejar (se puede ignorar).
 - **Encargos (Propuesta):** salen de plantillas. Cada mercader enseña **3 encargos** en su tablón. Se **renuevan cada 3 bajadas** (se cambian los no aceptados) y al cobrar uno sale otro nuevo. Opción de renovar ya un encargo pagando poco oro (Propuesta).
 - **Activas a la vez:** encargos **5** (como hoy) + **1 paso de historia por mercader** (hasta 8, pero solo avanzan los que sigues).
 - **Retos:** tipo de encargo con condición; se marca en la bajada y se comprueba al salir.
@@ -213,7 +213,7 @@ Pau aprueba el documento y todas las recomendaciones, con un cambio en la 2: **t
 | 3 | 3 encargos por mercader, renovación cada 3 bajadas y uno nuevo al cobrar |
 | 4 | Sin misiones como requisito de rango; la cadena del entrenador da una mejora de estación |
 | 5 | Objetos de misión: se pierden al morir y reaparecen en la siguiente bajada; sin seguro |
-| 6 | 5 encargos activos + 1 paso de historia por mercader (no ocupa hueco) |
+| 6 | 5 misiones activas, historia incluida (22/12) |
 | 7 | Las repetibles actuales pasan a plantillas; las demás, a pasos de historia o «antiguas» |
 | 8 | Renovar un encargo pagando poco oro: sí |
 | 9 | Retos de la primera versión: sin pociones, con armadura pesada y con arma fabricada |

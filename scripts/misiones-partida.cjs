@@ -46,7 +46,7 @@ const ok = (c, m) => { console.log(`${c ? '✓' : '✗'} ${m}`); if (!c) fails++
   await tap('[data-testid=accept-s_nira_1]');
   const offer = await p.getAttribute('[data-testid=quests-vendor-panel] [data-mode=board][data-testid^="quest-g:"]', 'data-testid');
   await tap(`[data-testid="accept-${offer.slice(6)}"]`);
-  ok((await p.textContent('[data-testid=quests-count]')).includes('1/5'), 'la historia no ocupa hueco: 1/5 con un encargo y dos capítulos');
+  ok((await p.textContent('[data-testid=quests-count]')).includes('3/5'), 'la historia ocupa hueco: 3/5 con un encargo y dos capítulos');
   await p.screenshot({ path: `${OUT}/01-misiones.png` });
 
   // 2 · Primera bajada: salir con vida desde las Afueras
@@ -60,7 +60,7 @@ const ok = (c, m) => { console.log(`${c ? '✓' : '✗'} ${m}`); if (!c) fails++
   const c2 = await claim('m_1');
   ok(/Ve a ver a Garth/.test(c2), 'al cobrar el capítulo principal dice a quién ir después (Garth)');
   await tap('[data-testid=quests-vendor-garth]');
-  ok(/Nivel 10/.test(await p.textContent('[data-testid=main-chapter]')), 'el capítulo 2 en Garth pide nivel 10 (el del Bastión en ruinas)');
+  ok(/nivel 10/.test(await p.textContent('[data-testid=main-chapter]')), 'el capítulo 2 en Garth pide nivel 10 (el del Bastión en ruinas)');
 
   // 3 · Objeto de misión: la vajilla en un cofre del Bastión en ruinas
   await setLv(10); await misiones('garth');

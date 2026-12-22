@@ -1,3 +1,4 @@
+import { onSale } from './tienda.ayuda';
 import { equipBag } from '../src/core/bag';
 import { endExpedition, startExpedition } from '../src/core/expedition';
 import { describe, expect, it } from 'vitest';
@@ -12,17 +13,17 @@ const lvl = <T extends { character: { level: number } }>(p: T): T => ({ ...p, ch
 describe('Grizk', () => {
   it('vende saquitos (5) y sacos (25) que van a la mochila', () => {
     let p = withGold(lvl(createProfile('A', 'warrior', { cloak: 0, skin: 0 })), 100);
-    const r = buy(p, 'gold_pouch', 'grizk');
+    const r = buy(onSale(p, 'gold_pouch', 'grizk'), 'gold_pouch', 'grizk');
     expect(r.ok && r.profile.gold).toBe(95);
     if (!r.ok) return; p = r.profile;
-    const r2 = buy(p, 'gold_sack', 'grizk');
+    const r2 = buy(onSale(p, 'gold_sack', 'grizk'), 'gold_sack', 'grizk');
     expect(r2.ok && r2.profile.gold).toBe(70);
     expect(r2.ok && r2.profile.backpack.filter((x) => x?.itemId === 'gold_sack')).toHaveLength(1);
   });
   it('mochilas: comprar una más grande te la pone y la vieja pasa a tu mochila como objeto', () => {
     let p = withGold(lvl(createProfile('A', 'warrior', { cloak: 0, skin: 0 })), 1000);
     expect(p.bag.itemId).toBe('backpack_basic');
-    const r = buy(p, 'backpack_30', 'nira');
+    const r = buy(onSale(p, 'backpack_30', 'nira'), 'backpack_30', 'nira');
     expect(r.ok).toBe(true);
     if (!r.ok) return; p = r.profile;
     expect(p.bag.itemId).toBe('backpack_30');
@@ -31,7 +32,7 @@ describe('Grizk', () => {
   });
   it('cambiar de mochila: a una más pequeña solo con las últimas casillas vacías', () => {
     let p = withGold(lvl(createProfile('A', 'warrior', { cloak: 0, skin: 0 })), 1000);
-    const r = buy(p, 'backpack_36', 'nira');
+    const r = buy(onSale(p, 'backpack_36', 'nira'), 'backpack_36', 'nira');
     if (!r.ok) throw new Error(r.error); p = r.profile;
     const i = p.backpack.findIndex((x) => x?.itemId === 'backpack_basic');
     p.backpack[35] = { uid: 'z', itemId: 'iron_sword', qty: 1 };
@@ -46,7 +47,7 @@ describe('Grizk', () => {
   });
   it('la mochila puesta no se pierde al morir', () => {
     let p = withGold(lvl(createProfile('A', 'warrior', { cloak: 0, skin: 0 })), 1000);
-    const r = buy(p, 'backpack_30', 'nira'); if (!r.ok) throw new Error(r.error); p = r.profile;
+    const r = buy(onSale(p, 'backpack_30', 'nira'), 'backpack_30', 'nira'); if (!r.ok) throw new Error(r.error); p = r.profile;
     const { profile, expedition } = startExpedition(p, 0);
     const d = endExpedition(profile, expedition, 'died', 1);
     expect(d.profile.bag.itemId).toBe('backpack_30');

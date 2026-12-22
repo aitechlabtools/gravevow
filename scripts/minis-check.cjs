@@ -30,8 +30,10 @@ const [,, url = 'http://localhost:5173/play/', out = 'minis', dev] = process.arg
   await p.fill('[data-testid=name-input]', 'Aldric'); await tap('[data-testid=btn-create]');
   // La bienvenida del intendente (otro mini tutorial) se salta: aquí se prueba la cola y la espera
   await p.waitForSelector('[data-testid=mini-tutorial][data-mini=bienvenida]', { timeout: 4000 }).then(() => tap('[data-testid=mini-skip]')).catch(() => {});
+  // 22/12: solo una pestaña lleva el «!»: Bastión se da por visto y pasa a Misiones
+  if ((await p.$$('[data-testid^=tut-dot-tab-]')).length !== 1) fail('no hay un solo «!»');
+  await G(() => window.__GRAVEVOW__.actions.miniDone('screen.bastion-entry'));
   await p.waitForSelector('[data-testid=tut-dot-tab-quests]').catch(() => fail('Misiones no tiene el «!» de pendiente'));
-  if (!(await p.$('[data-testid=tut-dot-tab-shop]'))) fail('Tienda no tiene el «!»');
   if (await p.$('[data-testid=tut-dot-tab-play]')) fail('Jugar tiene «!» sin mini tutorial');
   // Con Ajustes abierto (otra ventana) no sale; al cerrarlo, sí. El de Ajustes sí sale encima de su ventana: se salta
   await tap('[data-testid=btn-lobby-settings]');
@@ -66,7 +68,7 @@ const [,, url = 'http://localhost:5173/play/', out = 'minis', dev] = process.arg
   await p.reload(); await tap('[data-testid=btn-play]');
   await p.waitForSelector('[data-testid=lobby-nav]', { timeout: 5000 }).catch(() => fail('no vuelve al lobby tras recargar'));
   if (await p.$('[data-testid=tut-dot-tab-quests]')) fail('tras recargar, Misiones vuelve a tener «!»');
-  if (!(await p.$('[data-testid=tut-dot-tab-shop]'))) fail('tras recargar, Tienda perdió su «!»');
+  if ((await p.$$('[data-testid^=tut-dot-tab-]')).length !== 1) fail('tras recargar, no hay un solo «!»');
   // Desactivados: sin «!» ni carteles
   await G(() => window.__GRAVEVOW__.actions.setMinisDisabled(true));
   await tap('[data-testid=tab-shop]'); await p.waitForTimeout(300);

@@ -2,6 +2,8 @@
 // Una nota enseña el retrato del mercader, el objetivo en grande, el título, el progreso y las recompensas en iconos.
 // Solo «Cobrar/Entregar» (si está lista) y «Aceptar» (en el tablón) se ven sin abrirla; al tocarla se abre el detalle
 // con la descripción y Fijar, Dejar y Cobrar/Entregar. Estilos: bloque «Notas de misión» de game.css (.qnote, .qdetail…).
+import type { StationId } from '../../config/stations';
+import { STATION_ART_H, STATION_ART_W, stationArtUrl } from './stationArt';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { actions, useGame } from '../state/store';
@@ -36,12 +38,13 @@ export function useFitScale(w: number, h: number, pad = 8, max = 8) {
 }
 
 /** El dibujo del objetivo: la criatura, el objeto que se entrega, la veta, el cofre o el portal. */
-export function objective(q: QuestDef): { src: (s: number) => string; w: number; h: number; boss?: boolean; label: string } {
+export function objective(q: QuestDef): { src: (s: number) => string; w: number; h: number; boss?: boolean; fixed?: boolean; label: string } {
   if ((q.type === 'kill' || q.type === 'kill_boss') && q.target && ENEMIES[q.target]) {
     const e = ENEMIES[q.target];
     return { src: (s) => monsterUrl(e.sprite, s), w: 24, h: 26, boss: q.type === 'kill_boss' || !!e.boss, label: e.name };
   }
   if (q.type === 'deliver' && q.target) { const it = getItem(q.target); return { src: (s) => iconUrl(it.icon, s), w: 12, h: 12, label: it.name }; }
+  if (q.type === 'build' && q.target) { const st = q.target as StationId; return { src: () => stationArtUrl(st, false), w: STATION_ART_W, h: STATION_ART_H, fixed: true, label: 'Reconstruir' }; }
   if (q.type === 'mine') return { src: (s) => cachedUrl('vein:iron', () => drawVein('#8a8178', '#e9e1cc', false), s), w: 16, h: 16, label: 'Veta de mineral' };
   if (q.type === 'open_chest') return { src: (s) => cachedUrl('chest:rich', () => drawChest('rich', false), s), w: 16, h: 16, label: 'Cofre' };
   // 20/12: tipos nuevos con el icono de su herramienta u objeto
@@ -62,10 +65,10 @@ function useNaturalSize(src1: string, fallback: [number, number]) {
 export function ObjectiveArt({ q, seal, big = false }: { q: QuestDef; seal?: string; big?: boolean }) {
   const o = objective(q);
   const [w, h] = useNaturalSize(o.src(1), [o.w, o.h]);
-  const [ref, s] = useFitScale(w, h, big ? 10 : 14, big ? 5 : 6);
+  const [ref, s] = useFitScale(w, h, big ? 10 : 14, big ? 8 : 6);
   return (
     <div ref={ref} className={`qn-art ${seal ? 'has-seal' : ''} ${big ? 'big' : ''}`}>
-      <img src={o.src(s)} className="pixelated" alt={o.label} title={o.label} draggable={false} />
+      <img src={o.src(s)} className="pixelated" style={o.fixed ? { width: w * s, height: h * s } : undefined} alt={o.label} title={o.label} draggable={false} />
       {o.boss && <span className="absolute top-1.5 left-2"><Px src={crownIcon(3)} title="Jefe" /></span>}
       {seal && <span className="qn-seal" aria-hidden>● {seal}</span>}
     </div>

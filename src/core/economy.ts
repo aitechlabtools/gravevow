@@ -11,6 +11,7 @@ import { addToGrid, anchorIndex, cloneGrid, isCover, LAYOUTS, removeAt } from '.
 import { BAG_SIZES, COIN_ID, COLLECTOR_PRICE_MULT, GOLD_SCALE } from '../config/gold';
 import { earnGold, NOT_ENOUGH, spendGold } from './wallet';
 import { makeUid } from './rng';
+import { markSold, SHOP_REFRESH_RUNS, shopStock, unitsLeft } from './shopRotation';
 import { buyerOf, SPECIALIST_BONUS, whoBuys, wrongBuyerText } from './sellRoutes';
 
 export type EconomyResult = { ok: true; profile: Profile } | { ok: false; error: string };
@@ -34,6 +35,8 @@ export function buy(p: Profile, itemId: string, vendorId: VendorId = 'nira'): Ec
   const rep = p.reputation?.[vendorId] ?? 0;
   if (entry.story && !isDone(p, `s_${vendorId}_10`)) return { ok: false, error: `Termina la historia de ${VENDORS[vendorId].name} para comprarlo.` };
   if (rankOf(rep) < entry.rank) return { ok: false, error: `Necesitas el rango «${REP_RANKS[entry.rank].name}» con ${VENDORS[vendorId].name}.` };
+  if (!shopStock(p, vendorId).includes(itemId)) return { ok: false, error: `Ahora no lo tiene. La tienda cambia cada ${SHOP_REFRESH_RUNS} bajadas.` };
+  if (unitsLeft(p, vendorId, itemId) < 1) return { ok: false, error: 'Agotado hasta que cambie la tienda.' };
   const price = buyPrice(itemId, rep);
   if (p.gold < price) return { ok: false, error: NOT_ENOUGH };
   // Mochilas: si es más grande que la tuya, te la pones al momento y la vieja pasa a tu mochila (para venderla o dársela a otro)
@@ -47,12 +50,12 @@ export function buy(p: Profile, itemId: string, vendorId: VendorId = 'nira'): Ec
     const r0 = addToGrid(backpack, old, LAYOUTS.backpack);
     if (r0.leftover) return { ok: false, error: 'Tu mochila está llena.' };
     backpack = r0.grid;
-    return { ok: true, profile: { ...q, backpack, bag: { uid: makeUid(), itemId, qty: 1 } } };
+    return { ok: true, profile: markSold({ ...q, backpack, bag: { uid: makeUid(), itemId, qty: 1 } }, vendorId, itemId) };
   }
   const r = addToGrid(p.backpack, { uid: makeUid(), itemId, qty: 1 }, LAYOUTS.backpack);
   if (r.leftover) return { ok: false, error: 'Tu mochila está llena.' };
   const paid = spendGold({ ...p, backpack: r.grid }, price);
-  return paid.ok ? { ok: true, profile: paid.profile } : paid;
+  return paid.ok ? { ok: true, profile: markSold(paid.profile, vendorId, itemId) } : paid;
 }
 
 /** ¿Lo compra este mercader? Cada uno, lo de su oficio; lo de un especialista sin estación, Nira (ver core/sellRoutes.ts). */

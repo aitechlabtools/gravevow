@@ -2,6 +2,7 @@ import type { VendorId } from '../../core/data/vendors';
 import { Tienda } from './screens/Atuendos';
 import { className } from '../../core/gender';
 import { BestiaryTab } from './BestiaryTab';
+import { dotTab, type TabId } from '../../core/tabs';
 import { useEffect, useState } from 'react';
 import { actions, dev, useGame } from '../state/store';
 import { pendingBadges } from '../../core/tutorials';
@@ -29,7 +30,7 @@ import { ClassUnlockNotice } from './ClassSkills';
 import { DeskSheet } from './DeskSheet';
 import { CraftsTab } from './CraftsTab';
 
-export type LobbyTab = 'play' | 'character' | 'crafts' | 'stash' | 'estado' | 'merchants' | 'quests' | 'bestiary' | 'shop';
+export type LobbyTab = TabId;
 
 export function Lobby() {
   const profile = useGame((s) => s.profile)!;
@@ -60,10 +61,12 @@ export function Lobby() {
   // Lesiones que traes (partes dañadas o con fractura): aviso «!n» en Estado
   const injuries = (() => { const w = profile.wounds; if (!w) return 0; const set = new Set<string>(w.fractures ?? []); for (const [r, v] of Object.entries(w.pct ?? {})) if ((v ?? 1) < 1) set.add(r); return set.size; })();
   const tutBadges = pendingBadges(useGame((s) => s.tutorials));
+  // 22/12: solo una pestaña lleva el «!»; al ver su explicación pasa a la siguiente (core/tabs.ts)
+  const dot = dev.skipMinis ? null : dotTab(tutBadges);
   const tabs: PillTab<LobbyTab>[] = ([
     { id: 'play', label: 'Jugar' }, { id: 'character', label: 'Habilidades' }, { id: 'crafts', label: 'Oficios' }, { id: 'stash', label: 'Alijo' }, { id: 'estado', label: 'Estado', badge: injuries, badgeLabel: injuries === 1 ? 'lesión' : 'lesiones', alert: true }, { id: 'merchants', label: 'Bastión', badge: stationsReady },
     { id: 'quests', label: 'Misiones', badge: questsReady }, { id: 'bestiary', label: 'Bestiario' }, { id: 'shop', label: 'Atuendos' },
-  ] as PillTab<LobbyTab>[]).map((t) => ({ ...t, dot: !dev.skipMinis && tutBadges.has(`tab-${t.id}`) }));
+  ] as PillTab<LobbyTab>[]).map((t) => ({ ...t, dot: t.id === dot }));
   // Cada pestaña lanza su disparador de mini tutorial («tab:<id>»): solo sale la primera vez
   const go = (t: LobbyTab) => { setTab(t); sfx('click'); actions.tutorialEvent(`tab:${t}`); };
   // Bienvenida del intendente (data/tutorials.ts, «bienvenida»): una vez por personaje, al volver de la primera bajada

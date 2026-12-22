@@ -1,3 +1,4 @@
+import { onSale } from './tienda.ayuda';
 import { migrateReputation } from '../src/core/vendors';
 import { buyerOf, sellable } from '../src/core/sellRoutes';
 import { withGold } from './helpers';
@@ -41,7 +42,7 @@ describe('Vendedores y reputación', () => {
   it('lo bueno pide rango: sin reputación no te lo venden', () => {
     const p = withGold(createProfile('A', 'warrior', { cloak: 0, skin: 0 }), 10_000);
     expect(buy(p, 'bone_key', 'grizk').ok).toBe(false);
-    expect(buy({ ...p, reputation: { grizk: 300 } }, 'bone_key', 'grizk').ok).toBe(true);
+    expect(buy(onSale({ ...p, reputation: { grizk: 300 } }, 'bone_key', 'grizk'), 'bone_key', 'grizk').ok).toBe(true);
     expect(buy(p, 'bone_key', 'nira').ok).toBe(false);
   });
 });
@@ -78,13 +79,16 @@ describe('Misiones de los vendedores', () => {
     const before = ids(p)[1];
     expect(ids(rerollOffer(p, before))).not.toContain(before);
   });
-  it('aceptar (máximo 5 encargos; la historia no ocupa hueco), dejar, fijar y cobrar', () => {
+  it('aceptar (máximo 5 misiones, historia incluida), dejar, fijar y cobrar', () => {
     let p = createProfile('A', 'warrior', { cloak: 0, skin: 0 });
     const offers = VENDOR_ORDER.flatMap((v) => boardQuests(p, v).filter((q) => isGenerated(q.id)).map((q) => q.id));
-    for (const id of offers.slice(0, MAX_ACTIVE_QUESTS)) { const r = acceptQuest(p, id); if (!r.ok) throw new Error(r.error); p = r.profile; }
-    expect(acceptQuest(p, offers[MAX_ACTIVE_QUESTS]).ok).toBe(false);
+    for (const id of offers.slice(0, MAX_ACTIVE_QUESTS - 1)) { const r = acceptQuest(p, id); if (!r.ok) throw new Error(r.error); p = r.profile; }
     const st = acceptQuest(p, 'q_first_escape'); if (!st.ok) throw new Error(st.error); p = st.profile;
-    expect(activeQuests(p).length).toBe(MAX_ACTIVE_QUESTS + 1);
+    expect(activeQuests(p).length).toBe(MAX_ACTIVE_QUESTS);
+    expect(acceptQuest(p, offers[MAX_ACTIVE_QUESTS]).ok).toBe(false);
+    // Con cinco secundarias tampoco cabe un capítulo
+    const full = acceptQuest(abandonQuest(p, 'q_first_escape'), offers[MAX_ACTIVE_QUESTS]); if (!full.ok) throw new Error(full.error);
+    expect(acceptQuest(full.profile, 'q_first_escape').ok).toBe(false);
     p = { ...p, quests: updateQuests(p.quests, { extracted: true, kills: {}, extractedValue: 0 }) };
     expect(p.quests.find((q) => q.id === 'q_first_escape')!.progress).toBe(1);
     p = togglePin(p, 'q_first_escape');
@@ -269,7 +273,7 @@ describe('Desbloqueos de las historias (20/12)', () => {
     let p = withGold(createProfile('A', 'warrior', { cloak: 0, skin: 0 }), 5000);
     expect(buy(p, 'hellhound_hide', 'nira').ok).toBe(false);
     p = { ...p, quests: [...p.quests, { id: 's_nira_10', progress: 1, claimed: true, accepted: false }] };
-    expect(buy(p, 'hellhound_hide', 'nira').ok).toBe(true);
+    expect(buy(onSale(p, 'hellhound_hide', 'nira'), 'hellhound_hide', 'nira').ok).toBe(true);
   });
 });
 

@@ -1,6 +1,7 @@
 // Bloque 2, fase 4: materias nuevas en las tiendas, planos en Brand con reputación (comprar = aprender) y resumen.
 // Uso: node scripts/fuentes-check.cjs http://localhost:5173/play/ salida [dispositivo]
 const { leaveSummary, summaryPage } = require('./lib/summary.cjs');
+const traer = require('./tienda-ayuda.cjs');
 const { chromium, devices } = require('playwright');
 const [,, url = 'http://localhost:5173/play/', out = 'fuentes', dev] = process.argv;
 // 21/12: en el móvil, la ficha de la tienda se cierra con Escape si no hay botón de cerrar a mano
@@ -23,17 +24,17 @@ const closeCard = async (p) => { const c = await p.$('[data-testid=shop-card-clo
     g.setState({ profile: { ...pr, character: { ...pr.character, level: 15 } /* 21/12: con todos los mercaderes presentados */, gold: 5000, reputation: { ...pr.reputation, brand: 400 } } }); });
   await tap('[data-testid=tab-merchants]'); // Garth vende harina; Orik, madera (21/12)
   await p.waitForSelector('[data-testid=vendor-garth]'); await tap('[data-testid=vendor-garth]');
-  await p.waitForSelector('[data-testid=shop-row-flour]'); await small('[data-testid=shop-row-flour]', 'Fila de la harina');
+  await traer(p, 'flour'); await p.waitForSelector('[data-testid=shop-row-flour]'); await small('[data-testid=shop-row-flour]', 'Fila de la harina');
   await tap('[data-testid=shop-row-flour]'); if (/iPhone|Pixel|Galaxy/.test(dev || '')) await p.dblclick('[data-testid=shop-row-flour]'); /* 21/12: en el móvil la ficha se abre con doble toque */ await tap('[data-testid=buy-flour]'); await closeCard(p);
   await tap('[data-testid=vendor-back]');
-  await tap('[data-testid=vendor-orik]'); await p.waitForSelector('[data-testid=shop-row-old_wood]');
+  await tap('[data-testid=vendor-orik]'); await traer(p, 'old_wood'); await p.waitForSelector('[data-testid=shop-row-old_wood]');
   await tap('[data-testid=shop-row-old_wood]'); if (/iPhone|Pixel|Galaxy/.test(dev || '')) await p.dblclick('[data-testid=shop-row-old_wood]'); await tap('[data-testid=buy-old_wood]'); await closeCard(p);
   const has = await G(() => { const pr = window.__GRAVEVOW__.getState().profile; const all = [...pr.backpack, ...pr.stash]; return ['flour', 'old_wood'].map((id) => all.some((x) => x && x.itemId === id)); });
   if (!has[0] || !has[1]) fail('no se compraron harina y madera: ' + has);
   await tap('[data-testid=vendor-back]');
 
   // Brand: plano raro con reputación «De confianza»; 21/12: comprarlo NO lo aprende: llega como objeto
-  await tap('[data-testid=vendor-brand]'); await p.waitForSelector('[data-testid=shop-row-bp_tempered_sword]');
+  await tap('[data-testid=vendor-brand]'); await traer(p, 'bp_tempered_sword'); await p.waitForSelector('[data-testid=shop-row-bp_tempered_sword]');
   await p.$eval('[data-testid=shop-row-bp_tempered_sword]', (e) => e.scrollIntoView({ block: 'center' }));
   await small('[data-testid=shop-row-bp_tempered_sword]', 'Fila del plano');
   await wide('Tienda de Brand');

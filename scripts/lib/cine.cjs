@@ -86,7 +86,7 @@ async function session(b, vp, touch, dsf = 1) {
     G.setState({ profile: { ...pr, stash: st } });
   }));
   const cinematic = (on) => ev((on) => { let st = document.getElementById('cine'); if (!st) { st = document.createElement('style'); st.id = 'cine'; document.head.appendChild(st); }
-    st.textContent = on ? '[data-testid^=hud-], [data-testid=tutorial-guide], .absolute.right-3.top-3, .absolute.left-3.bottom-3, [aria-live=polite].absolute, .absolute.top-3, .absolute.bottom-3 { display: none !important; }' : ''; }, on);
+    st.textContent = on ? '[data-testid^=hud-], .hud-ibtn, .touch-btn, [data-testid=tutorial-guide], .absolute.right-3.top-3, .absolute.left-3.bottom-3, [aria-live=polite].absolute, .absolute.top-3, .absolute.bottom-3 { display: none !important; }' : ''; }, on);
   const enter = async (sub) => {
     await ev(() => { const D = window.__GRAVEVOW__; if (D.getState().screen === 'dungeon') D.setState({ expedition: null, screen: 'lobby', dungeon: null, merc: null, combat: null }); });
     await wait(300);

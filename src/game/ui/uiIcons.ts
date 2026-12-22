@@ -54,6 +54,14 @@ export const crownIcon = (s = 3) => draw([
 export const skullIcon = (s = 3) => draw([
   '..ooooo..', '.obbbbbo.', 'obbbbbbbo', 'obooboobo', 'obooboobo', 'obbbobbbo', '.obbbbbo.', '..obobo..', '..ooooo..',
 ], { o: O, b: '#d6cdb8' }, s);
+// Libro abierto dorado (misiones de historia)
+export const storyIcon = (s = 2) => draw([
+  '.oooo.oooo.', 'oaaaaoaaaao', 'oattaoattao', 'oaaaaoaaaao', 'oattaoattao', 'oaaaaoaaaao', 'obbbbobbbbo', '.ooooooooo.',
+], { o: O, a: '#f0c060', b: '#a87a24', t: '#8a6a24' }, s);
+// Pergamino (misiones secundarias)
+export const scrollIcon = (s = 2) => draw([
+  '.oooooooo', 'obbbbbbbo', 'oddbbbbbo', '.obttttbo', '.obbbbbbo', '.obtttbbo', '.obbbbddo', '.obbbbbbo', '.oooooooo',
+], { o: O, b: '#c3cbd6', d: '#7d8a9c', t: '#5f6b7c' }, s);
 // Libro (progreso del Bestiario)
 export const bookIcon = (s = 3) => draw([
   'ooooooooo', 'oaaaaaawo', 'oaagaaawo', 'oaggga.wo', 'oaagaaawo', 'oaaaaaawo', 'oaaaaaawo', 'ooooooooo',

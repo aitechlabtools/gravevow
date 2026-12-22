@@ -330,7 +330,7 @@ html{-webkit-tap-highlight-color:transparent}
 .pill:hover{filter:brightness(1.3)}
 .pill.on{background:var(--color-parchment);color:#120f0a;border-color:var(--color-parchment)}
 .pill:focus-visible{outline:2px solid var(--color-gold);outline-offset:2px}
-.pill .nb{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;font-family:var(--font-pixel);font-size:12px;line-height:18px;letter-spacing:0;
+.pill .nb{position:absolute;top:0;right:0;min-width:18px;height:18px;padding:0 4px;font-family:var(--font-pixel);font-size:12px;line-height:18px;letter-spacing:0;
   background:var(--color-heal);color:#07130c;text-align:center}
 .is-touch .pill{min-height:44px}
 @media (max-height:520px){ .pill{padding:0 10px} }
@@ -3274,3 +3274,88 @@ html.is-touch .tut-guide.tg2{max-width:min(560px,calc(100vw - 340px))}
 }
 /* Móvil, en combate: el cartel, entre la ficha del enemigo y el botón de pantalla completa */
 @media (max-height:560px){.tut-guide.tg2.in-combat,html.is-touch .tut-guide.tg2.in-combat{left:calc(50% + 94px);max-width:min(420px,calc(100vw - 330px))}}
+
+/* 22/12: Misiones, segunda versión (referencias de docs/referencias/misiones) */
+.vj-sec{display:flex;flex-direction:column;gap:8px}.vj-sech{display:flex;align-items:center;justify-content:space-between;gap:10px}.vj-chap{font-size:14px;color:#c9bfae}
+.vj-steps2{display:flex;gap:4px}.vj-steps2 i{flex:1;height:6px;background:#2c2932}.vj-steps2 i.done{background:#8a6a24}.vj-steps2 i.cur{background:#f0c060}
+.vj-tile{width:52px;height:52px;flex:none;display:grid;place-items:center;background:#121016;border:1px solid #2f2b35}.vj-tib{display:inline-flex}
+.vj-segs{display:flex;gap:4px;margin-bottom:4px}.vj-segs i{flex:1;height:4px;background:#2c2932}.vj-segs i.on{background:#d9a441}
+.vj-mc2{display:flex;gap:10px;align-items:center;background:#1e1b23;border:1px solid #2a2730;border-left:3px solid #d9a441;padding:8px 10px 8px 8px;color:inherit;font:inherit;text-align:left;cursor:pointer}.vj-mc2.done{border-color:#3f7d5c;border-left-color:#5fd19a;background:#18241e}
+.vj-mc2 .vj-tile{width:44px;height:44px}.vj-mn{font-size:13px;color:#e8dcc0}.vj-mc2 .vj-ok{font-size:13px}
+.qd{display:flex;flex-direction:column;gap:12px}.qd-head{display:flex;gap:12px;align-items:center;padding:0 48px 12px 0;border-bottom:1px solid #2a2730}.qd-head .qx-bust{border:0!important;background:#2a2418}
+.qd-v{font-family:var(--font-display,inherit);font-size:19px;color:#e8b33a;line-height:1.1}.qd-k{font-size:14px;color:#c9bfae;margin-top:3px}
+.qd-obj{display:flex;gap:16px}.qd-art{width:112px;height:112px;flex:none;display:flex;overflow:hidden;background:#0c0b10;border:1px solid #2a2730}.qd-art .qn-art{flex:1;min-height:0;margin:0}
+.qd-t{font-family:var(--font-display,inherit);font-size:22px;color:#e8dcc0;line-height:1.1}.qd-l{font-size:14px;color:#9a8f80;font-style:italic}
+.qd-box{background:#121016;padding:10px 12px;display:flex;flex-direction:column;gap:8px}.qd-box>.vj-bar{flex:none}
+.qd-rw{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.qd-rw>div{background:#1e1b23;padding:9px 6px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;color:#c9bfae}.qd-rw b{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-display,inherit);font-weight:400;font-size:20px;line-height:1}
+.qd-foot{display:flex;align-items:center;gap:8px;border-top:1px solid #2a2730;padding-top:12px}
+@media (max-height:500px){.qd{gap:7px}.qd-head{padding-bottom:6px}.qd-head .qx-bust{display:none}.qd-head>div{display:flex;gap:10px;align-items:baseline}.qd-obj{gap:10px}.qd-art{width:72px;height:72px}.qd-t{font-size:18px}.qd-l{display:none}.qd-box{padding:6px 10px;gap:5px}.qd>.vj-cap{display:none}.qd-rw>div{flex-direction:row;justify-content:center;padding:6px}.qd-rw b{font-size:17px}.qd-foot{padding-top:7px}}
+.vj.vj-phone{grid-template-columns:64px minmax(0,1fr)}.vj-phone .vj-vendors .vj-cap,.vj-phone .vj-v>.flex-1{display:none}.vj-phone .vj-v{position:relative;justify-content:center;padding:2px}.vj-phone .vj-v .vj-new,.vj-phone .vj-v .vj-n{position:absolute;top:2px;right:2px;margin:0}
+.vj-phone .vj-who{margin:0;gap:10px}.vj-phone .vj-who .qx-bust{display:none}.vj-phone .vj-who>.flex-1{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:baseline}.vj-phone .vj-role{margin:0}.vj-phone .vj-who .vj-bar.rep{grid-column:1/-1;max-width:none;margin-top:4px}
+.vj-phone .vj-tile{width:44px;height:44px}.vj-phone .vj-head{min-height:24px}.vj-phone .vj-steps2 i{height:4px}.vj-phone .vj-sec{gap:5px}
+.vj-cx{color:#a8a29e;font-size:13px}.qd-h{font-style:normal;color:#9a8f80;font-size:14px}
+.vj-phone .vj-v.on .qx-bust{outline:2px solid #e8b33a;outline-offset:-2px}.vj-phone .vj-v.on{background:none}
+@media (max-height:500px){[data-testid=quest-modal]{padding-top:8px!important;padding-bottom:8px!important}.qd{gap:6px}.qd-head{padding-bottom:4px}.qd-art{width:56px;height:56px}.qd-l{display:block;font-size:13px}.qd-box>.vj-bar{display:none}.qd-box{gap:2px}.qd-rw>div{padding:4px 6px}.qd-foot{padding-top:6px}.vj-phone .vj-head .vj-link{min-height:44px}}
+@media (max-height:500px){[data-testid=quest-modal]{padding:0!important}[data-testid=quest-modal]>.panel{padding:8px 14px}}
+/* 22/12: el número de aviso va dentro de su pestaña (fuera, la siguiente lo tapaba); en móvil, junto al nombre de la elegida */
+@media (max-height:520px){.ui-pills .pill.on .nb{position:static;flex:none}}
+/* 22/12: familias. Historia: dorado (libro; corona la principal). Secundarias: acero (pergamino) */
+.vj-sech .vj-cap,.vj-head .vj-cap.side{display:inline-flex;align-items:center;gap:8px}.vj-cap.side{color:#aeb9c8}
+.vj-kind{display:inline-flex;align-items:center;gap:7px;color:#d9a441}.vj-kind.side{color:#aeb9c8}.vj-mv{display:flex;align-items:center;gap:6px}
+.vj-segs i.main,.vj-segs i.story{background:#d9a441}.vj-segs i.side{background:#7d8a9c}
+.vj-mc2.side{border-left-color:#7d8a9c}.vj-mc2.main,.vj-mc2.story{background:linear-gradient(90deg,#2a2212,#1e1b23 70%)}.vj-mc2.done{border-left-color:#5fd19a;background:#18241e}
+.qd-foot{justify-content:center}.qd-foot .vj-btn{min-width:150px}
+/* 22/12: aprovechar el alto. Mercaderes y huecos se reparten la columna; secundarias en 2×2 */
+.vj:not(.vj-phone) .vj-v{flex:1 0 60px;max-height:92px}.vj:not(.vj-phone) .vj-mc2,.vj:not(.vj-phone) .vj-mine .vj-slot2{flex:1 0 84px}
+.vj-slot2{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;border:1px dashed #3a3741;color:#8a8178;font-size:14px;text-align:center;padding:8px}.vj-slot2 b{font-weight:400;color:#aeb9c8}
+.vj-cap.side{display:inline-flex;align-items:center;gap:8px;margin-top:6px}
+.vj-grid{flex:1 0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(150px,1fr);gap:10px}
+.vj-card{display:flex;flex-direction:column;background:#1e1b23;border:1px solid #2a2730;padding:12px;gap:12px}.vj-card.on{border-color:#4a5563}.vj-card.done{border-color:#3f7d5c;background:#18241e}
+.vj-cmain{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:10px;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}.vj-ctop{display:flex;gap:12px}.vj-card .vj-qr{gap:14px;flex-wrap:wrap}
+.vj-cact{display:flex;gap:8px;min-height:44px;align-items:center}.vj-cact .btn{min-height:44px}.vj-rr{display:inline-flex;align-items:center;gap:4px;padding:0 12px;font-size:14px}
+.vj-cprog{flex:1;display:flex;align-items:center;gap:10px;font-size:14px;color:#e8dcc0}
+.vj-phone .vj-card{padding:8px;gap:8px}.vj-phone .vj-grid{gap:8px;grid-auto-rows:auto}.vj-phone .vj-ctop{gap:8px}
+.vj-cart{display:none;width:96px;height:96px}@media (min-height:780px){.vj:not(.vj-phone) .vj-grid:not(.tight) .vj-tile{display:none}.vj-grid:not(.tight) .vj-cart{display:flex}}
+.still{cursor:default!important}
+.vj-card .vj-qr{gap:6px 10px}
+@media (max-height:880px){.vj-cart{width:72px;height:72px}}
+.vj-grid.tight .vj-cart{display:none}.vj-grid.tight .vj-tile{display:flex}.vj-grid.tight .vj-card{gap:10px;padding:10px}
+.vj-grid.tight{grid-auto-rows:minmax(140px,1fr)}
+/* 22/12: selector de vista en móvil; se queda arriba al desplazar */
+.vj-switch{display:flex;flex:none;margin-left:auto;border:2px solid #3a3741;background:#0d0c11}
+.vj-switch button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;background:none;color:#c9bfae;font-family:var(--font-display,inherit);font-size:13px;letter-spacing:.03em;white-space:nowrap;cursor:pointer}
+.vj-switch button.on{background:var(--color-parchment);color:#120f0a}.vj-switch b{font-weight:400}.vj-switch i{font-style:normal;min-width:18px;height:18px;line-height:18px;text-align:center;font-size:12px;background:var(--color-heal);color:#07130c;letter-spacing:0}
+.vj-phone .vj-switch{position:sticky;top:-8px;z-index:2;margin:-8px -8px 0;border-width:0 0 2px;box-shadow:0 6px 0 #15131a}.vj-switch button{flex:1;justify-content:center}.vj-switch .vj-q-help{flex:none;width:48px;padding:0;border-left:2px solid #3a3741}
+.vj-phone .vj-who{padding:6px 0 0}.vj-phone .vj-who>.flex-1{display:flex!important;align-items:center;gap:12px}.vj-phone .vj-who .vj-name{line-height:1;white-space:nowrap}.vj-phone .vj-who .vj-bar.rep{flex:1;margin:0}
+.vj-phone .vj-mine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.vj-phone .vj-mine>.vj-switch,.vj-phone .vj-mine>.vj-segs{grid-column:1/-1;align-self:start}.vj-phone .vj-segs{margin:4px 0 0}.vj-phone .vj-segs i{height:6px}
+.vj-phone .vj-mc2{padding:5px 8px 5px 5px;gap:8px}.vj-phone .vj-mc2>.flex-1{gap:2px}.vj-phone .vj-mt{line-height:1.15}
+.vj-phone .vj-mine{grid-template-rows:auto auto;grid-auto-rows:minmax(60px,1fr);gap:7px}.vj-phone .vj-mine>:last-child{grid-column:1/-1}
+.vj-phone .vj-mine .vj-slot2{min-height:0;padding:4px}.vj-phone .vj-mc2{position:relative;padding:2px 8px 2px 5px}.vj-phone .vj-mc2 .vj-ok{position:absolute;top:5px;right:9px}.vj-phone .vj-mv{line-height:1.1}
+/* 22/12: en móvil, «Mis misiones» usa la misma tarjeta que las secundarias */
+.vj-phone .vj-mine{grid-auto-rows:auto;gap:8px}.vj-phone .vj-mine .vj-slot2{min-height:72px}
+.vj-card.mine{border-left:3px solid #7d8a9c}.vj-card.mine.main,.vj-card.mine.story{border-left-color:#d9a441}.vj-card.mine.done{border-left-color:#5fd19a;background:#18241e}
+.vj-card.mine .vj-cact:has(.vj-cprog){min-height:44px}
+.vj-crown{display:inline-flex;margin-right:8px}.vj-phone .vj-crown{position:absolute;bottom:3px;right:2px;margin:0;padding:2px;background:#0d0c11}
+@media (min-height:1000px){.vj-cart{width:144px;height:144px}.vj-card .vj-qt{font-size:18px}.vj-card .vj-qd{font-size:16px}}
+@media (min-height:521px) and (max-height:800px){.vj-grid{grid-auto-rows:minmax(140px,1fr)}.vj-card{padding:9px 10px;gap:8px}}
+
+/* Historia: la misma tarjeta, en dorado y a todo el ancho */
+.vj-card.main,.vj-card.story{border-color:#8a6a24;background:linear-gradient(90deg,#2a2212,#1e1b23 70%)}.vj-card.lock{opacity:.7}.vj-card.main.done,.vj-card.story.done{border-color:#3f7d5c;background:#18241e}
+.vj-sec .vj-card{padding:10px 12px;gap:10px}.vj-sec .vj-cact:has(.vj-cprog),.vj-sec .vj-cact:has(.vj-lock){min-height:20px}.vj-sec .vj-cart{display:none}.vj-sec .vj-card .vj-tile{display:flex}
+/* 22/12: la imagen de la misión tiene alto fijo: el texto corto va centrado con ella y, con dos líneas, ocupa todo su alto (si hay más, crece con él) */
+.vj-ctop{align-items:stretch;width:100%}.vj-tile.fit{width:56px;height:auto;min-height:56px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.vj-ctop>.flex-1{justify-content:center;gap:10px}.vj-ctop .vj-qt,.vj-ctop .vj-mt,.vj-ctop .vj-qd,.vj-ctop .vj-line-q{display:block;margin:0;line-height:1.35;text-box:trim-both cap alphabetic}
+.vj-sec .vj-tile.fit{width:72px;min-height:72px}.vj-sec .vj-ctop>.flex-1{gap:12px}.vj-sec .vj-ctop .vj-line-q{margin-top:-1px}
+.vj-grid .vj-tile.fit{width:50px;min-height:50px}.vj-cart{align-self:flex-start}.vj-mc2 .vj-tile.fit{height:auto}
+.vj-phone .vj-tile.fit{height:auto}.vj-phone .vj-sec .vj-tile.fit{width:62px;min-height:62px}.vj-phone .vj-sec .vj-ctop>.flex-1{gap:10px}.vj-phone .vj-center{gap:5px}.vj-phone .vj-sec .vj-card{padding:8px;gap:7px}.vj-phone .vj-who{padding-top:4px}
+
+/* 22/12: tiendas rotatorias */
+.shop-turn{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;font-size:15px;color:#e8dcc0}.shop-turn-r{display:inline-flex;align-items:center;gap:10px;font-size:14px;color:#d9a441}
+.shop-pips{display:inline-flex;gap:3px}.shop-pips i{width:14px;height:6px;background:#2c2932}.shop-pips i.on{background:#d9a441}
+.shop-more{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;min-height:44px;border:1px dashed #3a3741;color:#9a8f80;font-size:14px}
+@media (min-height:521px){.shop-day .shop-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.shop-day .shop-row{min-height:80px;padding:8px 16px 8px 8px;gap:14px}.shop-day .shop-ico{width:60px;height:60px;flex:none}.shop-day .shop-name{font-size:17px}}
+@media (max-height:520px){.shop-day .shop-row .shop-ico img{width:36px;height:36px}}
+.shop-row.sold .shop-ico,.shop-row.sold .shop-name{opacity:.45}.shop-out{font-size:14px;color:#9a8f80;white-space:nowrap}
+/* 22/12: tableta: las acciones del objeto caben en la cabecera sin tapar Ordenar ni la ✕ */
+.dun-win:not(.is-phone) .dun-top [data-testid=item-actions]{gap:6px}.dun-win:not(.is-phone) .dun-top [data-testid=item-actions]>.btn{padding-left:.6rem;padding-right:.6rem;font-size:13px}
+@media (max-width:980px){.dun-win:not(.is-phone) .dun-top [data-testid=item-actions]{gap:4px}.dun-win:not(.is-phone) .dun-top [data-testid=item-actions]>.btn{padding-left:.4rem;padding-right:.4rem;font-size:12px;letter-spacing:0}}

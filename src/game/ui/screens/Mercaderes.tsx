@@ -35,6 +35,7 @@ import { isCoins } from '../../../core/gold';
 import { stackRarity } from '../../../core/data/rarity';
 import { RARITY_INFO } from '../../../core/data/items';
 import type { ItemStack, Profile } from '../../../core/types';
+import { shopStock } from '../../../core/shopRotation';
 import { RepBar, ShopStock, ShopCard, VendorQuests, type VendorTarget, type VendorView, PriceTag } from '../VendorsTab';
 import { ScrapCart, RepairCart, workBlock, equippedRepairKeys, type WorkAct } from '../WorkCarts';
 import { InfirmaryPanel } from '../InfirmaryPanel';
@@ -262,7 +263,7 @@ function VendorInterior({ vendor, initial, onBack, onGo, onQuests }: { vendor: V
   // 02/12: sin aviso de encargos dentro del mercader: las misiones se miran en la pestaña Misiones
 
   const center: ReactNode =
-    view === 'shop' ? <ShopStock vid={vendor} sel={shopSel ?? (phone ? null : VENDORS[vendor].stock[0]?.itemId ?? null)} onSel={(id) => { setShopSel(id); sfx('click'); }} onOpen={phone ? (id) => { setShopSel(id); setShopOpen(true); } : undefined} />
+    view === 'shop' ? <ShopStock vid={vendor} sel={shopSel ?? (phone ? null : shopStock(profile, vendor)[0] ?? null)} onSel={(id) => { setShopSel(id); sfx('click'); }} onOpen={phone ? (id) => { setShopSel(id); setShopOpen(true); } : undefined} />
       : view === 'quests' ? <VendorQuests vendor={vendor} />
         : view === 'station' && st ? <StationTab id={st} onGo={onGo} />
           : view === 'insure' ? <InsureTab vendor={vendor} />
@@ -277,7 +278,7 @@ function VendorInterior({ vendor, initial, onBack, onGo, onQuests }: { vendor: V
       </Panel>
     : view === 'shop'
       // 02/12: en la tienda solo la ficha, a todo el alto (la mochila se mira en el Alijo)
-      ? <Panel title="Ficha" className="min-h-0 h-full" bodyClassName="flex flex-col overflow-y-auto scroll-thin" testId="shop-card-panel"><ShopCard vid={vendor} itemId={shopSel ?? VENDORS[vendor].stock[0]?.itemId ?? null} /></Panel>
+      ? <Panel title="Ficha" className="min-h-0 h-full" bodyClassName="flex flex-col overflow-y-auto scroll-thin" testId="shop-card-panel"><ShopCard vid={vendor} itemId={shopSel ?? shopStock(profile, vendor)[0] ?? null} /></Panel>
     : crafting
       ? <Panel title="Tus materiales" className="min-h-0 h-full" bodyClassName="overflow-y-auto scroll-thin flex flex-col"><Materials /></Panel>
       : null; // 05/12: la columna «Tu mochila» ya no se usa (03/12) y se ha borrado

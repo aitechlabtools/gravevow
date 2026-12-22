@@ -81,3 +81,7 @@ A nivel 15 están los 8. La historia principal encaja sin cambios: m_1 (Vesper, 
 - La reconstrucción del mostrador de Nira va tras su capítulo 1 (pide chatarra, que sale del desguace de Orik).
 - La enfermería de Vesper pide retales y agua: se puede reconstruir cuando ya conoces a Orik y a Garth.
 - Al crear el personaje: 2 raciones y 2 aguas más en el alijo para las primeras bajadas sin Garth.
+
+## Cambio (22/12, g379): mercaderes de la cuenta
+- Quien te presentan con un personaje lo conocen todos los de la cuenta, también los nuevos. Borrar un personaje no los cierra.
+- La reputación, las misiones y las estaciones del Bastión son de cada personaje (decidido el 22/12: compartirlas obligaría a cambiar las misiones de reconstruir).
