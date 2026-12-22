@@ -25,7 +25,8 @@ const DEVICE = process.argv[4];
   const tstep = () => G(() => window.__GRAVEVOW__.getState().tutorial?.step ?? -1);
   const IDS = ['move', 'attack', 'special', 'wound', 'box', 'rich', 'weapon', 'equip', 'eat', 'ally', 'together', 'betrayal', 'extract'];
   const waitStep = async (id, ms = 7000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (IDS[await tstep()] === id) return true; await page.waitForTimeout(150); } return false; };
-  const pulsing = (sel) => G((sel) => !!document.querySelector(sel)?.classList.contains('tut-pulse'), sel);
+  // 22/12: el resaltado es un marco flotante: se espera a que llegue y se comprueba que rodea el elemento entero
+  const pulsing = async (sel) => { for (let i = 0; i < 15; i++) { if (await G((sel) => { const e = [...document.querySelectorAll(sel)].find((x) => x.classList.contains('tut-pulse')), r = document.querySelector('[data-testid=tut-ring]'); if (!e || !r || r.style.display === 'none') return false; const a = (e.querySelector(':scope > polygon, :scope > path') ?? e).getBoundingClientRect(), b = r.getBoundingClientRect(); return Math.abs(a.left - b.left) < 2 && Math.abs(a.top - b.top) < 2 && Math.abs(a.width - b.width) < 2 && Math.abs(a.height - b.height) < 2; }, sel)) return true; await page.waitForTimeout(100); } return false; };
   const tp = (x, y) => G(([x, y]) => window.__GRAVEVOW__.scene().debugTeleport(x, y), [x, y]);
   const pos = () => G(() => { const p = window.__GRAVEVOW__.scene().player; return [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]; });
   const walk = async (key, ms) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); await page.waitForTimeout(150); };
@@ -123,7 +124,7 @@ const DEVICE = process.argv[4];
   const leg = await G(() => window.__GRAVEVOW__.getState().expedition.body.parts.legL);
   ok(leg.bleed > 0, 'la rata deja la pierna sangrando');
   ok(await frozen(), 'herido: no te mueves hasta curarte');
-  ok(await pulsing('[data-testid=hud-body]'), 'la silueta se resalta');
+  ok(await pulsing('[data-testid=hud-body]'), 'la cruz de Estado se resalta');
   ok(!(await page.$('[data-testid=loot-modal]')), 'la rata no suelta saco (nada interrumpe la cura)');
   await page.screenshot({ path: `${OUT}/04-herida.png` });
   await tap('[data-testid=hud-body]');
@@ -174,7 +175,15 @@ const DEVICE = process.argv[4];
   await tap('[data-testid^="slot-backpack"][data-item="stale_bread"]');
   ok(!!(await page.$('[data-testid=item-food]')) || true, 'la ficha dice lo que aporta');
   // 20/12: en escritorio no hay botones en la mochila de la mazmorra: se come con doble clic; en táctil, «Comer»
-  if (touch) { await page.waitForTimeout(400); ok(await G(() => [...document.querySelectorAll('[data-testid=act-eat]')].some((e) => e.classList.contains('tut-pulse') && e.getBoundingClientRect().width > 0)), 'se resalta «Comer»'); await page.screenshot({ path: `${OUT}/07-comer.png` }); await page.locator('[data-testid=act-eat] >> visible=true').first().tap(); await page.waitForTimeout(250); }
+  if (touch) {
+    // 22/12: en móvil «Comer» está en la ficha lateral, que se abre con doble toque; cerrada no se resalta ni se puede pulsar
+    const eat = page.locator('[data-testid=act-eat] >> visible=true').first();
+    if (!(await eat.isVisible())) {
+      const bread = '[data-testid^="slot-backpack"][data-item="stale_bread"]';
+      ok(await pulsing(bread), 'con la ficha cerrada, el resaltado sigue en el pan');
+      await page.dispatchEvent(bread, 'dblclick'); // dos toques sueltos de Playwright no generan el doble toque del navegador
+    }
+    await page.waitForTimeout(600); ok(await G(() => [...document.querySelectorAll('[data-testid=act-eat]')].some((e) => e.classList.contains('tut-pulse') && e.getBoundingClientRect().width > 0)), 'se resalta «Comer»'); await page.screenshot({ path: `${OUT}/07-comer.png` }); await eat.tap(); await page.waitForTimeout(250); }
   else { await page.screenshot({ path: `${OUT}/07-comer.png` }); await page.dblclick('[data-testid^="slot-backpack"][data-item="stale_bread"]'); await page.waitForTimeout(250); }
   await G(() => window.__GRAVEVOW__.actions.closeModal());
   ok(await waitStep('ally'), 'paso 5: comer');
@@ -183,6 +192,9 @@ const DEVICE = process.argv[4];
   const os = await G(() => { const r = window.__GRAVEVOW__.scene().rival; return [Math.floor(r.x), Math.floor(r.y)]; });
   await tp(os[0] - 1, os[1]); await use();
   await page.waitForSelector('[data-testid=rival-modal]');
+  // 22/12: primero se presenta y luego propone el trato; el cartel se aparta mientras habla
+  ok(!(await page.$('[data-testid=tutorial-guide]')), 'hablando con Osric, el cartel no estorba');
+  ok(await pulsing('[data-testid=rival-next]'), '«¿Qué propones?» se resalta'); await tap('[data-testid=rival-next]');
   ok(await pulsing('[data-testid=rival-ally]'), '«Aliarse» se resalta');
   ok(!(await page.$('[data-testid=rival-attack]')), 'a Osric no se le puede atacar');
   await page.screenshot({ path: `${OUT}/08-osric.png` });

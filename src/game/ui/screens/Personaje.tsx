@@ -155,9 +155,9 @@ export function CostChips({ cost, cd, res, big, mana, labels }: { cost: number; 
   const sz = big ? 16 : 13;
   const R = mana ? Drop : Bolt;
   return (
-    <span className={`hb-chips ${labels ? 'lab' : ''}`} aria-label={`${cost ? `${cost} de ${res}` : 'sin coste'}; ${cd ? `recarga ${cd} turnos` : 'sin recarga'}`}>
+    <span className={`hb-chips ${labels ? 'lab' : ''}`} aria-label={`${cost ? `${cost} de ${res}` : 'sin coste'}; ${cd ? `recarga ${cd} ${cd === 1 ? 'turno' : 'turnos'}` : 'sin recarga'}`}>
       <span className={`hb-chip ${mana ? 'mana' : 'imp'} ${big ? 'big' : ''} ${cost ? '' : 'zero'}`} title={`${mana ? 'Maná' : 'Ímpetu'}: ${cost}`}><span className="hb-chip-n"><R size={sz} />{cost}</span>{labels && <small>{mana ? 'Maná' : 'Ímpetu'}</small>}</span>
-      {cd > 0 && <span className={`hb-chip cd ${big ? 'big' : ''} ${cd ? '' : 'zero'}`} title={cd ? `Recarga: ${cd} turnos` : 'Sin recarga'}><span className="hb-chip-n"><Recharge size={sz} />{cd || '—'}</span>{labels && <small>Recarga</small>}</span>}
+      {cd > 0 && <span className={`hb-chip cd ${big ? 'big' : ''} ${cd ? '' : 'zero'}`} title={cd ? `Recarga: ${cd} ${cd === 1 ? 'turno' : 'turnos'}` : 'Sin recarga'}><span className="hb-chip-n"><Recharge size={sz} />{cd || '—'}</span>{labels && <small>Recarga</small>}</span>}
     </span>
   );
 }

@@ -299,7 +299,7 @@ export const TREATMENT_NAME: Record<Treatment, string> = { bandage: 'Venda', hem
 /** ¿Se puede aplicar aquí? Devuelve el motivo si no (y entonces no se gasta nada). */
 export function treatError(b: Body, t: Treatment, r: Region): string | null {
   const p = b.parts[r];
-  const where = REGION_NAME[r].toLowerCase();
+  const where = `${r === 'head' || r === 'legL' || r === 'legR' ? 'la' : 'el'} ${REGION_NAME[r].toLowerCase()}`;
   if (isDead(b)) return 'Ya no hay nada que curar.';
   switch (t) {
     case 'bandage':
@@ -330,21 +330,21 @@ export function treatError(b: Body, t: Treatment, r: Region): string | null {
 export function applyTreatment(b: Body, t: Treatment, r: Region): { body: Body; text: string } {
   const out = cloneBody(b);
   const p = out.parts[r];
-  const where = REGION_NAME[r].toLowerCase();
+  const where = `${r === 'head' || r === 'legL' || r === 'legR' ? 'la' : 'el'} ${REGION_NAME[r].toLowerCase()}`;
   switch (t) {
     case 'bandage':
     case 'tourniquet': {
       p.bleed = 0; p.residue = 0;
-      return { body: out, text: `${TREATMENT_NAME[t]} en el ${where}: deja de sangrar.` };
+      return { body: out, text: `${TREATMENT_NAME[t]} en ${where}: deja de sangrar.` };
     }
     case 'hemostatic': {
       const light = p.bleed === 1;
       p.bleed = 0; p.residue = 0;
-      return { body: out, text: light ? `Hemostático en el ${where}: era un sangrado leve; una venda habría bastado.` : `Hemostático en el ${where}: la hemorragia se corta.` };
+      return { body: out, text: light ? `Hemostático en ${where}: era un sangrado leve; una venda habría bastado.` : `Hemostático en ${where}: la hemorragia se corta.` };
     }
     case 'splint':
       p.fracture = false;
-      return { body: out, text: `Férula en el ${where}: el hueso queda fijado (la vida perdida no vuelve).` };
+      return { body: out, text: `Férula en ${where}: el hueso queda fijado (la vida perdida no vuelve).` };
     case 'painkiller':
       out.painFree = ANATOMY.painkillerPulses;
       return { body: out, text: `El analgésico adormece el dolor durante ${ANATOMY.painkillerPulses} pulsos. Las heridas siguen ahí.` };
@@ -353,7 +353,7 @@ export function applyTreatment(b: Body, t: Treatment, r: Region): { body: Body; 
       p.operated = true;
       p.hp = Math.max(1, Math.round(max * ANATOMY.surgeryHp));
       p.bleed = 0; p.residue = 0;
-      return { body: out, text: `Cirugía en el ${where}: vuelve a responder, pero no pasará del ${Math.round(ANATOMY.surgeryCap * 100)} % hasta el Bastión.` };
+      return { body: out, text: `Cirugía en ${where}: vuelve a responder, pero no pasará del ${Math.round(ANATOMY.surgeryCap * 100)} % hasta el Bastión.` };
     }
   }
 }

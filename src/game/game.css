@@ -461,8 +461,10 @@ html.is-touch .tut-guide{ top: auto; bottom: max(8px, env(safe-area-inset-bottom
 .tut-skip:hover{ color: #e9e1cc; }
 /* En combate: arriba,bajo el título,y por encima de la escena del combate */
 .tut-guide.in-combat,html.is-touch .tut-guide.in-combat{ top: 20%; bottom: auto; z-index: 45; max-width: min(520px, calc(100vw - 2 * var(--pad, 12px))); }
-.tut-pulse{ outline: 3px solid var(--color-gold, #e8b33a) !important; outline-offset: 2px; animation: tut-pulse 1s ease-in-out infinite; }
-@keyframes tut-pulse { 50%{ outline-color: #fff1a8; box-shadow: 0 0 18px rgba(232, 179, 58, 0.8); } }
+/* 22/12: el resaltado es un marco flotante (TutRing); la clase `tut-pulse` solo señala el elemento */
+.tut-ring{position:fixed;z-index:80;pointer-events:none;outline:3px solid var(--color-gold);outline-offset:3px;animation:tut-ring 1s ease-in-out infinite}
+@keyframes tut-ring{0%,100%{box-shadow:0 0 0 3px #07060a,0 0 10px 6px #e8b33a33}50%{outline-color:#fff1a8;box-shadow:0 0 0 3px #07060a,0 0 18px 10px #e8b33a77}}
+@media (prefers-reduced-motion:reduce){.tut-ring{animation:none;box-shadow:0 0 0 3px #07060a,0 0 14px 8px #e8b33a55}}
 
 /* Personaje en ordenador y tableta: los textos pequeños,unos px más grandes para que se lean bien (en el móvil no cambian) */
 .pj-wide .text-\[11px\],.pj-wide .text-\[12px\]{ font-size: 13px; }
@@ -3184,3 +3186,91 @@ div:has(> .ruin){display:flex;flex-direction:column;min-height:0}
 
 /* 21/12: fichas de heridas del resumen, más compactas (letra más pequeña) */
 .sum-wounds .st-alert{padding:5px 8px;gap:8px}.sum-wounds .st-alert-t{font-size:12px!important;letter-spacing:.03em}.sum-wounds .st-alert-s{font-size:11px!important}.sum-wounds .st-alert-ico{transform:scale(.75)}
+
+/* 22/12: ventanas estrechas de escritorio (menos de 1180 px): el cartel del tutorial baja por debajo de la ficha del
+   héroe para no tapar vida e ímpetu, y los nombres de los botones de combate caben en su botón */
+@media (max-width:1180px) and (min-height:561px){
+  html:not(.is-touch) .tut-guide{top:140px;width:max-content}
+  html:not(.is-touch) .tut-guide.in-combat{top:84px}
+}
+@media (max-width:1100px) and (min-height:561px){
+  .combat-bar .cmdgrid.main .cmdpair>.cmd.half{padding-left:12px!important}
+  .combat-bar .cmdgrid.main .cmdpair>.cmd.half .cmd-label,.combat-bar .cmdgrid.sub .cmd-label{font-size:13px!important;letter-spacing:0!important}
+}
+/* …y la marca «Reconstruir» / «Mejora» del mercader cabe entera en su tarjeta (el nombre del sitio cede) */
+@media (max-width:1100px) and (min-height:521px){
+  button.vtile .vtile-pend.in-info{font-size:12px;letter-spacing:.02em;padding:2px 5px}
+  button.vtile .vtile-info:has(.vtile-pend)>.min-w-0{display:none}
+}
+/* 22/12: panel lateral cerrado: fuera también para el teclado (con Tab se enfocaba y arrastraba toda la pantalla) */
+.ui-drawer:not(.open){visibility:hidden;transition:transform .22s ease-out,visibility 0s .22s}
+
+/* ── 22/12: diálogos con busto (intendente, mini tutoriales y presentaciones de mercaderes) ── */
+.dlg{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:flex-start;gap:14px;padding:12px;width:min(92%,680px);pointer-events:auto}
+.dlg-bust{position:relative;flex:none;box-sizing:border-box;overflow:hidden;border:2px solid #4a4552;background:radial-gradient(circle at 50% 38%,#332c3b,#121016 78%)}
+.dlg-bust img{position:absolute;max-width:none}
+.dlg-body{flex:1;min-width:0;display:flex;flex-direction:column}
+.dlg-name{font-family:var(--font-display);color:var(--color-gold);font-size:16px;line-height:1.2;letter-spacing:.08em;text-transform:uppercase}
+.dlg-count{font-size:13px;color:#a8a29e;flex:none}
+.dlg-text{font-family:var(--font-body);color:var(--color-parchment);font-size:17px;line-height:1.35;margin:4px 0 10px}
+.dlg-foot{display:flex;align-items:center;gap:8px;margin-top:auto}
+.dlg-foot .btn{min-height:44px;min-width:44px;font-size:15px;white-space:nowrap}
+.dlg-foot .dlg-ok{min-width:112px}
+.dlg-dots{display:flex;flex-wrap:wrap;gap:8px;margin-right:auto;padding-left:2px}
+.dlg-dia{display:inline-block;width:7px;height:7px;transform:rotate(45deg);background:#4a4552;flex:none}
+.dlg-dia.on{background:var(--color-gold)}
+.dlg-wait{font-size:13px;color:#d6d3d1;font-style:italic}
+.dlg.big{top:50%;transform:translate(-50%,-50%);width:min(92%,800px);padding:20px;gap:20px;border-color:var(--color-gold);box-shadow:0 0 0 4px #0008,0 0 44px #e8b33a2e}
+.dlg.big .dlg-name{font-size:20px}.dlg.big .dlg-text{font-size:22px;margin:10px 0 16px}
+.vintro{width:min(92%,680px);max-height:calc(100% - 12px);overflow-y:auto;padding:16px;border-color:var(--color-gold);box-shadow:0 0 0 4px #0008,0 0 44px #e8b33a2e}
+.vintro-by{display:flex;align-items:center;gap:16px;padding-bottom:16px;border-bottom:2px solid #3a3741}
+.vintro-line{font-family:var(--font-body);font-style:italic;color:var(--color-parchment);font-size:18px;line-height:1.35;margin-top:4px}
+.vintro-new{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:16px}
+.vintro-new .dlg-bust{border-color:#8a6a1e}
+.vintro-tag{display:flex;align-items:center;gap:12px;font-family:var(--font-display);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--color-gold);margin-bottom:12px}
+.vintro-name{font-family:var(--font-display);color:var(--color-gold);font-size:24px;letter-spacing:.08em;text-transform:uppercase;line-height:1.2;margin-top:10px}
+.vintro-role{font-size:15px;color:#d6d3d1;margin:2px 0 14px}
+.vintro-btns{display:flex;justify-content:center;gap:10px}
+.vintro-ok{min-height:48px;min-width:160px}
+@media (max-height:520px){
+  .dlg{padding:8px;gap:10px;width:min(92%,640px)}
+  .dlg-name{font-size:14px}.dlg-text{font-size:15px;line-height:1.3;margin:2px 0 6px}.dlg-foot .btn{font-size:14px}
+  .dlg.big{padding:12px;gap:12px;width:min(92%,680px)}.dlg.big .dlg-name{font-size:16px}.dlg.big .dlg-text{font-size:18px;margin:4px 0 10px}
+  .vintro{padding:8px 12px}.vintro-by{gap:12px;padding-bottom:8px}.vintro-line{font-size:15px;line-height:1.3;margin-top:2px}
+  .vintro-new{padding-top:8px}.vintro-tag{font-size:12px;margin-bottom:6px}.vintro-name{font-size:17px;margin-top:4px}.vintro-role{font-size:13px;margin:0 0 6px}.vintro-ok{min-height:44px}
+}
+/* 22/12: Estado en la mazmorra: icono y cifra en línea también en escritorio y tableta (en columna, la cifra se cortaba) */
+.dun-win:not(.is-phone) .dstatus-left .estado-need-top{flex-direction:row;gap:8px}
+.dun-win:not(.is-phone) .dstatus-left .estado-need{padding:2px 4px;min-height:0}
+@media (max-width:1100px){.dun-win:not(.is-phone) .dstatus-left .estado-need-top{gap:4px}.dun-win:not(.is-phone) .dstatus-left .estado-need-top svg{width:20px;height:20px}.dun-win:not(.is-phone) .dstatus-left .estado-need-top .text-lg{font-size:.9rem}}
+
+/* ── 22/12: tutorial inicial con el mismo aspecto que los diálogos del intendente ── */
+.tut-guide.tg2{display:flex;align-items:center;gap:12px;padding:10px;text-align:left;width:max-content;max-width:min(620px,calc(100vw - 2 * var(--pad,12px)))}
+.tg-body{flex:1;min-width:0}
+.tg-head{display:flex;align-items:center;gap:12px;margin-bottom:2px}.tg-head .dlg-name{white-space:nowrap}.tg-head .dlg-dots{flex-wrap:nowrap}
+.tg2 .tut-skip{margin:-10px -4px -10px 0}
+html.is-touch .tut-guide.tg2{max-width:min(560px,calc(100vw - 340px))}
+@media (max-height:560px){.tut-guide.tg2{padding:6px;gap:8px}.tut-guide.tg2 .dlg-name{font-size:12px}.tut-guide.tg2.in-combat .dlg-bust{display:none}}
+.talk-hint{display:flex;align-items:center;gap:10px;margin:0;padding:8px 12px;border:1px solid #3a3741;background:#0d0c11;font-size:16px;line-height:1.35;color:#d6d3d1}
+.talk-touch .talk-hint{font-size:14px;padding:6px 10px}
+/* Conversaciones de la mazmorra: mismas medidas que `.dlg` (nombre 16, frase 17, botones de 44 px a la derecha) */
+.talk{gap:14px;padding:12px;width:min(680px,100%)}
+.talk:has(.ally-choice){width:min(820px,100%)}
+.talk-body{gap:0}
+.talk-head{min-height:0;gap:10px;align-items:center}
+.talk-name,.talk-touch .talk-name{font-size:16px;line-height:1.2;letter-spacing:.08em;text-transform:uppercase}
+.talk-risk{font-size:14px;gap:6px}.talk-tag{font-size:14px}.talk-amount{font-size:18px}
+.talk-line,.talk-touch .talk-line{font-size:17px;line-height:1.35;margin:6px 0 12px}
+.talk-hint,.talk-touch .talk-hint{font-size:14px;padding:6px 10px;margin:0 0 12px}
+.talk-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.talk-acts .btn,.talk-touch .talk-acts .btn{min-height:44px;min-width:96px;font-size:15px;padding:0 16px}
+.talk-acts .btn-danger:has(+ .btn:not(.btn-danger)){margin-right:auto}
+.talk-x{min-width:44px;min-height:44px;margin:-6px -6px -6px 0}
+@media (max-height:520px){
+  .talk,.talk-touch .talk{gap:10px;padding:8px;width:min(640px,100%)}
+  .talk-name,.talk-touch .talk-name{font-size:14px}.talk-line,.talk-touch .talk-line{font-size:15px;line-height:1.3;margin:4px 0 8px}
+  .talk-hint,.talk-touch .talk-hint{font-size:13px;margin:0 0 8px}
+  .talk-acts .btn,.talk-touch .talk-acts .btn{font-size:14px;padding:0 12px;min-width:80px}
+}
+/* Móvil, en combate: el cartel, entre la ficha del enemigo y el botón de pantalla completa */
+@media (max-height:560px){.tut-guide.tg2.in-combat,html.is-touch .tut-guide.tg2.in-combat{left:calc(50% + 94px);max-width:min(420px,calc(100vw - 330px))}}

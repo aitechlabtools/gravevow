@@ -1,0 +1,82 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Intendente y presentaciones · maqueta</title>
+<link rel="stylesheet" href="/node_modules/@fontsource/cinzel/latin-600.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/crimson-pro/latin-400.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/crimson-pro/latin-400-italic.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/grenze/latin-600.css">
+<style>
+:root{--panel:#16151b;--line:#3a3741;--stone:#26232c;--tx:#e9e1cc;--mute:#8c8693;--gold:#e8b33a;--goldf:#c48f22}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#050407;color:var(--tx);font-family:"Crimson Pro",Georgia,serif}
+.scene{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#1f1b24 0,#08070b 70%)}
+.scene i{position:absolute;border:2px solid #2a2730;background:#121117}
+.dim{position:absolute;inset:0;background:#0007}.dim.hard{background:#000b}
+.dlg{position:absolute;left:50%;transform:translateX(-50%);background:var(--panel);border:2px solid #8a6a1e;display:flex;align-items:flex-start}
+.dlg.old{align-items:flex-end}
+.dlg.big{top:50%;transform:translate(-50%,-50%);border-color:var(--gold);box-shadow:0 0 0 4px #0008,0 0 40px #e8b33a22}
+.bust{flex:none;background:#0d0c11;border:2px solid var(--line);overflow:hidden;display:grid;place-items:center}
+.bust canvas{image-rendering:pixelated;display:block}
+.old .bust{place-items:end center;border-width:1px}
+.body{flex:1;min-width:0;display:flex;flex-direction:column}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.name{font-family:Cinzel,serif;font-weight:600;color:var(--gold);letter-spacing:.1em;text-transform:uppercase}
+.cnt{color:var(--mute);font-size:13px}
+.ttl{font-family:Cinzel,serif;font-weight:600;color:var(--tx)}
+p{margin:0;line-height:1.35}b{color:var(--gold);font-weight:600}
+.say{font-style:italic}
+.acts{display:flex;gap:10px;justify-content:flex-end}
+.btn{font-family:Grenze,Georgia,serif;font-weight:600;background:var(--stone);border:2px solid var(--line);color:var(--tx);min-height:44px;padding:0 18px;font-size:16px}
+.btn.gold{background:var(--goldf);border-color:var(--goldf);color:#1a1206;min-width:110px}
+.new{display:flex;align-items:center;gap:12px;background:#0d0c11;border:1px solid var(--line);padding:8px}
+.new .bust{border-width:1px}
+.new small{display:block;color:var(--mute);font-family:Grenze;font-size:14px}
+.new strong{font-family:Cinzel,serif;color:var(--gold);letter-spacing:.08em;font-size:15px}
+.tag{font-family:Grenze;font-size:13px;color:var(--gold);letter-spacing:.15em;text-transform:uppercase}
+</style></head><body>
+<div class="scene"><i style="left:4%;top:6%;width:28%;height:40%"></i><i style="left:36%;top:6%;width:28%;height:40%"></i><i style="left:68%;top:6%;width:28%;height:40%"></i></div>
+<div id="app"></div>
+<script type="module">
+import { stationArtUrl } from '/src/game/ui/stationArt.ts';
+import { monsterUrl } from '/src/shared/art.ts';
+const P=new URLSearchParams(location.search), S=P.get('s')||'nuevo', phone=innerWidth<1000;
+const T={
+ corto:'Sonido, pantalla, controles y tu partida. Cada sección, a la izquierda.',
+ oficios:'Nueve <b>oficios</b>: tres se suben en la mazmorra, con <b>pico</b>, <b>hoz</b> y <b>cuchillo</b> en la mochila (picar, cortar plantas, desollar bestias), y seis fabricando en el Bastión.',
+ cuerpo:'Aquí ves tu <b>cuerpo</b> parte por parte y tus <b>necesidades</b>: saciedad, hidratación y descanso. Lo que te restan sale en <b>Atributos</b>, en rojo. En el cuerpo, el relleno es la vida y el <b>contorno</b> la herida: naranja leve, rojo grave. Haz clic en una parte para ver sus heridas.',
+};
+async function load(src){const i=new Image();i.src=src;await i.decode();return i}
+// Busto cuadrado: recorte 20×20 de cabeza y pecho, a escala entera
+async function bust(src,k,old){
+  const img=await load(src), c=document.createElement('canvas');
+  if(old){c.width=20*k;c.height=26*k;}else{c.width=c.height=20*k;}
+  const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(img,0,0,20,old?26:20,0,0,c.width,c.height);
+  const w=document.createElement('div');w.className='bust';const pad=old?4:(k>=4?8:6);w.style.padding=pad+'px';w.append(c);return w;
+}
+const app=document.getElementById('app'), INT=stationArtUrl('intendant');
+const dim=document.createElement('div');dim.className='dim';app.append(dim);
+const d=document.createElement('div');d.className='dlg';app.append(d);
+const btns=(two)=>`<div class="acts" style="margin-top:${phone?8:12}px">${two?'<button class="btn">Saltar</button>':''}<button class="btn gold">${two?'Siguiente':'Entendido'}</button></div>`;
+if(S==='antes'||S==='nuevo'||S==='largo'||S==='antes-largo'){
+  const old=S.startsWith('antes'), txt=(S==='largo'||S==='antes-largo')?T.cuerpo:T.oficios;
+  d.classList.toggle('old',old);
+  d.style.cssText+=`bottom:${phone?10:28}px;width:${phone?'min(94%,640px)':'min(90%,640px)'};padding:${phone?8:14}px;gap:${phone?10:14}px`;
+  d.append(await bust(INT,old?(phone?2:3):(phone?3:4),old));
+  d.insertAdjacentHTML('beforeend',`<div class="body"><div class="head"><span class="name" style="font-size:${phone?12:13}px">El Intendente</span><span class="cnt">1/2</span></div><p style="font-size:${phone?15:17}px;margin-top:4px">${txt}</p>${btns(true)}</div>`);
+}else if(S==='importante'){
+  dim.classList.add('hard');
+  d.classList.add('big');
+  d.style.cssText+=`width:${phone?'min(92%,620px)':'min(90%,720px)'};padding:${phone?14:24}px;gap:${phone?14:22}px`;
+  d.append(await bust(INT,phone?4:6));
+  d.insertAdjacentHTML('beforeend',`<div class="body"><span class="tag">Importante</span><div class="name" style="font-size:${phone?13:14}px;margin-top:2px">El Intendente</div><div class="ttl" style="font-size:${phone?20:26}px;margin:${phone?4:8}px 0">Si mueres, pierdes la mochila</div><p style="font-size:${phone?16:19}px">Lo que lleves encima se queda en la mazmorra. Lo que dejes en el <b>alijo</b> del Bastión está a salvo. Baja solo con lo que estés dispuesto a perder.</p>${btns(false)}</div>`);
+}else if(S==='presenta'){
+  dim.classList.add('hard');
+  d.classList.add('big');
+  d.style.cssText+=`width:${phone?'min(92%,620px)':'min(90%,720px)'};padding:${phone?14:24}px;gap:${phone?14:22}px`;
+  d.append(await bust(monsterUrl('vendor_nira',1),phone?4:6));
+  const b=document.createElement('div');b.className='body';
+  b.innerHTML=`<div class="name" style="font-size:${phone?13:14}px">Nira</div><p class="say" style="font-size:${phone?16:19}px;margin:${phone?6:10}px 0">«Ya que te ganas el pan, te presento a alguien. Orik trabaja la madera y el metal como nadie; dile que vas de mi parte.»</p>`;
+  const n=document.createElement('div');n.className='new';n.append(await bust(monsterUrl('vendor_orik',1),phone?2:3));
+  n.insertAdjacentHTML('beforeend',`<div><small>Nuevo mercader</small><strong>ORIK</strong><small>Carpintero · ya puedes visitarlo en el Bastión</small></div>`);
+  b.append(n);b.insertAdjacentHTML('beforeend',btns(false));d.append(b);
+}
+document.body.dataset.ready=1;
+</script></body></html>

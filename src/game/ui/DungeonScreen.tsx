@@ -27,6 +27,7 @@ import { CombatScreen } from './CombatScreen';
 import { expBody } from '../state/medicalActions';
 import { ItemCard } from './screens/ItemCard';
 import { SheetDrawer } from './screens/Alijo';
+import { DialogBust, useBustSide } from './DialogBust';
 import { Bar, EquipmentView, GridView, StatsList, ItemIcon, LockGlyph } from './inventory';
 import { HeroBust, PlayerSprite, MonsterSprite, Modal, formatTime, ItemActions } from './common';
 import { SettingsModal } from './TitleScreen';
@@ -585,17 +586,6 @@ export function RiskBadge({ tier, size = 16 }: { tier: RiskTier; size?: number }
   );
 }
 
-/** Busto cuadrado de un personaje: cabeza y pecho de su sprite, a escala entera y sin suavizar. */
-/** 11/12: busto (cabeza y hombros) cuadrado, tan alto como el texto y los botones de al lado; escala entera. */
-function TalkBust({ sprite, side }: { sprite: string; side: number }) {
-  const scale = Math.max(3, Math.floor((side - 4) / 13));
-  return (
-    <div className="talk-bust" style={{ width: side, height: side }} aria-hidden>
-      <img src={monsterUrl(sprite, scale)} className="pixelated" alt="" draggable={false} style={{ position: "absolute", top: -1 * scale, left: '50%', transform: 'translateX(-50%)' }} />
-    </div>
-  );
-}
-
 /**
  * Conversación dentro de la mazmorra (errantes, aliados, prisioneros): busto grande a la izquierda; a la derecha,
  * nombre (y a su derecha riesgo o cifra), lo que dice y las elecciones en una fila. En ordenador, abajo; en táctil, centrada.
@@ -609,16 +599,14 @@ function TalkPanel({ sprite, name, side, line, children, onClose, testId, nameTe
   const opened = useRef(Date.now());
   const guard = (e: React.SyntheticEvent) => { if (Date.now() - opened.current < TALK_GUARD_MS) { e.stopPropagation(); e.preventDefault(); } };
   const bodyRef = useRef<HTMLDivElement>(null);
-  const [bust, setBust] = useState(layout === 'phone' ? 96 : 160);
-  useLayoutEffect(() => {
-    const el = bodyRef.current; if (!el) return;
-    const fit = () => { const h = Math.round(el.getBoundingClientRect().height); if (h > 0) setBust(Math.min(h, layout === 'phone' ? 160 : 260)); };
-    fit(); const ro = new ResizeObserver(fit); ro.observe(el); return () => ro.disconnect();
-  }, [layout]);
+  // 22/12: como los diálogos del intendente: el busto mide lo mismo que nombre, frase y botones
+  const phone = layout === 'phone';
+  const rivalKey = useGame((s) => `${s.rival.who}${s.rival.disposition}${s.merc?.alive ? 1 : 0}`);
+  const bust = useBustSide(bodyRef, `${typeof line === 'string' ? line : testId}|${phone}|${rivalKey}`, phone ? 89 : 123, phone ? 212 : 240);
   return (
     <div className={`talk-wrap fade-in ${touch ? 'talk-touch' : ''}`} data-modal onClickCapture={guard} onMouseDownCapture={guard} onMouseDown={(e) => e.target === e.currentTarget && onClose?.()} data-testid={testId}>
       <div className="talk panel-gold">
-        <TalkBust sprite={sprite} side={bust} />
+        <DialogBust sprite={sprite} side={bust} />
         <div className="talk-body" ref={bodyRef}>
           <div className="talk-head">
             <h2 className="talk-name" data-testid={nameTestId}>{name}</h2>
@@ -637,11 +625,8 @@ function TalkPanel({ sprite, name, side, line, children, onClose, testId, nameTe
 /** Tiempo (ms) en que una conversación recién abierta no hace caso a los toques. */
 const TALK_GUARD_MS = 400;
 
-/** Fila de elecciones del mismo ancho. */
-const TalkActs = ({ children }: { children: ReactNode[] }) => {
-  const list = children.filter(Boolean);
-  return <div className="talk-acts" style={{ gridTemplateColumns: `repeat(${list.length}, 1fr)` }}>{list}</div>;
-};
+/** Elecciones: botones del tamaño de su texto, a la derecha; las peligrosas, a la izquierda, lejos del pulgar. */
+const TalkActs = ({ children }: { children: ReactNode[] }) => <div className="talk-acts">{children.filter(Boolean)}</div>;
 
 /** Riesgo de traición en una palabra con su triángulo. */
 const TalkRisk = ({ tier }: { tier: RiskTier }) => <span className="talk-risk" style={{ color: RISK_TIER[tier].color }}><RiskBadge tier={tier} size={18} />{RISK_TIER[tier].label}</span>;
@@ -652,11 +637,11 @@ function CaptiveModal({ mercId }: { mercId: string }) {
   const kael = useGame((s) => s.rival.who === 'kael' && s.rival.disposition === 'allied');
   return (
     <TalkPanel sprite={m.sprite} name={m.name} side={<span className="talk-tag">Prisionero</span>} onClose={() => actions.closeModal()} testId="captive-modal"
-      line={<>{m.rescueLine}{kael && ' Kael lo mira de reojo: «Dos bocas más que alimentar. Tú decides.»'}</>}>
+      line={<>{noName(m.rescueLine ?? '')}{kael && ' Kael lo mira de reojo: «Dos bocas más que alimentar. Tú decides.»'}</>}>
       {busy ? <AllyChoice target={{ kind: 'captive', name: m.name, mercId }} /> : (
         <TalkActs>{[
-          <button key="f" className="btn btn-gold" onClick={() => actions.freeCaptive(mercId)} data-testid="captive-free">Romper las cadenas</button>,
           <button key="l" className="btn" onClick={() => actions.closeModal()}>Dejarlo para luego</button>,
+          <button key="f" className="btn btn-gold" onClick={() => actions.freeCaptive(mercId)} data-testid="captive-free">Romper las cadenas</button>,
         ]}</TalkActs>
       )}
     </TalkPanel>
@@ -753,7 +738,11 @@ function MercModal() {
   );
 }
 
+/** «Osric: «…»» → «…»: el nombre ya está en el título. */
+const noName = (l: string) => l.replace(/^[^«»:]{2,24}: (?=«)/, '');
+
 function RivalModal() {
+  const [beat, setBeat] = useState(0);
   const rival = useGame((s) => s.rival);
   const line = useGame((s) => s.rivalLine);
   const allied = rival.disposition === 'allied';
@@ -765,10 +754,20 @@ function RivalModal() {
   const w = getWanderer(rival.who);
   const first = w.name.split(' ')[0];
   const [askAtk, setAskAtk] = useState(false);
+  // 22/12: en el tutorial, Osric habla en dos tiempos: se presenta y luego propone el trato, con la explicación del triángulo dentro
+  if (onlyAlly) return (
+    <TalkPanel sprite={w.sprite} name={w.name} nameTestId="rival-name" lineTestId="rival-line" testId="rival-modal" side={<TalkRisk tier={riskTier(rival)} />}
+      line={beat === 0 ? noName(line ?? w.lines.greet[0]) : '«Te presto mi navaja. A cambio, una parte del botín. ¿Trato?»'}>
+      {beat === 1 && <p className="talk-hint"><RiskBadge tier={riskTier(rival)} size={18} /><span><b>Triángulo</b>: <b style={{ color: RISK_TIER.low.color }}>verde</b>, de fiar · <b style={{ color: RISK_TIER.mid.color }}>naranja</b>, dudoso · <b style={{ color: RISK_TIER.high.color }}>rojo</b>, te la jugará.</span></p>}
+      <TalkActs>{[beat === 0
+        ? <button key="n" className="btn btn-gold" onClick={() => setBeat(1)} data-testid="rival-next">¿Qué propones? →</button>
+        : <button key="a" className="btn btn-gold" onClick={() => actions.rivalPropose()} data-testid="rival-ally">Aliarse con {first}</button>]}</TalkActs>
+    </TalkPanel>
+  );
   return (
     <TalkPanel sprite={w.sprite} name={w.name} nameTestId="rival-name" lineTestId="rival-line" testId="rival-modal"
       side={<TalkRisk tier={riskTier(rival)} />} onClose={onlyAlly ? undefined : () => actions.closeModal()} closeTestId="rival-close"
-      line={askAtk ? `¿Atacar a ${first}? Lucharéis hasta que uno caiga o huya.` : line ?? (allied ? `${first}: «¿Qué pasa? Mantén los ojos abiertos.»` : `${first} te observa, la mano cerca del arma. No parece hostil… todavía.`)}>
+      line={askAtk ? `¿Atacar a ${first}? Lucharéis hasta que uno caiga o huya.` : line ? noName(line) : (allied ? '«¿Qué pasa? Mantén los ojos abiertos.»' : `${first} te observa, la mano cerca del arma. No parece hostil… todavía.`)}>
       {conflict ? <AllyChoice target={{ kind: 'rival', name: w.name, risk: rival.risk }} /> : (
         askAtk ? (
           <TalkActs>{[
@@ -802,7 +801,7 @@ function RivalDemand() {
   return (
     <TalkPanel sprite={w.sprite} name={`${first} quiere su parte`} testId="rival-demand" onClose={() => actions.closeModal()} closeTestId="rival-later"
       side={<b className="talk-amount" data-testid="rival-demand-plan">{m.amount} monedas</b>}
-      line={<>{m.line}{pay.items.length > 0 && <span className="talk-note"> Te faltan monedas: se cobra el resto con {pay.items.map((x) => getItem(x.itemId).name).join(', ')}.</span>}{pay.short && <span className="talk-note"> Ni con todo llega: se lleva lo que tienes.</span>}</>}>
+      line={<>{noName(m.line)}{pay.items.length > 0 && <span className="talk-note"> Te faltan monedas: se cobra el resto con {pay.items.map((x) => getItem(x.itemId).name).join(', ')}.</span>}{pay.short && <span className="talk-note"> Ni con todo llega: se lleva lo que tienes.</span>}</>}>
       <TalkActs>{[
         <button key="s" className="btn btn-danger" onClick={() => actions.confirmBetray()} data-testid="rival-strike">Atacarle</button>,
         <button key="r" className="btn btn-danger" onClick={() => actions.refuseRival()} data-testid="rival-refuse">Negarte</button>,

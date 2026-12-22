@@ -165,6 +165,22 @@ export function readyStations(p: Profile, by?: VendorId): ModuleId[] {
   return MODULE_ORDER.filter((id) => (!by || MODULES[id].by === by) && !upgradeBlock(p, id));
 }
 
+/** Clave de cada mejora lista: «módulo:nivel al que sube». */
+function readyKeys(p: Profile): string[] {
+  const ref = refugeOf(p);
+  return readyStations(p).map((id) => `${id}:${ref[id] + 1}`);
+}
+/** Mejoras listas que aún no has visto: el número de la pestaña Bastión (22/12: antes seguía encendido aunque ya hubieras entrado). */
+export function newStations(p: Profile): number {
+  const seen = p.stationsSeen ?? [];
+  return readyKeys(p).filter((k) => !seen.includes(k)).length;
+}
+/** Al estar en el Bastión: lo que está listo queda visto. Lo que deja de estarlo se olvida y volverá a avisar. */
+export function markStationsSeen(p: Profile): Profile {
+  const keys = readyKeys(p), seen = p.stationsSeen ?? [];
+  return keys.length === seen.length && keys.every((k) => seen.includes(k)) ? p : { ...p, stationsSeen: keys };
+}
+
 /** Pedir al encargado que construya (nivel 1) o mejore la estación: cobra materiales y oro y la deja lista al momento. */
 export function upgradeModule(p: Profile, id: ModuleId): Result {
   const block = upgradeBlock(p, id);

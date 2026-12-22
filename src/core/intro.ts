@@ -21,6 +21,16 @@ export const INTRO: Partial<Record<VendorId, { by: VendorId; chapter: number; bu
   eldrin: { by: 'vesper', chapter: 4 },
 };
 
+/** Lo que dice quien te presenta a cada uno (22/12). */
+export const INTRO_LINE: Partial<Record<VendorId, string>> = {
+  orik: 'Ya que te ganas el pan, te presento a alguien. Orik trabaja la madera y el metal como nadie; dile que vas de mi parte.',
+  garth: 'Con el banco en pie ya puedo pensar en comer. Garth cocina lo que caza: pásate a verlo y no bajes con el estómago vacío.',
+  grizk: 'Hay cosas raras que yo no sé tasar. Grizk sí, y también conoce a gente que pelea por dinero. Cuenta las monedas dos veces.',
+  brand: 'Con ese filo no cortas ni mi pan. Ve a ver a Maese Brand: gruñe mucho, pero sus armas no fallan.',
+  valerius: 'Yo forjo lo que corta. Valerius, lo que aguanta. Ya es hora de que alguien te tome medidas.',
+  eldrin: 'Hay males que mis vendas no cierran. Eldrin sabe de pociones y de runas. Escúchalo, pero no toques sus frascos.',
+};
+
 /** A partir de este nivel los conoces a todos (red de seguridad). */
 export const ALL_MET_LEVEL = 15;
 

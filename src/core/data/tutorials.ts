@@ -50,6 +50,8 @@ export interface MiniTutorial {
   long?: boolean;
   /** Habla de la ventana abierta (el errante): puede salir encima de ella. El resto espera a que se cierre. */
   overModal?: boolean;
+  /** 22/12: mensaje importante: los pasos que no señalan nada salen en grande y en el centro. */
+  important?: boolean;
   /** Aviso que sale aunque se desactiven los mini tutoriales (subidas de nivel de las estaciones). */
   always?: boolean;
 }
@@ -101,7 +103,7 @@ export const MINI_TUTORIALS: MiniTutorial[] = [
     // 21/12 (progresión): la primera vez que un mercader te presenta a otro
     id: 'vendor.intro', topic: 'mercaderes', trigger: 'vendor:intro',
     steps: [
-      { text: 'Te han presentado a un **mercader nuevo**. Ya está en el **Bastión**: con su tienda, sus encargos y su historia.' },
+      { text: 'Cada mercader nuevo trae al **Bastión** su tienda, sus **encargos** y su **historia**.' },
       { text: 'Su primer capítulo es **reconstruir su estación**. Los que aún salen en sombra te los presentará otro mercader cuando avances en su historia.' },
     ],
   },
@@ -137,7 +139,8 @@ export const MINI_TUTORIALS: MiniTutorial[] = [
   {
     id: 'tab.intendencia', topic: 'cuerpo', trigger: 'tab:estado', badge: 'tab-estado',
     steps: [
-      { text: 'Aquí ves tu **cuerpo** parte por parte y tus **necesidades**: saciedad, hidratación y descanso. Lo que te restan sale en **Atributos**, en rojo. En el cuerpo, el relleno es la vida y el **contorno** la herida: naranja leve, rojo grave. Haz clic en una parte para ver sus heridas.', touch: 'Aquí ves tu **cuerpo** parte por parte y tus **necesidades**. El relleno es la vida y el **contorno** la herida: naranja leve, rojo grave. Toca una parte para ver sus heridas.', target: 'intendencia-status' },
+      { text: 'Aquí puedes consultar el estado de tu **cuerpo** y tus **necesidades**: saciedad, hidratación y descanso. Selecciona una parte del cuerpo para ver sus heridas.', target: 'intendencia-status' },
+      { text: 'El relleno de cada parte es su vida y el **contorno**, la herida: naranja leve, rojo grave. Lo que te restan sale en **Atributos**, en rojo.', touch: 'El relleno de cada parte es su vida y el **contorno**, la herida: naranja leve, rojo grave.', target: 'intendencia-status' },
       { text: 'Para curarte, elige una **cura** de la mochila o del almacén y toca la parte del cuerpo: se marcan las partes donde sirve. Con monedas, **Curar** te deja entero.', touch: 'Para curarte, toca una **cura** y luego la parte del cuerpo: se marcan las partes donde sirve. Con monedas, Hermana Vesper te deja entero.', target: 'intendencia-status' },
     ],
   },
@@ -188,7 +191,7 @@ export const MINI_TUTORIALS: MiniTutorial[] = [
   },
   // ── Bastión, por hechos ──
   {
-    id: 'bastion.first-death', topic: 'cuerpo', trigger: 'bastion:fallen', narrator: 'vesper',
+    id: 'bastion.first-death', topic: 'cuerpo', trigger: 'bastion:fallen', narrator: 'vesper', important: true,
     steps: [
       { text: 'Te han traído a rastras. Lo que llevabas en la mochila se ha quedado abajo.' },
       { text: 'Te dejo entera la carne por **una moneda**, o gratis si no tienes ni eso.', target: 'cure-btn', action: 'click' },

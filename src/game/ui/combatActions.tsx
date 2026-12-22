@@ -102,7 +102,7 @@ export function skillSlot(id: string, key: string, source: Source, sourceLabel: 
 }
 function modLine(m?: { cooldown: number; power: number }): string[] {
   if (!m) return [];
-  const parts = [m.cooldown ? `${m.cooldown} turno de recarga` : '', m.power ? `+${Math.round(m.power * 100)} % de daño` : ''].filter(Boolean);
+  const parts = [m.cooldown ? `${m.cooldown} ${m.cooldown === 1 ? 'turno' : 'turnos'} de recarga` : '', m.power ? `+${Math.round(m.power * 100)} % de daño` : ''].filter(Boolean);
   return [`Mejorado por tu arma: ${parts.join(', ')}`];
 }
 

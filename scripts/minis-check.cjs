@@ -48,14 +48,14 @@ const [,, url = 'http://localhost:5173/play/', out = 'minis', dev] = process.arg
   await p.waitForSelector('[data-testid=mini-tutorial][data-mini="tab.misiones"]').catch(() => fail('no sale al abrir Misiones'));
   if (!(await p.$('[data-testid=mini-hole]'))) fail('no resalta la pantalla de Misiones');
   if (!/intendente/i.test(await p.textContent('[data-testid=mini-narrator]'))) fail('no lo cuenta el intendente');
-  if ((await p.textContent('[data-testid=mini-count]')).trim() !== '1/2') fail('no dice 1/2');
+  if ((await p.textContent('[data-testid=mini-count]')).trim() !== '1/3') fail('no dice 1/3');
   await p.waitForTimeout(350); await card('Paso 1'); await p.screenshot({ path: out + '-1-paso1.png' });
   // El resto de la pantalla no se puede tocar
   await (dev ? p.tap('[data-testid=tab-shop]', { force: true }) : p.click('[data-testid=tab-shop]', { force: true })).catch(() => {});
   if (!(await p.$('[data-testid=screen-quests]'))) fail('se pudo cambiar de pestaña con el tutorial abierto');
-  await tap('[data-testid=mini-ok]');
+  await tap('[data-testid=mini-ok]'); await tap('[data-testid=mini-ok]');
   if (!/Entendido/.test(await p.textContent('[data-testid=mini-ok]'))) fail('el último paso no dice «Entendido»');
-  await card('Paso 2'); await p.screenshot({ path: out + '-2-paso2.png' });
+  await card('Paso 3'); await p.screenshot({ path: out + '-2-paso2.png' });
   await tap('[data-testid=mini-ok]');
   if (await p.$('[data-testid=mini-tutorial]')) fail('no se cierra tras el último paso');
   if (await p.$('[data-testid=tut-dot-tab-quests]')) fail('el «!» de Misiones sigue tras verlo');

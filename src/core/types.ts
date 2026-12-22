@@ -285,6 +285,8 @@ export interface Profile {
   /** Marca de expedición en curso, para detectar recargas a mitad de partida. */
   activeExpedition: { startedAt: number } | null;
   tutorialSeen: { lobby: boolean; dungeon: boolean };
+  /** 22/12: mejoras de estación («módulo:nivel») que ya estaban listas la última vez que entró en el Bastión: no vuelven a avisar. */
+  stationsSeen?: string[];
   /** Heridas que traes de la última incursión (ya estabilizadas en el Bastión). Sin valor: entero. */
   wounds?: { pct: Partial<Record<'head' | 'thorax' | 'abdomen' | 'armL' | 'armR' | 'legL' | 'legR', number>>; fractures: ('head' | 'thorax' | 'abdomen' | 'armL' | 'armR' | 'legL' | 'legR')[] } | null;
   /** Saciedad, Hidratación y Descanso (Fase 5) al volver al Bastión. Sin valor: llenas. */

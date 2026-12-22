@@ -45,7 +45,7 @@ import { craftGainToasts, craftXpText } from './craftToasts';
 import { craft as craftItems, getRecipe, settlePendingJobs, storeCrafted, fitsBackpack } from '../../core/crafting';
 import { applyRune, type RuneLoc } from '../../core/runes';
 import { RUNE_LEVEL, RUNE_RECIPES } from '../../core/data/runes';
-import { canSleepForPrep, cotGold, cotPrepCut, giveItems, refugeOf, receptionDiscard, receptionSell, receptionWithdraw, RECEPTION_NOTE, upgradeModule } from '../../core/refuge';
+import { markStationsSeen, canSleepForPrep, cotGold, cotPrepCut, giveItems, refugeOf, receptionDiscard, receptionSell, receptionWithdraw, RECEPTION_NOTE, upgradeModule } from '../../core/refuge';
 import { destroyItems, receptionSalvage, salvage, type DestroyRef, type SalvageRef } from '../../core/salvage';
 import type { ModuleId } from '../../core/data/refuge';
 import type { CraftStation } from '../../core/data/crafting';
@@ -290,6 +290,12 @@ export const actions = {
     if (id === WELCOME_ID) actions.markTutorial('lobby');
     saveTutorials(tutorials);
   },
+  /** Cierra la presentación de un mercader; tras la última, el mini tutorial de los mercaderes nuevos (solo la primera vez). */
+  vendorIntroDone() {
+    const rest = state.vendorIntros.slice(1);
+    set({ vendorIntros: rest });
+    if (!rest.length) actions.tutorialEvent('vendor:intro');
+  },
   /** Ajustes: vuelve a enseñar todos los mini tutoriales. */
   resetMinis() {
     const tutorials = { ...state.tutorials, seen: [] };
@@ -308,6 +314,14 @@ export const actions = {
     const p = state.profile;
     if (!p) return;
     set({ profile: { ...p, tutorialSeen: { ...p.tutorialSeen, [which]: true } } });
+  },
+
+  /** Dentro del Bastión: las mejoras listas dejan de avisar en la pestaña. */
+  stationsSeen() {
+    const p = state.profile;
+    if (!p) return;
+    const next = markStationsSeen(p);
+    if (next !== p) set({ profile: next });
   },
 
   // ── Inventario ──
@@ -1197,7 +1211,10 @@ export const actions = {
       } }
     if (id === 'm_13') toast('Juramento cumplido. Ulric descansa, y el fuego del Bastión se apaga.', 'good');
     // 21/12 (progresión): al terminar ciertos capítulos, un mercader te presenta a otro
-    { const intros = newIntros(p, state.profile!); for (const [by, nv] of intros) toast(`${VENDORS[by].name} te ha presentado a ${VENDORS[nv].name}. Ya puedes visitarlo en el Bastión.`, 'good'); if (intros.length) actions.tutorialEvent('vendor:intro'); }
+    // 22/12: con ventana propia (VendorIntro.tsx); su mini tutorial sale al cerrarla
+    { const intros = newIntros(p, state.profile!);
+      if (dev.skipMinis) for (const [by, nv] of intros) toast(`${VENDORS[by].name} te ha presentado a ${VENDORS[nv].name}. Ya puedes visitarlo en el Bastión.`, 'good');
+      else if (intros.length) set({ vendorIntros: [...state.vendorIntros, ...intros] }); }
     sfx('victory');
     // 20/12: la recompensa se enseña en una tarjeta (Misiones); fuera de ella, el aviso de siempre
     const cx0 = questCraftXp(def);

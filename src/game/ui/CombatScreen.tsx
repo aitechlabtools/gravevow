@@ -346,7 +346,7 @@ function Cmd({ k, label, sub, color, icon, itemId, disabled, on, onClick, onHove
       <kbd>{k}</kbd>
       {itemId ? <ItemIcon itemId={itemId} size={24} /> : <ActionIcon fx={icon} size={24} color={color} />}
       <span className="flex flex-col leading-tight min-w-0"><span className="cmd-label">{label}</span><span className="cmd-sub">{cd ? `Recarga: ${cd} turno${cd > 1 ? 's' : ''}` : sub}</span></span>
-      {cd ? <span className="cdturns" aria-label={`Faltan ${cd} turnos`}>{cd}</span> : null}
+      {cd ? <span className="cdturns" aria-label={`${cd === 1 ? 'Falta 1 turno' : `Faltan ${cd} turnos`}`}>{cd}</span> : null}
     </button>
   );
 }

@@ -60,7 +60,7 @@ export const STATION_OF = Object.fromEntries(MODULE_ORDER.map((id) => [MODULES[i
 const VIEW_LABEL: Record<VendorView, string> = { shop: 'Tienda', quests: 'Misiones', sell: 'Vender', repair: 'Reparar', contracts: 'Contratos', infirmary: 'Enfermería', scrap: 'Desguace', station: 'Estación', insure: 'Seguro' };
 
 /** Las pestañas de cada mercader: solo las que tiene, y su estación al final. */
-function servicesOf(id: VendorId, p?: Profile): VendorView[] {
+export function servicesOf(id: VendorId, p?: Profile): VendorView[] {
   const v: VendorView[] = [];
   // Seguro (24/11): con la estación del mercader reconstruida, o si te guarda piezas reforjadas
   // Una función por mercader (24/11): el seguro solo con Valerius, con alguna estación de las piezas reconstruida o piezas pendientes
@@ -170,9 +170,11 @@ function VendorTile({ id, onTalk }: { id: VendorId; onTalk: (v: VendorId) => voi
   }
   return (
     <button type="button" className="panel vtile text-left" onClick={() => onTalk(id)} data-testid={`vendor-${id}`}>
-      <span className="vtile-name font-display relative" data-testid={`vendor-card-${id}`}>{v.name}<TutDot testId={`vendor-card-${id}`} inset /></span>
+      <span className="vtile-name font-display relative" data-testid={`vendor-card-${id}`}>{v.name}</span>
       <span className="vtile-port">
         <Bust sprite={v.sprite} />
+        {/* 22/12: el «!» va en la esquina del retrato; sobre el nombre pisaba la primera letra */}
+        <TutDot testId={`vendor-card-${id}`} inset />
         {pend && phone && <span className={`vtile-pend ${pend.kind === 'upgrade' || pend.kind === 'reforge' ? 'gold' : ''}`} data-testid={`vendor-pending-${id}`}>{pend.kind === 'reforge' ? <span className="inline-flex items-center gap-1"><Seal scale={1} title={pend.text} />{phone ? '' : pend.text}</span> : <>{pend.kind === 'upgrade' ? (phone ? '▲' : pend.text) : <>{'●'}{phone ? '' : ` ${pend.text}`}</>}</>}</span>}
       </span>
       <span className="vtile-info">

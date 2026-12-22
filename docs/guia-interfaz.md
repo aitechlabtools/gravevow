@@ -77,7 +77,10 @@ Todo está en un sitio: `src/config/ui.ts` (para el código) y el bloque «Base 
 
 ## Tutoriales
 - Mapa completo, disparadores y reglas en `docs/tutoriales.md`.
-- Mini tutoriales: cartel `MiniTutorial.tsx` con retrato de quien lo cuenta, atenuado y hueco sobre el `data-testid` del paso; el «!» va en el `badge`. Botones «Entendido» y «Saltar» de 44 px o más.
+- Diálogos con busto (22/12): `DialogBust` + `useBustSide`. El recuadro es cuadrado y mide lo mismo que el bloque de contenido, botones incluidos; el dibujo lo llena a escala entera. Importantes: `.dlg.big`, en el centro. Presentar a un mercader: `VendorIntro.tsx`.
+- Resaltado del tutorial inicial (22/12): `TutRing`, marco flotante de 3 px con brillo; nunca un contorno en el propio elemento, que los paneles recortan.
+- Conversaciones de la mazmorra (`TalkPanel`, 22/12): mismas medidas que `.dlg`. Botones de 44 px con el ancho de su texto; principal a la derecha, peligrosos a la izquierda. Nunca un botón a todo el ancho.
+- Mini tutoriales: cartel `MiniTutorial.tsx` con retrato de quien lo cuenta, atenuado y hueco sobre el `data-testid` del paso; el «!» va en el `badge`. En las tarjetas de mercader, en la esquina del retrato, nunca sobre el nombre (22/12). El número verde de la pestaña Bastión cuenta solo mejoras no vistas y se apaga al entrar. Botones «Entendido» y «Saltar» de 44 px o más.
 - Un elemento que un tutorial resalta no cambia de `data-testid` sin actualizar el tutorial.
 
 ## Mercenarios errantes y tutorial

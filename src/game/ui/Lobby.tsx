@@ -7,7 +7,7 @@ import { actions, dev, useGame } from '../state/store';
 import { pendingBadges } from '../../core/tutorials';
 import { canCraftSomething } from '../../core/crafting';
 import { readyQuestCount } from '../../core/quests';
-import { readyStations } from '../../core/refuge';
+import { newStations } from '../../core/refuge';
 import { xpForNextLevel } from '../../core/stats';
 import { HeroBust, GoldAmount } from './common';
 import { Crown } from './QuestJournal';
@@ -19,7 +19,8 @@ import { useIsTouch } from '../../shared/device';
 import { Jugar } from './screens/Jugar';
 import { Alijo } from './screens/Alijo';
 import { Personaje } from './screens/Personaje';
-import { Mercaderes } from './screens/Mercaderes';
+import { Mercaderes, servicesOf } from './screens/Mercaderes';
+import { VendorIntroLayer } from './VendorIntro';
 import { Misiones } from './screens/Misiones';
 import type { VendorTarget } from './VendorsTab';
 import { PillBar, type PillTab } from './kit';
@@ -53,7 +54,9 @@ export function Lobby() {
   const layout = useLayout();
   const ch = profile.character;
   const questsReady = readyQuestCount(profile);
-  const stationsReady = readyStations(profile).length;
+  // En el propio Bastión no se avisa: cada mercader ya lleva su marca
+  const stationsReady = tab === 'merchants' ? 0 : newStations(profile);
+  useEffect(() => { if (tab === 'merchants') actions.stationsSeen(); }, [tab, profile]);
   // Lesiones que traes (partes dañadas o con fractura): aviso «!n» en Estado
   const injuries = (() => { const w = profile.wounds; if (!w) return 0; const set = new Set<string>(w.fractures ?? []); for (const [r, v] of Object.entries(w.pct ?? {})) if ((v ?? 1) < 1) set.add(r); return set.size; })();
   const tutBadges = pendingBadges(useGame((s) => s.tutorials));
@@ -126,6 +129,7 @@ export function Lobby() {
       {switcher && <CharacterSwitcher onClose={() => setSwitcher(false)} />}
       {settings && <SettingsModal onClose={() => setSettings(false)} onExit={() => actions.goto('title')} guideOnly={settings === 'guide'} />}
       <DeskSheet />
+      <VendorIntroLayer onVisit={(v) => { setVendorTarget({ vendor: v, view: servicesOf(v)[0] }); go('merchants'); }} />
       {profile.tutorialSeen.lobby && <ClassUnlockNotice onOpen={() => go('character')} />}
     </div>
   );

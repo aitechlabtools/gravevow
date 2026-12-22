@@ -172,6 +172,8 @@ export interface GameState {
   tutorials: TutorialsSave;
   /** Cola de mini tutoriales por enseñar (uno a la vez) y paso del primero. */
   miniQueue: string[];
+  /** Presentaciones de mercaderes por enseñar: [quién presenta, a quién]. */
+  vendorIntros: [VendorId, VendorId][];
   miniStep: number;
 }
 
@@ -208,6 +210,7 @@ export const initial: GameState = {
   activeVendor: null,
   tutorials: emptyTutorials(),
   miniQueue: [],
+  vendorIntros: [],
   miniStep: 0,
   buyback: [],
   backupFocus: null,

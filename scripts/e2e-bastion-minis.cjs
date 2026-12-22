@@ -59,7 +59,9 @@ const DEVICE = process.argv[4];
   await G(() => { const g = window.__GRAVEVOW__, pr = g.getState().profile;
     const st = pr.stash.slice(); let k = 0; const put = (itemId, qty) => { while (st[k]) k++; st[k] = { uid: 'm' + k, itemId, qty }; };
     put('scrap_metal', 8); put('cave_mushroom', 2); put('leather_scrap', 4); put('iron_ore', 2); put('bone_dust', 3);
-    g.setState({ profile: { ...pr, stash: st, gold: 300 } }); });
+    
+    // 21/12 (progresión): a Garth hay que conocerlo; una misión suya aceptada basta
+    g.setState({ profile: { ...pr, stash: st, gold: 300, quests: [...pr.quests.filter((q) => q.id !== 's_garth_1'), { id: 's_garth_1', progress: 0, accepted: true, claimed: false }] } }); });
 
   await tap('[data-testid=tab-merchants]');
   await page.waitForSelector('[data-testid=vendor-list]');
