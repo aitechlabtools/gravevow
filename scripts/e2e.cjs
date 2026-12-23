@@ -21,6 +21,11 @@ fs.mkdirSync(OUT, { recursive: true });
       hp: s.expedition?.hp, backpack: (s.expedition?.backpack ?? s.profile?.backpack ?? []).filter(Boolean).map((x) => x.itemId + 'x' + x.qty), gold: s.profile?.gold };
   });
   const step = async (name, fn) => { process.stdout.write(`· ${name}… `); await fn(); console.log('ok'); };
+  // Desde la segunda bajada, el intendente puede ofrecer cura o seguro antes de bajar
+  const descend = async () => { await page.click('[data-testid=btn-enter-dungeon]'); for (let i = 0; i < 4; i++) { const b = await page.waitForSelector('[data-testid=talk-skip]', { timeout: 700 }).catch(() => null); if (!b) return; await b.click(); } };
+  // Los mapas son procedurales también en la primera bajada: las posiciones se leen del mapa
+  const entity = (kind, table) => page.evaluate(([k, t]) => { const e = window.__GRAVEVOW__.getState().dungeon.entities.find((x) => x.kind === k && (!t || x.table === t)); return e && [e.x, e.y]; }, [kind, table]);
+  const beside = ([x, y]) => page.evaluate(([x, y]) => { const s = window.__GRAVEVOW__.getState().dungeon; const busy = (a, b) => s.entities.some((e) => e.x === a && e.y === b && e.kind !== 'decor'); const at = [[-1, 0], [1, 0], [0, 1], [0, -1]].map(([a, b]) => [x + a, y + b]).find(([a, b]) => !busy(a, b) && s.rooms.some((r) => a >= r.x && a < r.x + r.w && b >= r.y && b < r.y + r.h)); return at; }, [x, y]);
   const tp = (x, y) => page.evaluate(([x, y]) => window.__GRAVEVOW__.scene().debugTeleport(x, y), [x, y]);
   // Retira los enemigos cercanos a un punto para que las pruebas de cofre/portal no acaben en combate
   const clearNear = (x, y, r = 7) => page.evaluate(([x, y, r]) => { for (const e of window.__GRAVEVOW__.scene().enemies) if (!e.dead && Math.hypot(e.x - x, e.y - y) < r) { e.dead = true; e.sprite.destroy(); e.shadow.destroy(); } }, [x, y, r]);
@@ -95,7 +100,7 @@ fs.mkdirSync(OUT, { recursive: true });
     if (blocked[0] < 1 || blocked[1] < 1) throw new Error('atravesó un muro: ' + blocked);
   });
   await step('Encontrar un enemigo y combatir', async () => {
-    const pos = await page.evaluate(() => { const e = window.__GRAVEVOW__.scene().enemies.find((x) => x.id === 'e_skel1'); return [e.x, e.y]; });
+    const pos = await page.evaluate(() => { const e = window.__GRAVEVOW__.scene().enemies.find((x) => !/boss|elite/.test(x.id)); return [e.x, e.y]; });
     await tp(Math.floor(pos[0]), Math.floor(pos[1]) - 1);
     await page.waitForSelector('[data-testid=combat]', { timeout: 8000 });
     await page.waitForTimeout(500);
@@ -137,9 +142,11 @@ fs.mkdirSync(OUT, { recursive: true });
     await page.click('[data-testid=btn-take-all]');
     await page.click('[data-testid=btn-close-loot]');
   });
+  let chest;
   await step('Abrir un cofre y coger el botín', async () => {
-    await clearNear(18, 17);
-    await tp(18, 17);
+    chest = await entity('chest', 'common'); const c = await beside(chest);
+    await clearNear(...c);
+    await tp(...c);
     await page.waitForTimeout(400);
     await shot('10-near-chest');
     await page.keyboard.press('e');
@@ -151,9 +158,8 @@ fs.mkdirSync(OUT, { recursive: true });
   const carried = (await st()).backpack;
   console.log('   mochila:', carried.join(', '));
   await step('Hablar con Kael y aliarse', async () => {
-    // El esqueleto de la Sala de los Pilares podría interrumpir la prueba
-    await page.evaluate(() => { for (const e of window.__GRAVEVOW__.scene().enemies) if (e.id === 'e_skel3' && !e.dead) { e.dead = true; e.sprite.destroy(); e.shadow.destroy(); } });
     const pos = await page.evaluate(() => { const r = window.__GRAVEVOW__.scene().rival; return [r.x, r.y]; });
+    await clearNear(...pos); // un enemigo cercano podría interrumpir la prueba
     await tp(Math.floor(pos[0]) + 1, Math.floor(pos[1]));
     await page.waitForTimeout(300);
     await page.keyboard.press('e');
@@ -172,9 +178,10 @@ fs.mkdirSync(OUT, { recursive: true });
     await shot('13-ally');
   });
   await step('Elegir entre varias acciones con E (Kael + cofre)', async () => {
-    // Retira el esqueleto de esa sala para que la prueba no acabe en combate
-    await page.evaluate(() => { for (const e of window.__GRAVEVOW__.scene().enemies) if (e.id === 'e_skel3' && !e.dead) { e.dead = true; e.sprite.destroy(); e.shadow.destroy(); } });
-    await tp(3, 19);
+    // Otro cofre, sin enemigos cerca, para que la prueba no acabe en combate
+    const other = await page.evaluate(([x, y]) => { const e = window.__GRAVEVOW__.getState().dungeon.entities.find((q) => q.kind === 'chest' && q.table !== 'boss' && (q.x !== x || q.y !== y)); return [e.x, e.y]; }, chest); const c = await beside(other);
+    await clearNear(...c);
+    await tp(...c);
     await page.waitForTimeout(2500); // Kael se acerca
     await page.evaluate(() => { const s = window.__GRAVEVOW__.scene(); const r = s.rival; r.x = s.player.x + 0.6; r.y = s.player.y; });
     await page.waitForTimeout(300);
@@ -200,8 +207,9 @@ fs.mkdirSync(OUT, { recursive: true });
     await page.click('[data-testid=btn-close-loot]');
   });
   await step('Llegar al portal y extraer', async () => {
-    await clearNear(5, 24);
-    await tp(5, 24);
+    const c = await beside(await entity('portal'));
+    await clearNear(...c);
+    await tp(...c);
     await page.waitForTimeout(400);
     await shot('14-portal');
     await page.keyboard.press('e');
@@ -235,7 +243,7 @@ fs.mkdirSync(OUT, { recursive: true });
   let firstSeed;
   await step('Segunda expedición: mapa procedural y extracción', async () => {
     await page.click('[data-testid=tab-play]');
-    await page.click('[data-testid=btn-enter-dungeon]');
+    await descend();
     await page.waitForTimeout(1200);
     const info = await page.textContent('[data-testid=hud-dungeon]');
     firstSeed = await page.evaluate(() => window.__GRAVEVOW__.getState().dungeon.seed);
@@ -258,7 +266,7 @@ fs.mkdirSync(OUT, { recursive: true });
   });
   await step('Morir pierde lo transportado (otro mapa distinto)', async () => {
     await page.click('[data-testid=tab-play]');
-    await page.click('[data-testid=btn-enter-dungeon]');
+    await descend();
     await page.waitForTimeout(800);
     const seed2 = await page.evaluate(() => window.__GRAVEVOW__.getState().dungeon.seed);
     if (seed2 === firstSeed) throw new Error('se repitió el mismo mapa');

@@ -18,7 +18,7 @@ import { coins as coinsStack, gridGold, isCoins } from '../../core/gold';
 import { earnGoldSafe, stackGoldValue } from '../../core/wallet';
 import { chestType } from '../../core/data/chests';
 import { defaultSubzone, subzoneLock, ZONES, type SubzoneId, type ZoneId } from '../../core/data/zones';
-import { getSubzone, isSubzoneId, subzonesOf } from '../../core/data/subzones';
+import { SUBZONE_ORDER, getSubzone, isSubzoneId, subzonesOf } from '../../core/data/subzones';
 import { getItem } from '../../core/data/items';
 import { rollLoot, adaptDrops, CHEST_TABLES, subzoneChestTable } from '../../core/loot';
 import { chestCraftDrops, subzoneTier } from '../../core/craftDrops';
@@ -36,7 +36,6 @@ import { bestPick, mineYield, wearPick, type VeinId } from '../../core/mining';
 import { captiveCandidate, freeExplorers, markRescued, mercBaseStats, mercForExpedition, rescuedMerc, settleMerc } from '../../core/mercenaries';
 import { getMerc } from '../../core/data/mercenaries';
 import { CAPTIVE_CHANCE, FREE_EXPLORER_CHANCE } from '../../config/contracts';
-import { CRYPTS_OF_UMBRAVEL } from '../../core/dungeon';
 import { generateDungeon } from '../../core/dungeonGen';
 import { sfx } from '../audio';
 import { getPact, pactPrice } from '../../core/data/altars';
@@ -64,19 +63,19 @@ export const expeditionActions = {
     if (dev.kaelTrustOnEnter !== null && state.profile) { dev.kaelTrust(dev.kaelTrustOnEnter); dev.kaelTrustOnEnter = null; }
     let p = state.profile;
     if (!p) return;
-    const sub = isSubzoneId(target) ? getSubzone(target) : defaultSubzone(target in ZONES ? (target as ZoneId) : 'mazmorra', p.character.level, p.bossesDefeated);
+    // La primera bajada es siempre a las Afueras del Bastión: la primera subzona, la misma que enseña la pantalla Jugar
+    const first = p.stats.expeditions === 0;
+    const sub = first ? getSubzone(SUBZONE_ORDER[0]) : isSubzoneId(target) ? getSubzone(target) : defaultSubzone(target in ZONES ? (target as ZoneId) : 'mazmorra', p.character.level, p.bossesDefeated);
     const zoneId = sub.zone;
-    const lock = p.stats.expeditions === 0 ? null : subzoneLock(sub, p.character.level, p.bossesDefeated);
+    const lock = first ? null : subzoneLock(sub, p.character.level, p.bossesDefeated);
     if (lock) return invError(lock);
     const full = receptionBlock(p);
     if (full) return invError(full);
-    // La primera expedición usa la cripta diseñada a mano (sirve de tutorial); después, mapas procedurales de la zona elegida.
     const seed = randomSeed();
     const captive = dev.forceCaptive ?? (makeRng(seed ^ 0x51ed).chance(CAPTIVE_CHANCE) ? captiveCandidate(p, zoneId) : null);
     // Primera expedición de una partida nueva: el tutorial guiado (salvo si se saltó)
     if (tutorialPending(p) && !dev.skipTutorial) return actions.startTutorial(null);
     // Mercenario errante: Kael (solo en la Mazmorra, 1 de cada 3 con garantía) u otro de la zona
-    const first = p.stats.expeditions === 0;
     const enc = first ? { who: 'kael', risk: 'kael' as const, hostile: false, kaelStreak: p.kael.missStreak } : rollEncounter(makeRng(seed ^ 0x7a31), sub, p.kael.missStreak);
     if (dev.forceKael && sub.zone === 'mazmorra') Object.assign(enc, { who: 'kael', risk: 'kael', hostile: false, kaelStreak: 0 });
     // 09/12: un mercenario que ya liberaste puede aparecer explorando por su cuenta, como los errantes (se fía de ti)
@@ -86,7 +85,7 @@ export const expeditionActions = {
       if (free.length && er.chance(FREE_EXPLORER_CHANCE)) Object.assign(enc, { who: `merc:${free[er.int(0, free.length - 1)]}`, risk: 'kael', hostile: false });
     }
     if (dev.forceWanderer) Object.assign(enc, { who: dev.forceWanderer, hostile: !!dev.forceHostile });
-    const dungeon = first ? CRYPTS_OF_UMBRAVEL : generateDungeon(seed, { zone: zoneId, subzone: sub.id, captive, wanderer: !!enc.who });
+    const dungeon = generateDungeon(seed, { zone: zoneId, subzone: sub.id, captive, wanderer: !!enc.who });
     // Seguro por bajada: se cobra al bajar y cubre solo esta incursión
     let insured: string[] = [];
     // 04/12: se paga al momento en Valerius (o en «Asegurar y bajar»); aquí solo se gasta lo pagado que llevas puesto
@@ -97,8 +96,8 @@ export const expeditionActions = {
     const started = startExpedition(p, Date.now());
     const kael = { ...p.kael, missStreak: first || sub.zone !== 'mazmorra' ? p.kael.missStreak : enc.kaelStreak };
     const seen = visitedSubzones(p);
-    const firstVisit = !first && !seen.includes(sub.id);
-    const profile = first ? started.profile : { ...started.profile, lastSubzone: sub.id, kael, visitedSubzones: seen.includes(sub.id) ? seen : [...seen, sub.id] };
+    const firstVisit = !seen.includes(sub.id);
+    const profile = { ...started.profile, lastSubzone: sub.id, kael, visitedSubzones: seen.includes(sub.id) ? seen : [...seen, sub.id] };
     const expedition = { ...started.expedition, zone: dungeon.zone ?? 'mazmorra', subzone: dungeon.subzone ?? sub.id, chestsOpened: {}, veinsMined: 0, firstVisit, ...(insured.length ? { insured } : {}) };
     set({
       profile, expedition, dungeon, screen: 'dungeon', summary: null, combat: null, modal: null,

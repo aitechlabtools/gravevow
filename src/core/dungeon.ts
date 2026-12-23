@@ -54,6 +54,7 @@ export interface DungeonDef {
   subzone?: import('./data/subzones').SubzoneId;
 }
 
+/** Mapa a mano de las primeras versiones. Ya no se juega: la primera bajada es a las Afueras del Bastión. Lo usan las pruebas. */
 export const CRYPTS_OF_UMBRAVEL: DungeonDef = {
   id: 'umbravel',
   name: 'Las Criptas de Umbravel',

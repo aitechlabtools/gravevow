@@ -37,7 +37,7 @@ export type { SubzoneDef, SubzoneId } from '../subzones';
  * más lo común de su zona (llaves de los cofres). Tiene la forma de un ZoneDef, así que el resto del código no cambia.
  */
 export function areaDef(sub: SubzoneId | string | undefined, zone?: ZoneId): ZoneDef {
-  // Mapas sin subzona (la cripta a mano de la primera expedición, expediciones guardadas antes del cambio): la zona entera
+  // Mapas sin subzona (la cripta a mano, que ya no se juega, y expediciones guardadas antes del cambio): la zona entera
   if (!sub) return getZone(zone);
   const s = getSubzone(sub);
   const z = ZONES[s.zone];
