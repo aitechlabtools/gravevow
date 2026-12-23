@@ -376,9 +376,9 @@ function STATION_LEVEL_NOTICES(): MiniTutorial[] {
 // ── Expedición (fase 5): salen la primera vez que pasa algo en la mazmorra. Los dispara `useExpeditionMinis`. ──
 function EXPEDITION_MINIS(): MiniTutorial[] {
   return [
-    { id: 'exp.clock', topic: 'combate', trigger: 'exp:clock', steps: [
-      { text: 'El **reloj** corre. Si llega a cero, la mazmorra se queda con todo lo que lleves encima.', target: 'hud-timer' },
-      { text: 'Busca el **portal** antes. Lo que saques por él es tuyo; lo del bolsillo seguro vuelve pase lo que pase.' },
+    { id: 'exp.clock', topic: 'combate', trigger: 'exp:clock', important: true, steps: [
+      { text: 'El **reloj** corre. Si llega a cero, la mazmorra se queda con todo lo que lleves encima.' },
+      { text: 'Aquí lo ves. Busca el **portal** antes: lo que saques por él es tuyo; lo del bolsillo seguro vuelve pase lo que pase.', target: 'hud-timer' },
     ] },
     { id: 'exp.vital-wound', topic: 'cuerpo', trigger: 'exp:vital-wound', steps: [
       { text: '**Zona vital** herida: la cabeza o el tórax. Si una llega a cero, mueres, aunque el resto del cuerpo aguante.', target: 'hud-body' },
@@ -426,7 +426,7 @@ function EXPEDITION_MINIS(): MiniTutorial[] {
       { text: '**Su cuerpo aún guarda lo que compartisteis.** Lo que le diste, su parte del oro y sus pociones.' },
       { text: 'Acércate y recógelo antes de salir de esta zona: después se pierde.' },
     ] },
-    { id: 'exp.kael-trust', topic: 'combate', trigger: 'kael:trust-down', steps: [
+    { id: 'exp.kael-trust', topic: 'combate', trigger: 'kael:trust-down', important: true, steps: [
       { text: '**Kael no olvida.** Cada traición le hace fiarse menos: su triangulito pasa a naranja y es más fácil que te la juegue.' },
       { text: 'Extraed juntos y págale su parte para que recupere la confianza. Tres traiciones y será **hostil** para siempre.' },
     ] },

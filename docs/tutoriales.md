@@ -51,7 +51,7 @@ Mapa de los tutoriales: qué hay, qué los dispara y qué resaltan. Si cambias u
 | `unlock.shared-page` | Cuenta y copia | `unlock:shared-page` | intendant | — | `stash-page-shared` | 2 | Al comprar «Compartido». |
 | `unlock.class-skill` | Progresión | `unlock:class-skill` | intendant | — | `tab-character` | 3 | Al elegir una habilidad en el aviso de hito (sale al cerrar ese aviso). |
 | `screen.settings` | Cuenta y copia | `screen:settings` | intendant | — | `settings-nav`, `settings-tab-game` | 2 | sobre ventana |
-| `exp.clock` | Combate | `exp:clock` | intendant | — | `hud-timer` | 2 | — |
+| `exp.clock` | Combate | `exp:clock` | intendant | — | `hud-timer` | 2 | mensaje importante: grande y en el centro; el paso 2 señala el reloj |
 | `exp.vital-wound` | Heridas y necesidades | `exp:vital-wound` | intendant | — | `hud-body` | 2 | — |
 | `exp.fracture` | Heridas y necesidades | `exp:fracture` | intendant | — | `hud-body` | 2 | — |
 | `exp.bleeding` | Heridas y necesidades | `exp:bleeding` | intendant | — | `hud-body` | 2 | — |
@@ -61,7 +61,7 @@ Mapa de los tutoriales: qué hay, qué los dispara y qué resaltan. Si cambias u
 | `exp.merc-triangle` | Combate | `exp:merc-triangle` | intendant | — | `risk-badge` | 2 | sobre ventana |
 | `exp.kael` | Combate | `exp:kael` | intendant | — | `risk-badge` | 2 | sobre ventana |
 | `exp.ally-conflict` | Combate | `ally:conflict` | intendant | — | `ally-keep`, `ally-choice` | 2 | sobre ventana; al hablar con un errante o un prisionero teniendo ya aliado |
-| `exp.kael-trust` | Combate | `kael:trust-down` | intendant | — | — | 2 | al volver, la primera vez que baja la confianza de Kael |
+| `exp.kael-trust` | Combate | `kael:trust-down` | intendant | — | — | 2 | mensaje importante; al volver, la primera vez que baja la confianza de Kael |
 | `exp.share` | Combate | `ally:share` | intendant | — | `share-meter`, `btn-fair-share` | 3 | sobre ventana; la primera vez que un aliado espera su parte de un cofre o un saco (barra, montón «Para …» y Reparto justo) |
 | `exp.ally-body` | Combate | `ally:body` | intendant | — | — | 2 | la primera vez que cae un aliado y deja su cuerpo (bolsa con lo que compartisteis) |
 | `exp.elite` | Combate | `exp:elite` | intendant | — | — | 2 | en combate |
