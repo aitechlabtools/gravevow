@@ -1832,6 +1832,10 @@ const ICON_SHAPES: Record<string, string[]> = {
   grave_lily: ['....h..h....', '...hah.hah..', '....aaaa....', '...ahaaha...', '....aAAa....', '.....gg.....', '.....g......', '....gg..gg..', '..gg.g.gg...', '.....g......', '.....g......', '.....G......'],
   sulfur_root: ['.....aa.....', '....aAAa....', '....aAa.....', '...aAa......', '..aAaaa.....', '..aA..aa....', '.aA....aa...', '.a......a...', 'aA.......a..', 'a.........a.', '............', '............'],
   ash_flower: ['............', '.....gg.....', '...g.hh.g...', '..ghhaahhg..', '...haaaah...', '..ghaaaahg..', '...ghhhhg...', '.....bb.....', '.....b......', '....bb......', '.....b......', '............'],
+  // Landing (23/12): Forja, Misiones y Bastión con volumen, como el resto de iconos
+  m_forge: ['............', '.....oyyo...', '..hhhhhhhhh.', 'hhaaaaaaaaA.', '.aaaaaaaaAA.', '...AaaaAA...', '....haaA....', '....haaA....', '...haaaAA...', '..eebbbbbB..', '..ebBbbBbB..', '............'],
+  m_quest: ['............', '..hhhhhhhh..', '.hAaaaaaaAh.', '..AaaaaaaA..', '...hbbbba...', '...haaaaa...', '...hbbbaa...', '...haaaaa...', '...hbbrRa...', '..hhhrRRRh..', '.hAaarRRaAh.', '............'],
+  m_bastion: ['.....grr....', '.....gr.....', '....h.a.A...', '....haaaA...', '.h.ahayaA.A.', '.haahayaAaA.', '.hyahaaaAyA.', '.haahabbAaA.', '.haahbBBAaA.', '.haahbBBAaA.', '.AAAABBBAAA.', '............'],
   sword: ['............', '..........w.', '.........wa.', '........wa..', '.......wa...', '......wa....', '..g..wa.....', '...gwa......', '...Bg.......', '..B..g......', '.B..........', '............'],
   axe: ['............', '......aaa...', '.....aaaaa..', '....bBwaaaa.', '....bB.waaa.', '....bB..aa..', '....bB......', '....bB......', '....bB......', '....bB......', '....gg......', '............'],
   staff: ['............', '......ha....', '.....haaa...', '.....aaaA...', '......AA....', '......bB....', '.....bB.....', '.....bB.....', '....bB......', '....bB......', '...bB.......', '............'],
@@ -2120,6 +2124,9 @@ interface IconVariant { shape: string; a: string; A?: string; h?: string; g?: st
 const GLASS_SHAPES = new Set(['potion', 'flask_round', 'flask_tall', 'flask_cone', 'flask_gourd', 'pills']);
 
 const ICONS: Record<string, IconVariant> = {
+  m_forge: { shape: 'm_forge', a: PAL.steel1, A: PAL.steel0, h: PAL.steel3, x: { o: PAL.fire1, y: PAL.fire3, e: PAL.earth3 } },
+  m_quest: { shape: 'm_quest', a: '#e0d0a8', A: '#a07c50', h: '#fbf2da', x: { b: '#7a5a3a', r: PAL.threat3, R: PAL.threat1 } },
+  m_bastion: { shape: 'm_bastion', a: '#8f8896', A: PAL.stone3, h: '#c9c3cc', x: { r: PAL.threat2, y: PAL.fire2 } },
   skinning_knife: { shape: 'skinning_knife', a: '#b8bcc4', A: '#6a6e78', h: '#e8ecf0', x: { b: PAL.earth2, B: PAL.earth1 } },
   raw_meat: { shape: 'raw_meat', a: '#b84a4a', A: '#6a2020', h: '#e08a8a', g: '#e8d8c0' },
   wolf_fang: { shape: 'wolf_fang', a: '#d8ccb0', A: '#8a7a5a', h: '#f4ecd8' },

@@ -43,8 +43,8 @@ export function isIOS(): boolean {
 }
 
 /** Pone la página a pantalla completa y, si se puede (Android), fija la horizontal. */
-export async function enterFullscreen(): Promise<boolean> {
-  const el = document.documentElement as FsEl;
+export async function enterFullscreen(target: HTMLElement = document.documentElement): Promise<boolean> {
+  const el = target as FsEl;
   try {
     if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' });
     else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();

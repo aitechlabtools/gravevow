@@ -1,31 +1,33 @@
-// Banner de Discord (landing v4). Arte provisional: criaturas del juego y el icono de Discord en pixel art.
-// Arte definitivo en la lista de assets (docs/estado-trabajo.md, landing v4).
+// Banner de Discord (landing v7).
 import { DISCORD_URL, DiscordIcon, EXTERNAL } from '../shared/community';
-import { monsterUrl } from '../shared/art';
+import { cachedUrl, drawDecor, heroUrl, monsterUrl } from '../shared/art';
+import { SHOWCASE_GEAR } from '../shared/gearLook';
+import { ART } from './artwork';
+import { Illustration } from './illustration';
 
 export const DISCORD_COPY = {
-  title: 'Nadie baja solo a VarkHollow',
-  text: 'Novedades, fallos e ideas. Lo que digas cambia el juego.',
+  title: 'El Bastión necesita aventureros',
+  text: 'Únete a la comunidad y deja tu huella en el mundo de VarkHollow.',
   cta: 'Entrar en Discord',
 };
 
+/** Con ilustración (artwork.ts): escena a la derecha y texto a la izquierda. Sin ella, saqueadores del juego alrededor del fuego. */
 export function DiscordBanner() {
   return (
-    <section id="discord" className="discord-banner" data-testid="discord-banner" aria-labelledby="discord-title">
-      <div className="discord-inner max-w-6xl mx-auto px-4">
-        <div className="discord-frame">
-          <img src={monsterUrl('rival', 6)} alt="" className="pixelated discord-art discord-art-l -scale-x-100" width={120} />
-          <img src={monsterUrl('wand_malek', 6)} alt="" className="pixelated discord-art discord-art-r" width={120} />
-          <div className="discord-body">
-            <span className="discord-badge"><DiscordIcon size={34} /></span>
-            <h2 id="discord-title" className="font-display text-2xl md:text-4xl text-parchment mt-5 leading-tight">{DISCORD_COPY.title}</h2>
-            <p className="font-body text-xl text-stone-300 mt-4 max-w-2xl mx-auto leading-snug">{DISCORD_COPY.text}</p>
-            <a href={DISCORD_URL} {...EXTERNAL} className="btn-discord discord-cta" data-testid="discord-banner-cta"
-              aria-label={`${DISCORD_COPY.cta} (se abre en una pestaña nueva)`}>
-              <DiscordIcon size={22} /> {DISCORD_COPY.cta}
-            </a>
-          </div>
+    <section id="discord" className={`disc7 scroll-mt-14 ${ART.discord ? 'has-art' : ''}`} data-testid="discord-banner" aria-labelledby="discord-title">
+      {ART.discord && <Illustration src={ART.discord} alt="Tres aventureros, un guerrero, una arquera y un viejo mago, hablan junto a una hoguera entre ruinas. Al fondo, la silueta de un castillo." />}
+      <div className="relative max-w-6xl mx-auto px-4 disc7-in">
+        <div className="disc7-txt">
+          <h2 id="discord-title" className="h2-6">{DISCORD_COPY.title}</h2>
+          <p>{DISCORD_COPY.text}</p>
+          <a href={DISCORD_URL} {...EXTERNAL} className="btn-discord discord-cta" data-testid="discord-banner-cta" aria-label={`${DISCORD_COPY.cta} (se abre en una pestaña nueva)`}><DiscordIcon size={22} /> {DISCORD_COPY.cta}</a>
         </div>
+        {!ART.discord && <div className="disc7-camp" aria-hidden>
+          <img src={monsterUrl('rival', 5)} alt="" className="pixelated" />
+          <img src={heroUrl('mage', { cloak: 3, skin: 1 }, 5, 0, 'idle', SHOWCASE_GEAR.mage)} alt="" className="pixelated" />
+          <img src={cachedUrl('l7:brazier', () => drawDecor('brazier'), 5)} alt="" className="pixelated is-fire" />
+          <img src={heroUrl('warrior', { cloak: 0, skin: 0 }, 5, 0, 'idle', SHOWCASE_GEAR.warrior)} alt="" className="pixelated is-flip" />
+        </div>}
       </div>
     </section>
   );

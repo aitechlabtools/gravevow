@@ -125,10 +125,14 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   { id: 'weapon', part: 4, checkpoint: 3, target: { tile: TUTORIAL_WEAPON_TILE }, highlight: ['[data-testid="btn-take-all"]'],
     desktop: 'Alguien dejó un arma junto a la hoguera. Recógela (**E**).',
     touch: 'Alguien dejó un arma junto a la hoguera. Acércate y toca **Usar** para recogerla.' },
-  { id: 'equip', part: 4, checkpoint: 3, freeze: true, target: { ui: 'btn-inventory' }, highlight: ['[data-testid^="slot-backpack"][data-item="{weapon}"]', '[data-testid="btn-inventory"]'],
+  { id: 'equip', part: 4, checkpoint: 3, freeze: true, target: { ui: 'btn-inventory' }, highlight: [
+      // 23/12: con el arma elegida, su botón «Equipar» (en la ficha del móvil o en la barra de la tableta)
+      '[data-testid="dungeon-inventory"]:has([data-item="{weapon}"].selected) [data-testid="item-sheet"].open [data-testid="act-equip"]',
+      '[data-testid="dungeon-inventory"]:has([data-item="{weapon}"].selected) [data-testid="act-equip"]',
+      '[data-testid^="slot-backpack"][data-item="{weapon}"]', '[data-testid="btn-inventory"]'],
     desktop: 'Es mejor que la tuya. Abre la mochila (**I**) y **arrástrala a tu mano**. Mira cómo cambian tus ataques.',
     touch: 'Es mejor que la tuya. Abre la mochila, **tócala dos veces y elige Equipar** (o arrástrala a tu mano). Mira cómo cambian tus ataques.' },
-  { id: 'eat', part: 5, checkpoint: 3, freeze: true, target: { ui: 'btn-inventory' }, highlight: ['[data-testid="act-eat"]', '[data-testid^="slot-backpack"][data-item="stale_bread"]', '[data-testid="btn-inventory"]'],
+  { id: 'eat', part: 5, checkpoint: 3, freeze: true, target: { ui: 'btn-inventory' }, highlight: ['[data-testid="item-sheet"].open [data-testid="act-eat"]', '[data-testid="act-eat"]', '[data-testid^="slot-backpack"][data-item="stale_bread"]', '[data-testid="btn-inventory"]'],
     desktop: 'El camino cansa. Abre la mochila (**I**) y haz **doble clic** en el **pan** para comerlo. Verás subir la Saciedad.',
     touch: 'El camino cansa. Abre la mochila, toca **dos veces** el **pan** y luego **Comer**. Verás subir la Saciedad.' },
   { id: 'ally', part: 6, checkpoint: 4, target: { tile: [rx(4) + 3, Y + 2] }, highlight: ['[data-testid="rival-ally"]', '[data-testid="rival-next"]'],

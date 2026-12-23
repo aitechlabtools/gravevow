@@ -265,6 +265,8 @@ export interface Profile {
   /** 20/12: encargos del tablón que ya has visto (para marcar «nuevo» en Misiones). */
   questSeen?: string[];
   questRolls?: Record<string, number>;
+  /** 23/12: huecos del tablón cambiados en la tanda actual («mercader:hueco» → id del encargo). */
+  questSwaps?: Record<string, string>;
   /** 22/12: tanda de las tiendas (core/shopRotation.ts): lo que cada mercader podía venderte al empezarla y lo ya comprado (`mercader:objeto`). */
   shop?: { epoch: number; open: Record<string, string[]>; sold: Record<string, number> };
   stats: ProfileStats;

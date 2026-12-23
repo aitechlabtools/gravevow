@@ -281,8 +281,13 @@ function lootOf(e: ExpeditionState, extracted: boolean): Pick<ExpeditionSummary,
 
 /** Si la página se recargó a mitad de expedición: se anula sin castigo (el equipo de entrada se conserva). */
 export function abandonInterruptedExpedition(p: Profile): Profile {
-  return { ...p, activeExpedition: null };
+  // 23/12: el tutorial no se guarda a medias: si se cerró sin acabarlo no cuenta como bajada y se vuelve a ofrecer
+  // (antes no salía nunca más, ni la bienvenida del intendente)
+  const cut = !p.tutorialDone && p.stats.expeditions === 1;
+  return { ...p, activeExpedition: null, ...(cut ? { stats: { ...p.stats, expeditions: 0 } } : {}) };
 }
+/** ¿Le toca el tutorial en su primera bajada? */
+export const tutorialPending = (p: Profile) => p.stats.expeditions === 0 && !p.tutorialDone;
 
 /** Subzonas ya visitadas. Las partidas antiguas no las guardan: cuentan todas hasta la última a la que se bajó. */
 export function visitedSubzones(p: Pick<Profile, 'visitedSubzones' | 'lastSubzone'>): string[] {

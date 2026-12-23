@@ -133,7 +133,7 @@ function PageTabs({ sel, onMoved, hideShared = false, iconOnly = false }: { sel:
     const price = k === owned ? nextPageCost(profile.stash) : null;
     tabs.push(
       <button key={k} className={`pill ${on ? 'on' : ''} ${overTab(k, isOwned) ? 'drag-over' : ''}`} {...dnd(k, isOwned)}
-        style={{ flex: '1 1 0', minWidth: 44, minHeight: 44, padding: 0, opacity: isOwned ? 1 : k === owned ? 0.75 : 0.4, outline: overTab(k, isOwned) ? '2px solid #e8b33a' : undefined }}
+        style={{ flex: '1 1 0', minWidth: 36, minHeight: 44, padding: 0, opacity: isOwned ? 1 : k === owned ? 0.75 : 0.4, outline: overTab(k, isOwned) ? '2px solid #e8b33a' : undefined }}
         disabled={!isOwned && k !== owned} onClick={() => tap(k, isOwned)} data-testid={`stash-page-${k}`}
         title={isOwned ? `Página ${k + 1}` : price ? `Página ${k + 1} · ${price} de oro` : `Página ${k + 1} (compra antes la ${owned + 1})`}
         aria-label={isOwned ? `Página ${k + 1}` : `Página ${k + 1}, bloqueada`}>
@@ -146,7 +146,7 @@ function PageTabs({ sel, onMoved, hideShared = false, iconOnly = false }: { sel:
   if (!hideShared) tabs.push(
     <button key="shared" className={`pill ${overTab('shared', hasShared) ? 'drag-over' : ''}`} {...dnd('shared', hasShared)} onClick={() => tap('shared', hasShared)} data-testid="stash-page-shared"
       title={hasShared ? 'Compartido · para todos tus personajes' : `Compartido · ${SHARED_PAGE_COST} de oro`} aria-label="Página Compartido"
-      style={{ flex: wide ? '2.4 1 0' : '1 1 0', minWidth: 44, minHeight: 44, padding: '0 6px', gap: 6, borderColor: '#3f8f8a', color: sharedOn ? '#07130c' : SHARED_COLOR,
+      style={{ flex: wide ? '2.4 1 0' : '1 1 0', minWidth: 36, minHeight: 44, padding: iconOnly ? 0 : '0 6px', gap: 6, borderColor: '#3f8f8a', color: sharedOn ? '#07130c' : SHARED_COLOR,
         background: sharedOn ? SHARED_COLOR : 'rgba(63,143,138,.15)', opacity: hasShared ? 1 : 0.75, outline: overTab('shared', hasShared) ? '2px solid #e8b33a' : undefined }}>
       {hasShared ? <IconShare /> : <IconLock />}{wide && <span>Compartido</span>}
     </button>,

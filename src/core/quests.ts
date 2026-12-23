@@ -41,7 +41,7 @@ function genDef(id: string): QuestDef | null {
   const base = TIER_REWARD[tier];
   const def: QuestDef = {
     id, vendor: tpl.vendor, type: tpl.type, name: tpl.name,
-    description: tpl.text.replace('{n}', String(count)).replace('{t}', tpl.label[tier]),
+    description: tpl.text.replace('{n}', String(count)).replace('{t}', tpl.label[tier]).replace(/\b1 veces\b/, '1 vez'),
     target: tpl.target[tier] || undefined, count,
     reward: { gold: Math.round(base.gold * k), xp: Math.round(base.xp * k / 10) * 10, rep: Math.round(base.rep * k / 5) * 5 },
     minLevel: TIER_LEVEL[tier], repeatable: true, generated: true,
@@ -66,15 +66,23 @@ const tierOf = (level: number): Tier => (level >= 60 ? 2 : level >= 30 ? 1 : 0);
 /** Huecos del tablón: 3, y uno más desde «Conocido». */
 export const boardSize = (profile: Profile, vendor: VendorId) => BOARD_SIZE + (rankOf(profile.reputation[vendor] ?? 0) >= 1 ? 1 : 0);
 
-/** El encargo que hay ahora en un hueco del tablón de un mercader (cada hueco con una plantilla distinta mientras haya). */
-export function offerId(profile: Profile, vendor: VendorId, slot: number): string | null {
+/** Plantillas que un mercader puede ofrecer ahora (20/12: solo si el objetivo ya se puede cumplir a tu nivel). */
+function templatesFor(profile: Profile, vendor: VendorId) {
   const tier = tierOf(profile.character.level);
-  // 20/12: solo plantillas cuyo objetivo ya puedes cumplir (la subzona donde sale está abierta a tu nivel)
   const all = QUEST_TEMPLATES.filter((t) => t.vendor === vendor);
   const reach = all.filter((t) => targetLevel({ type: t.type, target: t.target[tier] || undefined }) <= profile.character.level);
-  const tpls = reach.length ? reach : all;
+  return reach.length ? reach : all;
+}
+const epochOf = (profile: Profile) => Math.floor((profile.questRuns ?? 0) / QUEST_REFRESH_RUNS);
+const keyOf = (id: string) => id.split(':')[1];
+
+/** El encargo que hay ahora en un hueco del tablón de un mercader (cada hueco con una plantilla distinta mientras haya). */
+export function offerId(profile: Profile, vendor: VendorId, slot: number): string | null {
+  const tier = tierOf(profile.character.level), tpls = templatesFor(profile, vendor), epoch = epochOf(profile);
   if (!tpls.length) return null;
-  const epoch = Math.floor((profile.questRuns ?? 0) / QUEST_REFRESH_RUNS);
+  // 23/12: si el hueco se cambió en esta tanda (regenerar o cobrar), manda su cambio; los demás no se mueven
+  const sw = profile.questSwaps?.[`${vendor}:${slot}`]?.split(':');
+  if (sw && Number(sw[3]) === tier && Number(sw[5]) === epoch && tpls.some((t) => t.key === sw[1])) return sw.join(':');
   const used = new Set<number>();
   let id = '';
   for (let i = 0; i <= slot; i++) {
@@ -87,6 +95,25 @@ export function offerId(profile: Profile, vendor: VendorId, slot: number): strin
     id = `g:${tpl.key}:${opts[(h >>> 8) % opts.length]}:${tier}:${i}:${epoch}:${roll}`;
   }
   return id;
+}
+
+/** Las que pueden entrar en el hueco de `id`: ni la que sale ni las que ya se ven o llevas de ese mercader. */
+function swapOptions(profile: Profile, id: string) {
+  const v = questDef(id).vendor, busy = new Set([keyOf(id)]);
+  for (let i = 0; i < boardSize(profile, v); i++) { const o = offerId(profile, v, i); if (o && i !== slotOf(id)) busy.add(keyOf(o)); }
+  for (const q of activeQuests(profile, v)) if (isGenerated(q.id)) busy.add(keyOf(q.id));
+  return templatesFor(profile, v).filter((t) => !busy.has(t.key));
+}
+/** ¿Hay otra misión por la que cambiarla? Si no, no se ofrece regenerar (nunca se paga por nada). */
+export const canReroll = (profile: Profile, id: string) => isGenerated(id) && swapOptions(profile, id).length > 0;
+
+/** Pone otra misión en el hueco de `id` sin tocar los demás. */
+function swapSlot(profile: Profile, id: string): Profile {
+  const v = questDef(id).vendor, tier = tierOf(profile.character.level), epoch = epochOf(profile), slot = slotOf(id);
+  const opts = swapOptions(profile, id), pool = opts.length ? opts : templatesFor(profile, v);
+  const roll = Number(id.split(':')[6]) + 1;
+  const h = hash(`${profile.character.name}|${v}|${slot}|${epoch}|swap${roll}`), t = pool[h % pool.length], n = t.counts[tier];
+  return { ...profile, questSwaps: { ...profile.questSwaps, [`${v}:${slot}`]: `g:${t.key}:${n[(h >>> 8) % n.length]}:${tier}:${slot}:${epoch}:${roll}` } };
 }
 const slotOf = (id: string) => Number(id.split(':')[4]);
 
@@ -195,10 +222,10 @@ export function boardQuests(profile: Profile, vendor: VendorId): QuestProgress[]
 
 /** Cambiar un encargo del tablón por otro (cuesta rerollCost según la zona; el pago lo hace la tienda). */
 export function rerollOffer(profile: Profile, id: string): Profile {
-  const def = questDef(id);
-  const k = `${def.vendor}:${slotOf(id)}`;
-  return { ...profile, questRolls: { ...profile.questRolls, [k]: (profile.questRolls?.[k] ?? 0) + 1 } };
+  return canReroll(profile, id) ? swapSlot(profile, id) : profile;
 }
+/** La misión que hay ahora en el mismo hueco que `id` (tras regenerarla). */
+export const offerInSlotOf = (profile: Profile, id: string) => offerId(profile, questDef(id).vendor, slotOf(id));
 
 /** Objetos de misión que aún te faltan (encargos de recuperar aceptados cuyo objeto no llevas ni guardas). */
 export function missingQuestItems(profile: Profile, carried: Grid[], subzone?: string): string[] {
@@ -252,8 +279,7 @@ export function togglePin(profile: Profile, id: string): Profile {
 export function afterClaim(profile: Profile, id: string): Profile {
   if (isGenerated(id)) {
     // Sale de la lista y su hueco del tablón trae uno nuevo
-    const k = `${questDef(id).vendor}:${slotOf(id)}`;
-    return { ...profile, quests: profile.quests.filter((x) => x.id !== id), questRolls: { ...profile.questRolls, [k]: (profile.questRolls?.[k] ?? 0) + 1 } };
+    return swapSlot({ ...profile, quests: profile.quests.filter((x) => x.id !== id) }, id);
   }
   const rep = !!questDef(id).repeatable;
   return patch(profile, id, (x) => (rep ? { ...x, progress: 0, accepted: false, pinned: false } : { ...x, claimed: true, accepted: false, pinned: false }));

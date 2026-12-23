@@ -52,6 +52,8 @@ export interface MiniTutorial {
   overModal?: boolean;
   /** 22/12: mensaje importante: los pasos que no señalan nada salen en grande y en el centro. */
   important?: boolean;
+  /** El botón de cerrar dice «Más tarde» en vez de «Saltar» (en la invitación al tutorial, «Saltar» parecería saltárselo). */
+  later?: boolean;
   /** Aviso que sale aunque se desactiven los mini tutoriales (subidas de nivel de las estaciones). */
   always?: boolean;
 }
@@ -69,9 +71,17 @@ export const WELCOME_ID = 'bienvenida';
 
 export const MINI_TUTORIALS: MiniTutorial[] = [
   {
+    // 23/12: antes de la primera bajada; la bienvenida larga (pestañas del Bastión) sale al volver
+    id: 'primer-descenso', topic: 'bastion', trigger: 'lobby:first', narrator: 'intendant', important: true, later: true,
+    steps: [
+      { text: 'Bienvenido al **Bastión de Ceniza**. Soy el intendente. Antes de bajar en serio, haz un **primer descenso**: aprenderás a moverte, luchar, curarte y volver con vida.' },
+      { text: 'Es un camino corto y ahí **no pierdes nada**. Cuando quieras, haz clic en **Tutorial**.', touch: 'Es un camino corto y ahí **no pierdes nada**. Cuando quieras, toca **Tutorial**.', target: 'btn-enter-dungeon', action: 'click' },
+    ],
+  },
+  {
     id: WELCOME_ID, topic: 'bastion', trigger: 'lobby:welcome', narrator: 'intendant', long: true,
     steps: [
-      { text: 'Bienvenido al **Bastión de Ceniza**. Soy el intendente: aquí arriba lo tienes todo, en estas pestañas.', target: 'lobby-nav' },
+      { text: 'Ahora sí, tu **Bastión**. Aquí arriba lo tienes todo, en estas pestañas.', target: 'lobby-nav' },
       { text: 'Empecemos por tu **Alijo**: tu equipo, tu mochila y el almacén. Haz clic en la pestaña.', touch: 'Empecemos por tu **Alijo**: tu equipo, tu mochila y el almacén. Toca la pestaña.', target: 'tab-stash', action: 'click' },
       { text: 'Lo que traes de abajo va en la **mochila**, y la mochila **se pierde si mueres**. El oro también **ocupa sitio**: las monedas sueltas llenan casillas. Elige un objeto para ver su ficha; arrástralo para moverlo y haz **doble clic** para la acción rápida.', touch: 'Lo que traes de abajo va en la **mochila**, y la mochila **se pierde si mueres**. El oro también **ocupa sitio**: las monedas sueltas llenan casillas. Toca un objeto para elegirlo y luego una casilla libre para moverlo; con **dos toques** abres su ficha y sus acciones.', target: 'alijo-backpack' },
       { text: 'Los **saquitos** y **sacos** que vende Grizk guardan muchas monedas en una sola casilla. Pulsa **Ordenar** (el icono de barras): mete el oro en ellos y coloca la mochila.', touch: 'Los **saquitos** y **sacos** que vende Grizk guardan muchas monedas en una sola casilla. Toca **Ordenar** (el icono de barras): mete el oro en ellos y coloca la mochila.', target: 'sort-backpack', action: 'click' },
@@ -87,7 +97,7 @@ export const MINI_TUTORIALS: MiniTutorial[] = [
   {
     id: 'tab.misiones', topic: 'mercaderes', trigger: 'tab:quests', badge: 'tab-quests',
     steps: [
-      { text: 'A la izquierda, los **mercaderes**. Elige uno para ver su **historia** y sus **encargos**.', touch: 'A la izquierda, los **mercaderes**. Toca uno para ver su **historia** y sus **encargos**.', target: 'quests-vendors' },
+      { text: 'A la izquierda, los **mercaderes**. Elige uno para ver su **historia** y sus **encargos**, y haz clic en una misión para ver los detalles y **aceptarla**.', touch: 'A la izquierda, los **mercaderes**. Toca uno para ver su **historia** y sus **encargos**, y toca una misión para ver los detalles y **aceptarla**.', target: 'quests-vendors' },
       { text: 'Llevas hasta **5 misiones** a la vez, contando la **historia** (libro dorado) y las **secundarias** (pergamino). Los tablones se renuevan cada **3 bajadas**.', target: 'quests-active' },
       { text: 'Cada encargo cumplido sube tu **reputación** con quien te lo dio. La **corona** marca el siguiente capítulo de la historia principal.' },
     ],

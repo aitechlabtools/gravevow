@@ -56,6 +56,8 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
   const [view, setView] = useState<'gear' | 'storage' | 'status'>(section === 'status' ? 'status' : 'gear');
   const [picker, setPicker] = useState(false);
   const [sheet, setSheet] = useState(false);
+  // 23/12: al soltar lo elegido la ficha se cierra de verdad (si no, el siguiente toque la volvía a abrir)
+  useEffect(() => { if (!sel) setSheet(false); }, [sel]);
   const [phoneMode, setPhoneMode] = useState<'items' | 'hero'>('items');
   // Móvil: las casillas del bloque Equipo crecen con su ancho (de 44 a 56 px)
   const leftRef = useRef<HTMLDivElement | null>(null);
@@ -129,15 +131,17 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
   // 02/12: en la vista Equipo (escritorio y tableta) la mochila usa el mismo tamaño de casilla que el almacén; el panel Equipo desplaza si no cabe
   const [stSlot, setStSlot] = useState<number | null>(null);
   const [eqFit, setEqFit] = useState<number | null>(null);
+  const [eqTight, setEqTight] = useState(false); // 23/12: sin sitio, se quitan las casillas apagadas
+  const eqMin = layout === 'tablet' ? 44 : 32;
   const eqScroll = useRef<HTMLDivElement | null>(null);
-  useEffect(() => { const r = () => setEqFit(null); window.addEventListener('resize', r); return () => window.removeEventListener('resize', r); }, []);
+  useEffect(() => { const r = () => { setEqFit(null); setEqTight(false); }; window.addEventListener('resize', r); return () => window.removeEventListener('resize', r); }, []);
   useEffect(() => {
     const el = eqScroll.current; if (!el || typeof ResizeObserver === 'undefined') return;
     const fit = () => {
       const cur = parseFloat(el.style.getPropertyValue('--slot')) || 0; if (!cur) return;
       const over = el.scrollHeight - el.clientHeight;
       // el panel tiene unas 11 filas de casilla de alto (muñeco, mochila y bolsillo)
-      if (over > 1) setEqFit(Math.floor(cur - over / 11 - 0.5));
+      if (over > 1) { if (cur <= eqMin) setEqTight(true); else setEqFit(Math.max(eqMin, Math.floor(cur - over / 11 - 0.5))); }
     };
     const ro = new ResizeObserver(fit); ro.observe(el); if (el.firstElementChild) ro.observe(el.firstElementChild); fit();
     return () => ro.disconnect();
@@ -212,8 +216,8 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
         {phoneMode === 'items' ? (
           <>
             <div ref={leftRef} className="panel ui-panel min-h-0 flex-1 min-w-0 flex" style={{ flexDirection: 'row', ['--slot' as string]: `${leftSlot}px`, ['--slot-big' as string]: `${leftSlot}px` }}>
-              <div className="flex-1 min-h-0 overflow-y-auto scroll-thin flex justify-center px-1.5 pt-3 pb-1.5">
-                <div className="flex flex-col gap-2" style={{ width: 'calc(var(--slot) * 6 + 20px)' }}>
+              <div className="flex-1 min-h-0 overflow-y-auto scroll-thin flex justify-center px-0 pt-3 pb-1.5">
+                <div className="flex flex-col gap-2" style={{ width: 'calc(var(--slot) * 6 + 27px)' }}>
                   <EquipDoll sel={sel} onSelect={onSelect} onEmpty={onEmpty} onDone={clear} onSkin={() => setPicker(true)} onOpen={openSheet} />
                   {bagCol}
                 </div>
@@ -333,7 +337,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
   const eqSlot0 = Math.max(layout === 'tablet' ? 44 : 40, stSlot ?? baseSlot); // táctil: nunca por debajo de 44 px
   // Alijo › Equipo (25/11, v3): Aventurero (héroe, nivel y atributos) · Equipo (muñeco de ranuras y mochila con bolsillo y oro) · Almacén
   // 02/12: el panel Equipo cabe sin desplazar: si desborda, se encoge la casilla lo justo (nunca por debajo de 40, o 44 en tableta)
-  const eqSlot = Math.max(layout === 'tablet' ? 44 : 36, Math.min(eqSlot0, eqFit ?? 999));
+  const eqSlot = Math.max(eqMin, Math.min(eqSlot0, eqFit ?? 999));
   const iconBtn = { width: touchy ? 44 : 30, height: touchy ? 44 : 30, minWidth: 0, padding: 0 };
   const equipPanel = (
     <Panel title="Equipo" className="min-h-0" bodyClassName="min-h-0 flex flex-col" testId="alijo-backpack-panel">
@@ -342,7 +346,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
         <EquipDoll sel={sel} onSelect={onSelect} onEmpty={onEmpty} onDone={clear} onSkin={() => setPicker(true)} />
         <div className="al-sec flex-1 flex flex-col" data-testid="alijo-backpack">
           {/* 02/12: cabecera «Mochila · n/30» con Ordenar y Vaciar como iconos, como en el esquema del usuario */}
-          <div className={`flex items-center justify-between gap-2 ${touchy ? 'mt-2' : 'mt-6 mb-1'}`} style={{ padding: '0 0 0 6px' }}>
+          <div className={`flex items-center justify-between gap-2 ${touchy || window.innerHeight < 800 ? 'mt-2' : 'mt-6 mb-1'}`} style={{ padding: '0 0 0 6px' }}>
             <span className="al-box-t" style={{ margin: 0, color: "var(--gold, #e8b33a)" }}>Mochila</span>
             <span className="flex items-center gap-1.5">
               <button className="btn icon-btn" style={iconBtn} onClick={askEmpty} disabled={!bagUsed} data-testid="empty-backpack" aria-label="Vaciar la mochila" title="Vaciar: pasa todo lo de la mochila al almacén (no toca el equipo ni el bolsillo seguro)"><PixelIcon rows={EMPTY_ICON} size={touchy ? 24 : 18} color="currentColor" /></button>
@@ -350,7 +354,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
             </span>
           </div>
           <div className="dun-bag-scroll">
-            <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={(l, st) => deskMode ? openDesk(l) : quickFromBag(l, st)} onAlt={altFor('stash')} /><BagLockedCells used={profile.backpack.length} />
+            <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={(l, st) => deskMode ? openDesk(l) : quickFromBag(l, st)} onAlt={altFor('stash')} />{!eqTight && <BagLockedCells used={profile.backpack.length} />}
           </div>
           <div className={touchy ? 'mt-1' : 'mt-2'} style={{ marginLeft: 6 }}>
             <div className="al-box al-box-row al-pocket-flat" data-testid="alijo-pocket">
@@ -498,7 +502,9 @@ export function SheetDrawer({ open, onClose, children }: { open: boolean; onClos
     <>
       {open && <div className="ui-drawer-shade" onClick={onClose} />}
       <div className={`ui-drawer right ${open ? 'open' : ''}`} aria-hidden={!open} data-testid="item-sheet">
-        <div className="h-full overflow-y-auto scroll-thin relative p-3 panel flex flex-col"><button className="btn icon-btn absolute right-2 top-2" onClick={onClose} aria-label="Cerrar la ficha">✕</button><div className="flex-1 flex flex-col [&>*]:flex-1 [&>*]:flex [&>*]:flex-col">{children}</div></div>
+        {/* 23/12: fuera del panel que se desplaza: siempre a la vista */}
+        <button className="btn icon-btn absolute top-2 z-10" style={{ right: 'calc(env(safe-area-inset-right) + 14px)' }} onClick={onClose} aria-label="Cerrar la ficha">✕</button>
+        <div className="h-full overflow-y-auto scroll-thin relative p-3 panel flex flex-col"><div className="flex-1 flex flex-col [&>*]:flex-1 [&>*]:flex [&>*]:flex-col">{children}</div></div>
       </div>
     </>
   );

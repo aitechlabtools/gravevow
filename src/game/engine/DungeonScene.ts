@@ -744,7 +744,7 @@ export class DungeonScene extends Phaser.Scene {
     if (key !== this.lastTile) {
       this.lastTile = key;
       const room = roomAt(this.dungeon.def, tx, ty);
-      actions.setHud({ playerTile: [tx, ty], room: room?.name ?? 'Pasadizo' });
+      actions.setHud({ playerTile: [tx, ty], room: room?.name ?? 'Pasillo' });
     }
   }
 

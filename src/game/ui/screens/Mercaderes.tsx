@@ -4,6 +4,7 @@
 // tiene: Tienda, Vender, Misiones, sus servicios y SU estación, que es una por mercader) y «◂ Bastión»; a la derecha, tu
 // mochila, tus materiales o la zona de venta. La estación se reconstruye, se usa y se mejora dentro de su pestaña.
 // En el móvil, el retrato y el nombre van en la misma línea que las pestañas y la tercera zona en un cajón.
+import { BAG_SIZES } from '../../../config/gold';
 import { vendorMet } from '../../../core/intro';
 import { InsureTab, Seal } from '../InsurePanels';
 import { pendingFor } from '../../../core/insurance';
@@ -322,7 +323,7 @@ function VendorInterior({ vendor, initial, onBack, onGo, onQuests }: { vendor: V
   const notice = ready > 0 && onQuests ? <button type="button" className="vq-note" onClick={() => { onQuests(vendor); sfx('click'); }} data-testid="vendor-quests-link"><span>{v.name} tiene {ready} {ready === 1 ? 'encargo listo' : 'encargos listos'}</span><b>Misiones ›</b></button> : null;
   const centerN: ReactNode = notice ? <>{notice}{center}</> : center;
   const main = (view === 'sell' || view === 'scrap' || view === 'repair') && !phone ? <div className="min-h-0 flex-1 flex flex-col" data-testid={`vendor-main-${view}`}>{centerN}</div>
-    : <Panel className="min-h-0 flex-1" bodyClassName={`overflow-y-auto scroll-thin ${view === 'sell' ? 'flex flex-col' : ''}`} testId={`vendor-main-${view}`}>{centerN}</Panel>;
+    : <Panel className="min-h-0 flex-1" bodyClassName={`overflow-y-auto scroll-thin ${view === 'sell' || view === 'scrap' || view === 'repair' ? 'flex flex-col' : ''}`} testId={`vendor-main-${view}`}>{centerN}</Panel>;
   const pad = { padding: '0 max(var(--pad), env(safe-area-inset-right)) var(--pad) max(var(--pad), env(safe-area-inset-left))', gap: 'var(--gap)' } as const;
 
   // Móvil: el cajón lateral solo para vender y para fabricar; la mochila se mira en el Alijo
@@ -451,6 +452,9 @@ function SellGrids({ act = 'sell', sel, setSel, marks, setMarks, vendor, sale, o
   const colRef = useRef<HTMLDivElement | null>(null);
   const [stSlot, setStSlot] = useState<number | null>(null);
   const [colW, setColW] = useState(0);
+  const bagRef = useRef<HTMLDivElement | null>(null);
+  const [bagH, setBagH] = useState(0);
+  useEffect(() => { const el = bagRef.current; if (!el || typeof ResizeObserver === 'undefined') return; const ro = new ResizeObserver(([e]) => setBagH(e.contentRect.height)); ro.observe(el); return () => ro.disconnect(); });
   useEffect(() => { const el = colRef.current; if (!el || typeof ResizeObserver === 'undefined') return; const ro = new ResizeObserver(([e]) => setColW(e.contentRect.width)); ro.observe(el); return () => ro.disconnect(); });
   const bagUsed = profile.backpack.some((x) => !!x && !isCover(x));
   const ib = { width: 44, minWidth: 44, minHeight: 44, padding: 0 };
@@ -487,7 +491,12 @@ function SellGrids({ act = 'sell', sel, setSel, marks, setMarks, vendor, sale, o
     // como en Estado: el almacén manda (su casilla medida o estimada) y la mochila ocupa el mismo ancho que sus 8 columnas
     const stS = stSlot ?? (colW ? Math.max(24, Math.min(80, Math.floor((colW - (touchy ? 76 : 84)) / 8))) : 52);
     const blockW = stS * 8 + 28;
-    const bagSlot = Math.min(Math.floor((blockW - 20) / 6), colW ? Math.floor((colW - 26) / 6) : 999);
+    const bagW = Math.min(Math.floor((blockW - 20) / 6), colW ? Math.floor((colW - 26) / 6) : 999);
+    // 23/12: la mochila cabe sin desplazar: primero se encoge la casilla (hasta 34, o 40 en táctil) y, si no basta, se quitan las casillas apagadas
+    const own = Math.ceil(profile.backpack.length / 6), all = Math.max(own, Math.ceil(Math.max(...Object.values(BAG_SIZES)) / 6)), minS = Math.min(bagW, touchy ? 40 : 34);
+    const byH = (n: number) => (bagH ? Math.floor((bagH - (n - 1) * 4 - 24) / n) : 999);
+    const showLocked = byH(all) >= minS;
+    const bagSlot = Math.max(minS, Math.min(bagW, byH(showLocked ? all : own)));
     return (
       <SellFilter.Provider value={filtering ? pass : null}>
         <div className="grid min-h-0 flex-1" style={{ gridTemplateColumns: layout === 'desktop' ? 'minmax(0,1fr) minmax(0,620px)' : 'minmax(0,1fr) minmax(0,1fr)', gap: 'var(--gap)' }} data-testid="sell-grids">
@@ -505,9 +514,9 @@ function SellGrids({ act = 'sell', sel, setSel, marks, setMarks, vendor, sale, o
               {tab === 'backpack' && <button className="btn icon-btn shrink-0" style={{ width: 44, minWidth: 44, minHeight: 44, padding: 0 }} onClick={() => { sfx('click'); actions.emptyBackpack(); }} disabled={!bagUsed} data-testid="sell-empty-backpack" aria-label="Vaciar la mochila" title="Vaciar: pasa todo lo de la mochila al almacén"><PixelIcon rows={EMPTY_ICON} size={24} color="currentColor" /></button>}
               {tab !== 'shared' && <button className="btn icon-btn shrink-0" style={{ width: 44, minWidth: 44, minHeight: 44, padding: 0 }} onClick={() => { const k = tab === 'backpack' ? 'backpack' : 'stash'; sfx('click'); actions.groupGold(k); actions.sortContainer(k); }} data-testid="sell-sort" aria-label="Ordenar" title="Ordenar: agrupa el oro en sus saquitos y ordena"><PixelIcon rows={SORT_ICON} size={24} color="currentColor" /></button>}
             </div>
-            <div className="flex-1 min-h-0 flex flex-col">
+            <div ref={bagRef} className="flex-1 min-h-0 flex flex-col">
               {tab === 'backpack'
-                ? <div className="overflow-y-auto overflow-x-hidden scroll-thin" style={{ width: blockW + 6, maxWidth: '100%', margin: '0 auto', transform: 'translateX(-3px)', ['--slot' as string]: `${bagSlot}px`, ['--slot-big' as string]: `${bagSlot}px` }}><GridView grid={profile.backpack} container="backpack" cols={6} equipment={profile.equipment} mode="merchant" selected={sel} onSelect={toggle} onEmpty={onEmpty} onQuick={open} onAlt={quick} marked={isMarked} /><BagLockedCells used={profile.backpack.length} /></div>
+                ? <div className="overflow-y-auto overflow-x-hidden scroll-thin" style={{ width: blockW + 6, maxWidth: '100%', margin: '0 auto', transform: 'translateX(-3px)', ['--slot' as string]: `${bagSlot}px`, ['--slot-big' as string]: `${bagSlot}px` }}><GridView grid={profile.backpack} container="backpack" cols={6} equipment={profile.equipment} mode="merchant" selected={sel} onSelect={toggle} onEmpty={onEmpty} onQuick={open} onAlt={quick} marked={isMarked} />{showLocked && <BagLockedCells used={profile.backpack.length} />}</div>
                 : <StashPanel cols={8} mode="merchant" sel={sel} onSelect={toggle} onEmpty={onEmpty} onQuick={open} onAlt={quick} testId="sell-stash" marked={isMarked} hideShared={tab === 'stash'} onlyShared={tab === 'shared'} bare sortBelow noSort onSlot={setStSlot} />}
             </div>
             {tab === 'shared' && <p className="font-body text-[13px] text-stone-400 shrink-0 leading-snug">Lo del Compartido no se vende: pásalo antes a tu almacén.</p>}

@@ -123,7 +123,7 @@ export function DungeonScreen() {
   }, []);
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-void">
+    <div className="relative h-full w-full no-pan bg-void">
       <div ref={host} className="absolute inset-0" data-testid="game-canvas" />
       <div className="vignette" />
       <Hud />
@@ -523,6 +523,8 @@ function LootModal() {
   const layout = useLayout();
   const [sel, setSel] = useState<Loc | null>(null);
   const [sheet, setSheet] = useState(false); // 06/12 (móvil): doble toque abre la ficha, como en el Alijo
+  // 23/12: al soltar lo elegido la ficha se cierra de verdad (si no, el siguiente toque la volvía a abrir)
+  useEffect(() => { if (!sel) setSheet(false); }, [sel]);
   /** Reparto con aliado: montón del botín tocado (ventana mínima con «Para mí» y «Para …»). */
   const [pick, setPick] = useState<number | null>(null);
   useClearOnDrop(useCallback(() => setSel(null), []));
@@ -666,6 +668,8 @@ export function DungeonStatus({ combat }: { /** 11/12: la misma ventana en el co
   const exp = useGame((s) => s.expedition)!;
   const profile = useGame((s) => s.profile)!;
   const [sel, setSel] = useState<Loc | null>(null);
+  // 23/12: al soltar lo elegido la ficha se cierra de verdad (si no, el siguiente toque la volvía a abrir)
+  useEffect(() => { if (!sel) setSheet(false); }, [sel]);
   useClearOnDrop(useCallback(() => setSel(null), []));
   const drag = useDrag();
   const tap = useTapMove(sel, setSel);
@@ -829,6 +833,8 @@ function DungeonInventory() {
   const s = useGame((x) => x);
   const layout = useLayout();
   const [sel, setSel] = useState<Loc | null>(null);
+  // 23/12: al soltar lo elegido la ficha se cierra de verdad (si no, el siguiente toque la volvía a abrir)
+  useEffect(() => { if (!sel) setSheet(false); }, [sel]);
   useClearOnDrop(useCallback(() => setSel(null), []));
   const clear = useCallback(() => setSel(null), []);
   const tap = useTapMove(sel, setSel);
@@ -843,12 +849,33 @@ function DungeonInventory() {
     e.spd = Math.round(e.spd * initiativeMult(body, exhaustionLoss(needs)));
     return e;
   })();
+  // 23/12: la columna del equipo cabe sin desplazar: el retrato (26 px de alto por escala) y las casillas se ajustan al hueco que
+  // dejan los atributos; el alto lo manda la mochila
+  const base = layout === 'phone' ? Math.max(4, Math.floor(window.innerHeight / 42)) : layout === 'tablet' ? 10 : 12;
+  const [eqFit, setEqFit] = useState<{ scale: number; slot: number | null }>({ scale: base, slot: null });
+  useLayoutEffect(() => {
+    const fit = () => {
+      const left = document.querySelector('[data-testid=dungeon-inventory] .dun-inv-left') as HTMLElement | null, st = left?.querySelector('[data-testid=stats]') as HTMLElement | null;
+      const bag = document.querySelector('[data-testid=dungeon-inventory] .dun-bagcol') as HTMLElement | null, cell = left?.querySelector('[data-testid=equipment] .slot') as HTMLElement | null;
+      if (!left || !st || !bag || !cell) return;
+      const cs = getComputedStyle(left), H = layout === 'phone' ? left.clientHeight - (parseFloat(cs.paddingTop) || 0) : Math.min(bag.offsetHeight, left.clientHeight);
+      const avail = H - st.offsetHeight - (parseFloat(cs.rowGap) || 0);
+      if (avail < 80) return;
+      const scale = Math.max(3, Math.min(base, Math.floor(avail / 26)));
+      const label = cell.parentElement!.offsetHeight - cell.offsetHeight; // rótulo de la casilla
+      const s = Math.floor((avail - 3 * 4) / 4 - label);
+      const slot = layout === 'phone' || s >= 52 ? null : Math.max(layout === 'tablet' ? 44 : 34, s);
+      setEqFit((p) => (p.scale === scale && p.slot === slot ? p : { scale, slot }));
+    };
+    fit(); const t = window.setTimeout(fit, 90); window.addEventListener('resize', fit);
+    return () => { window.clearTimeout(t); window.removeEventListener('resize', fit); };
+  });
   return (
     <><StatsAlign on /><DunFrame title="Inventario" testId="dungeon-inventory" closeId="btn-close-inventory" closeKey="I"
       top={layout !== 'desktop' && sel && <ItemActions loc={sel} mode="dungeon" onClear={clear} buttonsOnly />}
       sheet={layout !== 'desktop' && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={clear} compact stacked /></SheetDrawer>}>
-      <div className={layout !== 'phone' ? 'dun-col flex flex-col gap-4 dun-inv-left' : 'dun-col flex flex-col gap-2 dun-inv-left'}>
-        <EquipmentView equipment={s.expedition.equipment} selected={sel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} onOpen={layout !== 'desktop' ? (l) => { setSel(l); setSheet(true); } : undefined} mode="dungeon" portrait={<PlayerSprite scale={layout === 'phone' ? Math.max(4, Math.floor(window.innerHeight / 42)) : layout === 'tablet' ? 10 : 12} />} />
+      <div className={layout !== 'phone' ? 'dun-col flex flex-col gap-4 dun-inv-left' : 'dun-col flex flex-col gap-2 dun-inv-left'} style={eqFit.slot ? { ['--slot' as string]: `${eqFit.slot}px`, ['--slot-big' as string]: `${eqFit.slot}px`, ['--dun-slot' as string]: `${eqFit.slot}px` } : undefined}>
+        <EquipmentView equipment={s.expedition.equipment} selected={sel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} onOpen={layout !== 'desktop' ? (l) => { setSel(l); setSheet(true); } : undefined} mode="dungeon" portrait={<PlayerSprite scale={eqFit.scale} />} />
         <StatsList stats={stats} eff={effStats} resourceName={CLASSES[ch.classId].resourceName} grouped={layout !== 'phone' ? 'two' : true} />
       </div>
       <div className="dun-col"><InvBagColumn sel={sel} setSel={setSel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} onOpen={layout !== 'desktop' ? (l) => { setSel(l); setSheet(true); } : undefined} /></div>

@@ -6,7 +6,7 @@ import { useLayout } from '../../../config/ui';
 import { Modal } from '../common';
 import { QuestJournal } from '../QuestJournal';
 
-export const QUESTS_HELP = 'Las misiones de caza, cofres y extracción avanzan al terminar cada expedición. Las entregas se cobran con lo que tengas en la mochila y el alijo. Fija una para tenerla presente en la mazmorra. Si dejas una misión, pierdes lo que llevabas.';
+export const QUESTS_HELP = 'Las misiones de caza, cofres y extracción avanzan al terminar cada expedición. Las entregas se cobran con lo que tengas en la mochila y el alijo. Fija una para tenerla presente en la mazmorra. Con ↻ cambias una secundaria por otra a cambio de oro; las demás no se mueven. Si dejas una misión, pierdes lo que llevabas.';
 
 export function Misiones({ vendor, onVisit }: { vendor?: VendorId | null; onVisit?: (v: VendorId) => void }) {
   const phone = useLayout() === 'phone';

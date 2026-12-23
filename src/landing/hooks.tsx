@@ -1,25 +1,24 @@
-// «El juego» (22/12): un solo carrusel con lo que haces, a base de capturas reales. Cada una, un título y una frase.
-// Solo lo que funciona en la alpha. Capturas: scripts/landing4-shots.cjs (mazmorra) y scripts/trailer7-capture.cjs (interfaz).
-import { ShotCarousel, type Shot } from './sections';
+// «El juego»: carrusel de capturas reales, a tres por vista (dos en tableta, una en móvil). Solo la imagen y su nombre.
+// Capturas: scripts/landing7-shots.cjs y scripts/landing7-post.py. Sin jefes, personajes ni zonas que adelanten la historia.
+import { ShotCarousel, type Shot } from './carousel';
 
-const DIR = './screenshots/landing/l6-';
+const DIR = './screenshots/landing/l7-';
 export const SHOTS: Shot[] = [
-  { src: DIR + 'portal', title: 'Baja. Saquea. Vuelve vivo.', text: 'Si caes, lo que llevas encima se queda abajo.', alt: 'El saqueador llega al portal de salida en las Puertas del Abismo' },
-  { src: DIR + 'combate', title: 'Cada golpe deja marca.', text: 'Combate por turnos, con heridas en cada parte del cuerpo.', alt: 'Combate por turnos en los Ríos de Fuego contra un caballero infernal' },
-  { src: DIR + 'aliado', title: 'No te fíes de nadie.', text: 'Tu aliado puede traicionarte. Tú a él, también.', alt: 'Un mercenario errante ofrece su espada en la mazmorra' },
-  { src: DIR + 'botin', title: 'Lo mejor está al fondo.', text: 'Pero en la mochila no te cabe todo.', alt: 'Botín de un relicario con piezas raras, épicas y legendarias' },
-  { src: DIR + 'bastion', mob: DIR + 'bastion-m', title: 'Levanta las ruinas.', text: 'Ocho mercaderes y sus talleres por reconstruir.', alt: 'El Bastión de Ceniza con sus ocho mercaderes' },
-  { src: DIR + 'forja', mob: DIR + 'forja-m', title: 'Forja tu equipo.', text: 'Con los materiales que subes de abajo.', alt: 'La forja, con las recetas de armas y sus materiales' },
-  { src: DIR + 'misiones', mob: DIR + 'misiones-m', title: 'Alguien encendió el fuego.', text: 'Diez capítulos para saber quién.', alt: 'Las misiones de Maese Brand: su historia y sus encargos' },
-  { src: DIR + 'alijo', mob: DIR + 'alijo-m', title: 'Elige qué arriesgas.', text: 'Lo que dejas en el almacén está a salvo.', alt: 'El Alijo: tu personaje, su equipo, la mochila y el almacén' },
-  { src: DIR + 'movil', title: 'También en el móvil.', text: 'A pantalla completa y con controles táctiles.', alt: 'Gravevow en un móvil en horizontal, con el joystick, la poción y el botón Usar' },
+  { src: DIR + 'exploracion', title: 'Exploración', alt: 'Un guerrero recorre una sala del Bastión en ruinas con murciélagos y un cofre' },
+  { src: DIR + 'combate', title: 'Combate', alt: 'Combate por turnos contra una armadura hueca' },
+  { src: DIR + 'botin', title: 'Botín', alt: 'Un cofre de hierro abierto junto a la mochila del personaje' },
+  { src: DIR + 'extraccion', title: 'Extracción', alt: 'El guerrero junto al portal violeta de salida' },
+  { src: DIR + 'inventario', title: 'Inventario', alt: 'Inventario con el equipo del personaje, sus atributos y la mochila' },
+  { src: DIR + 'misiones', title: 'Misiones', alt: 'Misiones de Hermana Vesper: historia principal, su historia y encargos' },
+  { src: DIR + 'oficios', title: 'Oficios', alt: 'Los nueve oficios con su nivel' },
+  { src: DIR + 'bastion', title: 'Bastión', alt: 'El Bastión de Ceniza con dos mercaderes conocidos y seis por descubrir' },
 ];
 
 export function GameSection() {
   return (
     <section id="mecanicas" className="max-w-6xl mx-auto px-4 sec6 scroll-mt-14" data-testid="hooks">
-      <h2 className="h2-6">El oro está abajo. La salida, también.</h2>
-      <div className="mt-8"><ShotCarousel shots={SHOTS} /></div>
+      <h2 className="h2-6 h2-sm text-center">Explora. Combate. Extrae.</h2>
+      <ShotCarousel shots={SHOTS} />
     </section>
   );
 }

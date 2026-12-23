@@ -9,8 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "trailer": "node scripts/trailer7-capture.cjs http://localhost:5173/play/ /tmp/claude-0/t7 && npm run trailer:render",
-    "trailer:render": "node trailer/v7/make.cjs && python3 trailer/v7/render.py && python3 trailer/v7/music.py && python3 trailer/v7/render.py --mux"
+    "trailer": "node scripts/trailer8-capture.cjs http://localhost:5173/play/ /tmp/t8",
+    "trailer:render": "cd trailer/v8 && python3 music.py && python3 video.py && python3 audio.py && bash final.sh"
   },
   "dependencies": {
     "@fontsource/cinzel": "^5.3.0",

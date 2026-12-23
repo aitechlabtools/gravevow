@@ -2,7 +2,8 @@ import { InlineLock } from '../inventory';
 // Pantalla «Jugar» (opción D): héroe grande en el centro bajo un haz de luz, tarjeta de zona arriba a la izquierda,
 // panel de expedición con «Descender» abajo a la izquierda y nivel + accesos rápidos abajo a la derecha.
 import { useEffect, useState } from 'react';
-import { actions, useGame } from '../../state/store';
+import { actions, dev, useGame } from '../../state/store';
+import { tutorialPending } from '../../../core/expedition';
 import { ZONES, ZONE_ORDER, defaultSubzone, subzoneLock, zoneLock, type ZoneId } from '../../../core/data/zones';
 import { SUBZONE_ORDER, getSubzone, isSubzoneId, subzonesOf, type SubzoneDef, type SubzoneId } from '../../../core/data/subzones';
 import { overlevelPenalty } from '../../../config/subzones';
@@ -130,7 +131,7 @@ export function Jugar({ onNavigate }: { onNavigate: (t: QuickTarget) => void }) 
           </>}
           {lock && <div className="text-xs text-blood mt-1" data-testid="zone-lock">{lock}</div>}
           {!profile.equipment.mainHand && <div className="text-xs text-ember mt-1">Vas sin arma. Revisa tu equipo en el Alijo.</div>}
-          <button className="btn btn-gold cta w-full mt-2 exp-cta" onClick={descend} disabled={!!lock} data-testid="btn-enter-dungeon">Descender</button>
+          <button className="btn btn-gold cta w-full mt-2 exp-cta" onClick={descend} disabled={!!lock} data-testid="btn-enter-dungeon">{tutorialPending(profile) && !dev.skipTutorial ? 'Tutorial' : 'Descender'}</button>
         </div>
       </section>
       </div>

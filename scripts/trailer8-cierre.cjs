@@ -1,0 +1,7 @@
+// Pantalla de cierre del tráiler v8 (1920×1080): logotipo oficial, lema y llamada a jugar. Uso: node scripts/trailer8-cierre.cjs http://localhost:5173/ salida.png
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch({ executablePath: process.env.CHROME || undefined }); const p = await (await b.newContext({ viewport: { width: 1920, height: 1080 } })).newPage(); await p.addInitScript(() => localStorage.setItem('gv-consent', '{"analytics":false}'));
+  await p.goto(process.argv[2]); await p.waitForTimeout(1200);
+  await p.evaluate(() => { const logo = document.querySelector('.hero6-logo').outerHTML, d = document.createElement('div'); d.id = 'cierre'; d.style.cssText = 'position:fixed;inset:0;z-index:999;background:radial-gradient(ellipse 60% 55% at 50% 44%,#14111c,#07060a 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center';
+    d.innerHTML = `${logo}<p class="font-display" style="color:#e8b33a;font-size:44px;margin-top:34px;letter-spacing:.02em">Confía en tu espada. En nadie más.</p><span class="btn-play" style="font-size:38px;padding:24px 76px;margin-top:84px;display:inline-block">Jugar la alpha gratis</span><p class="font-body" style="color:#c9c3b6;font-size:32px;margin-top:30px">En el navegador, sin registro</p>`;
+    document.body.append(d); d.querySelector('.hero6-logo').style.fontSize = '168px'; d.querySelector('.hero6-logo').style.margin = '0'; }); await p.waitForTimeout(500); await p.screenshot({ path: process.argv[3] }); await b.close(); })();

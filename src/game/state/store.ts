@@ -12,7 +12,7 @@ import { dropRun, resumeRun } from './run';
 import { backupFileName, backupToCode, backupToJson, buildBackup, totalExpeditions } from '../../core/backup';
 import { STASH_PAGE_SIZE } from '../../config/stash';
 import { addCharacter, applyProfile, composeProfile, currentCharacterId, emptySave, MAX_CHARACTERS, removeCharacter, type SaveData } from '../../core/save';
-import { abandonInterruptedExpedition } from '../../core/expedition';
+import { abandonInterruptedExpedition, tutorialPending } from '../../core/expedition';
 import { carryBlock } from '../../core/carry';
 import { heldRot, cancelHeld, holdRotated } from '../ui/pointerDrag';
 import { addManyToGrid, addToGrid, anchorIndex, rotateAt, moveRotated, ROTATE_HAND, splitStack, countItem, emptyGrid, lootGrid, fitLoot, addToLoot, isMulti, LAYOUTS, removeAt, removeItem, sortGrid, transfer, isCover, quickEquip, quickMove, type ContainerId, type Loc, stackAt, clearAt } from '../../core/inventory';
@@ -35,7 +35,7 @@ import { getItem } from '../../core/data/items';
 import { CLASSES } from '../../core/data/classes';
 import { equipClassSkill, unlockClassSkill } from '../../core/classSkills';
 import { getSkill } from '../../core/data/skills';
-import { questDef, isComplete, acceptQuest as acceptQuestCore, abandonQuest as abandonQuestCore, togglePin as togglePinCore, afterClaim, craftQuests, rerollOffer, questCraftXp, unseenOffers, boardQuests } from '../../core/quests';
+import { questDef, isComplete, acceptQuest as acceptQuestCore, abandonQuest as abandonQuestCore, togglePin as togglePinCore, afterClaim, craftQuests, rerollOffer, canReroll, questCraftXp, unseenOffers, boardQuests } from '../../core/quests';
 import { applyXp } from '../../core/stats';
 import { potionAmount, resourcePotionAmount } from '../../config/progression';
 import { makeUid, randomSeed } from '../../core/rng';
@@ -116,7 +116,7 @@ export const actions = {
         refreshRoster();
         if (run) { set({ profile: p, ...run, notice: null }); return; }
         const fixed = abandonInterruptedExpedition(p);
-        set({ profile: fixed, screen: 'title', notice: 'Tu última expedición se interrumpió y no se ha podido recuperar. Se ha anulado: conservas el equipo con el que entraste, pero no el botín que encontraste.' });
+        set({ profile: fixed, screen: 'title', ...(tutorialPending(fixed) ? { noticeTitle: 'Tutorial a medias' } : {}), notice: tutorialPending(fixed) ? 'Dejaste el tutorial sin terminar. Puedes empezarlo otra vez desde el Bastión: no has perdido nada.' : 'Tu última expedición se interrumpió y no se ha podido recuperar. Se ha anulado: conservas el equipo con el que entraste, pero no el botín que encontraste.' });
         await saveNow();
         return;
       }
@@ -1120,14 +1120,14 @@ export const actions = {
     toast('El intendente te presta un equipo de recluta.', 'info');
   },
 
-  acceptQuest(id: string) {
+  acceptQuest(id: string, /** En Misiones ya se ve en la lista: sin aviso, que la tapaba (23/12). */ quiet = false) {
     const p = state.profile;
     if (!p) return;
     const r = acceptQuestCore(p, id);
     if (!r.ok) return invError(r.error);
     set({ profile: r.profile });
     sfx('click');
-    toast(`Misión aceptada: ${questDef(id).name}`, 'info');
+    if (!quiet) toast(`Misión aceptada: ${questDef(id).name}`, 'info');
     void saveNow();
   },
 
@@ -1143,7 +1143,7 @@ export const actions = {
   /** 20/12: cambiar un encargo del tablón por otro, pagando poco oro. */
   rerollQuest(id: string) {
     const p = state.profile;
-    if (!p) return;
+    if (!p || !canReroll(p, id)) return;
     const paid = spendGold(p, rerollCost(id));
     if (!paid.ok) return invError(paid.error);
     set({ profile: rerollOffer(paid.profile, id) });

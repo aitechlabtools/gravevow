@@ -9,6 +9,7 @@ import { VENDORS } from '../../core/data/vendors';
 import type { Narrator } from '../../core/data/tutorials';
 import { useIsTouch } from '../../shared/device';
 import { useLayout } from '../../config/ui';
+import { reveal } from './reveal';
 import { DialogBust, useBustSide } from './DialogBust';
 import { sfx } from '../audio';
 
@@ -61,7 +62,7 @@ export function MiniTutorialLayer() {
       setBox((o) => (o && b && o.x === b.x && o.y === b.y && o.w === b.w && o.h === b.h ? o : b));
     };
     // Si lo señalado está dentro de un panel con desplazamiento y no se ve entero, se lleva a la vista
-    if (st?.target) document.querySelector(`[data-testid="${st.target}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (st?.target) reveal(document.querySelector(`[data-testid="${st.target}"]`));
     tick();
     const t = setInterval(tick, 250);
     window.addEventListener('resize', tick);
@@ -99,14 +100,14 @@ export function MiniTutorialLayer() {
           <div className="absolute mini-hole" data-testid="mini-hole" style={{ left: box.x, top: box.y, width: box.w, height: box.h, pointerEvents: waitsClick ? 'none' : 'auto' }} />
         </>
       ) : <div className={`${dim} inset-0`} />}
-      <MiniCard key={m.id} who={who} text={touch && st.touch ? st.touch : st.text} step={step} total={m.steps.length} big={!!m.important && !box} top={cardTop} phone={phone}
+      <MiniCard key={m.id} who={who} text={touch && st.touch ? st.touch : st.text} step={step} total={m.steps.length} big={!!m.important && !box} later={!!m.later} top={cardTop} phone={phone}
         wait={waitsClick ? (touch ? 'Toca lo señalado' : 'Haz clic en lo señalado') : null} onSkip={() => { sfx('click'); actions.miniDone(m.id); }} onNext={() => { sfx('click'); actions.miniNext(); }} />
     </div>
   );
 }
 
 /** El cartel: busto cuadrado tan alto como el bloque de nombre, texto y botones (22/12). `big`: mensaje importante, en el centro. */
-function MiniCard({ who, text, step, total, big, top, phone, wait, onSkip, onNext }: { who: Narrator; text: string; step: number; total: number; big: boolean; top: boolean; phone: boolean; wait: string | null; onSkip: () => void; onNext: () => void }) {
+function MiniCard({ who, text, step, total, big, later, top, phone, wait, onSkip, onNext }: { who: Narrator; text: string; step: number; total: number; big: boolean; later: boolean; top: boolean; phone: boolean; wait: string | null; onSkip: () => void; onNext: () => void }) {
   const body = useRef<HTMLDivElement>(null);
   const side = useBustSide(body, `${text}|${wait ?? ''}|${big}|${phone}`, phone ? 89 : big ? 191 : 123, phone ? 160 : 240);
   const last = step + 1 >= total;
@@ -121,7 +122,7 @@ function MiniCard({ who, text, step, total, big, top, phone, wait, onSkip, onNex
         <p className="dlg-text" data-testid="mini-text">{rich(text)}</p>
         <div className="dlg-foot">
           <span className="dlg-dots" aria-hidden>{Array.from({ length: total }, (_, i) => <i key={i} className={`dlg-dia ${i === step ? 'on' : ''}`} />)}</span>
-          <button className="btn" onClick={onSkip} data-testid="mini-skip">Saltar</button>
+          <button className="btn" onClick={onSkip} data-testid="mini-skip">{later ? 'Más tarde' : 'Saltar'}</button>
           {wait ? <span className="dlg-wait" data-testid="mini-wait">{wait}</span>
             : <button className="btn btn-gold dlg-ok" onClick={onNext} data-testid="mini-ok">{last ? 'Entendido' : 'Siguiente →'}</button>}
         </div>

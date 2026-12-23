@@ -9,6 +9,7 @@ import { useIsTouch } from '../../shared/device';
 import { rich } from './MiniTutorial';
 import { DialogBust } from './DialogBust';
 import { useLayout } from '../../config/ui';
+import { reveal } from './reveal';
 import { sfx } from '../audio';
 
 /** Selectores de lo que se resalta en este paso, por orden de preferencia. */
@@ -24,6 +25,9 @@ function onScreen(e: Element): boolean {
   return r.width > 0 && r.left < innerWidth && r.right > 0 && getComputedStyle(e).visibility !== 'hidden';
 }
 
+/** Ventana o ficha lateral en la que está: si lo que se ve en ese punto es de otra, el elemento está tapado (23/12: la ficha del objeto). */
+const layerOf = (e: Element) => e.closest('.ui-drawer, .ui-drawer-shade, [data-modal]');
+
 /**
  * 22/12: marco flotante sobre lo que hay que tocar. Va por encima de todo y no dentro del botón: así ningún panel con
  * desplazamiento lo corta (en el botín, a «Coger» le faltaban el borde derecho y el de abajo). Se esconde si otra ventana lo tapa.
@@ -37,7 +41,7 @@ function TutRing({ sels }: { sels: string }) {
       let now: Element | null = null;
       // 20/12: el primero que se vea (puede haber copias ocultas, p. ej. los botones de la ficha en el móvil)
       for (const q of list) { now = [...document.querySelectorAll(q)].find(onScreen) ?? null; if (now) break; }
-      if (now !== el) { el?.classList.remove('tut-pulse'); el = now; el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+      if (now !== el) { el?.classList.remove('tut-pulse'); el = now; reveal(el); }
       // React rehace el `class` al repintar: se vuelve a poner si se ha perdido
       if (el && !el.classList.contains('tut-pulse')) el.classList.add('tut-pulse');
     };
@@ -48,7 +52,7 @@ function TutRing({ sels }: { sels: string }) {
       // En la silueta, la zona que se toca es mayor que la parte dibujada: se rodea el dibujo
       const b = el?.isConnected ? (el.querySelector(':scope > polygon, :scope > path') ?? el).getBoundingClientRect() : null;
       const hit = b && b.width ? document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) : null;
-      const pos = b && hit && hit.closest('[data-modal]') === el!.closest('[data-modal]') ? `${Math.round(b.left)},${Math.round(b.top)},${Math.round(b.width)},${Math.round(b.height)}` : '';
+      const pos = b && hit && layerOf(hit) === layerOf(el!) ? `${Math.round(b.left)},${Math.round(b.top)},${Math.round(b.width)},${Math.round(b.height)}` : '';
       if (pos === shown) return;
       shown = pos;
       r.style.display = pos ? 'block' : 'none';
@@ -68,7 +72,10 @@ export function TutorialGuide() {
   const classId = useGame((s) => s.profile?.character.classId ?? 'warrior');
   const touch = useIsTouch();
   const step = TUTORIAL_STEPS[t.step];
-  const sels = step ? selectors(step, TUTORIAL_WEAPON[classId], touch).join('|') : '';
+  // 23/12: en combate, solo los pasos de combate y nunca en la pantalla de victoria; la curación espera a «Continuar»
+  const fighting = useGame((s) => !!s.combat), over = useGame((s) => !!s.combat?.state.outcome);
+  const on = !!step && (!fighting || (!over && IN_COMBAT.has(step.id)));
+  const sels = on ? selectors(step, TUTORIAL_WEAPON[classId], touch).join('|') : '';
   return <>{sels && <TutRing sels={sels} />}<GuideCard /></>;
 }
 

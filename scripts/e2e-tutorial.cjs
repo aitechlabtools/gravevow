@@ -27,6 +27,9 @@ const DEVICE = process.argv[4];
   const waitStep = async (id, ms = 7000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (IDS[await tstep()] === id) return true; await page.waitForTimeout(150); } return false; };
   // 22/12: el resaltado es un marco flotante: se espera a que llegue y se comprueba que rodea el elemento entero
   const pulsing = async (sel) => { for (let i = 0; i < 15; i++) { if (await G((sel) => { const e = [...document.querySelectorAll(sel)].find((x) => x.classList.contains('tut-pulse')), r = document.querySelector('[data-testid=tut-ring]'); if (!e || !r || r.style.display === 'none') return false; const a = (e.querySelector(':scope > polygon, :scope > path') ?? e).getBoundingClientRect(), b = r.getBoundingClientRect(); return Math.abs(a.left - b.left) < 2 && Math.abs(a.top - b.top) < 2 && Math.abs(a.width - b.width) < 2 && Math.abs(a.height - b.height) < 2; }, sel)) return true; await page.waitForTimeout(100); } return false; };
+  // 23/12: el marco no sale (tapado o fuera de su paso) y nada ha desplazado la pantalla
+  const noRing = () => G(() => { const r = document.querySelector('[data-testid=tut-ring]'); return !r || r.style.display === 'none'; });
+  const still = () => G(() => { for (let e = document.querySelector('[data-testid=dungeon-inventory]'); e; e = e.parentElement) if (e.scrollLeft > 0) return false; return true; });
   const tp = (x, y) => G(([x, y]) => window.__GRAVEVOW__.scene().debugTeleport(x, y), [x, y]);
   const pos = () => G(() => { const p = window.__GRAVEVOW__.scene().player; return [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]; });
   const walk = async (key, ms) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); await page.waitForTimeout(150); };
@@ -39,6 +42,9 @@ const DEVICE = process.argv[4];
       const s = await G(() => { const c = window.__GRAVEVOW__.getState().combat; return c ? c.state.outcome ?? 'on' : null; });
       if (s === null) break;
       if (s !== 'on') {
+        await page.waitForTimeout(400);
+        if (!(await noRing()) || await page.$('[data-testid=tutorial-guide]')) throw new Error('en la pantalla de victoria no debe haber resaltado ni cartel');
+        await page.screenshot({ path: `${OUT}/03b-victoria.png` });
         await tap('[data-testid=btn-combat-continue]');
         await page.waitForTimeout(300);
         if (await page.$('[data-testid=loot-modal]')) { await tap('[data-testid=btn-take-all]'); await tap('[data-testid=btn-close-loot]'); }
@@ -164,7 +170,18 @@ const DEVICE = process.argv[4];
   const weapon = await G(() => ({ warrior: 'short_sword', mage: 'ash_staff', rogue: 'keen_dagger', cleric: 'iron_mace' })[window.__GRAVEVOW__.getState().profile.character.classId]);
   ok(await pulsing(`[data-testid^="slot-backpack"][data-item="${weapon}"]`), 'dentro, se resalta el arma nueva');
   await page.screenshot({ path: `${OUT}/06-equipar.png` });
-  await G((w) => { const d = window.__GRAVEVOW__; const i = d.getState().expedition.backpack.findIndex((x) => x?.itemId === w); d.actions.quickEquip({ kind: 'grid', container: 'backpack', index: i }); }, weapon);
+  if (touch) {
+    // 23/12: con la ficha abierta se resalta «Equipar»; al cerrarla, otra vez el arma
+    const slot = `[data-testid^="slot-backpack"][data-item="${weapon}"]`, eq = '[data-testid=item-sheet].open [data-testid=act-equip]';
+    await page.dispatchEvent(slot, 'dblclick'); await page.waitForTimeout(700);
+    ok(await pulsing(eq), 'con la ficha del arma abierta, se resalta solo «Equipar»');
+    ok(await still(), 'abrir la ficha no desplaza la pantalla');
+    await page.screenshot({ path: `${OUT}/06b-ficha.png` });
+    await tap('[data-testid=item-sheet].open [aria-label="Cerrar la ficha"]'); await page.waitForTimeout(500);
+    ok(await still() && !(await page.$(eq)), 'al cerrarla, la pantalla sigue en su sitio');
+    ok(await page.$(`${slot}.selected`) ? !(await noRing()) : await pulsing(slot), 'y el resaltado vuelve a la mochila');
+    await page.dispatchEvent(slot, 'dblclick'); await page.waitForTimeout(700); await tap(eq);
+  } else await G((w) => { const d = window.__GRAVEVOW__; const i = d.getState().expedition.backpack.findIndex((x) => x?.itemId === w); d.actions.quickEquip({ kind: 'grid', container: 'backpack', index: i }); }, weapon);
   await G(() => window.__GRAVEVOW__.actions.closeModal());
   ok(await waitStep('eat'), 'paso 4b: equiparse el arma');
   // 5 · Comer
@@ -183,7 +200,7 @@ const DEVICE = process.argv[4];
       ok(await pulsing(bread), 'con la ficha cerrada, el resaltado sigue en el pan');
       await page.dispatchEvent(bread, 'dblclick'); // dos toques sueltos de Playwright no generan el doble toque del navegador
     }
-    await page.waitForTimeout(600); ok(await G(() => [...document.querySelectorAll('[data-testid=act-eat]')].some((e) => e.classList.contains('tut-pulse') && e.getBoundingClientRect().width > 0)), 'se resalta «Comer»'); await page.screenshot({ path: `${OUT}/07-comer.png` }); await eat.tap(); await page.waitForTimeout(250); }
+    await page.waitForTimeout(600); ok(await G(() => [...document.querySelectorAll('[data-testid=act-eat]')].some((e) => e.classList.contains('tut-pulse') && e.getBoundingClientRect().width > 0)), 'se resalta «Comer»'); ok(await still(), 'abrir la ficha del pan no desplaza la pantalla'); await page.screenshot({ path: `${OUT}/07-comer.png` }); await eat.tap(); await page.waitForTimeout(250); }
   else { await page.screenshot({ path: `${OUT}/07-comer.png` }); await page.dblclick('[data-testid^="slot-backpack"][data-item="stale_bread"]'); await page.waitForTimeout(250); }
   await G(() => window.__GRAVEVOW__.actions.closeModal());
   ok(await waitStep('ally'), 'paso 5: comer');

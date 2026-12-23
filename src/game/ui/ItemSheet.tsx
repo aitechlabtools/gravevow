@@ -6,8 +6,10 @@ import { ItemIcon } from './inventory';
 
 /** Cabecera: icono grande centrado, nombre en el color de la rareza y una línea gris debajo. */
 export function SheetHead({ itemId, color, name, sub, qty, big = 96 }: { itemId: string; color: string; name: ReactNode; sub?: ReactNode; qty?: number; big?: number }) {
+  // 23/12: en móvil (icono pequeño) la cabecera va en fila: así la ficha cabe entera, con el botón a la vista
+  const row = big < 96;
   return (
-    <div className="flex flex-col items-center text-center gap-2 pt-1" data-testid="sheet-head">
+    <div className={row ? 'sheet-head-row grid items-center text-left gap-x-3' : 'flex flex-col items-center text-center gap-2 pt-1'} data-testid="sheet-head">
       <span className="slot shrink-0 grid place-items-center relative" style={{ width: big + 16, height: big + 16, borderColor: color + 'aa' }}>
         <ItemIcon itemId={itemId} size={big} />{qty && qty > 1 ? <span className="qty">{qty}</span> : null}
       </span>

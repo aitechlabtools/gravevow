@@ -59,7 +59,7 @@ export function ItemCard({ loc, mode, onClear, compact = false, stacked = false,
       <SheetHead itemId={st.itemId} color={r.color} qty={st.qty} big={compact ? 64 : 96} name={stackName(st, def)}
         sub={<>{r.name} · {def.slot ? SLOT_LABELS[def.slot] : CATEGORY[def.category] ?? def.category}{def.levelReq && def.slot ? <span className={tooHigh ? 'text-danger' : ''}> · Nv {def.levelReq}</span> : ''}{st.quality !== undefined ? ` · calidad ${QUALITIES[st.quality].name.toLowerCase()}` : ''}{st.uses !== undefined || def.uses !== undefined ? ` · usos ${st.uses ?? def.uses}/${def.uses}` : ''}
           {def.uses === undefined && maxDurability(st) > 0 ? <span className="block" style={{ color: WEAR_COLOR[wearLevel(st)] }} data-testid="item-card-dur">{isBroken(st) ? 'ROTA: sin estadísticas ni especiales' : `Durabilidad ${durability(st)}/${maxDurability(st)}`}</span> : null}</>} />
-      <SheetStats small={compact} rows={stats ? STAT_KEYS.filter((k) => stats[k]).map((k) => ({ key: k, label: resName(k), value: stats[k]!, diff: cmp?.diffs.find(([x]) => x === k)?.[1] ?? 0 })) : []}
+      <SheetStats small={compact} cols={compact && STAT_KEYS.filter((k) => stats?.[k]).length > 2 ? 2 : 1} rows={stats ? STAT_KEYS.filter((k) => stats[k]).map((k) => ({ key: k, label: resName(k), value: stats[k]!, diff: cmp?.diffs.find(([x]) => x === k)?.[1] ?? 0 })) : []}
         note={cmp ? <span data-testid="item-card-compare">{cmp.diffs.length === 0 ? 'Igual que lo que llevas' : ''}</span> : undefined} />
       {(def.slot === 'mainHand' || specials.length > 0 || st.affixes?.length || st.runes?.some(Boolean) || capacityOf(st) > 0) && (
         <div className="flex flex-col gap-1 text-[15px] leading-snug">

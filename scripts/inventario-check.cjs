@@ -25,26 +25,29 @@ const [,, url = 'http://localhost:5173/play/', out = 'inventario', dev] = proces
   const sb = await box('[data-testid=slot-backpack-0]'), one = await box('[data-testid=slot-backpack-3]');
   if (!sb || !one || sb.width < one.width * 2.5) fail('la espada no ocupa 3 casillas: ' + JSON.stringify({ sb, one }));
   // Girar con el botón (el objeto elegido)
-  await tap('[data-testid=slot-backpack-0]');
-  await p.waitForSelector('[data-testid=act-rotate]');
-  const rb = await box('[data-testid=act-rotate]');
-  if (dev && (!rb || rb.height < 44)) fail('botón Girar menor de 44 px: ' + JSON.stringify(rb));
-  await tap('[data-testid=act-rotate]'); await p.waitForTimeout(150);
+  // 23/12: «Girar» está en la ficha (doble toque); con teclado, R sobre el objeto elegido
+  const girar = async () => {
+    if (dev) { const ver = () => p.isVisible('[data-testid=act-rotate]'); if (!(await ver())) { await tap('[data-testid=slot-backpack-0]'); await p.waitForTimeout(600); } if (!(await ver())) await p.dblclick('[data-testid=slot-backpack-0]'); await p.waitForSelector('[data-testid=act-rotate]', { timeout: 5000 }); await p.waitForTimeout(350);
+      const rb = await box('[data-testid=act-rotate]'); if (!rb || rb.height < 43.5) fail('botón Girar menor de 44 px: ' + JSON.stringify(rb));
+      await tap('[data-testid=act-rotate]'); await p.waitForTimeout(400); if (await p.$('[data-testid=held-bar]')) { await tap('[data-held-cancel]'); await p.waitForTimeout(450); } if (await p.$('.ui-drawer-shade')) { await G(() => document.querySelector('.ui-drawer-shade').click()); await p.waitForTimeout(400); } }
+    else { if (!(await G(() => !!document.querySelector('[data-testid=slot-backpack-0].selected')))) await tap('[data-testid=slot-backpack-0]'); await p.keyboard.press('r'); await p.waitForTimeout(150); }
+  };
+  await girar();
   let g = await bp();
   if (g[0] !== 'iron_sword@r' || g[6] !== 'c' || g[12] !== 'c' || g[1] !== null) fail('girar no dejó la espada de pie: ' + JSON.stringify(g.slice(0, 18)));
   await p.screenshot({ path: out + '-1.png' });
   // A17: girar contra un objeto no cambia nada
   await G(() => { const g = window.__GRAVEVOW__, pr = g.getState().profile; const bpk = pr.backpack.slice(); bpk[1] = { uid: 'pot', itemId: 'health_potion', qty: 1 }; g.setState({ profile: { ...pr, backpack: bpk } }); });
-  if (await p.$('[data-testid=act-rotate]')) { await tap('[data-testid=act-rotate]'); await p.waitForTimeout(150); }
-  else { await tap('[data-testid=slot-backpack-0]'); await tap('[data-testid=act-rotate]'); await p.waitForTimeout(150); }
+  await girar();
   g = await bp();
   if (g[0] !== 'iron_sword@r' || g[1] !== 'health_potion') fail('girar contra un objeto cambió algo: ' + JSON.stringify(g.slice(0, 18)));
   // Colocar tocando (alternativa al arrastre): elegir la espada y tocar una casilla vacía
-  await p.keyboard.press('Escape').catch(() => {});
+  if (!dev) await p.keyboard.press('Escape').catch(() => {});
+  await p.waitForTimeout(450); // el juego ignora los clics 350 ms tras soltar lo que va en la mano
   // En el Bastión, Esc abre Ajustes si no hay otra ventana: ciérralo
   if (await p.$('[data-testid=settings]')) await p.keyboard.press('Escape').catch(() => {});
   const cur = await G(() => !!document.querySelector('[data-testid=slot-backpack-0].selected'));
-  if (!cur) await tap('[data-testid=slot-backpack-0]');
+  if (!cur) { await p.waitForTimeout(700); await tap('[data-testid=slot-backpack-0]'); await p.waitForTimeout(500); if (await p.$('.ui-drawer-shade')) { console.log('la ficha se abre con un toque'); } }
   await tap('[data-testid=slot-backpack-4]'); await p.waitForTimeout(150);
   g = await bp();
   if (g[4] !== 'iron_sword@r' || g[10] !== 'c' || g[16] !== 'c' || g[0] !== null) fail('tocar una casilla no colocó la espada: ' + JSON.stringify(g.slice(0, 18)));

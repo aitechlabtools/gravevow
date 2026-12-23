@@ -22,7 +22,12 @@ require('fs').mkdirSync(OUT, { recursive: true });
 
   // En móvil las dos vistas van en un selector; en el resto se ven juntas
   const mine = async () => { if (await p.$('[data-testid=quests-mine]')) await tap('[data-testid=quests-mine]'); };
-  const openMine = async (id) => { await mine(); const s = `[data-testid=quests-active] [data-testid="quest-${id}"]`; await tap((await p.$(`${s} .vj-cmain`)) ? `${s} .vj-cmain` : s); };
+  const openMine = async (id) => { await mine(); await tap(`[data-testid=quests-active] [data-testid="quest-open-${id}"]`); };
+  // 23/12: aceptar, abandonar y fijar están en la ventana, la misma desde Mercaderes y desde Mis misiones
+  const VP = '[data-testid=quests-vendor-panel]';
+  const openOffer = async (id) => { await tap(`${VP} [data-testid="quest-open-${id}"]`); await p.waitForSelector('[data-testid=quest-detail]'); };
+  const take = async (id) => { await openOffer(id); await tap(`[data-testid="accept-${id}"]`); await p.waitForSelector('[data-testid=quest-detail]', { state: 'detached' }); };
+  const board = () => p.$$eval(`${VP} .vj-grid .qt`, (l) => l.map((e) => e.dataset.testid));
 
   await p.goto(BASE + '?debug');
   await tap('[data-testid=btn-play]');
@@ -36,9 +41,21 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await shot('01-tablon');
 
   // 20/12: Hermana Vesper da su paso de historia (ocupa hueco desde el 22/12) y se aceptan 4 secundarias
-  await tap('[data-testid=quests-vendor-vesper]'); await tap('[data-testid=accept-s_vesper_1]');
+  // Historia: a todo el ancho y más baja, recompensa a la derecha y centrada con la imagen; secundarias, iguales entre sí
+  for (const v of ['vesper', 'nira', 'garth', 'orik']) {
+    await tap(`[data-testid=quests-vendor-${v}]`);
+    const r = await p.evaluate((VP) => {
+      const box = (e) => { const q = e.getBoundingClientRect(); return { w: q.width, h: q.height, r: q.right, m: q.top + q.height / 2 }; };
+      const g = [...document.querySelectorAll(`${VP} .vj-grid .qt`)].map(box), W = box(document.querySelector(`${VP} .vj-grid`)).w;
+      const s = [...document.querySelectorAll(`${VP} .qt.wide`)].map((e) => ({ c: box(e), t: box(e.querySelector('.vj-tile')), q: box(e.querySelector('.vj-qr')) }));
+      const dif = (k) => Math.max(...g.map((x) => x[k])) - Math.min(...g.map((x) => x[k]));
+      return { sec: g.length > 0 && dif('w') <= 1 && dif('h') <= 1, n: s.length, hist: s.every((x) => Math.abs(x.c.w - W) <= 1 && x.c.h < g[0].h && x.c.r - x.q.r < 24 && Math.abs(x.t.m - x.q.m) <= 2), h: s.map((x) => Math.round(x.c.h)) };
+    }, VP);
+    ok(r.n > 0 && r.hist, `historia a todo el ancho en ${v} (alto ${r.h.join(', ')})`); ok(r.sec, `secundarias iguales en ${v}`);
+  }
+  await tap('[data-testid=quests-vendor-vesper]'); await take('s_vesper_1');
   const offers = [];
-  for (const v of ['nira', 'garth', 'garth', 'orik'] /* 21/12: a nivel 10 aún no conoces a Eldrin */) { await tap(`[data-testid=quests-vendor-${v}]`); const id = await p.getAttribute('[data-testid=quests-vendor-panel] [data-mode=board][data-testid^="quest-g:"]', 'data-testid'); offers.push(id.slice(6)); await tap(`[data-testid="accept-${id.slice(6)}"]`); }
+  for (const v of ['nira', 'garth', 'garth', 'orik'] /* 21/12: a nivel 10 aún no conoces a Eldrin */) { await tap(`[data-testid=quests-vendor-${v}]`); const id = await p.getAttribute('[data-testid=quests-vendor-panel] [data-mode=board][data-testid^="quest-g:"]', 'data-testid'); offers.push(id.slice(6)); await take(id.slice(6)); }
   const gen = await G(() => window.__GRAVEVOW__.getState().profile.quests.filter((x) => x.accepted && x.id.startsWith('g:')).map((x) => x.id));
   ok(gen.length === 4, 'cuatro secundarias aceptadas, más un capítulo');
   const RATS = gen[2];
@@ -46,14 +63,29 @@ require('fs').mkdirSync(OUT, { recursive: true });
   const READY = await G(() => window.__GRAVEVOW__.getState().profile.quests.find((x) => x.accepted && /^g:(nira|garth)_/.test(x.id) && !/:nira_coins:/.test(x.id) && x.id !== window.__RATS).id);
   await tap('[data-testid=quests-vendor-nira]');
   ok((await p.textContent('[data-testid=quests-count]')).includes('5/5'), 'se aceptan 5 misiones');
-  const full = '[data-testid=quests-vendor-panel] [data-testid^="accept-g:"]';
-  ok(await p.isDisabled(full), 'con 5 aceptadas no se puede aceptar otra');
-  ok(/Lleno/.test(await p.textContent(full)), 'el encargo dice «Lleno»');
+  { const c = await p.$$eval(`${VP} .qt.has-rr`, (l) => l.filter((e) => { const r = document.createRange(); r.selectNodeContents(e.querySelector('.qt-t')); return r.getBoundingClientRect().right > e.querySelector('.qt-rr').getBoundingClientRect().left; }).length); ok(c === 0, 'ningún título choca con regenerar'); }
+  const free = (await p.getAttribute(`${VP} [data-mode=board][data-testid^="quest-g:"]`, 'data-testid')).slice(6);
+  await openOffer(free);
+  ok(await p.isDisabled(`[data-testid="accept-${free}"]`) && /5 misiones/.test(await p.textContent('[data-testid=accept-why]')), 'con 5 aceptadas no se puede aceptar otra, y dice por qué');
+  await shot('02b-oferta'); await p.keyboard.press('Escape'); await p.waitForSelector('[data-testid=quest-detail]', { state: 'detached' });
+  // Regenerar: desde la esquina no abre la ventana y cambia solo esa; desde la ventana, igual
+  await G(() => { const d = window.__GRAVEVOW__, pr = d.getState().profile; d.setState({ profile: { ...pr, gold: 100, backpack: pr.backpack.map((x, i) => x ?? null), stash: pr.stash.map((x, i, a) => (i === a.findIndex((y) => !y) ? { uid: 'oro', itemId: 'gold_coin', qty: 100 } : x)) } }); });
+  const b0 = await board(), i0 = b0.indexOf(`quest-${free}`);
+  await tap(`${VP} [data-testid="reroll-${free}"]`); await p.waitForTimeout(120);
+  ok(!!(await p.$(`${VP} .qt.qt-new`)), 'la tarjeta cambiada parpadea'); await shot('02c-regenerada');
+  const b1 = await board();
+  ok(!(await p.$('[data-testid=quest-detail]')) && b1[i0] !== b0[i0] && b1.every((x, k) => k === i0 || x === b0[k]), 'regenerar en la esquina cambia solo esa tarjeta, sin abrir la ventana');
+  await openOffer(b1[i0].slice(6)); const t0 = await p.textContent('.qd-t');
+  await tap('[data-testid^="detail-reroll-"]'); await p.waitForTimeout(150);
+  const b2 = await board();
+  ok((await p.textContent('.qd-t')) !== t0 && b2.every((x, k) => k === i0 || x === b1[k]), 'y desde la ventana, que enseña la nueva');
+  await p.keyboard.press('Escape'); await p.waitForSelector('[data-testid=quest-detail]', { state: 'detached' });
   await tap('[data-testid=quests-vendor-vesper]');
   ok(!(await p.$('[data-testid=accept-q_lord]')), '«El trono vacío» no sale antes del nivel 20');
   ok(!(await p.$('[data-testid=pin-s_vesper_1]')), 'Fijar no se ve sin abrir la nota');
-  await tap('[data-testid=quests-vendor-panel] [data-mode=board] .vj-ctop'); ok(!(await p.$('[data-testid=quest-detail]')), 'una misión sin aceptar no se abre: ya lo enseña todo');
+{ const l = await p.$$eval('.qt', (c) => c.filter((e) => e.querySelector('.btn-gold') || e.scrollWidth > e.clientWidth + 1).length); ok(l === 0, 'las tarjetas no llevan botones grandes ni se desbordan'); }
   await mine(); ok(!(await p.$('[data-testid=quest-empty]')), 'con 5/5 no hay huecos libres');
+  { const w = await p.$$eval('[data-testid=quests-active] .qt', (l) => l.map((e) => Math.round(e.getBoundingClientRect().width))); ok(w.length === 5 && new Set(w).size === 1, 'las cinco tarjetas miden lo mismo de ancho'); }
   await openMine('s_vesper_1');
   await p.waitForSelector('[data-testid=quest-detail]'); await p.waitForTimeout(450);
   await shot('03-detalle');
@@ -72,7 +104,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await tap(`[data-testid=quests-vendor-${READY.split(':')[1].split('_')[0]}]`);
   await p.waitForSelector(`[data-testid="claim-${READY}"]`);
   await p.waitForTimeout(400); await shot('03c-lista');
-  ok(!!(await p.$(`.vj-card.done[data-testid="quest-${READY}"]`)), 'la cumplida sale en verde y tiene Cobrar');
+  ok(!!(await p.$(`.qt.done[data-testid="quest-${READY}"]`)), 'la cumplida sale en verde y tiene Cobrar');
   await tap('[data-testid=quests-help]');
   ok(/Si dejas una misión/.test(await p.textContent('[data-testid=quests-help-modal]')), 'el «?» explica cómo funcionan');
   await tap('[data-testid=quests-help-ok]');

@@ -1,10 +1,20 @@
-// Hoja de ruta de la landing. Para mover un punto de columna, corta la línea y pégala en otra lista.
-// No hace falta tocar el diseño: las columnas se dibujan solas a partir de estos datos. Sin fechas.
+// Hoja de ruta de la landing: una fila por etapa, con dos columnas de grupos. Para mover un punto, corta la línea y pégala en otra etapa.
+// No hace falta tocar el diseño. Sin fechas.
 
-export interface RoadmapColumn { id: 'ahora' | 'pronto' | 'multijugador'; title: string; items: string[] }
+export interface RoadmapGroup { title: string; items?: string[] }
+export interface RoadmapStage { id: 'ahora' | 'pronto' | 'despues'; title: string; note: string; cols: [RoadmapGroup[], RoadmapGroup[]] }
 
-export const ROADMAP: RoadmapColumn[] = [
-  { id: 'ahora', title: 'Ya en el juego', items: ['Historia en diez capítulos', 'Ocho mercaderes con sus misiones', 'Bastión, oficios y forja', 'Heridas y supervivencia'] },
-  { id: 'pronto', title: 'Próximamente', items: ['Pícaro y Clérigo', 'Arte y música definitivos', 'Guardado en la nube', 'Versión para Steam'] },
-  { id: 'multijugador', title: 'Más adelante', items: ['Cooperativo', 'Extracción contra otros saqueadores', 'Duelos y arena', 'Hermandades y comercio'] },
+export const ROADMAP: RoadmapStage[] = [
+  { id: 'ahora', title: 'Ya disponible', note: 'El inicio de la aventura', cols: [
+    [{ title: 'Historia y progresión', items: ['Guerrero y Mago', 'Misiones', 'Mercaderes'] }, { title: 'Exploración y supervivencia', items: ['Combate', 'Extracción', 'Botín'] }],
+    [{ title: 'Reconstrucción', items: ['Bastión', 'Oficios', 'Forja'] }],
+  ] },
+  { id: 'pronto', title: 'Próximamente', note: 'Nuevos horizontes', cols: [
+    [{ title: 'Nuevas clases', items: ['Pícaro y Clérigo'] }, { title: 'Guardado en la nube' }],
+    [{ title: 'Nuevas plataformas', items: ['Steam', 'Android', 'iOS'] }],
+  ] },
+  { id: 'despues', title: 'Más adelante', note: 'Un mundo compartido', cols: [
+    [{ title: 'Multijugador', items: ['Cooperativo', 'Extracción', 'Duelos y arena'] }],
+    [{ title: 'Economía y comunidad', items: ['Mercado', 'Comercio', 'Hermandades'] }],
+  ] },
 ];

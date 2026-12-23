@@ -25,6 +25,8 @@ const ok = (c, m) => { console.log(`${c ? '✓' : '✗'} ${m}`); if (!c) fails++
     await G((r) => window.__GRAVEVOW__.actions.finishExpedition(r), reason); await p.waitForTimeout(800);
     await G(() => window.__GRAVEVOW__.actions.backToLobby()); await p.waitForTimeout(400);
   };
+  // 23/12: se acepta desde la ventana de la misión
+  const take = async (id) => { await tap(`[data-testid=quests-vendor-panel] [data-testid="quest-open-${id}"]`); await tap(`[data-testid="accept-${id}"]`); };
   const misiones = async (v) => { await tap('[data-testid=tab-quests]'); if (v) await tap(`[data-testid=quests-vendor-${v}]`); };
   const claim = async (id) => { await tap(`[data-testid="claim-${id}"]`); await p.waitForSelector('[data-testid=claim-card]'); const t = await p.textContent('[data-testid=claim-card]'); await tap('[data-testid=claim-card-ok]'); return t; };
 
@@ -37,15 +39,15 @@ const ok = (c, m) => { console.log(`${c ? '✓' : '✗'} ${m}`); if (!c) fails++
   ok(!!(await p.$('[data-testid=main-chapter]')), 'Hermana Vesper da el capítulo 1 de la historia principal');
   // 21/12 (progresión): al empezar conoces a Vesper y Nira
   ok((await p.$$('[data-testid=quests-vendors] [data-testid^=quests-vendor-]')).length === 2, 'Vesper y Nira al empezar, sin Ulric');
-  await tap('[data-testid=accept-m_1]');
+  await take('m_1');
   await tap('[data-testid=quests-vendor-nira]');
-  ok(!!(await p.$('[data-testid=accept-s_nira_1]')) && !(await p.$('[data-testid=accept-s_nira_0]')), 'Nira empieza por «Primer género» (reconstruir va después)');
+  ok(!!(await p.$('[data-testid=quest-s_nira_1]')) && !(await p.$('[data-testid=quest-s_nira_0]')), 'Nira empieza por «Primer género» (reconstruir va después)');
   // Se dan por hechas las cuatro reconstrucciones para seguir con el resto de la partida
   await G(() => { const d = window.__GRAVEVOW__, pr = d.getState().profile; d.setState({ profile: { ...pr, refuge: { ...pr.refuge, tannery: 1, kitchen: 1, infirmary: 1, bench: 1 }, quests: [...pr.quests, ...['nira', 'garth', 'vesper', 'orik'].map((v) => ({ id: `s_${v}_0`, progress: 1, accepted: true, claimed: true }))] } }); });
   await tap('[data-testid=quests-vendor-vesper]'); await tap('[data-testid=quests-vendor-nira]');
-  await tap('[data-testid=accept-s_nira_1]');
+  await take('s_nira_1');
   const offer = await p.getAttribute('[data-testid=quests-vendor-panel] [data-mode=board][data-testid^="quest-g:"]', 'data-testid');
-  await tap(`[data-testid="accept-${offer.slice(6)}"]`);
+  await take(offer.slice(6));
   ok((await p.textContent('[data-testid=quests-count]')).includes('3/5'), 'la historia ocupa hueco: 3/5 con un encargo y dos capítulos');
   await p.screenshot({ path: `${OUT}/01-misiones.png` });
 
@@ -60,19 +62,18 @@ const ok = (c, m) => { console.log(`${c ? '✓' : '✗'} ${m}`); if (!c) fails++
   const c2 = await claim('m_1');
   ok(/Ve a ver a Garth/.test(c2), 'al cobrar el capítulo principal dice a quién ir después (Garth)');
   await tap('[data-testid=quests-vendor-garth]');
-  ok(/nivel 10/.test(await p.textContent('[data-testid=main-chapter]')), 'el capítulo 2 en Garth pide nivel 10 (el del Bastión en ruinas)');
+  ok(/nivel 10/i.test(await p.textContent('[data-testid=main-chapter]')), 'el capítulo 2 en Garth pide nivel 10 (el del Bastión en ruinas)');
 
   // 3 · Objeto de misión: la vajilla en un cofre del Bastión en ruinas
   await setLv(10); await misiones('garth');
-  await tap('[data-testid=accept-m_2]');
+  await take('m_2');
   let got = false;
   await run('castillo', 'extracted', async () => {
     for (let i = 0; i < 40 && !got; i++) {
-      await G((k) => { const a = window.__GRAVEVOW__.actions; a.openChest(`prueba_${k}`, 'common', true); a.takeAll(`prueba_${k}`); a.closeModal(); }, i);
+      await G((k) => { const d = window.__GRAVEVOW__, e = d.getState().expedition; d.setState({ expedition: { ...e, backpack: e.backpack.map(() => null) } }); const a = d.actions; a.openChest(`prueba_${k}`, 'common', true); a.takeAll(`prueba_${k}`); a.closeModal(); }, i);
       got = await G(() => window.__GRAVEVOW__.getState().expedition.backpack.some((x) => x?.itemId === 'q_dinnerware'));
     }
   });
-  if (!got)
   ok(got, 'la vajilla del señor sale en un cofre del Bastión en ruinas');
   await misiones('garth');
   const c3 = await claim('m_2');
@@ -83,7 +84,7 @@ const ok = (c, m) => { console.log(`${c ? '✓' : '✗'} ${m}`); if (!c) fails++
   await setLv(15); await misiones('nira');
   await G(() => { const d = window.__GRAVEVOW__; const pr = d.getState().profile; d.setState({ profile: { ...pr, quests: pr.quests.map((x) => /^s_nira_[2-5]$/.test(x.id) ? x : x).concat(['s_nira_2', 's_nira_3', 's_nira_4', 's_nira_5'].map((id) => ({ id, progress: 0, claimed: true, accepted: false }))) } }); });
   await misiones('nira');
-  await tap('[data-testid=accept-s_nira_6]');
+  await take('s_nira_6');
   got = false;
   await run('afueras', 'died', async () => {
     for (let i = 0; i < 40 && !got; i++) {

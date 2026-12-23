@@ -5,6 +5,7 @@ import { BestiaryTab } from './BestiaryTab';
 import { dotTab, type TabId } from '../../core/tabs';
 import { useEffect, useState } from 'react';
 import { actions, dev, useGame } from '../state/store';
+import { tutorialPending } from '../../core/expedition';
 import { pendingBadges } from '../../core/tutorials';
 import { canCraftSomething } from '../../core/crafting';
 import { readyQuestCount } from '../../core/quests';
@@ -60,9 +61,12 @@ export function Lobby() {
   useEffect(() => { if (tab === 'merchants') actions.stationsSeen(); }, [tab, profile]);
   // Lesiones que traes (partes dañadas o con fractura): aviso «!n» en Estado
   const injuries = (() => { const w = profile.wounds; if (!w) return 0; const set = new Set<string>(w.fractures ?? []); for (const [r, v] of Object.entries(w.pct ?? {})) if ((v ?? 1) < 1) set.add(r); return set.size; })();
+  // 23/12: primer personaje, antes del tutorial: el intendente te recibe e invita a bajar (sin «!» que distraigan)
+  const firstRun = tutorialPending(profile) && !dev.skipTutorial;
+  useEffect(() => { if (firstRun) actions.tutorialEvent('lobby:first'); }, [firstRun]);
   const tutBadges = pendingBadges(useGame((s) => s.tutorials));
   // 22/12: solo una pestaña lleva el «!»; al ver su explicación pasa a la siguiente (core/tabs.ts)
-  const dot = dev.skipMinis ? null : dotTab(tutBadges);
+  const dot = dev.skipMinis || firstRun ? null : dotTab(tutBadges);
   const tabs: PillTab<LobbyTab>[] = ([
     { id: 'play', label: 'Jugar' }, { id: 'character', label: 'Habilidades' }, { id: 'crafts', label: 'Oficios' }, { id: 'stash', label: 'Alijo' }, { id: 'estado', label: 'Estado', badge: injuries, badgeLabel: injuries === 1 ? 'lesión' : 'lesiones', alert: true }, { id: 'merchants', label: 'Bastión', badge: stationsReady },
     { id: 'quests', label: 'Misiones', badge: questsReady }, { id: 'bestiary', label: 'Bestiario' }, { id: 'shop', label: 'Atuendos' },

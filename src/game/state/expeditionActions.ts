@@ -12,7 +12,7 @@ import { dropRun } from './run';
 import type { Grid, ItemStack, Profile } from '../../core/types';
 import { RARITY_ORDER, rollStacks } from '../../core/data/rarity';
 import { createProfile, grantRecruitKit, recruitGaps } from '../../core/profile';
-import { startExpedition, endExpedition, timeLeft, visitedSubzones, type EndReason } from '../../core/expedition';
+import { tutorialPending, startExpedition, endExpedition, timeLeft, visitedSubzones, type EndReason } from '../../core/expedition';
 import { addManyToGrid, addToGrid, countItem, lootGrid, fitLoot, addToLoot, removeItem, cloneGrid, removeAt, isCover, splitStack, LAYOUTS } from '../../core/inventory';
 import { coins as coinsStack, gridGold, isCoins } from '../../core/gold';
 import { earnGoldSafe, stackGoldValue } from '../../core/wallet';
@@ -74,7 +74,7 @@ export const expeditionActions = {
     const seed = randomSeed();
     const captive = dev.forceCaptive ?? (makeRng(seed ^ 0x51ed).chance(CAPTIVE_CHANCE) ? captiveCandidate(p, zoneId) : null);
     // Primera expedición de una partida nueva: el tutorial guiado (salvo si se saltó)
-    if (p.stats.expeditions === 0 && !p.tutorialDone && !dev.skipTutorial) return actions.startTutorial(null);
+    if (tutorialPending(p) && !dev.skipTutorial) return actions.startTutorial(null);
     // Mercenario errante: Kael (solo en la Mazmorra, 1 de cada 3 con garantía) u otro de la zona
     const first = p.stats.expeditions === 0;
     const enc = first ? { who: 'kael', risk: 'kael' as const, hostile: false, kaelStreak: p.kael.missStreak } : rollEncounter(makeRng(seed ^ 0x7a31), sub, p.kael.missStreak);

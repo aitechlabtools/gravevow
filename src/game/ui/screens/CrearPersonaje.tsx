@@ -85,16 +85,17 @@ export function CrearPersonaje() {
         {/* Izquierda: lista de clases o, con «Personalizar aspecto», las opciones de aspecto */}
         <Panel title={tab === 'clase' ? 'Elige tu clase' : 'Aspecto'} className="min-h-0" bodyClassName="overflow-y-auto scroll-thin">
           {tab === 'clase' ? (
-          <div className="flex flex-col gap-2" data-testid="class-list">
+          <div className={phone ? 'grid grid-cols-2 gap-1.5' : 'flex flex-col gap-2'} data-testid="class-list">
             {ORDER.map((id) => {
               const c = CLASSES[id];
               const on = id === cls;
               return (
                 <button key={id} data-testid={`class-${id}`} disabled={!c.playable} onClick={() => pickClass(id)}
                   aria-pressed={on} aria-label={c.playable ? cname(id) : `${cname(id)} (próximamente)`}
-                  className={`panel flex items-center gap-3 text-left px-2 ${on ? 'border-gold' : ''} ${c.playable ? 'hover:brightness-125' : 'cursor-not-allowed opacity-60'}`}
-                  style={{ minHeight: phone ? 48 : 64, ...(on ? { boxShadow: '0 0 0 1px #07060a, 0 0 16px #e8b33a55', background: '#2a2010' } : {}) }}>
-                  <span className={`shrink-0 border border-[#3a3340] bg-[#0d0c11] flex ${c.playable ? '' : 'brightness-[.35] grayscale'}`} data-testid={`class-bust-${id}`}>
+                  className={`panel flex items-center gap-3 text-left px-2 ${phone && c.playable ? 'col-span-2' : ''} ${on ? 'border-gold' : ''} ${c.playable ? 'hover:brightness-125' : 'cursor-not-allowed opacity-60'}`}
+                  style={{ minHeight: phone ? 46 : 64, ...(on ? { boxShadow: '0 0 0 1px #07060a, 0 0 16px #e8b33a55', background: '#2a2010' } : {}) }}>
+                  {/* 23/12: en móvil, las clases que aún no se juegan van de dos en dos y sin busto: así se ve «Personalizar aspecto» */}
+                  <span hidden={phone && !c.playable} className={`shrink-0 border border-[#3a3340] bg-[#0d0c11] ${phone && !c.playable ? '' : 'flex'} ${c.playable ? '' : 'brightness-[.35] grayscale'}`} data-testid={`class-bust-${id}`}>
                     <HeroBust size={phone ? 38 : 52} scale={phone ? 3 : 4} hero={{ classId: id, appearance: ap }} />
                   </span>
                   <span className="min-w-0">
@@ -104,7 +105,7 @@ export function CrearPersonaje() {
                 </button>
               );
             })}
-            <button className="btn w-full mt-1" style={{ minHeight: 44, fontSize: btnFs, letterSpacing: '.12em' }}
+            <button className={`btn w-full ${phone ? 'col-span-2' : 'mt-1'}`} style={{ minHeight: 44, fontSize: btnFs, letterSpacing: '.12em' }}
               onClick={() => { setTab('aspecto'); sfx('click'); }} data-testid="seg-aspecto">PERSONALIZAR ASPECTO</button>
           </div>
           ) : (
@@ -152,11 +153,11 @@ export function CrearPersonaje() {
         <Panel title="Perfil de clase" className="min-h-0" bodyClassName="overflow-y-auto scroll-thin font-body min12" testId="class-about">
           <p className="text-parchment leading-snug" style={{ fontSize: phone ? 13 : 16 }} title={def.description}>{CLASS_ROLE[cls]}</p>
           <ClassBars classId={cls} small={phone} />
-          <div className="border-t border-[#3a3340] mt-3 pt-3">
+          <div className={`border-t border-[#3a3340] ${phone ? 'mt-1.5 pt-1.5' : 'mt-3 pt-3'}`}>
             <div className="text-[12px] tracking-[0.2em] uppercase text-stone-400 mb-1">Habilidades</div>
             <StartingSkills classId={cls} size={phone ? 32 : 44} />
           </div>
-          <div className="mt-3">
+          <div className={phone ? 'mt-1.5' : 'mt-3'}>
             <div className="text-[12px] tracking-[0.2em] uppercase text-stone-400 mb-1">Equipo inicial</div>
             <div className="flex flex-wrap gap-1">
               {def.starterKit.map((k) => {
@@ -207,13 +208,13 @@ const BARS: { k: 'maxHp' | 'def' | 'atk' | 'spd' | 'mag'; name: string; color: s
 function ClassBars({ classId, small }: { classId: ClassId; small: boolean }) {
   const base = CLASSES[classId].base;
   return (
-    <div className="mt-2 flex flex-col gap-1.5" data-testid="class-bars">
+    <div className={small ? 'mt-1.5 flex flex-col gap-1' : 'mt-2 flex flex-col gap-1.5'} data-testid="class-bars">
       {BARS.map((b) => {
         const max = Math.max(...ORDER.map((id) => CLASSES[id].base[b.k]));
         const pct = Math.max(6, Math.round((base[b.k] / max) * 100));
         return (
-          <div key={b.k}>
-            <div className="text-stone-300" style={{ fontSize: small ? 11 : 13 }}>{b.name}</div>
+          <div key={b.k} className={small ? 'grid items-center' : ''} style={small ? { gridTemplateColumns: '68px 1fr' } : undefined}>
+            <div className="text-stone-300" style={{ fontSize: small ? 12 : 13, lineHeight: small ? '16px' : undefined }}>{b.name}</div>
             <div className="h-2 bg-[#1b1820] border border-[#2e2a35]"><i className="block h-full" style={{ width: `${pct}%`, background: b.color }} /></div>
           </div>
         );

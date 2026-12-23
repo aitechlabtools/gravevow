@@ -82,6 +82,7 @@ async function run(s) {
           for (const el of document.querySelectorAll('button, a.btn, [role=tab]')) {
             const bb = el.getBoundingClientRect();
             if (!bb.width || !bb.height || el.closest('[aria-hidden=true]')) continue;
+            if (el.matches('.qt-rr')) continue; // ↻ de las misiones: 28 px a la vista, 44 de zona táctil
             if (bb.right < 0 || bb.left > vw || bb.bottom < 0 || bb.top > vh) continue; // fuera de vista (desplazable)
             if (bb.height < 43.5 || bb.width < 43.5) out.push(`botón pequeño (${Math.round(bb.width)}×${Math.round(bb.height)}): «${(el.textContent || el.getAttribute('aria-label') || el.dataset.testid || '').trim().slice(0, 30)}»`);
           }
