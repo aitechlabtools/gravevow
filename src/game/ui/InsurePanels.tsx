@@ -12,13 +12,11 @@ import { getItem } from '../../core/data/items';
 import type { EquipSlot } from '../../core/types';
 import { ItemIcon } from './inventory';
 import { RARITY_INFO } from '../../core/data/items';
-import { stackName, stackRarity, stackStats } from '../../core/data/rarity';
-import { STAT_KEYS } from '../../core/types';
+import { stackName, stackRarity } from '../../core/data/rarity';
 import { sfx } from '../audio';
 import { Seal } from './kit/Seal';
 import { selectAllIcon } from './uiIcons';
-import { SheetStats } from './ItemSheet';
-import { STAT_LABELS } from '../../core/data/classes';
+import { ItemFicha } from './ItemFicha';
 import { useLayout } from '../../config/ui';
 export { Seal };
 
@@ -69,7 +67,6 @@ export function InsureTab({ vendor }: { vendor: VendorId }) {
     );
   };
   const def = cur?.item ? getItem(cur.item.itemId) : null;
-  const stats = cur?.item && def?.stats ? stackStats(cur.item, def) : null;
   const totalEl = <div className="insd-total"><span>Pagado</span><b className="text-gold" data-testid="insure-total">{total} ●</b></div>;
   return (
     <div className="ins-tab" data-testid="insure-tab">
@@ -106,14 +103,7 @@ export function InsureTab({ vendor }: { vendor: VendorId }) {
             </div>
           ) : cur && cur.item && def ? (
             <div className="insd-piece" data-testid={`insure-card-${cur.slot}`}>
-              {<div className="insd-head">
-                    <span className="slot shrink-0 grid place-items-center" style={{ width: phone ? 64 : 112, height: phone ? 64 : 112, borderColor: RARITY_INFO[stackRarity(cur.item, def)].color + 'aa' }}><ItemIcon itemId={def.id} size={phone ? 48 : 96} /></span>
-                    <div className="insd-head-txt">
-                      <span className="font-display insd-head-name" style={{ color: RARITY_INFO[stackRarity(cur.item, def)].color }}>{stackName(cur.item, def)}</span>
-                      <span className="text-stone-400">{RARITY_INFO[stackRarity(cur.item, def)].name}</span>
-                      {stats && <SheetStats small cols={2} rows={STAT_KEYS.filter((k) => stats[k]).map((k) => ({ key: k, label: STAT_LABELS[k as keyof typeof STAT_LABELS] ?? k, value: stats[k]! }))} />}
-                    </div>
-                  </div>}
+              <ItemFicha stack={cur.item} equipment={p.equipment} size={phone ? 'phone' : 'desk'} testId="insure-ficha" />
               {cur.locked && <div className="insd-lock"><InlineLock />Reconstruye la {STATIONS[reforgerFor(cur.slot, cur.item).station].name}</div>}
             </div>
           ) : <div className="ins-none">{cur ? `${SLOT_LABEL[cur.slot]}: nada puesto.` : 'Toca una pieza.'}</div>}

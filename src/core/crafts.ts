@@ -137,6 +137,16 @@ export function recipesAt(id: CraftId, from: number, to: number): number {
   return CRAFT_RECIPES.filter((r) => recipeCraft(r) === id && recipeCraftLevel(r) > from && recipeCraftLevel(r) <= to).length;
 }
 
+/** Lo que se abre entre dos niveles, con su icono (aviso de rango nuevo): recetas, vetas, plantas o bestias. */
+export function unlocksBetween(id: CraftId, from: number, to: number): { itemId: string; name: string; level: number }[] {
+  const inside = (l: number) => l > from && l <= to;
+  const list = id === 'mining' ? Object.entries(CRAFT_CFG.veinLevel).filter(([, l]) => inside(l)).map(([v, level]) => ({ itemId: VEINS[v as VeinId].item, name: VEINS[v as VeinId].name, level }))
+    : id === 'gather' ? Object.values(PLANTS).filter((x) => inside(x.level)).map((x) => ({ itemId: x.item, name: x.name, level: x.level }))
+    : id === 'skin' ? Object.entries(SKINNABLE).filter(([, x]) => inside(x.level)).map(([e, x]) => ({ itemId: x.yield[0].item, name: getEnemy(e).name, level: x.level }))
+    : CRAFT_RECIPES.filter((r) => recipeCraft(r) === id && inside(recipeCraftLevel(r))).map((r) => ({ itemId: r.result, name: getItem(r.result).name, level: recipeCraftLevel(r) }));
+  return list.filter((x, i) => list.findIndex((y) => y.itemId === x.itemId && y.name === x.name) === i).sort((a, b) => b.level - a.level);
+}
+
 // ── Partidas antiguas ──
 /**
  * Los oficios empiezan en el nivel de lo que ya hacías (docs/diseno-profesiones.md, 10):

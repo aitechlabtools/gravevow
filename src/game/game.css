@@ -3091,13 +3091,12 @@ div:has(> .ruin){display:flex;flex-direction:column;min-height:0}
 /* 13/12: la casilla «se da la vuelta» (ratón: al pasar por encima; táctil: al tocar) y enseña los detalles en su mismo tamaño */
 .craft-info{position:absolute;inset:0;z-index:20;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:clamp(4px,.6vw,12px);padding:12px clamp(12px,1.8vw,36px);background:var(--color-stone-900);border:2px solid;font-size:clamp(13px,1vw,18px);pointer-events:none}
 .craft-info-name{font-size:clamp(15px,1.3vw,24px);letter-spacing:.04em}
-.craft-info-xp{position:absolute;top:10px;right:14px;font-size:.95em;color:var(--color-parchment);letter-spacing:.04em}
 .craft-info-art{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:clamp(60px,9vw,180px)}
 .craft-info-who{font-size:.8em;color:var(--color-stone-400);letter-spacing:.08em;text-transform:uppercase}
 .craft-info-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:clamp(4px,.6vw,12px)}
 .craft-next{display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--color-stone-700);background:rgba(0,0,0,.3);align-self:flex-start;max-width:100%}
 .craft-next-lv{border:2px solid;padding:2px 6px;font-weight:bold;white-space:nowrap}
-.is-phone .craft-info-xp{top:auto;bottom:4px;right:8px}.is-phone .craft-info-art{min-width:44px}.is-phone .craft-info-who{display:none}.is-phone .craft-next{padding:2px 6px;gap:6px}.is-phone .craft-info-body{gap:1px}.is-phone .craft-info-body [data-testid=craft-desc]{font-size:11px;line-height:1.2}
+.is-phone .craft-info-art{min-width:44px}.is-phone .craft-info-who{display:none}.is-phone .craft-next{padding:2px 6px;gap:6px}.is-phone .craft-info-body{gap:1px}.is-phone .craft-info-body [data-testid=craft-desc]{font-size:11px;line-height:1.2}
 .is-phone .craft-info{padding:4px 10px;gap:1px;font-size:12px;line-height:1.25}.is-phone .craft-info-name{font-size:13px}
 /* Menú con 9 pestañas (13/12): tableta con menos relleno; móvil con inactivas de 44 px justos y la activa más compacta */
 @media (max-width:1279px) and (min-height:521px){.ui-pills{gap:4px}.ui-pills .pill{padding-left:6px;padding-right:6px;letter-spacing:.03em}}
@@ -3439,3 +3438,79 @@ html.is-touch .tut-guide.tg2{max-width:min(560px,calc(100vw - 340px))}
 @media (max-height:520px){.ui-drawer [data-testid=item-card]{gap:6px}.ui-drawer [data-testid=sheet-stats] .py-1\.5{padding-top:3px;padding-bottom:3px}}
 /* Móvil estrecho: los nombres largos de los ataques («Tajo desgarrador») caben en su botón */
 @media (max-width:760px){.combat-bar .cmdgrid.sub .cmd-label{font-size:12px!important;letter-spacing:0!important}.combat-bar .cmdgrid.sub .cmd:not(.back){padding-left:8px!important;padding-right:4px!important;gap:6px!important}}
+
+/* 23/12: ficha única de objeto (ui/ItemFicha.tsx). desk: columna; phone: compacta y con los botones a la vista; tip: al pasar el ratón */
+.ficha{display:flex;flex-direction:column;gap:14px;width:100%;flex:1 1 auto;min-height:0;font-size:16px;line-height:1.3;color:var(--color-stone-300)}
+.fi-head{display:flex;align-items:center;gap:16px}
+.fi-ico{flex:none;display:grid;place-items:center;position:relative;width:112px!important;height:112px!important}
+.fi-id{min-width:0;flex:1}
+.fi-name{display:block;font-family:var(--font-display);font-size:22px;line-height:1.15;overflow-wrap:break-word}
+.fi-sub{display:block;margin-top:5px;color:var(--color-stone-400)}
+.fi-sub>span{display:block}
+.fi-states{display:flex;flex-wrap:wrap;gap:2px 16px}
+.fi-block{border-top:1px solid #2a2730;padding-top:12px}
+.fi-stats>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:4px 0;font-size:18px}
+.fi-stats>div>span:last-child{white-space:nowrap}
+.fi-stats i{font-style:normal;font-size:.82em;display:inline-block;min-width:2.6em;text-align:right}
+.fi-vs{font-size:14px;color:var(--color-stone-400);padding-top:4px}
+.fi-lines{display:flex;flex-direction:column;gap:5px;color:var(--color-parchment)}
+.fi-k{color:var(--color-stone-400)}
+.fi-lines .t-gold{color:var(--color-gold)}.fi-lines .t-rune{color:#b58cff}.fi-lines .t-dim{color:var(--color-stone-400)}
+.fi-lore{margin:0;font-style:italic;color:var(--color-stone-400)}
+.fi-foot{margin-top:auto;border-top:1px solid #2a2730;padding-top:12px;display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;color:var(--color-stone-400)}
+.fi-hint{font-size:14px;color:var(--color-stone-400)}.fi-hint.warn{color:#e0a060}
+.fi-acts{width:100%}
+.ui-drawer .ficha .fi-head{padding-right:44px}
+/* Móvil */
+.ficha.is-phone{gap:4px;font-size:13px}
+.is-phone .fi-head{gap:10px}.is-phone .fi-ico{width:60px!important;height:60px!important}
+.is-phone .fi-name{font-size:17px}.is-phone .fi-sub{margin-top:2px}.is-phone .fi-sub>span{display:inline}.is-phone .fi-sub>span+span::before{content:' · '}
+.is-phone .fi-block,.is-phone .fi-foot{padding-top:3px}
+.is-phone .fi-stats i{font-size:12px}
+.ui-drawer .ficha.is-phone .fi-acts{position:sticky;bottom:-12px;margin-bottom:-12px;padding-bottom:12px;background:var(--color-stone-900)}
+.is-phone .fi-stats.two{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}
+.is-phone .fi-stats>div{font-size:14px;padding:1px 0;gap:4px}
+.is-phone .fi-vs,.is-phone .fi-hint{font-size:12px;padding-top:0}
+.is-phone .fi-lines{gap:1px}
+.ui-drawer .ficha.is-phone .fi-head{padding-right:50px}
+.ui-drawer .ficha.is-phone [data-testid=item-actions]{grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:6px}
+.ui-drawer .ficha.is-phone [data-testid=item-actions]:has(>:nth-child(5)) .btn{font-size:12px;padding:0 2px}
+.ui-drawer .ficha.is-phone [data-testid=item-actions] .btn{font-size:13px;line-height:1.1;padding:0 4px}
+.ui-drawer .ficha.is-phone [data-testid=item-actions]>.col-span-2{grid-column:auto;order:-1}
+/* Al pasar el ratón */
+.item-tip{width:300px;padding:12px;background:var(--color-stone-900)}
+.ficha.is-tip{gap:8px;font-size:14px}
+.is-tip .fi-head{gap:12px}.is-tip .fi-ico{width:60px!important;height:60px!important}
+.is-tip .fi-name{font-size:17px}.is-tip .fi-sub{margin-top:2px}
+.is-tip .fi-block,.is-tip .fi-foot{padding-top:7px}
+.is-tip .fi-stats>div{font-size:15px;padding:1px 0}
+.is-tip .fi-vs,.is-tip .fi-hint{font-size:13px;padding-top:0}.is-tip .fi-lines{gap:2px}
+/* 23/12: la marca de la pestaña va sobre el icono: a la derecha tapaba los nombres largos («Laboratorio») */
+.vtabs-col:not(.vtabs-icons) button{position:relative}
+.vtabs-col:not(.vtabs-icons) .vtab-dot{position:absolute;left:3px;top:2px;margin:0;font-size:12px;line-height:1}
+@media (max-height:520px){.ui-drawer.right>.panel:has(.ficha){padding-top:7px;padding-bottom:8px}.ui-drawer .ficha.is-phone{gap:3px}.ui-drawer .ficha.is-phone .fi-acts{bottom:-8px;margin-bottom:-8px;padding-bottom:8px}}
+@media (max-height:360px){.is-phone .craft-next .text-stone-400{display:none}}
+.ui-drawer .ficha.is-phone{line-height:1.24}
+
+/* 23/12: cartel de rango nuevo en un oficio (ui/RankBanner.tsx) */
+.rank-wrap{position:absolute;left:0;right:0;top:112px;z-index:61;display:flex;justify-content:center;pointer-events:none}
+.rank-card{pointer-events:auto;cursor:pointer;display:grid;grid-template-columns:auto auto;align-items:center;column-gap:22px;row-gap:14px;padding:20px 34px 18px 22px;text-align:left;font-family:inherit;color:var(--color-parchment);background:var(--color-stone-900);border:3px solid var(--rk);box-shadow:0 0 0 4px #0b0a10,0 0 46px 6px color-mix(in srgb,var(--rk) 45%,transparent),0 18px 40px #000c;animation:rank-in .45s cubic-bezier(.2,1.3,.4,1) both}
+.rank-wrap.in-dun .rank-card{pointer-events:none}
+.rank-ico{display:grid;place-items:center;width:112px;height:112px;border:3px solid var(--rk);background:color-mix(in srgb,var(--rk) 14%,#0b0a10)}
+.rank-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rank-over{font-size:15px;color:var(--color-stone-300);letter-spacing:.06em}
+.rank-name{font-family:var(--font-display);font-size:42px;line-height:1.05;color:var(--rk);letter-spacing:.03em}
+.rank-craft{font-family:var(--font-display);font-size:20px}
+.rank-news{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;border-top:1px solid #2a2730;padding-top:12px;font-size:16px;color:var(--color-stone-300)}
+.rank-items{display:flex;align-items:center;gap:6px}
+.rank-items .slot{width:48px;height:48px;display:grid;place-items:center}
+@media (max-height:520px){.rank-news.rank-next{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}}
+.rank-news.rank-next{gap:8px}
+.rank-items b{padding-left:4px;color:var(--color-parchment)}
+@media (max-height:520px){.rank-wrap{top:62px}.rank-card{column-gap:12px;row-gap:6px;padding:9px 16px 9px 10px;border-width:2px}.rank-ico{width:58px;height:58px;border-width:2px}.rank-over{font-size:12px}.rank-name{font-size:23px}.rank-craft{font-size:14px}.rank-news{font-size:12px;gap:4px;padding-top:6px}.rank-items .slot{width:34px;height:34px}.rank-items{gap:4px}}
+@keyframes rank-in{from{opacity:0;transform:translateY(-26px) scale(.9)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rank-card{animation:none}}
+/* En la mazmorra del móvil, solo el rango: que no tape al héroe */
+@media (max-height:520px){.rank-wrap.in-dun{top:56px}.rank-wrap.in-dun .rank-news{display:none}}
+/* La ficha en la columna de la tableta: su ✕ no tapa el nombre */
+[data-testid=item-sheet] .ficha .fi-head{padding-right:52px}

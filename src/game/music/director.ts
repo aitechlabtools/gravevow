@@ -5,6 +5,7 @@
 // con la variación de su subzona y pausas de ambiente. Combate: fundido a la pista de combate (más intensa con
 // élites y jefes). Peligro: capa de tensión. Fanfarrias al extraer, morir, subir de nivel o sacar un legendario.
 // Solo arranca tras la primera interacción del jugador (lo exigen los navegadores).
+import { DEBUG } from '../../shared/debug';
 import { audioGraph } from '../audio';
 import { getState, subscribe } from '../state/store';
 import { getEnemy } from '../../core/data/enemies';
@@ -127,7 +128,7 @@ export function initMusicDirector() {
   window.addEventListener('pointerdown', unlock); window.addEventListener('keydown', unlock);
   subscribe(sync);
   // Con ?debug, para las pruebas: qué suena y por qué
-  if (/[?&]debug\b/.test(window.location.search)) (window as unknown as Record<string, unknown>).__MUSIC__ = { current: () => engine?.current ?? null, playlist: () => (playlist ? { list: playlist.playingId, track: playlist.current?.id ?? null, status: playlist.status } : null), skip: () => playlist?.skipToEnd(), key: () => lastKey, ambient: () => engine?.ambientIds ?? [], danger: () => inDanger() };
+  if (DEBUG) (window as unknown as Record<string, unknown>).__MUSIC__ = { current: () => engine?.current ?? null, playlist: () => (playlist ? { list: playlist.playingId, track: playlist.current?.id ?? null, status: playlist.status } : null), skip: () => playlist?.skipToEnd(), key: () => lastKey, ambient: () => engine?.ambientIds ?? [], danger: () => inDanger() };
   window.setInterval(() => { if (unlocked && !labOverride) { const m = musicEngine(); m?.setDanger(musicaActivada && getState().profile?.settings.music !== false && inDanger()); } }, 1000);
 }
 

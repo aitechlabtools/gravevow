@@ -345,7 +345,7 @@ function VendorInterior({ vendor, initial, onBack, onGo, onQuests }: { vendor: V
         </div>
         {/* 06/12: como en el Alijo, tocar elige y doble toque abre la ficha en el cajón lateral */}
         <SheetDrawer open={view === 'shop' && shopOpen && !!shopSel} onClose={() => setShopOpen(false)}><div className="flex flex-col gap-3" data-testid="shop-card-overlay"><ShopCard vid={vendor} itemId={shopSel} /></div></SheetDrawer>
-        <SheetDrawer open={(view === 'sell' || view === 'scrap' || view === 'repair') && !!cardLoc} onClose={() => setCardLoc(null)}>{cardLoc && <div data-testid="sale-inspect"><ItemCard loc={cardLoc} mode="merchant" onClear={() => setCardLoc(null)} compact={phone} stacked work={view === 'scrap' || view === 'repair' ? { block: workBlockAt(profile, view, cardLoc) } : undefined} inBasket={!!markKey(cardLoc) && marks.includes(markKey(cardLoc)!)} onBasket={() => { const k = markKey(cardLoc); if (!k) return; sfx('click'); setMarks((m) => m.includes(k) ? m : [...m, k]); setCardLoc(null); }} /></div>}</SheetDrawer>
+        <SheetDrawer open={(view === 'sell' || view === 'scrap' || view === 'repair') && !!cardLoc} onClose={() => setCardLoc(null)}>{cardLoc && <div data-testid="sale-inspect"><ItemCard loc={cardLoc} mode="merchant" onClear={() => setCardLoc(null)} compact={phone} work={view === 'scrap' || view === 'repair' ? { block: workBlockAt(profile, view, cardLoc) } : undefined} inBasket={!!markKey(cardLoc) && marks.includes(markKey(cardLoc)!)} onBasket={() => { const k = markKey(cardLoc); if (!k) return; sfx('click'); setMarks((m) => m.includes(k) ? m : [...m, k]); setCardLoc(null); }} /></div>}</SheetDrawer>
         {drawer && <Drawer label={crafting ? 'Materiales' : view === 'sell' ? (marks.length ? `Vender (${marks.length})` : 'A vender') : 'Mochila'} side="right" testId="vendor-side">{side}</Drawer>}
       </div>
     );
@@ -357,7 +357,7 @@ function VendorInterior({ vendor, initial, onBack, onGo, onQuests }: { vendor: V
       {left}
       <div className="min-h-0 flex flex-col" style={{ gap: 'var(--gap)' }}>{side_tabs ? null : <div className="flex items-center gap-2 shrink-0">{backBtn}{tabBar}</div>}{main}</div>
       {!noSide && <div className="min-h-0">{side}</div>}
-      <SheetDrawer open={view === 'sell' && !!cardLoc} onClose={() => setCardLoc(null)}>{cardLoc && <div data-testid="sale-inspect"><ItemCard loc={cardLoc} mode="merchant" onClear={() => setCardLoc(null)} compact={phone} stacked inBasket={!!markKey(cardLoc) && marks.includes(markKey(cardLoc)!)} onBasket={() => { const k = markKey(cardLoc); if (!k) return; sfx('click'); setMarks((m) => m.includes(k) ? m : [...m, k]); setCardLoc(null); }} /></div>}</SheetDrawer>
+      <SheetDrawer open={view === 'sell' && !!cardLoc} onClose={() => setCardLoc(null)}>{cardLoc && <div data-testid="sale-inspect"><ItemCard loc={cardLoc} mode="merchant" onClear={() => setCardLoc(null)} compact={phone} inBasket={!!markKey(cardLoc) && marks.includes(markKey(cardLoc)!)} onBasket={() => { const k = markKey(cardLoc); if (!k) return; sfx('click'); setMarks((m) => m.includes(k) ? m : [...m, k]); setCardLoc(null); }} /></div>}</SheetDrawer>
     </div>
   );
 }

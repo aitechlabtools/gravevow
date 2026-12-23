@@ -1,4 +1,3 @@
-import { buffLine } from '../../core/foodBuffs';
 import { InlineLock } from './inventory';
 // Bloque 2: estaciones del Bastión (partes en ruinas que se reconstruyen; tarjeta con encargado, coste y beneficio), el menú de crafteo común de todas las
 // estaciones con recetas (fase 3: sin minijuegos) y la vista de runas. Todo se decide tocando; objetivos de 44 px.
@@ -13,9 +12,7 @@ import { needsOf } from '../../core/needs';
 import { canSleepForPrep, cotGold, missingFor, nextCost, ownedQty, refugeOf, upgradeBlock } from '../../core/refuge';
 import { Card, usePixelScale } from './kit';
 import { useLayout } from '../../config/ui';
-import { STAT_LABELS } from '../../core/data/classes';
-import { SLOT_LABELS, compareWithEquipped } from './inventory';
-import { SheetHead, SheetStats } from './ItemSheet';
+import { ItemFicha } from './ItemFicha';
 import { stationArtUrl, STATION_ART_W, STATION_ART_H } from './stationArt';
 import { MATERIAL_SOURCES } from '../../config/stations';
 import { type VendorId } from '../../core/data/vendors';
@@ -392,7 +389,6 @@ export function CraftPanel({ station, onBack, extra }: { station: CraftStation; 
   const n = Math.max(1, Math.min(batchLimit(profile, station), qty));
   const block = r ? (lock ?? craftBlock(profile, r.id, n, fine)) : 'Nada que hacer.';
   const def = r ? getItem(r.result) : null;
-  const craftCmp = def?.slot ? compareWithEquipped({ uid: '__craft', itemId: def.id, qty: 1 }, profile.equipment) : null;
   const pick = (id: string) => { setSel(id); setQty(1); setFine(false); sfx('click'); };
   // Primera vez en la estación: su encargado la explica (data/tutorials.ts, «station.<id>»)
   useEffect(() => { if (lvl >= 1) actions.tutorialEvent(`station:${station}`); }, [station, lvl >= 1]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -450,14 +446,9 @@ export function CraftPanel({ station, onBack, extra }: { station: CraftStation; 
         </div>
         {r && def && (
           <div className="panel p-3 flex flex-col gap-2 min-w-0" data-testid="craft-detail">
-            {/* 03/12: la misma ficha que la tienda (ItemSheet.tsx) */}
-            <SheetHead itemId={def.id} color={RARITY_INFO[def.rarity].color} big={craftLayout === 'phone' ? 64 : 96}
-              name={<>{def.name}{r.qty > 1 ? ` ×${r.qty}` : ''}</>}
-              sub={<>{RARITY_INFO[def.rarity].name}{def.slot ? ` · ${SLOT_LABELS[def.slot]}${def.hands === 2 ? ' (2 manos)' : ''}` : ''}{def.levelReq && def.slot ? ` · Nv ${def.levelReq}` : ''}</>} />
-            <SheetStats small={craftLayout === 'phone'} cols={v2 && craftLayout !== 'phone' ? 2 : 1} rows={Object.entries(def.stats ?? {}).map(([k, v]) => ({ key: k, label: STAT_LABELS[k as keyof typeof STAT_LABELS] ?? k, value: v as number, diff: craftCmp?.diffs.find(([x]) => x === k)?.[1] ?? 0 }))}
-              note={craftCmp?.wornName && craftCmp.diffs.length > 0 ? `Frente a lo que llevas: ${craftCmp.wornName}` : undefined} />
-            {/* 13/12: en comida, bebida y pociones, qué hace (lo mismo que dice su ficha) */}
-            {!def.slot && def.use && <div className="text-[13px] text-stone-300 text-center px-2" data-testid="craft-effect">{def.description}{buffLine(def.id) ? <span className="block text-[#7fd0a0]">{buffLine(def.id)}</span> : null}</div>}
+            {/* 23/12: la ficha común (ItemFicha.tsx); debajo, lo propio de fabricar */}
+            <ItemFicha stack={{ uid: '__craft', itemId: def.id, qty: 1 }} equipment={profile.equipment} size={craftLayout === 'phone' ? 'phone' : 'desk'} testId="craft-ficha"
+              name={r.qty > 1 ? `${def.name} ×${r.qty}` : undefined} />
             <CraftXpLine profile={profile} recipe={r} n={n} />
             {fineChance(profile, r, fine) > 0 && <div className="text-[13px] text-stone-400 text-center">Acabado fino: {Math.round(fineChance(profile, r, fine) * 100)} % de salir con una rareza más.</div>}
             <div className="mt-auto flex flex-col gap-2">

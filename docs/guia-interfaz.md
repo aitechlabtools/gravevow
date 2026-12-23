@@ -150,7 +150,7 @@ Todo está en un sitio: `src/config/ui.ts` (para el código) y el bloque «Base 
 - Prueba: `node scripts/arrastre-check.cjs <url>/play/ <carpeta>`.
 
 ## Comparar, gestión rápida y venta múltiple (5/11)
-- Comparar: `compareWithEquipped` e `isUpgrade` (inventory.tsx). La ficha (`ItemCard`) dice «Frente a X: mejor en N · peor en M»
+- Comparar: `compareWithEquipped` (core/itemFacts.ts) e `isUpgrade` (inventory.tsx). La ficha enseña cada atributo con su ▲ o ▼ y «Frente a X».
   con cada diferencia ▲/▼ (incluye rareza y atributos) y los ataques que llevas ahora. Las piezas que mejoran lo puesto y puedes
   llevar muestran un ▲ verde en su casilla (`.slot-up`).
 - Mochila: «Vaciar mochila» (todo al almacén, página abierta y luego las demás; pide confirmación si hay algo raro o mejor) y
@@ -274,7 +274,7 @@ Sin botón «Ver detalles». En el móvil, nivel y atributos van bajo el equipo,
 - **Tienda:** `ShopStock` pinta filas `.shop-row` (`shop-row-<id>`); tocar elige (borde dorado). La ficha es `ShopCard`, con el único botón dorado `buy-<id>` («Comprar · N oro»; si no llega el oro, botón secundario «Te faltan N de oro»). En escritorio y tableta va en la columna derecha encima de «Tu mochila · n/24»; en el móvil sale encima (`shop-card-overlay`, cerrar con `shop-card-close`). Doble clic en una fila compra. Precio: `PriceTag` (texto dorado con moneda; rojo si no llega). Bloqueado: atenuado con candado y rango; «Otra clase» en rojo.
 - **Sin título de panel** en el centro (el nombre ya está en la tarjeta). Los scripts que compran tocan antes `shop-row-<id>`.
 - **Vender (los 8 mercaderes, 24/11):** tres columnas. Izquierda: la tarjeta del mercader, sin «Compra: …» (quitado el 24/11; si su estación está en ruinas, lo dice la lista «A vender»). Centro: pestañas Mochila · Almacén · Compartido (pills de 44 px, la elegida en dorado; en el almacén las casillas crecen a lo ancho hasta 80 px en ordenador y 60 en tableta, con icono a ×4 en ordenador grande, y las filas que no caben se desplazan) y barra de herramientas (botones de 36 px con ratón y 44 en táctil): «Vendibles», rareza, tipo, «Todo lo vendible», «Comunes», «Limpiar»; la selección rápida dice su alcance («mochila» o «esta página»). Estados de casilla: vendible normal; no lo compra, en gris (`.slot-nobuy`); fuera del filtro, casi invisible (`.slot-filtered`); marcada, doble contorno dorado y moneda; protegida, candado dorado de 7×8 arriba a la derecha. Derecha: lista con cantidad (− / número / + / ×N) y, abajo fija, total y botón «Vender N objetos · X oro» (48 px; en el móvil, resumen en una línea y 44 px). Al vender, «+N oro» sube junto al botón.
-- **Comprador en el inventario:** sin iniciales en las casillas (quitadas el 24/11); la ficha (`item-card-buyer`) y la ventanita (`tooltip-buyer`) dicen «Lo compra X · lugar».
+- **Comprador en el inventario:** sin iniciales en las casillas (quitadas el 24/11); la ficha dice «X te paga N» (`item-card-buyer`), en todas partes igual (23/12).
 
 ## Ficha de objeto (fase 3)
 - Regla: la ficha nunca se pone encima de la mochila ni del contenedor del que sale el objeto. Ocupa una columna propia o la de algo secundario (Aventurero en tableta, la mochila en la vista Almacén del móvil).
@@ -439,3 +439,13 @@ Todo a la vista, sin pestañas (`screens/Personaje.tsx`). Escritorio 22/44/34 y 
 - `DunFrame` (Botín, Inventario, Estado) espera oculta dos fotogramas a que sus medidas se asienten (en móvil la casilla se calcula en dos pasos) y entra entera con el fundido; con «reducir movimiento», sin animación.
 - Nada se coloca con márgenes calculados en JavaScript dentro de estas ventanas: se ancla con CSS.
 - Botín: «Coger» (y «Reparto justo») anclado al fondo de la columna del contenedor, a la derecha, dos casillas de ancho y 44 px de alto como mínimo, con el borde inferior alineado con la carga de la mochila. Sirve para cofres, cadáveres y bolsas.
+
+## Ficha de objeto (23/12)
+
+Una sola en todo el juego. **Los datos** salen de `itemFacts()` (`src/core/itemFacts.ts`) y **los pinta** `ItemFicha` (`src/game/ui/ItemFicha.tsx`). No se escribe información de objetos en ningún otro sitio: si hay que añadir algo, se añade ahí y sale en todas partes.
+
+- Orden: icono, nombre, rareza · tipo, nivel · clase; estado (durabilidad o usos, calidad, monedas, seguro, candado); atributos con la diferencia y «Frente a X»; para qué sirve, ataques, mejoras, efectos y runas; texto de ambiente; casillas, peso y «X te paga N»; botones.
+- `size`: `desk` (escritorio y tableta), `phone` (compacta, con los botones siempre a la vista) y `tip` (al pasar el ratón, sin botones).
+- Cada sección pone solo sus botones (`children`) y, si hace falta, un aviso suyo (`below`).
+- La usan `ItemCard` (alijo, estado, mazmorra, botín, venta, desguace y reparación), `ItemTooltip`, `ShopCard`, la receta de las estaciones y el seguro.
+- Prueba: `node scripts/fichas-check.cjs <url>/play/ <carpeta> [dispositivo]` compara el texto de un mismo objeto entre secciones; `tests/ficha.test.ts` recorre todos los objetos.

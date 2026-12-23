@@ -15,5 +15,5 @@ export function DeskSheet() {
     window.addEventListener('gv:desk-sheet', h); window.addEventListener('keydown', k, true);
     return () => { window.removeEventListener('gv:desk-sheet', h); window.removeEventListener('keydown', k, true); };
   }, []);
-  return <SheetDrawer open={!!req} onClose={() => setReq(null)}>{req && <ItemCard loc={req.loc} mode={req.mode} onClear={() => setReq(null)} stacked />}</SheetDrawer>;
+  return <SheetDrawer open={!!req} onClose={() => setReq(null)}>{req && <ItemCard loc={req.loc} mode={req.mode} onClear={() => setReq(null)} />}</SheetDrawer>;
 }

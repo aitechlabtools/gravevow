@@ -1,5 +1,6 @@
 // Aviso que sale en el pueblo cuando hay un desbloqueo de clase pendiente (niveles 20, 40, 60 y 80).
 // La lista completa y el camino de hitos están en screens/Personaje.tsx (pestaña «Habilidad de clase»).
+import { debugFlag } from '../../shared/debug';
 import { className } from '../../core/gender';
 import { useState } from 'react';
 import { actions, useGame } from '../state/store';
@@ -14,7 +15,7 @@ export function ClassUnlockNotice({ onOpen }: { onOpen?: () => void } = {}) {
   const [just, setJust] = useState<string | null>(null);
   const pending = pendingUnlocks(profile);
   // Capturas automáticas (landing, tráiler): ?debug&noclass no enseña el aviso
-  const hidden = typeof window !== 'undefined' && /[?&]noclass/.test(window.location.search);
+  const hidden = debugFlag('noclass');
   if (hidden || closed || (!pending && !just)) return null;
   const close = () => setClosed(true);
   if (just) {

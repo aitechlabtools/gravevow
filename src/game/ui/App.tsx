@@ -1,3 +1,5 @@
+import { debugFlag } from '../../shared/debug';
+import { RankBanner } from './RankBanner';
 import { useEffect } from 'react';
 import { BuffConfirm } from './FoodBuffRings';
 import { DragLayer } from './pointerDrag';
@@ -19,7 +21,7 @@ import { toggleFs } from './FullscreenButton';
 import { canFullscreen } from '../../shared/fullscreen';
 
 // Pantalla de pruebas de música: /play/?debug&musica (solo desarrollo)
-const MUSIC_LAB = typeof window !== 'undefined' && /[?&]debug\b/.test(window.location.search) && /[?&]musica\b/.test(window.location.search);
+const MUSIC_LAB = debugFlag('musica');
 
 export function App() {
   const screen = useGame((s) => s.screen);
@@ -62,6 +64,7 @@ export function App() {
       {screen === 'dungeon' && <DungeonScreen />}
       {screen === 'summary' && <SummaryScreen />}
       <Toasts />
+      <RankBanner />
       <BuffConfirm />
       <MiniTutorialLayer />
       <DragLayer />

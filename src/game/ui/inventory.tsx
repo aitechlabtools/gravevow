@@ -1,12 +1,8 @@
-import { runeNames } from '../../core/runes';
 import { BAG_SIZES } from '../../config/gold';
 import { buffLine, hasBuff, slotOf, SLOT_NAME } from '../../core/foodBuffs';
-import { basicAttackOf, isTwoHanded, itemSpecials } from '../../core/data/weapons';
-import { Seal } from './kit/Seal';
-import { durability, isBroken, maxDurability, wearLevel } from '../../core/durability';
+import { durability, maxDurability, wearLevel } from '../../core/durability';
 import { WEAR_COLOR } from '../../config/durability';
-import { AFFIXES, stackName, stackRarity, stackStats } from '../../core/data/rarity';
-import { QUALITIES } from '../../core/data/forge';
+import { stackRarity } from '../../core/data/rarity';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { foodGain } from './NeedsBars';
 import { needsOf } from '../../core/needs';
@@ -16,25 +12,21 @@ import { dragJustEnded, startPointerDrag, useDrag } from './pointerDrag';
 import type { EquipSlot, Equipment, Grid, ItemStack, Stats } from '../../core/types';
 import { EQUIP_SLOTS, STAT_KEYS, type StatKey } from '../../core/types';
 import { getItem, RARITY_INFO } from '../../core/data/items';
-import { CLASSES, STAT_LABELS } from '../../core/data/classes';
+import { STAT_LABELS } from '../../core/data/classes';
 import { canPlace, isCover, LAYOUTS, stackSize, type Loc } from '../../core/inventory';
-import { fmtWeight, stackWeight } from '../../core/carry';
 import { capacityOf, isCoins } from '../../core/gold';
-import { vendorSellPrice } from '../../core/economy';
 import { BUYER_NAME, PLACE, sellable, whoBuys } from '../../core/sellRoutes';
-import { VENDORS } from '../../core/data/vendors';
 import { iconUrl } from '../../shared/art';
 import { actions, useGame } from '../state/store';
 import { useLayout } from '../../config/ui';
-import { getSkill } from '../../core/data/skills';
+import { compareWithEquipped, SLOT_LABELS } from '../../core/itemFacts';
+import { ItemFicha } from './ItemFicha';
 
-export const SLOT_LABELS: Record<EquipSlot, string> = {
-  mainHand: 'Arma', offHand: 'Secundaria', helmet: 'Cabeza', armor: 'Torso', gloves: 'Manos', boots: 'Pies', ring: 'Anillo', amulet: 'Amuleto',
-};
 const SLOT_HINT_ICON: Record<EquipSlot, string> = {
   mainHand: 'sword', offHand: 'shield', helmet: 'helm', armor: 'tunic', gloves: 'gloves', boots: 'boots', ring: 'ring', amulet: 'amulet',
 };
 
+export { SLOT_LABELS, compareWithEquipped };
 export type InvMode = 'lobby' | 'merchant' | 'dungeon';
 /** Venta: filtro de la barra de herramientas. Lo que no pasa se apaga (nada cambia de sitio). */
 export const SellFilter = createContext<((s: ItemStack) => boolean) | null>(null);
@@ -43,11 +35,6 @@ export const SellFilter = createContext<((s: ItemStack) => boolean) | null>(null
 export function ItemIcon({ itemId, size = 36 }: { itemId: string; size?: number }) {
   const def = getItem(itemId);
   return <img src={iconUrl(def.icon, size % 12 === 0 ? size / 12 : 3)} width={size} height={size} alt={def.name} className="pixelated" draggable={false} />;
-}
-
-export function statLine(k: keyof Stats, v: number) {
-  const sign = v > 0 ? '+' : '';
-  return `${sign}${v} ${STAT_LABELS[k]}`;
 }
 
 /** Lo que aporta un alimento o bebida y lo que se desperdiciaría con las barras de ahora. */
@@ -73,98 +60,17 @@ export function FoodLine({ itemId, className = 'text-xs mb-2' }: { itemId: strin
   );
 }
 
+/** Al pasar el ratón: la misma ficha (ItemFicha.tsx), sin botones. */
 export function ItemTooltip({ stack, equipment, mode }: { stack: ItemStack; equipment?: Equipment; mode?: InvMode }) {
-  const def = getItem(stack.itemId);
-  const who = useGame((s) => s.profile?.character);
-  const tipProfile = useGame((s) => s.profile);
-  const buyerNow = !isCoins(stack) && sellable(stack.itemId) && tipProfile ? whoBuys(tipProfile, stack.itemId) : null;
+  const profile = useGame((s) => s.profile);
   const activeV = useGame((s) => s.activeVendor);
-  const r = RARITY_INFO[stackRarity(stack, def)];
-  const equipped = def.slot && equipment ? equipment[def.slot] : null;
-  const cmp = equipped && equipped.uid !== stack.uid ? getItem(equipped.itemId) : null;
-  const insured = useGame((s) => !!s.expedition?.insured?.includes(stack.uid));
+  const buyer = mode === 'merchant' && activeV && profile && !isCoins(stack) && sellable(stack.itemId) ? whoBuys(profile, stack.itemId) : null;
   return (
-    <div className="panel p-3 w-64 text-sm" style={{ borderColor: r.color }}>
-      <div className="font-semibold text-base leading-tight" style={{ color: r.color }}>{stackName(stack, def)}</div>
-      {insured && <div className="text-xs text-gold flex items-center gap-1 mt-0.5" data-testid="tooltip-insured"><Seal scale={1} /> Asegurada esta bajada</div>}
-      <div className="text-stone-300 text-xs mb-2">
-        {r.name} · {def.slot ? SLOT_LABELS[def.slot] : categoryName(def.category)}
-        {stack.qty > 1 ? ` · x${stack.qty}` : ''}
-      </div>
-      <div className="text-xs mb-1 text-stone-400" data-testid="tooltip-carry">{(() => { const f = stackSize(stack); return `${f.w}×${f.h} casillas · Peso ${fmtWeight(stackWeight(stack))}`; })()}</div>
-      {capacityOf(stack) > 0 && <div className="text-xs mb-1 text-gold" data-testid="tooltip-gold">Lleva {stack.gold ?? 0}/{capacityOf(stack)} monedas</div>}
-      {def.uses !== undefined && <div className="text-xs mb-1 text-stone-300" data-testid="tool-uses">Usos: {stack.uses ?? def.uses}/{def.uses}{def.mineTime ? ` · pica en ${def.mineTime} s` : ''}</div>}
-      {def.uses === undefined && maxDurability(stack) > 0 && <div className="text-xs mb-1" style={{ color: WEAR_COLOR[wearLevel(stack)] }} data-testid="tooltip-dur">{isBroken(stack) ? 'Rota: no da estadísticas ni especiales. Repárala con Brand o un kit.' : `Durabilidad: ${durability(stack)}/${maxDurability(stack)}`}</div>}
-      {stack.quality !== undefined && <div className="text-xs mb-1" style={{ color: ['#9a9a9a', '#5fbf4a', '#e8b33a'][stack.quality] }}>Calidad {QUALITIES[stack.quality].name.toLowerCase()}{QUALITIES[stack.quality].bonus ? ` (+${Math.round(QUALITIES[stack.quality].bonus * 100)}%)` : ''}{stack.forgedBy ? ` · Forjada por ${stack.forgedBy}` : ''}</div>}
-      {stack.affixes?.length ? <div className="text-xs mb-1 text-gold">{stack.affixes.map((a) => AFFIXES[a]?.description).filter(Boolean).join(' ')}</div> : null}
-      {stack.runes?.some(Boolean) ? <div className="text-xs mb-1 text-[#b58cff]">Runas: {runeNames(stack)}</div> : null}
-      {def.stats && (() => {
-        const st = stackStats(stack, def);
-        return (
-          <ul className="mb-2">
-            {STAT_KEYS.filter((k) => st[k]).map((k) => (
-              <li key={k} className={st[k]! > 0 ? 'text-heal' : 'text-blood'}>{statLine(k, st[k]!)}</li>
-            ))}
-          </ul>
-        );
-      })()}
-      {def.use && <div className="text-frost mb-2">Uso: {def.description}</div>}
-      {def.use?.kind === 'need' && <FoodLine itemId={def.id} />}
-      <div className="font-body italic text-stone-300 leading-snug">{def.use ? '' : def.description}</div>
-      {(def.slot === 'mainHand' || def.slot === 'offHand') && (
-        <div className="text-xs mt-2 pt-2 border-t border-stone-700">
-          {def.slot === 'mainHand' && <div className="text-stone-300">Ataque básico: <span className="text-parchment">{basicAttackOf(def).name}</span></div>}
-          {itemSpecials(def).length > 0 && <div className="text-stone-300">Ataques especiales{isTwoHanded(def) ? ' (a dos manos)' : ''}: <span className={def.slot === 'offHand' ? 'text-frost' : 'text-parchment'}>{itemSpecials(def).map((g) => getSkill(g).name).join(', ')}</span></div>}
-        </div>
-      )}
-      {def.classes && <div className={`text-xs mt-2 ${who && !def.classes.includes(who.classId) ? 'text-blood' : 'text-stone-300'}`}>Clases: {def.classes.map((c) => CLASSES[c].name).join(', ')}</div>}
-      {def.levelReq && def.slot && (
-        <div className={`text-xs ${who && who.level < def.levelReq ? 'text-blood' : 'text-heal'}`} data-testid="tooltip-level">
-          Requiere nivel {def.levelReq}{who && who.level < def.levelReq ? ` (tienes ${who.level}): puedes guardarlo, pero no equiparlo` : ''}
-        </div>
-      )}
-      {cmp && (
-        <div className="mt-2 pt-2 border-t border-stone-600 text-xs">
-          <div className="text-stone-300 mb-1">Comparado con {cmp.name}:</div>
-          {STAT_KEYS.map((k) => {
-            const d = (def.stats?.[k] ?? 0) - (cmp.stats?.[k] ?? 0);
-            if (!d) return null;
-            return <div key={k} className={d > 0 ? 'text-heal' : 'text-blood'}>{d > 0 ? '▲' : '▼'} {statLine(k, d)}</div>;
-          })}
-        </div>
-      )}
-      <div className="flex justify-between mt-2 text-xs text-gold">
-        <span>Valor: {def.value * stack.qty} oro</span>
-        {mode === 'merchant' && buyerNow && (() => { const v = vendorSellPrice(activeV && buyerNow === activeV ? activeV : buyerNow, def.id, stack); return <span>{v > 0 ? <>Venta: {v}{stack.qty > 1 ? ' c/u' : ''}</> : 'No vale nada al venderlo'}</span>; })()}
-      </div>
-      {mode === 'merchant' && activeV && buyerNow && (
-        <div className="mt-2 pt-2 border-t border-stone-600 text-[13px]" data-testid="tooltip-sells">
-          {stack.locked ? <span className="text-stone-300"><InlineLock /> Protegido: no se vende.</span>
-            : buyerNow === activeV ? <span className="text-heal">✓ {BUYER_NAME[activeV]} compra este objeto</span>
-            : <span style={{ color: '#e0a060' }}>✗ {BUYER_NAME[activeV]} no lo compra. Lo compra {BUYER_NAME[buyerNow]} · {PLACE[buyerNow]}.</span>}
-          <div className="text-stone-400 mt-0.5">Clic: marcar · Doble clic: vender</div>
-        </div>
-      )}
-      {buyerNow && mode === 'lobby' && (
-        <div className="mt-2 pt-2 border-t border-stone-600 text-[13px] text-parchment" data-testid="tooltip-buyer">
-          Lo compra <b style={{ color: VENDORS[buyerNow].color }}>{BUYER_NAME[buyerNow]}</b> · {PLACE[buyerNow]}
-        </div>
-      )}
+    <div className="panel item-tip" style={{ borderColor: RARITY_INFO[stackRarity(stack, getItem(stack.itemId))].color }} data-testid="item-tip">
+      <ItemFicha stack={stack} equipment={equipment} size="tip" testId="item-tip-card"
+        below={buyer ? <div className="fi-hint" data-testid="tooltip-sells">{stack.locked ? 'Protegido: no se vende.' : buyer === activeV ? 'Clic: marcar · Doble clic: vender' : `${BUYER_NAME[activeV!]} no lo compra: ve a ${PLACE[buyer]}.`}</div> : undefined} />
     </div>
   );
-}
-
-/** Compara una pieza con la que llevas puesta en su ranura (con rareza y atributos). null si no es equipable. */
-export function compareWithEquipped(stack: ItemStack, equipment: Equipment | undefined) {
-  const def = getItem(stack.itemId);
-  if (!def.slot || !equipment) return null;
-  const worn = equipment[def.slot];
-  if (worn && worn.uid === stack.uid) return null;
-  const a = stackStats(stack, def);
-  const b = worn ? stackStats(worn, getItem(worn.itemId)) : ({} as Partial<Stats>);
-  const diffs = STAT_KEYS.map((k) => [k, (a[k] ?? 0) - (b[k] ?? 0)] as const).filter(([, d]) => d !== 0);
-  const better = diffs.filter(([, d]) => d > 0).length, worse = diffs.filter(([, d]) => d < 0).length;
-  return { worn, wornName: worn ? stackName(worn, getItem(worn.itemId)) : null, diffs, better, worse };
 }
 
 /** ¿Es una mejora clara para el personaje (puede llevarlo y gana en más atributos de los que pierde)? */
@@ -175,10 +81,6 @@ export function isUpgrade(stack: ItemStack, equipment: Equipment | undefined, wh
   if (!c) return false;
   const sum = c.diffs.reduce((t, [, d]) => t + d, 0);
   return c.better > c.worse || (c.better === c.worse && sum > 0);
-}
-
-function categoryName(c: string) {
-  return ({ potion: 'Consumible', material: 'Material', relic: 'Reliquia', jewel: 'Joya', key: 'Llave', quest: 'Objeto de misión', coin: 'Moneda', gold: 'Oro', container: 'Saco de oro', weapon: 'Arma', shield: 'Escudo', tool: 'Herramienta', blueprint: 'Plano', food: 'Comida', bag: 'Mochila' } as Record<string, string>)[c] ?? c;
 }
 
 interface SlotProps {

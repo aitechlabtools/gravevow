@@ -2,6 +2,7 @@
 // Estado global del juego y acciones. Orquesta el núcleo (lógica pura),
 // la persistencia y la comunicación con la escena de Phaser.
 // ════════════════════════════════════════════════════════════════════
+import { DEBUG } from '../../shared/debug';
 import { newIntros, vendorMet, INTRO } from '../../core/intro';
 import { buffLine, expStats, hasBuff, replacing, startBuff } from '../../core/foodBuffs';
 import { effectiveMaxMp, feed, needsOf, sleep, toSaved } from '../../core/needs';
@@ -1292,7 +1293,7 @@ export const actions = {
 let urlFlagsRead = false;
 
 export function exposeDebug(extra: Record<string, unknown> = {}) {
-  if (typeof window !== 'undefined' && /[?&]debug/.test(window.location.search)) {
+  if (DEBUG) {
     // En las pruebas, poner `profile.gold` a mano deja ese oro en monedas de verdad en el almacén (el oro es físico)
     const debugSet = (patch: Partial<GameState>) => {
       const pr = patch.profile;

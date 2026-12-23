@@ -1,5 +1,7 @@
 // Estado interno compartido por store.ts y sus acciones de expedición y combate.
 // La interfaz importa siempre desde store.ts.
+import { DEBUG, debugFlag } from '../../shared/debug';
+import type { CraftGain } from '../../core/crafts';
 import { expStats } from '../../core/foodBuffs';
 import { emptyTutorials, type TutorialsSave } from '../../core/tutorials';
 import { g, setTextSex } from '../../core/gender';
@@ -128,6 +130,8 @@ export interface GameState {
   /** Confirmación de reemplazo de un beneficio de comida o bebida (12/12). */
   buffConfirm: { loc: Loc; itemId: string } | null;
   toasts: Toast[];
+  /** 23/12: rangos de oficio recién alcanzados, por enseñar (ui/RankBanner.tsx) */
+  rankUps: { key: number; gain: CraftGain }[];
   rival: RivalState;
   rivalLine: string | null;
   /** Mercenario que te acompaña en esta expedición (contratado o rescatado). */
@@ -190,6 +194,7 @@ export const initial: GameState = {
   suspended: false,
   clock: newClock(),
   toasts: [],
+  rankUps: [],
   rival: noRival(),
   rivalLine: null,
   merc: null,
@@ -332,6 +337,10 @@ export function toast(text: string, kind: Toast['kind'] = 'info', icon?: string)
   const drop = () => { if (kind !== 'danger' && holdsToasts(state.modal)) setTimeout(drop, 400); else set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })); };
   setTimeout(drop, 4200);
 }
+
+/** 23/12: rango nuevo en un oficio: cartel propio (ui/RankBanner.tsx), de uno en uno. */
+export function announceRank(gain: CraftGain) { const key = ++toastId; set((s) => ({ rankUps: [...s.rankUps, { key, gain }] })); }
+export function rankSeen(key: number) { set((s) => ({ rankUps: s.rankUps.filter((x) => x.key !== key) })); }
 
 // ── Contenedores para el inventario ──
 export function containersFor(s: GameState, lootId?: string): Containers | null {
@@ -484,8 +493,8 @@ export const dev: {
   },
   // Con ?debug las pruebas automáticas se saltan el tutorial; con ?debug&tutorial se juega
   // Con ?debug los mini tutoriales no salen (las pruebas no tropiezan con ellos); con ?debug&minis, sí
-  skipMinis: typeof window !== 'undefined' && /[?&]debug/.test(window.location.search) && !/[?&]minis/.test(window.location.search),
-  skipTutorial: typeof window !== 'undefined' && /[?&]debug/.test(window.location.search) && !/[?&]tutorial/.test(window.location.search),
+  skipMinis: DEBUG && !debugFlag('minis'),
+  skipTutorial: DEBUG && !debugFlag('tutorial'),
 };
 
 /** En este navegador ya se completó alguna vez el tutorial: los personajes nuevos pueden saltarlo. */

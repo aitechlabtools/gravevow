@@ -42,10 +42,9 @@ function CraftCard({ id, phone, open, onToggle, onHover }: { id: CraftId; phone:
   const pct = need ? Math.round((xp / need) * 100) : 100;
   const look = CRAFT_LOOK[id];
   const vendor = look.vendor ? VENDORS[look.vendor as keyof typeof VENDORS] : null;
-  // 13/12: ficha visual: imagen (estación o herramienta), EXP en la esquina y lo siguiente con su icono
+  // 13/12: ficha visual: imagen (estación o herramienta), y lo siguiente con su icono
   const info = (
     <>
-      <span className="craft-info-xp" data-testid="craft-info-xp">{need ? `${xp}/${need} EXP` : 'Nivel máximo'}</span>
       <span className="craft-info-art">
         {look.station ? <StationArt id={look.station} scale={phone ? 2 : 5} badge={false} /> : <ItemIcon itemId={look.tool!} size={phone ? 40 : 120} />}
         {vendor && <span className="craft-info-who">{vendor.name}</span>}

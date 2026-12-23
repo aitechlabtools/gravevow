@@ -1,58 +1,34 @@
-// Prueba del manejo de objetos: comparación con lo puesto, ▲ de mejora, Guardar materiales, Vaciar mochila (con confirmación),
-// venta de varios marcados con total y recompra. Uso: node scripts/objetos-check.cjs <url>/play/ <carpeta>
-const { chromium } = require('playwright');
-const URL = process.argv[2] || 'http://localhost:5173/play/';
-const OUT = process.argv[3] || 'objetos-shots'; require('fs').mkdirSync(OUT, { recursive: true });
-// Fase 6: cada objeto con su casilla (los grandes tapan las de al lado)
-const AT = [0, 3, 6, 8, 9, 10, 18];
-// Casillas que tapa cada objeto grande (relativas a su ancla, mochila de 6 columnas)
-const COV = { 0: [1, 2], 1: [1, 2], 2: [1, 6, 7], 6: [1, 2] };
-const LOOT = [['knight_sword', 'rare'], ['war_mace', 'common'], ['iron_shield', 'common'], ['health_potion', null, 4], ['iron_ore', null, 6], ['bone_dust', null, 5], ['chain_axe', 'epic']];
+// Manejo de objetos: ▲ de mejora, comparación en la ficha, «Vaciar mochila», venta de varios marcados con su total y
+// recompra. Puesta al día el 23/12 (ya no hay «Guardar materiales» ni «Marcar materiales»).
+// Uso: node scripts/objetos-check.cjs http://localhost:5173/play/ salida [dispositivo]
+const [,, url = 'http://localhost:5173/play/', out = 'objetos', dev] = process.argv;
 (async () => {
-  const b = await chromium.launch();
-  for (const [n, vp, touch, dsf] of [['escritorio', { width: 1920, height: 1080 }, false, 1], ['tableta', { width: 1180, height: 820 }, true, 1], ['movil', { width: 844, height: 390 }, true, 2]]) {
-    const ctx = await b.newContext({ viewport: vp, hasTouch: touch, isMobile: n === 'movil', deviceScaleFactor: dsf });
-    const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-    const act = async (id) => { const s = `[data-testid=${id}]`; await p.waitForSelector(s, { timeout: 6000 }); touch ? await p.tap(s) : await p.click(s); await p.waitForTimeout(300); };
-    await p.goto(URL + '?debug&noclass'); await p.evaluate(() => indexedDB.deleteDatabase('gravevow')); await p.reload(); await p.waitForTimeout(700);
-    await act('btn-play'); await p.evaluate(() => document.fullscreenElement && document.exitFullscreen());
-    await p.fill('[data-testid=name-input]', 'Beohtord'); await act('btn-create'); 
-    await p.evaluate(([LOOT, AT, COV]) => { const G = window.__GRAVEVOW__; const pr = G.getState().profile; const bp = [...pr.backpack];
-      const bp0 = bp.map(() => null); bp.splice(0, bp.length, ...bp0); LOOT.forEach(([id, rarity, qty], i) => { bp[AT[i]] = { uid: 'bp' + i, itemId: id, qty: qty ?? 1, ...(rarity ? { rarity } : {}) }; for (const d of COV[i] ?? []) bp[AT[i] + d] = { uid: 'cover:' + 'bp' + i, itemId: 'cover', qty: 1 }; });
-      G.setState({ profile: { ...pr, backpack: bp, character: { ...pr.character, level: 14 }, tutorialSeen: { ...pr.tutorialSeen, lobby: true, stash: true, vendors: true } } }); }, [LOOT, AT, COV]);
-    const st = () => p.evaluate(() => { const pr = window.__GRAVEVOW__.getState().profile; return { gold: pr.gold, bp: pr.backpack.filter(Boolean).map((x) => x.itemId).join(','), stash: pr.stash.filter(Boolean).map((x) => x.itemId).join(',') }; });
-    await act('tab-stash');
-    const ups = await p.$$eval('[data-testid=slot-upgrade]', (e) => e.length);
-    await act('slot-backpack-0'); if (!touch) await p.mouse.move(5, 600); await p.waitForTimeout(300);
-    const cmp = await p.$eval('[data-testid=item-card-compare]', (e) => e.textContent).catch(() => 'sin comparación');
-    await p.screenshot({ path: `${OUT}/${n}-1-comparar.png` });
-    console.log(n, '| ▲ en casillas:', ups, '|', cmp);
-    if (n === 'movil') await act('slot-backpack-0');
-    await act('store-materials'); console.log('  guardar materiales →', await st());
-    await act('empty-backpack'); await p.waitForTimeout(300);
-    const conf = await p.$('[data-testid=confirm-empty]'); if (conf) { await p.screenshot({ path: `${OUT}/${n}-2-confirmar-vaciar.png` }); await act('btn-confirm-empty'); }
-    console.log('  vaciar mochila (confirmó:', !!conf, ') →', await st());
-    // venta: devolver cosas a la mochila y marcar
-    await p.evaluate(([LOOT, AT, COV]) => { const G = window.__GRAVEVOW__; const pr = G.getState().profile; const bp = [...pr.backpack];
-      const bp0 = bp.map(() => null); bp.splice(0, bp.length, ...bp0); LOOT.forEach(([id, rarity, qty], i) => { bp[AT[i]] = { uid: 'v' + i, itemId: id, qty: qty ?? 1, ...(rarity ? { rarity } : {}) }; for (const d of COV[i] ?? []) bp[AT[i] + d] = { uid: 'cover:' + 'v' + i, itemId: 'cover', qty: 1 }; });
-      G.setState({ profile: { ...pr, backpack: bp } }); }, [LOOT, AT, COV]);
-    await act('tab-merchants'); await act('vendor-nira'); await act('vendor-view-sell');
-    for (const i of [3, 6]) await act(`slot-backpack-${i}`);
-    await act('mark-materials');
-    if (n === 'movil') { await act('vendor-side').catch(() => {}); }
-    await p.waitForTimeout(300);
-    const total = await p.$eval('[data-testid=sale-total]', (e) => e.textContent).catch(() => '?');
-    await p.screenshot({ path: `${OUT}/${n}-3-venta.png` });
-    const g0 = (await st()).gold;
-    const btn = await p.$('[data-testid=btn-sell-marked]'); touch ? await btn.tap() : await btn.click(); await p.waitForTimeout(300);
-    const conf2 = await p.$('[data-testid=confirm-sell]'); if (conf2) await act('btn-confirm-sell');
-    const s1 = await st();
-    console.log('  venta marcado total', total, '| oro', g0, '→', s1.gold, '| mochila', s1.bp);
-    const bb = await p.$('[data-testid=buyback-0]');
-    if (bb) { touch ? await bb.tap() : await bb.click(); await p.waitForTimeout(300); console.log('  recompra →', await st()); }
-    await p.screenshot({ path: `${OUT}/${n}-4-recompra.png` });
-    console.log(' ', errs.length ? errs : 'sin errores');
-    await ctx.close();
-  }
-  await b.close();
-})();
+  const cover = (uid) => ['cover', 1, { uid: 'cover:' + uid }];
+  const { p, G, T, tap, fail, end, phone, wait } = await require('./lib/partida.cjs')(url, dev, { gold: 0, items: [
+    ['knight_sword', 1, { uid: 'k', rarity: 'rare' }], cover('k'), cover('k'), ['health_potion', 4], ['iron_ore', 6], ['bone_dust', 5]] });
+  const st = () => G(() => { const pr = window.__GRAVEVOW__.getState().profile; const l = (g) => g.filter((x) => x && x.itemId !== 'cover' && !x.gold && x.itemId !== 'gold_coins').map((x) => x.itemId).sort().join(); return { gold: pr.gold, bp: l(pr.backpack), stash: l(pr.stash) }; });
+  const items = () => G(() => { const g = window.__GRAVEVOW__, pr = g.getState().profile, bp = pr.backpack.map(() => null); [['health_potion', 4], ['iron_ore', 6], ['bone_dust', 5]].forEach(([itemId, qty], i) => { bp[i] = { uid: 'v' + i, itemId, qty }; }); g.setState({ profile: { ...pr, backpack: bp } }); });
+  await tap(T('tab-stash')); await wait(400);
+  if (!(await p.$(T('slot-upgrade')))) fail('la espada mejor no lleva ▲');
+  // Ficha: compara con lo puesto
+  if (phone) await p.locator(T('slot-backpack-0')).dblclick(); else await G(() => window.dispatchEvent(new CustomEvent('gv:desk-sheet', { detail: { loc: { kind: 'grid', container: 'backpack', index: 0 }, mode: 'lobby' } })));
+  await wait(500); const cmp = await p.textContent(`.ui-drawer.open ${T('item-card-compare')}`); if (!/^Frente a /.test(cmp)) fail('la ficha no compara: ' + cmp);
+  await p.screenshot({ path: out + '-1-comparar.png' });
+  await tap('.ui-drawer.open [aria-label="Cerrar la ficha"]'); await wait(700);
+  // Vaciar mochila
+  await tap(T('empty-backpack')); await wait(300);
+  if (await p.$(T('btn-confirm-empty'))) { await p.screenshot({ path: out + '-2-vaciar.png' }); await tap(T('btn-confirm-empty')); await wait(300); }
+  let s = await st(); if (s.bp || !s.stash.includes('knight_sword') || !s.stash.includes('iron_ore')) fail('vaciar la mochila no lo guardó todo: ' + JSON.stringify(s));
+  // Venta: marcar todo y vender, con su total
+  await items(); await tap(T('tab-merchants')); await tap(T('vendor-nira')); await tap(T('vendor-view-sell')); await wait(400);
+  await tap(T('mark-all')); await wait(300);
+  const n = (await p.$$(T('sale-row'))).length; if (!n) fail('«Marcar todo» no marca nada');
+  const total = +(await p.textContent(T('sale-total'))).replace(/\D/g, ''); if (!(total > 0)) fail('el total de la venta es ' + total);
+  await p.screenshot({ path: out + '-3-venta.png' });
+  const g0 = (await st()).gold; await tap(T('btn-sell-marked')); await wait(300); if (await p.$(T('btn-confirm-sell'))) { await tap(T('btn-confirm-sell')); await wait(300); }
+  s = await st(); if (s.gold - g0 !== total) fail(`cobra ${s.gold - g0} y el total decía ${total}`);
+  // Recompra
+  if (!(await p.$(T('buyback-0')))) fail('no sale la recompra'); else { await tap(T('buyback-0')); await wait(300); const r = await st(); if (!(r.gold < s.gold && r.bp.length + r.stash.length > s.bp.length + s.stash.length)) fail('recomprar no devolvió el objeto: ' + JSON.stringify(r)); }
+  await p.screenshot({ path: out + '-4-recompra.png' });
+  await end(`(vendidas ${n}, total ${total})`);
+})().catch((e) => { console.log('FALLO:', e.message.split('\n').slice(0, 4).join(' ')); process.exit(1); });

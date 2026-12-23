@@ -1,3 +1,4 @@
+import { useLayout } from '../../config/ui';
 import { capacityOf, isCoins } from '../../core/gold';
 import { BAG_SIZES } from '../../config/gold';
 import { GoldAmountPicker } from './GoldAmountPicker';
@@ -91,10 +92,13 @@ export function Toasts() {
   // En táctil, abajo a la derecha están los botones de poción y «Usar»: los avisos van arriba, bajo Inventario/Menú.
   // En combate los avisos salen dentro del registro (CombatScreen), no encima de la escena
   // En resultados tampoco: lo que pasó en la expedición ya está resumido en la propia pantalla (fase 6, P-17)
+  const phone = useLayout() === 'phone';
+  const rank = useGame((x) => x.rankUps.length > 0) && phone;
   if (inCombat || inSummary) return null;
   // En la mazmorra (ordenador), encima del botón de poción para no taparlo
   // 09/12: en la mazmorra con ratón, abajo a la izquierda (zona de avisos, lejos de la poción)
-  const place = touch ? 'right-4 top-16' : inDungeon ? 'left-4 bottom-4' : 'right-4 bottom-4';
+  // 23/12: en móvil, debajo del cartel de rango nuevo mientras se ve
+  const place = touch ? (rank ? 'right-4 top-[12.5rem]' : 'right-4 top-16') : inDungeon ? 'left-4 bottom-4' : 'right-4 bottom-4';
   const color = { loot: 'border-gold text-gold', info: 'border-stone-500', danger: 'border-blood text-[#ff8a7a]', social: 'border-heal text-heal', good: 'border-heal' };
   return (
     <div className={`absolute ${place} z-[60] flex flex-col gap-2 w-80 max-w-[45vw] pointer-events-none`} aria-live="polite">

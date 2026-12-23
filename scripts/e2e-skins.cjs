@@ -29,10 +29,13 @@ const DEVICE = process.argv[4];
   ok(!(await page.$('[data-testid=tab-wardrobe]')), 'ya no hay pestaña Vestuario');
   await G(() => { const d = window.__GRAVEVOW__; const p = d.getState().profile; d.setState({ profile: { ...p, gold: 500 } }); }); // 500 monedas: da para unos atuendos (150, 400) pero no para el de 900
 
-  // Tienda
+  // Tienda (carrusel: uno a la vez, con flechas a los lados)
   await tap('[data-testid=tab-shop]');
+  const show = async (id) => { for (let i = 0; i < 6 && !(await page.$(`[data-testid=skin-card-${id}]`)); i++) { await tap('[data-testid=shop-next]'); await page.waitForTimeout(300); } await page.waitForTimeout(400); };
+  await show('skin_ash_lord');
   await page.screenshot({ path: `${OUT}/tienda.png` });
   ok(await page.$eval('[data-testid=shop-buy-skin_ash_lord]', (e) => e.disabled), 'sin oro suficiente, el botón está desactivado');
+  await show('skin_penitent');
   await tap('[data-testid=shop-buy-skin_penitent]');
   ok(!!(await page.$('[data-testid=skin-confirm]')), 'pide confirmación antes de comprar');
   await tap('[data-testid=skin-confirm-cancel]');

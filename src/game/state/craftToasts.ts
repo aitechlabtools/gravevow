@@ -3,7 +3,7 @@ import { getEnemy } from '../../core/data/enemies';
 // Avisos de oficios (13/12): experiencia, primera vez, subida de nivel y nuevo rango.
 import { CRAFT_CFG, CRAFTS } from '../../config/crafts';
 import { recipesAt, type CraftGain } from '../../core/crafts';
-import { toast } from './internals';
+import { announceRank, toast } from './internals';
 import { PLANTS } from '../../core/gathering';
 
 const VEINS: Record<string, string> = { copper: 'la veta de cobre', iron: 'la veta de hierro', silver: 'la veta de plata', obsidian: 'la veta de obsidiana', sulfur: 'la veta de azufre' };
@@ -35,6 +35,6 @@ export function craftXpText(g: CraftGain): string {
 export function craftGainToasts(g: CraftGain, xpShown = false) {
   const name = CRAFTS[g.id].name;
   if (g.xp > 0 && !xpShown) toast(`+${g.xp} XP de ${name}.`, 'info');
-  if (g.rankUp) toast(`¡Ya eres ${g.rankUp} de ${name}!${opened(g)}`, 'good');
+  if (g.rankUp) announceRank(g); // 23/12: cartel propio
   else if (g.levelTo > g.levelFrom) toast(`${name} sube a nivel ${g.levelTo}.${opened(g)}`, 'good');
 }

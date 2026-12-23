@@ -1,3 +1,4 @@
+import { DEBUG } from '../../shared/debug';
 import { enemyDanger } from '../state/danger';
 import { FLYER_SPECS, TALL_DECOR } from '../../shared/art';
 import { getWanderer } from '../../core/data/wanderers';
@@ -149,7 +150,7 @@ export class DungeonScene extends Phaser.Scene {
 
   create() {
     activeScene = this;
-    if (/[?&]debug\b/.test(window.location.search)) (window as unknown as Record<string, unknown>).__SCENE__ = this;
+    if (DEBUG) (window as unknown as Record<string, unknown>).__SCENE__ = this;
     const st = getState();
     const ch = st.profile!.character;
     registerTextures(this, st.dungeon?.subzone);

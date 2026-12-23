@@ -44,7 +44,7 @@ Capas: datos → lógica → estado → interfaz y motor.
   - `medicalActions.ts`: tratar heridas, cirugía en dos pulsos, sangrado al explorar (un pulso médico = 6 s) y Vesper.
   - `internals.ts`: el estado, `set`, el guardado y las ayudas comunes. `expeditionActions.ts` y `combatActions.ts`: acciones de expedición y de combate, que `store.ts` une en `actions`.
   - Reloj de juego (`core/clock.ts`, `state.clock`): solo avanza en la mazmorra, sin menú abierto y con la pestaña visible.
-  - Con `?debug`, el estado se ve en `window.__GRAVEVOW__`.
+  - Con `?debug`, el estado se ve en `window.__GRAVEVOW__`. Solo en desarrollo (`src/shared/debug.ts`): en la web publicada no hace nada. Para probar una versión compilada, `VITE_DEBUG=1 npm run build`.
 - `src/game/music`: música de archivo del Bastión y el menú (`playlist.ts`, archivos en `public/audio`) y sistema generado apagado (instrumentos, motor y director); interruptores y listas en `config/music.ts`; brief y licencias en `docs/musica.md`. Pruebas del generado: `/play/?debug&musica`.
 - `src/game/engine`: la escena de mazmorra (`DungeonScene.ts`) solo dibuja y mueve; los hechos del juego pasan por acciones del estado.
 - `src/game/ui`: pantallas.
@@ -69,6 +69,8 @@ Capas: datos → lógica → estado → interfaz y motor.
 - Objetivos táctiles de 44 px como mínimo (`src/config/touch.ts`). Para pantallas bajas: `max-height: 560px` en `game.css` y `useShortScreen()`.
 
 **Menús.** Usa las piezas de `src/game/ui/kit` y las medidas de `src/config/ui.ts` (guía en `docs/guia-interfaz.md`). El pixel art va siempre a escala entera (`usePixelScale`).
+
+**Fichas de objeto.** Una sola: datos en `src/core/itemFacts.ts` y dibujo en `src/game/ui/ItemFicha.tsx`. Cada sección solo añade sus botones; no repitas nombres de atributos ni textos de objetos en otro sitio.
 
 **Landing.** Mantén al día la hoja de ruta (`src/landing/roadmap.ts`) y los textos (`App.tsx` y `sections.tsx`) cuando cambie el juego. Nada de cifras exactas: como mucho «más de X».
 

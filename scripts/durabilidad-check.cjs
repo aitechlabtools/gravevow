@@ -1,23 +1,13 @@
 // Fase 3: durabilidad. Reparar con Brand, arma rota sin especiales, desgaste tras combate y kit de campo.
 // Uso: node scripts/durabilidad-check.cjs http://localhost:5173/play/ salida [dispositivo]
-const { chromium, devices } = require('playwright');
 const [,, url = 'http://localhost:5173/play/', out = 'durabilidad', dev] = process.argv;
 (async () => {
-  const b = await chromium.launch();
-  const ctx = await b.newContext(dev ? devices[dev] : { viewport: { width: 1440, height: 900 } });
-  const p = await ctx.newPage();
-  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-  const tap = (sel) => dev ? p.tap(sel) : p.click(sel);
-  const fail = (m) => { console.log('FALLO:', m); process.exitCode = 1; };
-  const G = (fn, arg) => p.evaluate(fn, arg);
-  await p.goto(url + '?debug'); await tap('[data-testid=btn-play]');
-  await p.fill('[data-testid=name-input]', 'Aldric'); await tap('[data-testid=btn-create]'); 
+  const { p, G, T, tap, fail, descend, end } = await require('./lib/partida.cjs')(url, dev, { gold: 900 });
   // Arma rota y casco gastado, con oro para pagar
   const breakGear = () => G(() => {
     const g = window.__GRAVEVOW__, pr = g.getState().profile;
     const eq = { ...pr.equipment, mainHand: { ...pr.equipment.mainHand, dur: 0 } };
     if (eq.helmet) eq.helmet = { ...eq.helmet, dur: 3 };
-    pr.character.level = 5; pr.tutorialSeen.dungeon = true;
     g.setState({ profile: { ...pr, equipment: eq, gold: 900 } });
   });
   await breakGear();
@@ -38,7 +28,7 @@ const [,, url = 'http://localhost:5173/play/', out = 'durabilidad', dev] = proce
   if (await p.$('[data-testid=work-row]')) fail('quedan piezas sin reparar');
   // 2) Arma rota en la mazmorra: sin especiales, pero con ataque básico
   await breakGear();
-  await tap('[data-testid=vendor-back]'); await tap('[data-testid=tab-play]'); await tap('[data-testid=btn-enter-dungeon]'); await p.waitForTimeout(1200);
+  await tap(T('vendor-back')); await descend();
   await G(() => window.__GRAVEVOW__.actions.startCombat('pve', 'e_a', 'bandit'));
   for (let k = 0; k < 40 && !(await p.$('[data-testid=act-attack]:not([disabled])')); k++) await p.waitForTimeout(150);
   const kit = await G(() => { const pl = window.__GRAVEVOW__.getState().combat.state.combatants.find((c) => c.id === 'player'); return { skills: pl.skills.length, basic: pl.basicAttack.name }; });
@@ -67,7 +57,5 @@ const [,, url = 'http://localhost:5173/play/', out = 'durabilidad', dev] = proce
   });
   if (fixed.dur === 0 || fixed.kitLeft) fail('el kit no reparó o no se gastó: ' + JSON.stringify(fixed));
   await p.screenshot({ path: out + '-3.png' });
-  console.log(dev || 'escritorio', JSON.stringify({ yunque: jobs.length, oro: [gold0, after.gold], rota: kit, desgastadas: worn, kit: fixed }), 'errores', errs.length ? errs : 'ninguno');
-  if (errs.length) process.exitCode = 1;
-  await b.close();
-})();
+  await end(JSON.stringify({ yunque: jobs.length, oro: [gold0, after.gold], rota: kit, desgastadas: worn, kit: fixed }));
+})().catch((e) => { console.log('FALLO:', e.message.split('\n').slice(0, 4).join(' ')); process.exit(1); });

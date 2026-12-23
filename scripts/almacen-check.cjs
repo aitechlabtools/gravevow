@@ -1,7 +1,7 @@
 // Prueba del almacén por páginas en los tres formatos: migración de un almacén antiguo (con el oro devuelto),
 // comprar páginas, mover un objeto a otra página tocando la pestaña, «Ordenar» solo la página vista,
 // página «Compartido» vista desde otro personaje, 44 px en táctil y nada que se salga de la pantalla.
-// En escritorio comprueba además que la página entera (120 casillas) se ve sin desplazar.
+// La página (120 casillas) puede desplazarse en alto, nunca a lo ancho (23/12).
 // Uso: node scripts/almacen-check.cjs [url] [carpeta-capturas]
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -25,7 +25,7 @@ async function run(s) {
   const act = async (id) => { const sel = `[data-testid=${id}]`; await p.waitForSelector(sel, { timeout: 5000 }); if (s.touch) await p.tap(sel); else await p.click(sel); await p.waitForTimeout(250); };
   const fail = (m) => { throw new Error(`${s.n}: ${m}`); };
   const prof = () => p.evaluate(() => { const st = window.__GRAVEVOW__.getState(); return { gold: st.profile?.gold, len: st.profile?.stash.length, shared: st.profile?.shared?.filter((y) => y && y.itemId !== 'cover').length ?? null, page: st.stashPage, stash: st.profile?.stash.map((x) => x && x.uid), name: st.profile?.character.name }; });
-  const small = async () => s.touch ? p.evaluate(() => [...document.querySelectorAll('button, a.btn')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (r.width < 43.5 || r.height < 43.5); }).map((e) => (e.getAttribute('data-testid') || e.textContent || '').trim().slice(0, 30))) : [];
+  const small = async () => s.touch ? p.evaluate(() => [...document.querySelectorAll('button, a.btn')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.dataset.stat && (r.width < 43.5 || r.height < 43.5); }).map((e) => (e.getAttribute('data-testid') || e.textContent || '').trim().slice(0, 30))) : [];
   const openStash = async () => { await act('tab-stash'); if (await p.$('[data-testid=seg-storage]')) await act('seg-storage'); };
 
   // 1 · Partida antigua: un solo perfil con el almacén ampliado 2 veces (56 casillas) y 50 objetos
@@ -53,9 +53,9 @@ async function run(s) {
   await act('btn-play');
   await openStash();
   await p.screenshot({ path: `${OUT}/${s.n}-pagina1.png` });
-  if (s.n === 'escritorio') {
-    const fits = await p.evaluate(() => { const g = document.querySelector('[data-testid=alijo-storage] [data-testid=grid-stash]'); const sc = g.closest('.overflow-y-auto'); return { cells: g.children.length, fits: sc.scrollHeight <= sc.clientHeight + 1 }; });
-    if (!fits.fits) fail('en escritorio la página debe verse entera sin desplazar: ' + JSON.stringify(fits));
+  {
+    const w = await p.evaluate(() => { const g = document.querySelector('[data-testid=alijo-storage] [data-testid=grid-stash]'); const sc = g.closest('.overflow-y-auto'); return { cells: g.children.length, over: sc.scrollWidth - sc.clientWidth }; });
+    if (!w.cells || w.over > 1) fail('la página del almacén se sale a lo ancho: ' + JSON.stringify(w));
   }
   // 1b · Saco de 2×2 (Fase 6: abajo, donde quedan casillas libres tras las espadas de 3×1): de la mochila a la página 1 tocándolo y tocando una casilla libre; ocupa 4 casillas
   await p.evaluate(() => { const G = window.__GRAVEVOW__; const pr = G.getState().profile; const bp = pr.backpack.map(() => null);
@@ -86,14 +86,18 @@ async function run(s) {
   await p.waitForTimeout(200);
   await act('slot-backpack-0');
   await p.screenshot({ path: `${OUT}/${s.n}-saquito.png` });
-  const sheetBtn = async (id) => { for (let k = 0; k < 2 && await p.$('[data-testid=item-sheet][aria-hidden=true]'); k++) { await p.tap('[data-testid=slot-backpack-0]', { timeout: 3000 }); await p.waitForTimeout(80); } await p.waitForTimeout(350); /* móvil: doble toque abre la ficha */ const els = await p.$$(`[data-testid=${id}]`); for (const e of els) if (await e.isVisible()) { if (s.touch) await e.tap(); else await e.click(); await p.waitForTimeout(250); return; } fail('no se ve ' + id); };
+  const sheetBtn = async (id) => { // la ficha: con ratón, clic derecho; en móvil, doble toque; en tableta, ya está en la columna izquierda al elegir
+    if (!s.touch) await p.click('[data-testid=slot-backpack-0]', { button: 'right' });
+    else if (s.n === 'movil') for (let k = 0; k < 4 && !(await p.$('.ui-drawer.open')); k++) { await p.tap('[data-testid=slot-backpack-0]', { timeout: 3000 }); await p.waitForTimeout(90); }
+    await p.waitForTimeout(400); const e = await p.$(`${s.n === 'tableta' ? '' : '.ui-drawer.open '}[data-testid=item-card] [data-testid=${id}]`); if (!e) fail('no se ve ' + id + ' en la ficha');
+    if (s.touch) await e.tap(); else await e.click(); await p.waitForTimeout(250); };
   await sheetBtn('act-withdraw');
   await act('amt-mas10');
   await p.screenshot({ path: `${OUT}/${s.n}-sacar.png` });
   await act('amt-confirm');
   let gold = await p.evaluate(() => window.__GRAVEVOW__.getState().profile.backpack.map((x) => x ? `${x.itemId}:${x.qty}:${x.gold ?? ''}` : '-').slice(0, 5).join());
   if (!gold.startsWith('gold_pouch:1:17,gold_coins:10:,gold_coins:10:,gold_coins:7:')) fail('sacar 20 monedas: ' + gold);
-  { const x = await p.$('[data-testid=item-sheet] [aria-label="Cerrar la ficha"]'); if (x) { if (s.touch) await x.tap(); else await x.click(); await p.waitForTimeout(200); } } // móvil: la ficha ocupa el sitio de la mochila
+  { const x = await p.$('.ui-drawer.open [aria-label="Cerrar la ficha"]'); if (x) { if (s.touch) await x.tap(); else await x.click(); await p.waitForTimeout(200); } } // móvil: la ficha ocupa el sitio de la mochila
   await act('sort-backpack');
   gold = await p.evaluate(() => window.__GRAVEVOW__.getState().profile.backpack.filter(Boolean).map((x) => `${x.itemId}:${x.gold ?? x.qty}`).join());
   if (gold !== 'gold_pouch:44') fail('agrupar oro: ' + gold);

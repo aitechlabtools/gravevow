@@ -1,30 +1,16 @@
 // Bloque 2, fase 6: bombas en combate (mochila → bomba al objetivo marcado, frasco a los dos). Ficha con daño esperado.
 // Uso: node scripts/bombas-check.cjs http://localhost:5173/play/ salida [dispositivo]
-const { chromium, devices } = require('playwright');
 const [,, url = 'http://localhost:5173/play/', out = 'bombas', dev] = process.argv;
 (async () => {
-  const b = await chromium.launch();
-  const ctx = await b.newContext(dev ? devices[dev] : { viewport: { width: 1440, height: 900 } });
-  const p = await ctx.newPage();
-  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-  const tap = (sel) => dev ? p.tap(sel) : p.click(sel);
-  const fail = (m) => { console.log('FALLO:', m); process.exitCode = 1; };
-  const G = (fn, arg) => p.evaluate(fn, arg);
+  const { p, G, T, tap, fail, descend, myTurn, end } = await require('./lib/partida.cjs')(url, dev, { level: 5, items: [['nail_bomb', 2], ['pitch_flask', 1]] });
   const small = async (sel, what) => { const bb = await (await p.$(sel))?.boundingBox(); if (!bb) fail('no está: ' + what); else if (dev && bb.height < 43.5) fail(what + ' menor de 44 px: ' + bb.height); };
   const hp = () => G(() => Object.fromEntries(window.__GRAVEVOW__.getState().combat.state.combatants.map((c) => [c.id, c.hp])));
-  const myTurn = async () => { for (let k = 0; k < 60 && !(await p.$('[data-testid=act-attack]:not([disabled])')); k++) await p.waitForTimeout(150); };
   const count = (id) => G((id) => window.__GRAVEVOW__.getState().expedition.backpack.filter((x) => x && x.itemId === id).reduce((t, x) => t + x.qty, 0), id);
-
-  await p.goto(url + '?debug'); await tap('[data-testid=btn-play]');
-  await p.fill('[data-testid=name-input]', 'Aldric'); await tap('[data-testid=btn-create]'); 
-  await G(() => { const s = window.__GRAVEVOW__.getState(); s.profile.character.level = 5; s.profile.tutorialSeen.dungeon = true; });
-  await tap('[data-testid=tab-character]'); await tap('[data-testid=tab-play]'); await tap('[data-testid=btn-enter-dungeon]'); await p.waitForTimeout(1200);
-  await G(() => { const g = window.__GRAVEVOW__, s = g.getState(); const bp = s.expedition.backpack.slice(); let k = 0;
-    const put = (itemId, qty) => { while (bp[k]) k++; bp[k] = { uid: 'b' + k, itemId, qty }; };
-    put('nail_bomb', 2); put('pitch_flask', 1); g.setState({ expedition: { ...s.expedition, backpack: bp } }); });
+  await descend();
   await G(() => window.__GRAVEVOW__.actions.startCombat('pve', 'e_a', 'bandit', { entityId: 'e_b', enemyId: 'bandit' }));
   await myTurn();
-  await G(() => { for (const c of window.__GRAVEVOW__.getState().combat.state.combatants) if (c.side === 'B') { c.stats.maxHp = c.hp = 500; } });
+  // Todos aguantan: así la prueba mide las bombas y no la suerte del combate
+  await G(() => { for (const c of window.__GRAVEVOW__.getState().combat.state.combatants) if (c.side === 'B') { c.stats.maxHp = c.hp = 500; c.stats.eva = 0; c.stats.atk = 1; } });
 
   // Bomba de clavos al segundo enemigo
   await tap('[data-testid=info-e_b]');
@@ -50,7 +36,5 @@ const [,, url = 'http://localhost:5173/play/', out = 'bombas', dev] = process.ar
   if (burn !== 2) fail('no quemó a los dos');
   await p.screenshot({ path: out + '-brea.png' });
   const w = await G(() => document.documentElement.scrollWidth - window.innerWidth); if (w > 1) fail('se sale por ' + w + ' px');
-  console.log(dev || 'escritorio', 'errores', errs.length ? errs : 'ninguno');
-  if (errs.length) process.exitCode = 1;
-  await b.close();
-})();
+  await end();
+})().catch((e) => { console.log('FALLO:', e.message.split('\n').slice(0, 4).join(' ')); process.exit(1); });

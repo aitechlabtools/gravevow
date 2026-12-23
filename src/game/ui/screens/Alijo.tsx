@@ -150,8 +150,8 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
     <StashPanel cols={stashCols} ptitle={!phone} onSlot={setStSlot} sel={sel} onSelect={onSelect} onEmpty={onEmpty}
       onQuick={(l, st) => { if (deskMode) { openDesk(l); return; } if (getItem(st.itemId).use?.kind === 'need') actions.eat(l); else actions.quickMove(l, 'backpack'); clear(); }} onAlt={altFor('backpack')} />
   );
-  const deskDrawer = <SheetDrawer open={deskMode && !!deskSheet} onClose={() => setDeskSheet(null)}>{deskSheet && <ItemCard loc={deskSheet} mode={MODE} onClear={() => { setDeskSheet(null); clear(); }} stacked />}</SheetDrawer>;
-  const card = <ItemCard loc={sel} mode={MODE} onClear={clear} compact={phone} stacked={(phone && view !== 'status') || (!phone && view === 'gear')} />;
+  const deskDrawer = <SheetDrawer open={deskMode && !!deskSheet} onClose={() => setDeskSheet(null)}>{deskSheet && <ItemCard loc={deskSheet} mode={MODE} onClear={() => { setDeskSheet(null); clear(); }} />}</SheetDrawer>;
+  const card = <ItemCard loc={sel} mode={MODE} onClear={clear} compact={phone} />;
   const [src, setSrc] = useState<'backpack' | 'stash'>('backpack');
   // 05/12: la mochila de Estado ocupa justo el ancho útil (sin pasarse bajo la barra ni scroll lateral)
   const bagBox = useRef<HTMLDivElement>(null);
@@ -276,7 +276,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
           ) : <div className="flex-1 min-h-0 flex"><StashPanel cols={stashCols} bare flat noSort sel={sel} onSelect={onSelect} onEmpty={onEmpty}
               onQuick={(l) => openSheet(l)} onAlt={(l) => { actions.quickMove(l, 'backpack'); clear(); }} /></div>}
         </div>
-        <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode={MODE} onClear={clear} compact stacked /></SheetDrawer>
+        <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode={MODE} onClear={clear} compact /></SheetDrawer>
         {pickerModal}
       </div>
     );

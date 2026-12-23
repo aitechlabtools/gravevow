@@ -1,3 +1,4 @@
+import { DEBUG } from '../../shared/debug';
 import { DeskSheet } from './DeskSheet';
 import { BuffRow } from './FoodBuffRings';
 import { QuestTracker } from './QuestTracker';
@@ -255,9 +256,6 @@ function AllyCard({ sprite, name, hp, max, tag, width, onClick, testId }: { spri
 }
 
 type HudVariant = 'desktop' | 'tablet' | 'phone';
-
-/** Con ?debug se ve la semilla del mapa bajo el nombre de la subzona. */
-const DEBUG = typeof window !== 'undefined' && /[?&]debug\b/.test(window.location.search);
 
 /** Escritorio: la poción abajo a la derecha, en el mismo sitio que en tableta y móvil, con la tecla debajo. */
 function DesktopPotion() {
@@ -561,7 +559,7 @@ function LootModal() {
   );
   return (
     <>{picker}<DunFrame cls="dun-loot" title={session.title} testId="loot-modal" closeId="btn-close-loot" closeKey="Esc" onClose={() => actions.closeLoot()}
-      sheet={phone && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" lootId={lid} onClear={() => setSel(null)} compact stacked /></SheetDrawer>}>
+      sheet={phone && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" lootId={lid} onClear={() => setSel(null)} compact /></SheetDrawer>}>
       <div className="dun-col flex flex-col gap-3 loot-left-col" style={{ ['--slot' as string]: 'var(--dun-slot, 56px)', ['--slot-big' as string]: 'var(--dun-slot, 56px)' }}>
         {share && <ShareStrip given={session.givenValue ?? 0} total={session.totalValue ?? 0} single={session.single} who={s.rival.who} compact={phone} />}
         <div data-testid="loot-grid">
@@ -711,7 +709,7 @@ export function DungeonStatus({ combat }: { /** 11/12: la misma ventana en el co
   return (
     <><StatusAlign on /><DunFrame title="Estado" testId={combat ? 'combat-body-modal' : 'body-modal'} closeId={combat ? 'combat-body-close' : 'body-close'} closeKey={combat ? 'Esc' : 'H'} noSort onClose={combat?.onClose}
       top={<div className="flex items-center gap-2 min-w-0">{switcher}{!combat && !(layout === "desktop") && sel && !pick && side === 'bag' && <ItemActions loc={sel} mode="dungeon" onClear={() => setSel(null)} buttonsOnly />}</div>}
-      sheet={touchSheet && !combat && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={() => setSel(null)} compact stacked /></SheetDrawer>}>
+      sheet={touchSheet && !combat && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={() => setSel(null)} compact /></SheetDrawer>}>
         <div className="dun-col flex flex-col dstatus-left" data-testid="intendencia-status">
           <div className="flex-1 min-h-0 flex items-center justify-center estado-doll" style={{ visibility: 'hidden' }}><BodyMap body={body} shown={shown} onPick={pickPart} sel={part} tall /></div>
           <StatusNeeds body={body} needs={n} prep={exp.prep ?? null} eta={(k) => nextText(k, n, exp.body)} />
@@ -873,7 +871,7 @@ function DungeonInventory() {
   return (
     <><StatsAlign on /><DunFrame title="Inventario" testId="dungeon-inventory" closeId="btn-close-inventory" closeKey="I"
       top={layout !== 'desktop' && sel && <ItemActions loc={sel} mode="dungeon" onClear={clear} buttonsOnly />}
-      sheet={layout !== 'desktop' && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={clear} compact stacked /></SheetDrawer>}>
+      sheet={layout !== 'desktop' && <SheetDrawer open={sheet && !!sel} onClose={() => setSheet(false)}><ItemCard loc={sel} mode="dungeon" onClear={clear} compact /></SheetDrawer>}>
       <div className={layout !== 'phone' ? 'dun-col flex flex-col gap-4 dun-inv-left' : 'dun-col flex flex-col gap-2 dun-inv-left'} style={eqFit.slot ? { ['--slot' as string]: `${eqFit.slot}px`, ['--slot-big' as string]: `${eqFit.slot}px`, ['--dun-slot' as string]: `${eqFit.slot}px` } : undefined}>
         <EquipmentView equipment={s.expedition.equipment} selected={sel} onSelect={tap.onSelect} onEmpty={tap.onEmpty} onOpen={layout !== 'desktop' ? (l) => { setSel(l); setSheet(true); } : undefined} mode="dungeon" portrait={<PlayerSprite scale={eqFit.scale} />} />
         <StatsList stats={stats} eff={effStats} resourceName={CLASSES[ch.classId].resourceName} grouped={layout !== 'phone' ? 'two' : true} />

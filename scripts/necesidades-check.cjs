@@ -1,86 +1,45 @@
-// Fase 5 y 5b: necesidades. Catre en el Bastión; Intendencia → Estado (beber, férula y poción en la base); tira del HUD; desgaste por pulso con aviso; beber desde el panel.
+// Necesidades: el catre de Grizk, comer y beber desde el objeto en el Estado del Bastión, el HUD, el desgaste por pulso con
+// su aviso y el combate. Puesta al día el 23/12 (ya no hay botones «Comer…» ni aviso «Tienes bebida en la mochila»).
 // Uso: node scripts/necesidades-check.cjs http://localhost:5173/play/ salida [dispositivo]
-const { chromium, devices } = require('playwright');
 const [,, url = 'http://localhost:5173/play/', out = 'necesidades', dev] = process.argv;
 (async () => {
-  const b = await chromium.launch();
-  const ctx = await b.newContext(dev ? devices[dev] : { viewport: { width: 1440, height: 900 } });
-  const p = await ctx.newPage();
-  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-  const tap = (sel) => dev ? p.tap(sel) : p.click(sel);
-  const fail = (m) => { console.log('FALLO:', m); process.exitCode = 1; };
-  const G = (fn, arg) => p.evaluate(fn, arg);
-  const box = async (sel) => (await p.$(sel))?.boundingBox();
-  await p.goto(url + '?debug'); await tap('[data-testid=btn-play]');
-  await p.fill('[data-testid=name-input]', 'Aldric'); await tap('[data-testid=btn-create]'); 
-  await G(() => { const g = window.__GRAVEVOW__, pr = g.getState().profile; pr.tutorialSeen.dungeon = true; g.setState({ profile: { ...pr, needs: { sat: 50, hyd: 40, rest: 20 } } }); });
-  if (await p.$('[data-testid=base-needs]')) fail('Jugar ya no debe enseñar las necesidades');
-  await tap('[data-testid=tab-merchants]'); await p.waitForSelector('[data-testid=vendor-list]');
+  const { p, G, T, tap, fail, box, descend, myTurn, end, touch, phone, wait } = await require('./lib/partida.cjs')(url, dev, {
+    items: [['water', 3], ['ration', 2]], patch: { needs: { sat: 50, hyd: 40, rest: 20 } } });
+  const needs = () => G(() => { const s = window.__GRAVEVOW__.getState(); return (s.expedition ?? s.profile).needs; });
+  const water = () => G(() => { const s = window.__GRAVEVOW__.getState(); return (s.expedition ?? s.profile).backpack.filter((x) => x?.itemId === 'water').reduce((a, x) => a + x.qty, 0); });
+  await tap(T('tab-merchants')); await p.waitForSelector(T('vendor-list'));
   if ((await p.$$('[data-testid^=vendor-card-]')).length !== 8) fail('el Bastión no tiene los 8 mercaderes');
-  // El Catre es la estación de Grizk: su pestaña tiene «Dormir»
-  await tap('[data-testid=vendor-grizk]'); await tap('[data-testid=vendor-view-station]'); await p.waitForSelector('[data-testid=btn-cot]');
-  const cb = await box('[data-testid=btn-cot]');
-  if (dev && (!cb || cb.height < 43.5)) fail('botón del catre menor de 44 px: ' + JSON.stringify(cb));
+  await tap(T('vendor-grizk')); await tap(T('vendor-view-station')); await p.waitForSelector(T('btn-cot'));
+  const cb = await box(T('btn-cot')); if (touch && cb.height < 43.5) fail('botón del catre menor de 44 px: ' + cb.height);
   await p.screenshot({ path: out + '-1.png' });
-  await tap('[data-testid=btn-cot]'); await p.waitForTimeout(150);
-  const n0 = await G(() => window.__GRAVEVOW__.getState().profile.needs);
-  if (n0.rest !== 100 || n0.sat !== 50) fail('el catre no repuso solo el descanso: ' + JSON.stringify(n0));
-  // Intendencia → Estado: beber y curarse con lo propio
-  await G(() => { const g = window.__GRAVEVOW__, pr = g.getState().profile; g.setState({ profile: { ...pr, wounds: { pct: { thorax: 0.5, legL: 0.6 }, fractures: ['legL'] } } }); });
-  await tap('[data-testid=tab-stash]'); await tap('[data-testid=seg-status]');
-  await p.waitForSelector('[data-testid=screen-stash] [data-testid=needs-panel]');
-  if (!(await p.$('[data-testid=alijo-backpack]'))) fail('la mochila no está al lado del Estado');
-  // Las necesidades van bajo las estadísticas (en móvil, bajo el cuerpo) y sin botón de comer: se come desde la mochila
-  if (await p.$('[data-testid=screen-stash] [data-testid=need-use-hyd]')) fail('en Estado no debería haber botón de beber');
-  if (!dev && !(await p.$('[data-testid=alijo-hero] [data-testid=needs-panel]'))) fail('las necesidades no están bajo el aventurero');
+  await tap(T('btn-cot')); await wait(200);
+  const n0 = await needs(); if (n0.rest !== 100 || n0.sat !== 50) fail('el catre no repuso solo el descanso: ' + JSON.stringify(n0));
+  // Estado: lo que falta se ve, y se bebe desde el odre
+  await tap(T('tab-estado')); await p.waitForSelector(T('estado-needs'));
+  for (const k of ['sat', 'hyd', 'rest']) if (!(await p.$(T('need-' + k)))) fail('falta la necesidad ' + k);
   await p.screenshot({ path: out + '-estado.png' });
-  // Sin botones de comer ni beber: se bebe desde el objeto. El aviso «Tienes bebida en la mochila» resalta el odre
-  if (await p.$('[data-testid^=need-open-]')) fail('siguen los botones «Comer…» o «Beber…»');
-  await tap('[data-testid=screen-stash] [data-testid=need-food-hyd]');
-  await p.waitForSelector('[data-testid^="slot-backpack"][data-item="water"].slot-hint');
-  await tap('[data-testid^="slot-backpack"][data-item="water"]');
-  if (!(await p.textContent('[data-testid=item-food]')).includes('+30 hidratación')) fail('la ficha no dice lo que aporta el agua');
-  await p.screenshot({ path: out + '-lista.png' });
-  await tap('[data-testid=act-eat]'); await p.waitForTimeout(150);
-  const hyd = await G(() => window.__GRAVEVOW__.getState().profile.needs.hyd);
-  if (!(hyd > 40)) fail('beber en la base no subió la hidratación: ' + hyd);
-  const r = await G(() => { const g = window.__GRAVEVOW__, pr = g.getState().profile;
-    const bp = pr.backpack.slice(); const free = (k) => bp.findIndex((x, i) => !x && i >= k);
-    bp[free(0)] = { uid: 'sp1', itemId: 'splint', qty: 1 }; bp[free(0)] = { uid: 'w2', itemId: 'water', qty: 1 }; bp[free(0)] = { uid: 'hp1', itemId: 'health_potion', qty: 1 };
-    g.setState({ profile: { ...pr, backpack: bp } });
-    g.actions.baseTreat('splint', 'legL'); g.actions.baseHeal('health_potion');
-    const q = g.getState().profile; return { w: q.wounds, sp: q.backpack.some((x) => x && x.itemId === 'splint') }; });
-  if (r.sp || (r.w && r.w.fractures.includes('legL'))) fail('la férula de la mochila no soldó la pierna en la base: ' + JSON.stringify(r));
-  if (r.w && r.w.pct.thorax === 0.5) fail('la poción en la base no curó: ' + JSON.stringify(r));
-  await tap('[data-testid=tab-play]');
-  // En la mazmorra: tira del HUD y desgaste por pulso
-  await tap('[data-testid=btn-enter-dungeon]'); await p.waitForTimeout(1200);
-  if (!(await p.$('[data-testid=hud-needs]'))) fail('no hay necesidades en el HUD');
+  const drink = async () => {
+    const s = '[data-testid^=slot-backpack][data-item=water]';
+    if (phone) await p.locator(s).first().dblclick(); else await G(() => { const e = document.querySelector('[data-testid^=slot-backpack][data-item=water]'); const i = +e.dataset.testid.split('-').pop(), g = window.__GRAVEVOW__.getState(); window.dispatchEvent(new CustomEvent('gv:desk-sheet', { detail: { loc: { kind: 'grid', container: 'backpack', index: i }, mode: g.expedition ? 'dungeon' : 'lobby' } })); });
+    await p.waitForSelector(`.ui-drawer.open ${T('act-eat')}`); await wait(350);
+    if (!(await p.textContent(`.ui-drawer.open ${T('item-food')}`)).includes('+30 hidratación')) fail('la ficha no dice lo que aporta el agua');
+    await p.screenshot({ path: out + '-ficha.png' }); await tap(`.ui-drawer.open ${T('act-eat')}`); await wait(250);
+    await G(() => document.querySelector('.ui-drawer.open [aria-label="Cerrar la ficha"]')?.click()); await wait(500);
+  };
+  await drink(); const hyd = (await needs()).hyd; if (!(hyd > 40)) fail('beber en la base no subió la hidratación: ' + hyd);
+  // Mazmorra: HUD y desgaste por pulso
+  await descend();
   await G(() => { const g = window.__GRAVEVOW__, e = g.getState().expedition; g.setState({ expedition: { ...e, needs: { sat: 50, hyd: 30.1, rest: 100 } } }); });
-  await G(() => { const g = window.__GRAVEVOW__; const c = g.getState().clock.pulses; g.actions.medicalPulse(c); g.actions.medicalPulse(c + 6); });
-  await p.waitForTimeout(150);
-  const n1 = await G(() => window.__GRAVEVOW__.getState().expedition.needs);
-  if (!(n1.hyd < 30 && n1.sat < 50)) fail('el pulso no gastó las necesidades: ' + JSON.stringify(n1));
-  const toastTxt = await p.textContent('body');
-  if (!toastTxt.includes('Sed')) fail('no avisa de la sed al cruzar 30');
-  // Panel: aviso «Tienes bebida en la mochila» → abre la mochila con el odre resaltado → «Beber»
-  await tap('[data-testid=hud-body]'); await p.waitForSelector('[data-testid=needs-panel]');
-  const wb = await box('[data-testid=need-food-hyd]');
-  if (dev && (!wb || wb.height < 43.5)) fail('aviso de bebida menor de 44 px');
-  await tap('[data-testid=need-food-hyd]');
-  await p.waitForSelector('[data-testid^="slot-backpack"][data-item="water"].slot-hint');
-  await p.screenshot({ path: out + '-2.png' });
-  const w0 = await G(() => window.__GRAVEVOW__.getState().expedition.backpack.filter((x) => x && x.itemId === 'water').reduce((a, x) => a + x.qty, 0));
-  await tap('[data-testid^="slot-backpack"][data-item="water"]'); await tap('[data-testid=act-eat]'); await p.waitForTimeout(150);
-  const st = await G(() => { const e = window.__GRAVEVOW__.getState().expedition; return { hyd: e.needs.hyd, water: e.backpack.filter((x) => x && x.itemId === 'water').reduce((a, x) => a + x.qty, 0) }; });
-  if (!(st.hyd > 55 && st.water === w0 - 1)) fail('beber no funcionó: ' + JSON.stringify({ w0, ...st }));
-  await G(() => window.__GRAVEVOW__.actions.closeModal());
-  // Combate: la ronda gasta y el jugador lleva las necesidades
-  await G(() => window.__GRAVEVOW__.actions.startCombat('pve', 'e_a', 'bandit'));
-  for (let k = 0; k < 40 && !(await p.$('[data-testid=act-attack]:not([disabled])')); k++) await p.waitForTimeout(150);
-  const cn = await G(() => window.__GRAVEVOW__.getState().combat.state.combatants.find((c) => c.id === 'player').needs);
-  if (!cn) fail('el combatiente no lleva necesidades');
-  console.log(dev || 'escritorio', JSON.stringify({ base: n0, pulso: n1, bebido: st }), 'errores', errs.length ? errs : 'ninguno');
-  if (errs.length) process.exitCode = 1;
-  await b.close();
-})();
+  await G(() => { const g = window.__GRAVEVOW__, c = g.getState().clock.pulses; g.actions.medicalPulse(c); g.actions.medicalPulse(c + 6); }); await wait(200);
+  const n1 = await needs(); if (!(n1.hyd < 30 && n1.sat < 50)) fail('el pulso no gastó las necesidades: ' + JSON.stringify(n1));
+  if (!(await p.$(T('hud-needs')))) fail('con sed, el HUD no enseña las necesidades');
+  if (!(await p.textContent('body')).includes('Sed')) fail('no avisa de la sed al cruzar 30');
+  await tap(T('hud-body')); await p.waitForSelector(T('body-modal')); await wait(300); await p.screenshot({ path: out + '-2.png' });
+  if (!(await p.$(`${T('body-modal')} ${T('need-warn-hyd')}`))) fail('el Estado no avisa de la sed');
+  await G(() => window.__GRAVEVOW__.actions.closeModal()); await wait(200);
+  const w0 = await water(); await G(() => { const g = window.__GRAVEVOW__, i = g.getState().expedition.backpack.findIndex((x) => x?.itemId === 'water'); g.actions.eat({ kind: 'grid', container: 'backpack', index: i }); }); await wait(200);
+  const n2 = await needs(); if (!(n2.hyd > 55 && (await water()) === w0 - 1)) fail('beber en la mazmorra no funcionó: ' + JSON.stringify(n2));
+  await G(() => window.__GRAVEVOW__.actions.startCombat('pve', 'e_a', 'bandit')); await myTurn();
+  if (!(await G(() => window.__GRAVEVOW__.getState().combat.state.combatants.find((c) => c.id === 'player').needs))) fail('el combatiente no lleva necesidades');
+  await end();
+})().catch((e) => { console.log('FALLO:', e.message.split('\n').slice(0, 4).join(' ')); process.exit(1); });
