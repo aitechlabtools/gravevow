@@ -1,3 +1,7 @@
+import { Tri } from './kit/Tri';
+import { useLayout } from '../../config/ui';
+import { HEAL_POTIONS, POTION_SHORT, resourcePotions } from '../../core/quickPotion';
+import { potionAmount, resourcePotionAmount } from '../../config/progression';
 import { FullscreenButton } from './FullscreenButton';
 import { buffLine } from '../../core/foodBuffs';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -39,9 +43,13 @@ const RANGED = new Set(['fire', 'frost', 'dark', 'holy']);
 
 interface Float { id: number; targetId: string; text: string; color: string }
 
+/** Casillas por página en la mochila de combate (3 × 2): todas las curas a la vista. */
+const BAG_PAGE = 6;
+
 export function CombatScreen() {
   const combat = useGame((s) => s.combat)!;
   const expedition = useGame((s) => s.expedition);
+  const suspended = useGame((s) => s.suspended);
   const profile = useGame((s) => s.profile)!;
   const cs = combat.state;
   const actor = currentActor(cs);
@@ -104,10 +112,10 @@ export function CombatScreen() {
 
   // Turnos de la IA con un ritmo legible
   useEffect(() => {
-    if (cs.outcome || !actor || actor.control === 'player') return;
+    if (cs.outcome || !actor || actor.control === 'player' || suspended) return; // 24/12: con el aviso de girar el móvil, nadie ataca
     const t = setTimeout(() => actions.combatAI(), 950);
     return () => clearTimeout(t);
-  }, [cs.step, cs.outcome, actor]);
+  }, [cs.step, cs.outcome, actor, suspended]);
 
 
 
@@ -121,7 +129,9 @@ export function CombatScreen() {
   const doSkill = (id: string) => actions.combatAct({ type: 'skill', skillId: id, targetId: getSkill(id).target === 'enemy' ? tgt?.id : undefined });
 
   const myRes = CLASSES[profile.character.classId].resource;
-  const usableItems = ['health_potion', 'focus_tonic', 'mana_potion', 'antidote'].filter((id) => expedition && countItem(expedition.backpack, id) > 0 && (!getItem(id).resource || getItem(id).resource === myRes));
+  // 24/12: todas las curas que lleves, leídas de su ficha: vida, recurso de tu clase, antídoto; después heridas, comida y bombas
+  const has = (id: string) => !!expedition && countItem(expedition.backpack, id) > 0;
+  const usableItems = [...HEAL_POTIONS, ...resourcePotions(myRes), 'antidote'].filter(has);
   // Comer o beber en combate también va por la Mochila (gasta el turno); ya no hay botones en el panel de necesidades
   if (expedition) for (const st of expedition.backpack) { const u = st ? getItem(st.itemId).use : null; if (st && u?.kind === 'need' && !u.dish && !usableItems.includes(st.itemId)) usableItems.push(st.itemId); }
   const kit = combatLoadout(profile.character.classId, expedition?.equipment ?? profile.equipment, profile.classSkills.equipped);
@@ -137,11 +147,14 @@ export function CombatScreen() {
   const waiting = specials.filter((x) => x.cd > 0).length;
   const classSlot = player.skills.includes(kit.classSkill) ? skillSlot(kit.classSkill, '3', 'class', className(profile.character.classId, profile.character.appearance.sex), player, () => doSkill(kit.classSkill)) : null;
   const classCd = classSlot ? cooldownLeft(player, kit.classSkill) : 0;
+  const phone = useLayout() === 'phone'; // en el móvil no cabe la unidad: el nombre ya la dice
+  const cureText = (id: string) => { const u = getItem(id).use; return u?.kind === 'heal' ? ` · +${potionAmount(u.amount, player.stats.maxHp)}${phone ? '' : ' vida'}` : u?.kind === 'mana' ? ` · +${resourcePotionAmount(u.amount, player.stats.maxMp)}${phone ? '' : ` ${res.toLowerCase()}`}` : ''; };
   const bagEntries: Slot[] = usableItems.map((id) => ({
-    id, key: '', name: getItem(id).name, fx: 'bag', source: 'basic' as const, sourceLabel: `x${countItem(expedition!.backpack, id)}`, cost: 0, disabled: false,
+    id, key: '', name: getItem(id).name, short: POTION_SHORT[id], fx: 'bag', source: 'basic' as const, sourceLabel: `x${countItem(expedition!.backpack, id)}${cureText(id)}`, cost: 0, disabled: false,
     // Comida y bebida (12/12): pasan por «comer» para pedir confirmación si reemplazan un beneficio
     desc: [getItem(id).description, buffLine(id)].filter(Boolean).join(' '), lines: [], onUse: () => (getItem(id).use?.kind === 'need' ? actions.eatItem(id) : actions.combatAct({ type: 'item', itemId: id })), testId: `use-${id}`, itemId: id,
   }));
+  const cures = bagEntries.splice(0, usableItems.filter((id) => getItem(id).use?.kind !== 'need').length);
   // Bombas y frascos: al enemigo marcado (o a todos); la ficha dice el daño esperado y el estado. Gastan el turno.
   for (const id of BOMB_ORDER) {
     if (!expedition || !tgt || countItem(expedition.backpack, id) <= 0) continue;
@@ -183,8 +196,9 @@ export function CombatScreen() {
       });
     }
   }
-  const pages = Math.max(1, Math.ceil(bagEntries.length / 4));
-  const shownBag = bagEntries.slice(page * 4, page * 4 + 4);
+  bagEntries.unshift(...cures);
+  const pages = Math.max(1, Math.ceil(bagEntries.length / BAG_PAGE));
+  const shownBag = bagEntries.slice(page * BAG_PAGE, (page + 1) * BAG_PAGE);
   const list: Slot[] = menu === 'special' ? specials : shownBag;
   const focused = list[focus] ?? list[0];
   const tutorialRun = useGame((x) => !!x.tutorial);
@@ -276,7 +290,7 @@ export function CombatScreen() {
           {sideB.map((c) => <FoeCard key={c.id} c={c} intent={intentLine(c, cs.combatants)} target={foes.length > 1 && c.hp > 0 ? { on: tgt?.id === c.id, pick: () => setTarget(c.id) } : undefined} />)}
         </div>
         <div className="cb-party">
-          {allies.map((c) => <AllyStrip key={c.id} c={c} />)}
+          {allies.length > 0 && <div className="cb-allies">{allies.map((c) => <AllyStrip key={c.id} c={c} />)}</div>}
           <HeroCard c={player} level={profile.character.level} spend={spendPreview} onBody={player.body && !combat.state.outcome ? () => setBodyOpen(true) : undefined} />
         </div>
       </div>
@@ -298,7 +312,7 @@ export function CombatScreen() {
                 </>
               )}
             </div>
-            <div className={`cmdgrid ${menu !== 'main' && playerTurn ? 'sub' : 'main'}`} data-testid={!playerTurn || menu === 'main' ? 'main-menu' : menu === 'special' ? 'special-menu' : 'bag-menu'}>
+            <div className={`cmdgrid ${menu !== 'main' && playerTurn ? `sub ${menu === 'bag' ? 'is-bag' : ''}` : 'main'}`} data-testid={!playerTurn || menu === 'main' ? 'main-menu' : menu === 'special' ? 'special-menu' : 'bag-menu'}>
               {!playerTurn || menu === 'main' ? (
                 <>
                   {mainCmds.slice(0, 2).map((c, i) => <Cmd key={c.testId} k={i + 1} label={c.label} sub={c.sub} color={c.color} icon={c.icon} disabled={!playerTurn || c.disabled} testId={c.testId} onClick={c.onUse} on={playerTurn && i === focus} onHover={() => setFocus(i)} />)}
@@ -312,11 +326,11 @@ export function CombatScreen() {
               ) : (
                 <>
                   <div className="cmdback">
-                    <button className="cmd back" style={{ ['--c' as string]: '#8c8693' }} onClick={back} data-testid="btn-menu-back"><span className="text-xl leading-none">◂</span><span className="cmd-label">Volver</span><kbd>Esc</kbd></button>
-                    {menu === 'bag' && pages > 1 && <button className="cmd back" style={{ ['--c' as string]: '#e8b33a' }} onClick={nextPage} data-testid="btn-page-next"><span className="cmd-label">{page + 1} / {pages} ▸</span><span className="text-[12px] opacity-65">Página</span><kbd>Tab</kbd></button>}
+                    <button className="cmd back" style={{ ['--c' as string]: '#8c8693' }} onClick={back} data-testid="btn-menu-back"><Tri dir="left" solo /><span className="cmd-label">Volver</span><kbd>Esc</kbd></button>
+                    {menu === 'bag' && pages > 1 && <button className="cmd back" style={{ ['--c' as string]: '#e8b33a' }} onClick={nextPage} data-testid="btn-page-next"><span className="cmd-label">{page + 1} / {pages}<Tri /></span><span className="text-[12px] opacity-65">Página</span><kbd>Tab</kbd></button>}
                   </div>
                   {list.map((e, i) => (
-                    <Cmd key={e.id} k={i + 1} label={e.name} sub={e.itemId ? e.sourceLabel ?? '' : e.cost ? `${e.cost} ${res.toLowerCase()}` : 'sin coste'}
+                    <Cmd key={e.id} k={i + 1} label={e.short ?? e.name} sub={e.itemId ? e.sourceLabel ?? '' : e.cost ? `${e.cost} ${res.toLowerCase()}` : 'sin coste'}
                       color={e.itemId ? '#e8b33a' : (e as { hand?: string }).hand === 'left' ? '#5aa0ff' : '#ff6a5a'} icon={e.fx} itemId={e.itemId}
                       cd={(e as { cd?: number }).cd} disabled={e.disabled} testId={e.testId} on={i === focus} onHover={() => setFocus(i)}
                       onLong={() => setFocus(i)} onClick={() => useEntry(e)} />
@@ -390,7 +404,7 @@ function FoeCard({ c, target, intent }: { c: Combatant; target?: { on: boolean; 
   const pick = target ? { role: 'button', tabIndex: -1, 'aria-pressed': target.on, onClick: target.pick } : {};
   return (
     <div className={`cb-card cb-foe ${c.boss ? 'boss' : ''} ${target?.on ? 'tgt' : ''} ${target ? 'pick' : ''} ${c.hp <= 0 ? 'dead' : ''}`} data-testid={`info-${c.id}`} {...pick}>
-      <div className="cb-row">{c.level !== undefined && <LevelBadge level={c.level} boss={!!c.boss} className="cb-lvl" testId={`lvl-${c.id}`} />}<span className="cb-name">{target?.on && <span data-testid={`target-${c.id}`} aria-label="Objetivo">▶ </span>}{deadly && <img src={dangerSkullUrl(2)} width={22} height={22} className="pixelated inline-block align-[-4px] mr-1" alt="Muy fuerte para ti" title="Muy fuerte para ti: en peleas simuladas suele ganarte" data-testid={`danger-${c.id}`} />}{c.name}</span><b className="cb-num" data-testid={`hpnum-${c.id}`}>{c.hp}/{c.stats.maxHp}</b></div>
+      <div className="cb-row">{c.level !== undefined && <LevelBadge level={c.level} boss={!!c.boss} className="cb-lvl" testId={`lvl-${c.id}`} />}<span className="cb-name">{target?.on && <span data-testid={`target-${c.id}`} aria-label="Objetivo" role="img" className="mr-1.5"><Tri solo /></span>}{deadly && <img src={dangerSkullUrl(2)} width={22} height={22} className="pixelated inline-block align-[-4px] mr-1" alt="Muy fuerte para ti" title="Muy fuerte para ti: en peleas simuladas suele ganarte" data-testid={`danger-${c.id}`} />}{c.name}</span><b className="cb-num" data-testid={`hpnum-${c.id}`}>{c.hp}/{c.stats.maxHp}</b></div>
       <Bar value={c.hp} max={c.stats.maxHp} color="#c4283b" testId={`hp-${c.id}`} />
       {(c.statuses.length > 0 || intent || exposed || c.defending) && (
         <div className="cb-chips">
@@ -406,7 +420,8 @@ function FoeCard({ c, target, intent }: { c: Combatant; target?: { on: boolean; 
 
 /** Aliado: una tira fina con nombre y vida (no se pulsa). */
 function AllyStrip({ c }: { c: Combatant }) {
-  // 09/12: misma estructura que tu ficha (marco interior, busto en su caja), solo con nombre y vida
+  // 09/12: misma estructura que tu ficha (marco interior, busto en su caja), solo con nombre y vida.
+  // 24/12 (BUG-11): en móvil va sin foto y a la izquierda de la tuya, para no tapar a los enemigos (.cb-allies en game.css)
   const unit = useFigureUnit();
   const side = unit * 10;
   return (
@@ -529,8 +544,8 @@ function StageFighter({ c, x, bottom, h, shadowW, shadowBottom, flip, anim, floa
   const src = uniq ? uniqueUrl(c.sprite, seqPose, seqF, 8) : hero ? heroBackUrl(hero.classId, hero.appearance, 8, pose, hero.equipment, hero.skin) : !flip ? allyBackUrl(c.sprite, 8, pose) : monsterUrl(c.sprite, 8, pose);
   return (
     <>
-      <div className={`fighter-shadow ${flip ? 'foe' : ''}`} style={{ left: `${x}%`, bottom: `${shadowBottom}%`, width: `${shadowW}%`, opacity: dead ? 0 : 1, transition: 'opacity .9s' }} />
-      <div className={`absolute w-max ${flip ? 'foe' : ''} ${selectable ? 'cursor-pointer' : ''}`} style={{ left: `${x}%`, bottom: `${bottom}%`, height: `${h}%`, translate: '-50% 0', transition: 'bottom .45s ease-in' /* 21/12: los voladores caen al suelo al morir */ }} onClick={selectable ? onSelect : undefined} data-testid={`fighter-${c.id}`}>
+      <div className={`fighter-shadow ${flip ? 'foe' : hero ? '' : 'ally'}`} style={{ left: `${x}%`, bottom: `${shadowBottom}%`, width: `${shadowW}%`, opacity: dead ? 0 : 1, transition: 'opacity .9s' }} />
+      <div className={`absolute w-max ${flip ? 'foe' : hero ? '' : 'ally'} ${selectable ? 'cursor-pointer' : ''}`} style={{ left: `${x}%`, bottom: `${bottom}%`, height: `${h}%`, translate: '-50% 0', transition: 'bottom .45s ease-in' /* 21/12: los voladores caen al suelo al morir */ }} onClick={selectable ? onSelect : undefined} data-testid={`fighter-${c.id}`}>
         {/* 21/12: el triángulo, justo encima del dibujo (los sprites con margen vacío arriba lo dejaban demasiado alto) */}
         {(active || selected) && !dead && <div className={`absolute left-1/2 -translate-x-1/2 text-xl ${selected ? 'text-blood' : 'text-gold'} turn-arrow`} style={{ top: `calc(${artTop * 100}% - 1.6rem)` }}>▼</div>}
         <div key={dead ? `dead-${c.id}` : `${anim.step}-${c.id}`} className={`h-full ${dead ? (uniq ? '' : 'death-fade') : motion || (fly ? 'bob' : 'breathe')}`}>

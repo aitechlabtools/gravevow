@@ -1,3 +1,4 @@
+import { Tri } from './kit/Tri';
 import { InlineLock } from './inventory';
 // Bloque 2: estaciones del Bastión (partes en ruinas que se reconstruyen; tarjeta con encargado, coste y beneficio), el menú de crafteo común de todas las
 // estaciones con recetas (fase 3: sin minijuegos) y la vista de runas. Todo se decide tocando; objetivos de 44 px.
@@ -396,7 +397,7 @@ export function CraftPanel({ station, onBack, extra }: { station: CraftStation; 
     <div ref={craftRef} className={`flex flex-col gap-2 ${craftLayout !== 'phone' ? 'h-full min-h-0' : ''}`} data-testid={`craft-${station}`}>
       {(extra || onBack) && <div className="flex flex-wrap items-center gap-2 justify-end">
         {extra}
-        {onBack && <button className="btn text-xs" style={BTN} onClick={onBack} data-testid="craft-back">◂ Volver</button>}
+        {onBack && <button className="btn text-xs" style={BTN} onClick={onBack} data-testid="craft-back"><Tri dir="left" />Volver</button>}
       </div>}
       <StationCraftBars profile={profile} recipes={all} small={craftLayout === 'phone'} />
       <div className={`grid gap-2 ${craftLayout !== 'phone' ? 'flex-1 min-h-0' : ''}`} style={{ gridTemplateColumns: craftLayout === 'phone' ? 'minmax(200px, 34%) minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, 1fr)' }}>
@@ -524,7 +525,7 @@ export function RunePanel({ onBack, extra }: { onBack: () => void; extra?: React
         <span className="text-[12px] text-stone-400 [@media(max-height:560px)]:hidden">Común y poco común: 1 hueco · rara y épica: 2 · legendaria: no se encanta. Una runa nueva sustituye a la del hueco.</span>
         {(() => { const lv = craftOf(profile, 'enchant').level; const t = runeTierFor(lv); return <span className="text-[12px] text-[#b58cff]" data-testid="rune-tier">{t ? `Con Encantamiento ${lv}, tus runas salen ${RUNE_TIER_NAME[t]} (más fuertes).` : 'Con Encantamiento 31 tus runas saldrán más fuertes; con 41, más aún.'}</span>; })()}
         <span className="ml-auto" />{extra}
-        <button className="btn text-xs" style={BTN} onClick={onBack} data-testid="runes-back">◂ Volver</button>
+        <button className="btn text-xs" style={BTN} onClick={onBack} data-testid="runes-back"><Tri dir="left" />Volver</button>
       </div>
       <div className="grid gap-2" style={{ gridTemplateColumns: 'minmax(200px, 38%) minmax(0, 1fr)' }}>
         <div className="panel p-2 overflow-y-auto scroll-thin flex flex-col gap-1" style={{ maxHeight: 'min(74vh, 860px)' }}>

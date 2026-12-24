@@ -4,7 +4,7 @@ import { FULL_NEEDS, baseSupply, consumptionMult, effectiveMaxMp, feed, needsOf,
 import { fullBody, summaryHp, damageRegion } from '../src/core/anatomy';
 import { createCombat, getCombatant, speedOf } from '../src/core/combat';
 import { enemyCombatant, playerCombatant } from '../src/core/combatants';
-import { createProfile } from '../src/core/profile';
+import { createProfile, sanitizeProfile } from '../src/core/profile';
 import { startExpedition, endExpedition } from '../src/core/expedition';
 
 const run = (n: Needs, pulses: number, total = 300) => {
@@ -67,18 +67,31 @@ describe('Necesidades (Fase 5)', () => {
     expect(pulsesToNext({ sat: 100, hyd: 0, rest: 100, hydZero: 3 }, 'hyd')).toBe(2);
     expect(pulsesToNext({ sat: 100, hyd: 100, rest: 0 }, 'rest')).toBeNull();
   });
-  it('N09 Bastión: suministro a 60, catre a 100; partidas antiguas llenas', () => {
-    expect(baseSupply({ sat: 10, hyd: 75, rest: 3 })).toEqual({ sat: 60, hyd: 75, rest: 3 });
+  it('N09 Bastión: suministro a 60, descanso a 50, catre a 100; partidas antiguas llenas', () => {
+    expect(baseSupply({ sat: 10, hyd: 75, rest: 3 })).toEqual({ sat: 60, hyd: 75, rest: 50 });
+    expect(baseSupply({ sat: 100, hyd: 75, rest: 82 })).toEqual({ sat: 100, hyd: 75, rest: 82 }); // no baja lo que ya tienes
     expect(sleep({ sat: 10, hyd: 75, rest: 3 }).rest).toBe(100);
     expect(needsOf(undefined)).toEqual(FULL_NEEDS);
     expect(toSaved({ sat: 33.333, hyd: 1, rest: 2, hydZero: 4 })).toEqual({ sat: 33.3, hyd: 1, rest: 2 });
+  });
+  it('N09b el Descanso nunca se queda sin remedio: aguanta varias bajadas largas sin catre y las partidas ya agotadas se arreglan', () => {
+    let p = createProfile('Aldric', 'warrior', { cloak: 0, skin: 0 });
+    for (let i = 0; i < 12; i++) {
+      const { profile, expedition } = startExpedition(p, 1000);
+      const { n } = run(expedition.needs!, 200); // 20 minutos
+      expect(n.rest, `bajada ${i + 1}`).toBeGreaterThan(NEED_CFG.warnAt); // sin penalización en ninguna
+      p = endExpedition(profile, { ...expedition, needs: n }, i % 2 ? 'died' : 'extracted', 2000).profile;
+      expect(p.needs!.rest).toBeGreaterThanOrEqual(50);
+    }
+    const viejo = { ...createProfile('Aldric', 'warrior', { cloak: 0, skin: 0 }), needs: { sat: 80, hyd: 80, rest: 0 } };
+    expect(sanitizeProfile(viejo)!.needs!.rest).toBe(50);
   });
   it('N10 la expedición lleva y devuelve las necesidades', () => {
     const p = { ...createProfile('Aldric', 'warrior', { cloak: 0, skin: 0 }), needs: { sat: 20, hyd: 70, rest: 40 } };
     const { profile, expedition } = startExpedition(p, 1000);
     expect(expedition.needs).toMatchObject({ sat: 20, hyd: 70, rest: 40 });
     const end = endExpedition(profile, { ...expedition, needs: { sat: 5, hyd: 90, rest: 10 } }, 'extracted', 2000);
-    expect(end.profile.needs).toEqual({ sat: 60, hyd: 90, rest: 10 });
+    expect(end.profile.needs).toEqual({ sat: 60, hyd: 90, rest: 50 });
   });
   it('N11 en combate: una ronda es un pulso; el máximo del recurso baja y beber no rellena (A14)', () => {
     const p = createProfile('Aldric', 'mage', { cloak: 0, skin: 0 });

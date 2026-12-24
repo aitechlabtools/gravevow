@@ -1,3 +1,4 @@
+import { Tri } from './kit/Tri';
 import { InlineLock } from './inventory';
 // Contratos de Grizk: rejilla de bustos por zona y ficha del elegido (duración y contratar).
 // Rediseño visual del 22/11 (maqueta en mockups/contratos). Estilos: bloque «Contratos de Grizk» de game.css.
@@ -144,7 +145,7 @@ export function ContractsPanel({ open: openP, setOpen: setOpenP }: { open?: bool
           </div>
         </div>
       </div>
-      {!setOpenP && <button type="button" className="btn w-full justify-center font-display tracking-[0.1em] uppercase shrink-0" style={{ minHeight: 48 }} onClick={() => { sfx('click'); setOpen(false); }} data-testid="merc-back">◂ Mercenarios</button>}
+      {!setOpenP && <button type="button" className="btn w-full justify-center font-display tracking-[0.1em] uppercase shrink-0" style={{ minHeight: 48 }} onClick={() => { sfx('click'); setOpen(false); }} data-testid="merc-back"><Tri dir="left" />Mercenarios</button>}
     </div>
   );
 }

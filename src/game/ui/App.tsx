@@ -12,6 +12,7 @@ import { DungeonScreen } from './DungeonScreen';
 import { SummaryScreen } from './SummaryScreen';
 import { ElegirPersonaje } from './screens/ElegirPersonaje';
 import { CopiaSeguridad } from './screens/CopiaSeguridad';
+import { TakenScreen } from './screens/TakenScreen';
 import { Toasts } from './common';
 import { MiniTutorialLayer } from './MiniTutorial';
 import { exposeDebug } from '../state/store';
@@ -63,6 +64,7 @@ export function App() {
       {screen === 'lobby' && <Lobby />}
       {screen === 'dungeon' && <DungeonScreen />}
       {screen === 'summary' && <SummaryScreen />}
+      {screen === 'taken' && <TakenScreen />}
       <Toasts />
       <RankBanner />
       <BuffConfirm />

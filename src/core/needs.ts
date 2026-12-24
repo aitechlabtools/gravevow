@@ -125,9 +125,9 @@ export function feed(n: Needs, gain: Partial<Record<Need, number>>): Needs | nul
   return out;
 }
 
-/** Al volver al Bastión: suministro comunitario (Saciedad e Hidratación al menos a 60). */
+/** Al volver al Bastión: suministro comunitario (Saciedad e Hidratación al menos a 60) y un techo donde dormir (Descanso al menos a 50). */
 export function baseSupply(n: Needs): Needs {
-  return { sat: Math.max(n.sat, NEED_CFG.baseSupply), hyd: Math.max(n.hyd, NEED_CFG.baseSupply), rest: n.rest };
+  return { sat: Math.max(n.sat, NEED_CFG.baseSupply), hyd: Math.max(n.hyd, NEED_CFG.baseSupply), rest: Math.max(n.rest, NEED_CFG.baseRest) };
 }
 
 /** Dormir en el catre: Descanso a 100. */

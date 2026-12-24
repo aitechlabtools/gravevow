@@ -82,7 +82,7 @@ Mapa de los tutoriales: qué hay, qué los dispara y qué resaltan. Si cambias u
 | `vendor.orik` | Mercaderes | `vendor:orik` | orik | `vendor-card-orik` | `vendor-view-sell`, `vendor-view-scrap` | 2 | — |
 | `vendor.grizk` | Mercaderes | `vendor:grizk` | grizk | `vendor-card-grizk` | `vendor-view-shop`, `vendor-view-sell`, `vendor-view-contracts`, `vendor-view-station` | 4 | — |
 | `vendor.brand` | Mercaderes | `vendor:brand` | brand | `vendor-card-brand` | `vendor-view-station`, `vendor-view-repair`, `vendor-view-sell` | 3 | — |
-| `vendor.valerius` | Mercaderes | `vendor:valerius` | valerius | `vendor-card-valerius` | `vendor-view-shop`, `vendor-view-station`, `vendor-view-sell` | 3 | — |
+| `vendor.valerius` | Mercaderes | `vendor:valerius` | valerius | `vendor-card-valerius` | `vendor-view-shop`, `vendor-view-insure`, `vendor-view-station`, `vendor-view-sell` | 4 | explica el seguro y qué taller pide cada pieza |
 | `vendor.eldrin` | Mercaderes | `vendor:eldrin` | eldrin | `vendor-card-eldrin` | `vendor-view-shop`, `vendor-view-sell`, `vendor-view-station` | 3 | — |
 | `station.kitchen` | Bastión y estaciones | `station:kitchen` | garth | — | `craft-kitchen`, `recipe-c_jerky`, `craft-go`, `upgrade-open-kitchen` | 4 | — |
 | `station.bench` | Bastión y estaciones | `station:bench` | orik | — | `craft-bench`, `recipe-c_grip`, `craft-go`, `upgrade-open-bench` | 4 | — |

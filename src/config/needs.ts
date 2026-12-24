@@ -6,6 +6,8 @@ export const NEEDS: Need[] = ['sat', 'hyd', 'rest'];
 export const NEED_NAME: Record<Need, string> = { sat: 'Saciedad', hyd: 'Hidratación', rest: 'Descanso' };
 /** Nombre del estado cuando ya penaliza. */
 export const NEED_LOW: Record<Need, string> = { sat: 'Hambre', hyd: 'Sed', rest: 'Agotamiento' };
+/** Cómo se arregla (avisos de Estado). */
+export const NEED_FIX: Record<Need, string> = { sat: 'Come algo', hyd: 'Bebe algo', rest: 'Vuelve al Bastión' };
 export const NEED_COLOR: Record<Need, string> = { sat: '#c9873a', hyd: '#4f8fc9', rest: '#8a6fc0' };
 
 export const NEED_CFG = {
@@ -31,4 +33,6 @@ export const NEED_CFG = {
   maxIncrease: 0.75,
   /** Suministro comunitario del Bastión: Saciedad e Hidratación vuelven al menos a esto al regresar. */
   baseSupply: 60,
+  /** Techo del Bastión (24/12, BUG-14): el Descanso vuelve al menos a esto al regresar. El catre de Grizk lo llena del todo. */
+  baseRest: 50,
 };

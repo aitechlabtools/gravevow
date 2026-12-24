@@ -8,12 +8,12 @@ import { bestSickle, hasBrokenSickle, PLANTS, plantYield, type PlantId } from '.
 import { CRAFT_CFG } from '../../config/crafts';
 import { craftGainToasts } from './craftToasts';
 import { expStats } from '../../core/foodBuffs';
-import { dropRun } from './run';
+import { dropRun, gameNow, holdRun, pauseRun } from './run';
 import type { Grid, ItemStack, Profile } from '../../core/types';
 import { RARITY_ORDER, rollStacks } from '../../core/data/rarity';
 import { createProfile, grantRecruitKit, recruitGaps } from '../../core/profile';
 import { tutorialPending, startExpedition, endExpedition, timeLeft, visitedSubzones, type EndReason } from '../../core/expedition';
-import { addManyToGrid, addToGrid, countItem, lootGrid, fitLoot, addToLoot, removeItem, cloneGrid, removeAt, isCover, splitStack, LAYOUTS } from '../../core/inventory';
+import { robItems, addManyToGrid, addToGrid, countItem, lootGrid, fitLoot, addToLoot, removeItem, cloneGrid, removeAt, isCover, splitStack, LAYOUTS } from '../../core/inventory';
 import { coins as coinsStack, gridGold, isCoins } from '../../core/gold';
 import { earnGoldSafe, stackGoldValue } from '../../core/wallet';
 import { chestType } from '../../core/data/chests';
@@ -41,7 +41,7 @@ import { sfx } from '../audio';
 import { getPact, pactPrice } from '../../core/data/altars';
 import { CLASSES } from '../../core/data/classes';
 import { effectiveMaxMp, needsOf } from '../../core/needs';
-import { dev, invError, markTutorialDoneOnDevice, saveNow, set, state, subzoneDepth, toast } from './internals';
+import { ss, dev, invError, markTutorialDoneOnDevice, saveNow, set, state, subzoneDepth, toast } from './internals';
 import type { Bag, DungeonHud, LootSession, Modal } from './internals';
 import { actions } from './store';
 import { advanceClock, newClock } from '../../core/clock';
@@ -253,7 +253,8 @@ export const expeditionActions = {
 
   tick() {
     const s = state;
-    const now = Date.now();
+    if (s.suspended) holdRun(); // también si la bajada se retoma con el aviso ya puesto
+    const now = gameNow();
     if (s.tutorial) actions.tutorialCheck();
     if (s.screen === 'dungeon' && s.expedition && !s.tutorial && timeLeft(s.expedition, now) <= 0 && !s.summary) {
       void actions.finishExpedition('timeout');
@@ -278,7 +279,7 @@ export const expeditionActions = {
     const s = state;
     if (!s.profile || !s.expedition) return;
     if (s.tutorial) return actions.finishTutorial(reason);
-    void dropRun();
+    const charId = ss.activeId;
     // Su parte del oro ya se la has pagado (o no) en el portal: ver requestExtract y payRival
     let { profile, summary } = endExpedition(s.profile, s.expedition, reason, Date.now());
     if (reason === 'extracted' && s.rival.disposition === 'allied' && s.rival.hp > 0) {
@@ -317,7 +318,9 @@ export const expeditionActions = {
     // 21/12: los planos ya no se aprenden solos: llegan como objetos y se aprenden desde su ficha («Aprender»)
     set({ profile, summary, expedition: null, screen: 'summary', combat: null, modal: null, merc: null });
     sfx(reason === 'extracted' ? 'victory' : 'defeat');
+    // 24/12: primero se guarda el final y después se borra la bajada: si la página se cierra entre medias, no se pierde el resultado
     await saveNow();
+    if (!state.expedition) await dropRun(charId);
   },
 
   trapHit(damage: number) {
@@ -613,7 +616,7 @@ export const expeditionActions = {
       // Recogida de oro implícita en bolsas: nada. Reparto con aliado:
       if (m.session.shareAsked) {
         const ss = m.session;
-        const r = shareLoot(s.rival, { givenValue: ss.givenValue ?? 0, totalValue: ss.totalValue ?? 0, givenIds: ss.given, givenGold: ss.givenGold ?? 0, single: ss.single }, makeRng(randomSeed()));
+        const r = shareLoot(s.rival, { givenValue: ss.givenValue ?? 0, totalValue: ss.totalValue ?? 0, given: ss.given, givenGold: ss.givenGold ?? 0, single: ss.single }, makeRng(randomSeed()));
         set({ rival: r.rival });
         if (r.line) toast(r.line, r.verdict === 'fair' ? 'social' : 'danger');
         bus.emit('rival-changed');
@@ -642,7 +645,7 @@ export const expeditionActions = {
   },
 
   setSuspended(v: boolean) {
-    if (state.suspended !== v) set({ suspended: v });
+    pauseRun('girar', v);
   },
 
   closeModal() {
@@ -857,17 +860,8 @@ export const expeditionActions = {
     }
     if (r.action === 'rob') {
       // Roba 1 o 2 objetos de tu mochila y huye hacia el portal: si lo alcanzas, combate y lo recuperas
-      const backpack = [...s.expedition.backpack];
-      const filled = backpack.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
-      const n = Math.min(filled.length, rng.int(ROB_ITEMS[0], ROB_ITEMS[1]));
-      const stolen: string[] = [];
-      for (let k = 0; k < n; k++) {
-        const idx = filled.splice(rng.int(0, filled.length - 1), 1)[0];
-        const it = backpack[idx]!;
-        for (let q = 0; q < it.qty; q++) stolen.push(it.itemId);
-        backpack[idx] = null;
-      }
-      set({ expedition: { ...state.expedition!, backpack }, rival: { ...r.rival, bagItemIds: [...r.rival.bagItemIds, ...stolen] } });
+      const { backpack, stolen } = robItems(s.expedition.backpack, rng.int(ROB_ITEMS[0], ROB_ITEMS[1]), rng);
+      set({ expedition: { ...state.expedition!, backpack }, rival: { ...r.rival, bagStacks: [...(r.rival.bagStacks ?? []), ...stolen] } });
       sfx('betray');
       toast(`${r.line} ¡Alcánzalo antes de que llegue al portal!`, 'danger');
       bus.emit('rival-changed');
@@ -885,7 +879,7 @@ export const expeditionActions = {
     const s = state;
     if (s.rival.disposition !== 'fleeing') return;
     toast(`${getWanderer(s.rival.who).name} cruza el portal con lo que te robó.`, 'danger');
-    set({ rival: { ...s.rival, disposition: 'departed', bagItemIds: [] } });
+    set({ rival: { ...s.rival, disposition: 'departed', bagItemIds: [], bagStacks: [] } });
     bus.emit('rival-changed');
   },
 };
@@ -898,13 +892,13 @@ function kaelAware(who: string, risk: RiskLevel, hostile: boolean, p: P) {
   return initialRival('kael', hostile ? risk : KAEL_TRUST_LEVEL[lv].risk, hostile);
 }
 
-/** La sesión de botín con el montón del aliado y lo que cuenta como dado (valor, monedas e ids) recalculado. */
+/** La sesión de botín con el montón del aliado y lo que cuenta como dado (valor, monedas y objetos) recalculado. */
 function withPile(session: LootSession, pile: ItemStack[]): LootSession {
-  const given: string[] = [];
+  const given: ItemStack[] = [];
   let givenValue = 0, givenGold = 0;
   for (const it of pile) {
     givenValue += stackGoldValue(it);
-    if (isCoins(it)) givenGold += it.qty; else { givenGold += it.gold ?? 0; for (let k = 0; k < it.qty; k++) given.push(it.itemId); }
+    if (isCoins(it)) givenGold += it.qty; else { givenGold += it.gold ?? 0; given.push(it.gold ? { ...it, gold: 0 } : it); } // el oro del saquito ya cuenta en givenGold
   }
   return { ...session, pile, given, givenValue, givenGold };
 }

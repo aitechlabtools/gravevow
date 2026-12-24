@@ -3,6 +3,7 @@
 //  2 · Botín conseguido (solo lo nuevo, por rareza) o, al morir, lo que se queda abajo y lo que salvó el bolsillo.
 //  3 · Tu cuerpo: solo si Vesper tiene algo que curar (heridas, sangrado, fracturas, vida baja o tras caer).
 // Siguiente / ◂ Atrás, Intro y flechas, deslizar en táctil. «Saltar» va al Bastión, salvo si vuelves herido: entonces a «Tu cuerpo».
+import { Tri } from './kit/Tri';
 import { Seal } from './kit/Seal';
 import { VENDORS } from '../../core/data/vendors';
 import { useEffect, useRef, useState } from 'react';
@@ -97,8 +98,8 @@ export function SummaryScreen() {
       </div>
       <div className={`flex justify-center gap-3 ${phone ? 'pt-2 pb-2' : 'pt-3 pb-6'}`}>
         {/* 21/12: también en «Estado», a la izquierda del busto */}
-        {page > 1 && <button className="btn px-5" style={{ minHeight: 'var(--btn-h)' }} onClick={prev} data-testid="summary-prev">◂ Atrás</button>}
-        {!last && <button className="btn btn-gold no-ring px-10 text-lg" style={{ minHeight: 'var(--btn-h)' }} onClick={next} data-testid="summary-next" autoFocus>Siguiente ▸</button>}
+        {page > 1 && <button className="btn px-5" style={{ minHeight: 'var(--btn-h)' }} onClick={prev} data-testid="summary-prev"><Tri dir="left" />Atrás</button>}
+        {!last && <button className="btn btn-gold no-ring px-10 text-lg" style={{ minHeight: 'var(--btn-h)' }} onClick={next} data-testid="summary-next" autoFocus>Siguiente</button>}
         {last && onBody && cure && (() => { const short = !cure.free && profile!.gold < cure.price ? cure.price - profile!.gold : 0;
           return <span data-testid="cure-offer" className="contents"><span className="estado-vesper-bust flex items-end justify-center overflow-hidden" style={{ height: 'var(--btn-h)', padding: '0 6px' }} title="Hermana Vesper"><MiniBust sprite={VENDORS.vesper.sprite} scale={3} /></span><button className="btn btn-gold no-ring px-8 text-lg flex items-center gap-2" style={{ minHeight: 'var(--btn-h)' }} onClick={() => actions.vesperTreat()} disabled={short > 0} data-testid="cure-btn">
             {cure.free ? 'Curarme gratis' : short ? `Te faltan ${short} de oro` : `Curarme por ${cure.price} de oro`}

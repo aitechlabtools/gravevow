@@ -1,3 +1,4 @@
+import { NEED_CFG } from '../config/needs';
 import { migrateReputation } from './vendors';
 import { migrateCrafts } from './crafts';
 import { recipeLockNoCraft } from './crafting';
@@ -13,7 +14,7 @@ import { SKINS } from './data/skins';
 import type { Appearance, ClassId, ItemStack, Profile } from './types';
 import { RECRUIT_KITS } from '../config/recruit';
 import { CLASSES } from './data/classes';
-import { addToGrid, removeAt, BACKPACK_SIZE, emptyEquipment, emptyGrid, LAYOUTS, repairGrid, repairGridEx, STASH_SIZE } from './inventory';
+import { addToGrid, removeAt, BACKPACK_SIZE, emptyEquipment, emptyGrid, LAYOUTS, repairGrid, repairGridEx, STASH_SIZE, splitUnstackable } from './inventory';
 import { STASH_PAGE_SIZE } from '../config/stash';
 import { getItem } from './data/items';
 import { initialQuests, isKnownQuest, migrateQuests } from './quests';
@@ -155,12 +156,17 @@ export function sanitizeProfile(raw: unknown): Profile | null {
   // (Un almacén antiguo sin páginas aún no se toca: save.ts lo pasa a páginas y vuelve a llamar aquí.)
   if (p.stash.length % STASH_PAGE_SIZE !== 0) { /* se repara en la segunda pasada */ }
   else {
-  const bp = repairGridEx(p.backpack, LAYOUTS.backpack);
-  const st = repairGridEx(p.stash, LAYOUTS.stash);
-  const sh = p.shared ? repairGridEx(p.shared, LAYOUTS.shared) : null;
+  // 24/12 (BUG-16): equipo «×2» de antes: cada pieza a su casilla; las que se separan van al almacén
+  const extra: ItemStack[] = [];
+  const apart = (g: Profile['backpack']) => { const r = splitUnstackable(g); extra.push(...r.extra); return r.grid; };
+  p.pocket = apart(p.pocket);
+  for (const k of Object.keys(p.equipment) as (keyof Profile['equipment'])[]) p.equipment[k] = apart([p.equipment[k]])[0];
+  const bp = repairGridEx(apart(p.backpack), LAYOUTS.backpack);
+  const st = repairGridEx(apart(p.stash), LAYOUTS.stash);
+  const sh = p.shared ? repairGridEx(apart(p.shared), LAYOUTS.shared) : null;
   p.backpack = bp.grid; p.stash = st.grid;
   if (sh) p.shared = sh.grid;
-  for (const s of [...bp.overflow, ...st.overflow, ...(sh?.overflow ?? [])]) {
+  for (const s of [...bp.overflow, ...st.overflow, ...(sh?.overflow ?? []), ...extra]) {
     let r = addToGrid(p.stash, s, LAYOUTS.stash);
     while (r.leftover) { p.stash = [...p.stash, ...emptyGrid(STASH_PAGE_SIZE)]; r = addToGrid(p.stash, s, LAYOUTS.stash); }
     p.stash = r.grid;
@@ -180,7 +186,8 @@ export function sanitizeProfile(raw: unknown): Profile | null {
   const n = p.needs as Record<string, unknown> | null | undefined;
   if (n && typeof n === 'object') {
     const f = (v: unknown) => { const x = Number(v); return Number.isFinite(x) ? Math.max(0, Math.min(100, x)) : 100; };
-    p.needs = { sat: f(n.sat), hyd: f(n.hyd), rest: f(n.rest) };
+    // 24/12: quien ya estaba agotado en el Bastión también se levanta con el mínimo (la bajada en curso lleva su propia copia)
+    p.needs = { sat: f(n.sat), hyd: f(n.hyd), rest: Math.max(NEED_CFG.baseRest, f(n.rest)) };
   } else p.needs = null;
   p.fallen = p.fallen === true;
   p.recruitClaimed = p.recruitClaimed === true;

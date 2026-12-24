@@ -61,22 +61,22 @@ describe('Mercenarios errantes', () => {
   });
   it('repartir baja el riesgo y quedárselo todo lo sube', () => {
     const a = ally('brann', 'low');
-    const fair = shareLoot(a, { givenValue: 30, totalValue: 100, givenIds: ['old_coin'], givenGold: 0 }, makeRng(1));
+    const fair = shareLoot(a, { givenValue: 30, totalValue: 100, given: [{ uid: 'g', itemId: 'old_coin', qty: 1 }], givenGold: 0 }, makeRng(1));
     expect(fair.verdict).toBe('fair');
     expect(fair.rival.chance).toBeLessThan(a.chance);
     expect(fair.rival.shareScore).toBe(1);
     // Una baratija de un botín caro es tacaño: no cambia el riesgo
-    const stingy = shareLoot(a, { givenValue: 2, totalValue: 100, givenIds: ['old_coin'], givenGold: 0 }, makeRng(1));
+    const stingy = shareLoot(a, { givenValue: 2, totalValue: 100, given: [{ uid: 'g', itemId: 'old_coin', qty: 1 }], givenGold: 0 }, makeRng(1));
     expect(stingy.verdict).toBe('stingy');
     expect(stingy.rival.chance).toBe(a.chance);
-    const greedy = shareLoot(a, { givenValue: 0, totalValue: 100, givenIds: [], givenGold: 0 }, makeRng(1));
+    const greedy = shareLoot(a, { givenValue: 0, totalValue: 100, given: [], givenGold: 0 }, makeRng(1));
     expect(greedy.verdict).toBe('greedy');
     expect(greedy.rival.chance).toBeGreaterThan(a.chance);
     expect(greedy.rival.shareScore).toBe(-1);
     // Cofre de un solo objeto: quedárselo solo es tacaño
-    expect(shareLoot(a, { givenValue: 0, totalValue: 50, givenIds: [], givenGold: 0, single: true }, makeRng(1)).verdict).toBe('stingy');
+    expect(shareLoot(a, { givenValue: 0, totalValue: 50, given: [], givenGold: 0, single: true }, makeRng(1)).verdict).toBe('stingy');
     // Las monedas que le das van a su bolsa
-    expect(shareLoot(a, { givenValue: 40, totalValue: 100, givenIds: [], givenGold: 40 }, makeRng(1)).rival.gold).toBe(a.gold + 40);
+    expect(shareLoot(a, { givenValue: 40, totalValue: 100, given: [], givenGold: 40 }, makeRng(1)).rival.gold).toBe(a.gold + 40);
   });
   it('se lleva su parte del oro encontrado desde la alianza', () => {
     const a = ally('brann', 'low');

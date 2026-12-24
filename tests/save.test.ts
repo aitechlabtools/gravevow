@@ -192,7 +192,7 @@ describe('Bloque 1, fase 10: partidas de antes del bloque 1 y datos dañados', (
     bad.characters[0].fallen = 'sí';
     const c = sanitizeSave(bad)!.characters[0] as unknown as Profile;
     expect(c.wounds).toEqual({ pct: { armL: 0.4, legR: 0 }, fractures: ['legL'] });
-    expect(c.needs).toEqual({ sat: 100, hyd: 100, rest: 30 });
+    expect(c.needs).toEqual({ sat: 100, hyd: 100, rest: 50 });
     expect(c.fallen).toBe(false);
   });
 });

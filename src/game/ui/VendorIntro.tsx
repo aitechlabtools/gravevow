@@ -41,7 +41,7 @@ export function VendorIntroLayer({ onVisit }: { onVisit: (v: VendorId) => void }
           <div className="vintro-role">{v.role} · Ya puedes visitarlo en el Bastión.</div>
           {/* 22/12: «Visitar» lleva a su puesto; si hay más presentaciones detrás, primero se ven todas */}
           <div className="vintro-btns">
-            {more ? <button type="button" className="btn btn-gold vintro-ok" onClick={() => { sfx('click'); actions.vendorIntroDone(); }} data-testid="vendor-intro-next">Siguiente →</button> : <>
+            {more ? <button type="button" className="btn btn-gold vintro-ok" onClick={() => { sfx('click'); actions.vendorIntroDone(); }} data-testid="vendor-intro-next">Siguiente</button> : <>
               <button type="button" className="btn vintro-ok" onClick={() => { sfx('click'); actions.vendorIntroDone(); }} data-testid="vendor-intro-later">Más tarde</button>
               <button type="button" className="btn btn-gold vintro-ok" onClick={() => { sfx('click'); actions.vendorIntroDone(); onVisit(who); }} data-testid="vendor-intro-visit">Visitar a {v.name}</button>
             </>}

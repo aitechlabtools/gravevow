@@ -9,6 +9,7 @@ import { RISK_TIER, WOUNDED_DISTRUST, BETRAY_LOW_HP, type RiskTier, BETRAY_MIN_A
 import { getWanderer, wanderersOf } from './data/wanderers';
 import type { SubzoneDef } from './data/subzones';
 import type { Rng } from './rng';
+import type { ItemStack } from './types';
 
 export type Disposition = 'neutral' | 'allied' | 'hostile' | 'departed' | 'dead' | 'fleeing';
 
@@ -26,6 +27,8 @@ export interface RivalState {
   talkedTimes: number;
   /** Objetos que lleva (los que le diste en los repartos y los que te robó). Se recuperan si cae. */
   bagItemIds: string[];
+  /** 24/12 (BUG-06): lo tuyo que lleva (repartido o robado), con el objeto entero: rareza, atributos, runas, desgaste y monedas. */
+  bagStacks?: ItemStack[];
   /** Oro que lleva encima. */
   gold: number;
   warned: boolean;
@@ -141,7 +144,7 @@ export function shareVerdict(givenValue: number, totalValue: number, single = fa
   return totalValue <= 0 || givenValue / totalValue >= SHARE_FAIR_RATIO ? 'fair' : 'stingy';
 }
 
-export interface ShareInput { givenValue: number; totalValue: number; givenIds: string[]; givenGold: number; single?: boolean }
+export interface ShareInput { givenValue: number; totalValue: number; given: ItemStack[]; givenGold: number; single?: boolean }
 
 /** Reparto del botín (cofre o saco de combate) estando aliados: cambia el riesgo y se vuelve a tirar el dado. */
 export function shareLoot(r: RivalState, x: ShareInput, rng: Rng): { rival: RivalState; line: string | null; verdict: ShareVerdict | null } {
@@ -154,7 +157,7 @@ export function shareLoot(r: RivalState, x: ShareInput, rng: Rng): { rival: Riva
   const traitor = r.warned ? r.traitor : rng.chance(chance);
   const shareScore = (r.shareScore ?? 0) + (verdict === 'fair' ? 1 : verdict === 'greedy' ? -1 : 0);
   const line = verdict === 'fair' ? w.fair : verdict === 'greedy' ? w.greedy : (w.stingy ?? 'Hmm. Poca cosa, para lo que hemos sudado.');
-  return { rival: { ...r, chance, traitor, shareScore, bagItemIds: [...r.bagItemIds, ...x.givenIds], gold: r.gold + x.givenGold }, line, verdict };
+  return { rival: { ...r, chance, traitor, shareScore, bagStacks: [...(r.bagStacks ?? []), ...x.given], gold: r.gold + x.givenGold }, line, verdict };
 }
 
 /** Qué parte del oro pide en el portal, según cómo hayas repartido. */

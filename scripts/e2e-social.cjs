@@ -95,13 +95,16 @@ const OUT = process.argv[3] || '/tmp/claude-0/social';
   await G(() => { const d = window.__GRAVEVOW__; d.actions.interactRival(); d.actions.rivalPropose(); d.actions.closeModal(); });
   let robbed = false;
   for (let i = 0; i < 30 && !robbed; i++) {
+    // 24/12 (BUG-06): dos piezas marcadas en la mochila; tienen que volver tal cual
+    await G(() => { const d = window.__GRAVEVOW__; const e = d.getState().expedition; if (!e) return; const bp = e.backpack.map(() => null); bp[0] = { uid: 'robo-a', itemId: 'copper_ring', qty: 1, rarity: 'epic', affixes: ['vampire'] }; bp[1] = { uid: 'robo-b', itemId: 'gold_pouch', qty: 1, gold: 43 }; d.setState({ expedition: { ...e, backpack: bp } }); });
     await G(() => { const d = window.__GRAVEVOW__; const r = d.getState().rival; if (r.disposition !== 'allied') return; d.setState({ rival: { ...r, warned: true, alliedAt: Date.now() - 70000 } }); d.actions.checkBetrayal(true); });
     const s = await S();
     if (s.rival === 'fleeing') robbed = true;
     else if (s.combat) { await fight(); await page.click('[data-testid=btn-combat-continue]'); await enter('carmesi', 65, { forceWanderer: 'iskra', forceBetrayal: true }); await toRival(); await G(() => { const d = window.__GRAVEVOW__; d.actions.interactRival(); d.actions.rivalPropose(); d.actions.closeModal(); }); }
   }
   ok(robbed, 'a veces roba y huye hacia el portal');
-  ok((await G(() => window.__GRAVEVOW__.getState().rival.bagItemIds.length)) > 2, 'se lleva objetos de tu mochila');
+  const stolen = await G(() => window.__GRAVEVOW__.getState().rival.bagStacks ?? []);
+  ok(stolen.length > 0 && stolen.every((x) => /^robo-/.test(x.uid)), 'se lleva objetos de tu mochila');
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${OUT}/iskra-huye.png` });
   // Alcanzarla: el jugador se planta en su casilla
@@ -112,6 +115,9 @@ const OUT = process.argv[3] || '/tmp/claude-0/social';
   await page.waitForSelector('[data-testid=combat]', { timeout: 8000 });
   ok((await S()).combat === 'betrayal-by-rival', 'si la alcanzas, combate');
   await fight();
+  const back = await G(() => Object.values(window.__GRAVEVOW__.getState().bags).flatMap((b) => b.grid).filter((x) => x && /^robo-/.test(x.uid)));
+  const key = (l) => JSON.stringify(l.map((x) => [x.uid, x.itemId, x.qty, x.rarity, x.affixes, x.gold]).sort());
+  ok(key(back) === key(stolen), 'lo robado vuelve con su rareza, atributos y oro');
   await page.click('[data-testid=btn-combat-continue]');
 
   // 3 · Hostil en los Ríos de Fuego: triángulo de espadas y ataca al verte (se puede huir)

@@ -3,7 +3,7 @@
 // Todas las cifras salen de la lógica (anatomy.ts, needs.ts y refuge.ts): aquí no se inventa ningún efecto.
 import { BUFF_SLOTS, buffText } from '../../core/foodBuffs';
 import { REGION_NAME, type Region } from '../../config/anatomy';
-import { NEED_COLOR, NEED_LOW, NEED_NAME, NEEDS } from '../../config/needs';
+import { NEED_COLOR, NEED_FIX, NEED_LOW, NEED_NAME, NEEDS } from '../../config/needs';
 import { bodyHp, initiativeMult, isDisabled, isLimb, offenseMult, painLoss, REGIONS, summaryHp, type Body } from '../../core/anatomy';
 import { CLASSES, STAT_LABELS } from '../../core/data/classes';
 import { exhaustionLoss, needsOf, resourceLoss, type Needs } from '../../core/needs';
@@ -206,7 +206,7 @@ export function StatusNeeds({ body, needs, prep: prepIn, eta }: { body: Body; /*
           const v = Math.round(n[k]);
           const low = v <= 30;
           return (
-            <div key={k} className={`estado-need ${low ? 'low' : ''}`} data-testid={`need-${k}`} title={eta ? `${NEED_NAME[k]}. ${eta(k)}` : NEED_NAME[k]} aria-label={`${NEED_NAME[k]}: ${v} %`}>
+            <div key={k} className={`estado-need ${low ? 'low' : ''}`} data-testid={`need-${k}`} title={`${NEED_NAME[k]}${low ? ` · ${NEED_LOW[k]}. ${NEED_FIX[k]}` : ''}${eta ? `. ${eta(k)}` : ''}`} aria-label={`${NEED_NAME[k]}: ${v} %`}>
               <span className="estado-need-top"><PixelIcon rows={NEED_ICON[k]} size={20} color={NEED_COLOR[k]} label={NEED_NAME[k]} /><span className="text-lg" style={{ color: NEED_COLOR[k] }}>{v} %</span></span>
               {/* 09/12: solo el triángulo en la esquina (no descuadra las tarjetas); el detalle va en la lista de avisos y en el tooltip */}
               {low && <span className="estado-need-warn" aria-label={`${NEED_LOW[k]}${v <= 0 && k !== 'rest' ? ', hiere el tórax' : ''}`} title={`${NEED_LOW[k]}${v <= 0 && k !== 'rest' ? ' · hiere el tórax' : ''}`} data-testid={`need-warn-${k}`}>▼</span>}

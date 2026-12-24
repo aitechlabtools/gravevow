@@ -6,9 +6,10 @@ import { makeUid } from './rng';
 
 export const BODY_POTION = 'health_potion';
 
-/** Lo que guarda el cuerpo: lo que le diste o repartiste, su oro y las pociones que le quedaban. Sin su propio equipo. */
-export function allyBodyStacks(itemIds: string[], gold: number, potions: number): ItemStack[] {
-  const out: ItemStack[] = [];
+/** Lo que guarda el cuerpo: lo que le diste o repartiste, su oro y las pociones que le quedaban. Sin su propio equipo.
+ * `whole`: lo tuyo (repartido o robado), que vuelve tal como era. */
+export function allyBodyStacks(itemIds: string[], gold: number, potions: number, whole: ItemStack[] = []): ItemStack[] {
+  const out: ItemStack[] = whole.map((s) => ({ ...s }));
   const count = new Map<string, number>();
   for (const id of itemIds) count.set(id, (count.get(id) ?? 0) + 1);
   for (const [itemId, qty] of count) out.push({ uid: makeUid(), itemId, qty });

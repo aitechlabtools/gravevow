@@ -24,6 +24,8 @@ export type DropTarget =
   | { type: 'ally'; lootId: string }
   /** Zona de venta del mercader: el objeto queda marcado para vender (Mercaderes escucha «cr-drop-sell»). */
   | { type: 'sell' }
+  /** Hueco de la poción rápida: elige la poción de vida que bebe Q (no mueve el objeto). */
+  | { type: 'quick' }
   /** Una parte del cuerpo (Estado): curar con el objeto que se suelta (BodyPanel escucha «cr-drop-body»). */
   | { type: 'body'; region: string };
 
@@ -144,6 +146,7 @@ function drop(d: DragState, raw: string | null): boolean {
     actions.giveToRival(t.lootId, d.from.index); return true;
   }
   if (t.type === 'body') { if (d.lootId) return false; window.dispatchEvent(new CustomEvent('cr-drop-body', { detail: { itemId: d.itemId, region: t.region, from: d.from } })); return true; }
+  if (t.type === 'quick') { if (d.lootId) return false; actions.setQuickPotion(d.itemId); return false; }
   if (t.type === 'sell') { if (d.lootId) return false; window.dispatchEvent(new CustomEvent('cr-drop-sell', { detail: d.from })); return true; }
   return false;
 }

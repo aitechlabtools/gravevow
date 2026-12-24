@@ -2,6 +2,7 @@
 // Vista «Estado»: heridas y necesidades con la mochila al lado; curarte con tus objetos sin pagar a Vesper.
 // Mover objetos: arrastrar (ordenador), o tocar un objeto (se abre su ficha) y después tocar una casilla libre.
 // En móvil no caben las tres columnas: segmentos «Equipo», «Almacén» y «Estado».
+import { QuickPotionSlot } from '../QuickPotion';
 import { heldRot } from '../pointerDrag';
 import { className, g } from '../../../core/gender';
 import { useState, useCallback, useEffect, useRef, useLayoutEffect } from 'react';
@@ -204,6 +205,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
         </div>
         <GridView grid={profile.backpack} container="backpack" cols={6} {...grids} onQuick={(l) => openSheet(l)} onAlt={(l) => { actions.quickMove(l, 'stash'); clear(); }} /><BagLockedCells used={profile.backpack.length} />
         <div className="al-box al-box-row al-pocket-flat mt-2" style={{ marginLeft: 6 }} data-testid="alijo-pocket">
+          <QuickPotionSlot className="mr-auto" />
           <span className="pocket-lock pocket-label text-gold" title="Bolsillo seguro: no se pierde al morir" data-testid="pocket-gold"><LockGlyph scale={3} /><span className="al-box-t pocket-word" style={{ margin: 0 }}>Bolsillo</span></span>
           <GridView grid={profile.pocket} container="pocket" cols={profile.pocket.length} {...grids} onQuick={(l) => openSheet(l)} />
         </div>
@@ -358,6 +360,7 @@ export function Alijo({ onShop, section }: { onShop?: () => void; section?: 'sta
           </div>
           <div className={touchy ? 'mt-1' : 'mt-2'} style={{ marginLeft: 6 }}>
             <div className="al-box al-box-row al-pocket-flat" data-testid="alijo-pocket">
+              <QuickPotionSlot className="mr-auto" />
               <span className="pocket-lock pocket-label text-gold" title="Bolsillo seguro: no se pierde al morir" data-testid="pocket-gold"><LockGlyph scale={3} /><span className="al-box-t pocket-word" style={{ margin: 0 }}>Bolsillo</span></span>
               <GridView grid={profile.pocket} container="pocket" cols={profile.pocket.length} {...grids} onQuick={(l) => { actions.quickMove(l, 'backpack'); clear(); }} />
             </div>

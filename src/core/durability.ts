@@ -1,6 +1,7 @@
 // DURABILIDAD de armas, armaduras y herramientas (Fase 3 de la expansión).
 // Nada se destruye al romperse: un objeto roto no da estadísticas ni especiales, pero sigue en su sitio
 // y se repara con Maese Brand o con un kit de campo. El arma rota aún permite el ataque básico.
+import { GOLD_SCALE } from '../config/gold';
 import type { Equipment, EquipSlot, Grid, ItemDef, ItemStack, Rarity } from './types';
 import { getItem } from './data/items';
 import { stackRarity } from './data/rarity';
@@ -105,13 +106,14 @@ export function noticeText(n: WearNotice): string {
   return `${n.name} está muy gastada.`;
 }
 
-/** Precio de Maese Brand por reparar del todo un objeto (0 si está entero). */
+/** Precio de Maese Brand por reparar del todo un objeto (0 si está entero). 24/12 (BUG-07): con la escala de oro, como la
+ *  tienda; sin ella, reparar costaba casi cuatro veces más que comprar la pieza nueva. */
 export function repairCost(stack: ItemStack): number {
   const max = maxDurability(stack);
   const missing = max - durability(stack);
   if (max <= 0 || missing <= 0) return 0;
   const def = getItem(stack.itemId);
-  return Math.max(1, Math.ceil((def.value * DURABILITY.repairValueShare * missing) / max));
+  return Math.max(1, Math.ceil((def.value * GOLD_SCALE * DURABILITY.repairValueShare * missing) / max));
 }
 
 /** Arreglo de campo: repara una parte del máximo de cada pieza equipada y de los picos de la mochila. */

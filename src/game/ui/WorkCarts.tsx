@@ -47,13 +47,16 @@ function Foot({ children, label, on, onGo, small, testId }: { children?: React.R
   );
 }
 
-function Row({ st, onRemove, small, children }: { st: ItemStack; onRemove: () => void; small: boolean; children?: React.ReactNode }) {
+function Row({ st, onRemove, small, sub, children }: { st: ItemStack; onRemove: () => void; small: boolean; /** Segunda línea, debajo del nombre. */ sub?: React.ReactNode; children?: React.ReactNode }) {
   const def = getItem(st.itemId);
   return (
     <li className="sale-row" data-testid="work-row">
       <span className={`flex items-center flex-1 min-w-0 ${small ? 'gap-2' : 'gap-3'}`} style={{ minHeight: small ? 40 : 52 }}>
         <ItemIcon itemId={st.itemId} size={small ? 24 : 36} />
-        <span className="flex-1 truncate" style={{ color: RARITY_INFO[stackRarity(st, def)].color, fontSize: small ? 14 : 16 }}>{def.name}{st.qty > 1 ? ` ×${st.qty}` : ''}</span>
+        <span className="flex-1 min-w-0 flex flex-col leading-tight">
+          <span className={sub ? 'work-name' : 'truncate'} style={{ color: RARITY_INFO[stackRarity(st, def)].color, fontSize: small ? 14 : 16 }} data-testid="work-name">{def.name}{st.qty > 1 ? ` ×${st.qty}` : ''}</span>
+          {sub}
+        </span>
       </span>
       {children}
       <button className="qbtn x" style={{ width: 44, height: 44, fontSize: 18 }} onClick={onRemove} aria-label="Quitar" data-testid="work-remove">✕</button>
@@ -107,7 +110,7 @@ export function ScrapCart({ marks, setMarks, small, dropProps }: { marks: string
             {r.info ? (!small && r.info.safe.length > 0 && <span className="shrink-0 text-[13px]"><MatLine items={r.info.safe} /></span>)
               : <span className="shrink-0 text-[12px] uppercase tracking-[0.08em]" style={{ color: '#ff8a7a' }} data-testid="row-destroy-only">Solo destruir</span>}
           </Row>))}</ul>
-          : <Empty text="Toca objetos para marcarlos o arrástralos aquí." />}
+          : <Empty text="Toca un objeto y luego toca aquí, o arrástralo." />}
       </div>
       <div className={`sale-foot shrink-0 border-t border-stone-700 ${small ? 'mt-1 pt-1' : 'mt-2 pt-2'}`}>
         <div className={`flex flex-col gap-1 ${small ? 'text-[12px]' : 'text-[13px]'}`} data-testid="scrap-summary">
@@ -172,12 +175,12 @@ export function RepairCart({ marks, setMarks, small, dropProps }: { marks: strin
         {rows.length ? <ul className="text-[14px]">{rows.map((j) => {
           const lvl = wearLevel(j.stack);
           return (
-            <Row key={keyOf(j.ref)} st={j.stack} small={small} onRemove={() => setMarks(marks.filter((x) => x !== keyOf(j.ref)))}>
-              <span className="shrink-0 text-[13px]" style={{ color: WEAR_COLOR[lvl] }}>{j.ref.where === 'equipment' ? 'Puesto · ' : ''}{lvl === 'broken' ? 'Rota' : `${durability(j.stack)}/${maxDurability(j.stack)}`}</span>
+            <Row key={keyOf(j.ref)} st={j.stack} small={small} onRemove={() => setMarks(marks.filter((x) => x !== keyOf(j.ref)))}
+              sub={<span className="text-[13px]" style={{ color: WEAR_COLOR[lvl] }}>{j.ref.where === 'equipment' ? 'Puesto · ' : ''}{lvl === 'broken' ? 'Rota' : `${durability(j.stack)}/${maxDurability(j.stack)}`}</span>}>
               <span className="shrink-0" style={{ minWidth: 44, textAlign: 'right' }}><PriceTag value={j.cost} /></span>
             </Row>);
         })}</ul>
-          : <Empty text={jobs.length ? 'Toca objetos dañados para marcarlos o arrástralos aquí.' : 'Todo lo que traes está entero.'} />}
+          : <Empty text={jobs.length ? 'Toca un objeto dañado y luego toca aquí, o arrástralo.' : 'Todo lo que traes está entero.'} />}
       </div>
       <Foot label="Reparar" on={rows.length > 0 && !short} onGo={go} small={small} testId="repair-go">
         <div className="flex justify-end items-baseline gap-2"><span className="text-[12px] uppercase tracking-[0.12em] text-stone-400">Total</span><span className={`font-display ${small ? 'text-[16px]' : 'text-[20px]'} leading-none ${short ? 'text-danger' : 'text-gold'}`} data-testid="repair-total">{total} oro</span></div>

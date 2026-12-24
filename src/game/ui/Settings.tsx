@@ -160,7 +160,7 @@ function ScreenSection() {
 
 const KEYS_DUNGEON: [string, string][] = [
   ['WASD, flechas o clic', 'Moverte'], ['E o Espacio', 'Interactuar'], ['1 – 9', 'Elegir una opción al interactuar'],
-  ['Q', 'Beber una poción'], ['I', 'Inventario'], ['R', 'Girar el objeto seleccionado'], ['F', 'Pantalla completa (en cualquier pantalla)'], ['Esc', 'Pausa, o cerrar la ventana abierta'],
+  ['Q', 'Beber la poción rápida (se elige en el inventario)'], ['I', 'Inventario'], ['R', 'Girar el objeto seleccionado'], ['F', 'Pantalla completa (en cualquier pantalla)'], ['Esc', 'Pausa, o cerrar la ventana abierta'],
 ];
 const KEYS_STASH: [string, string][] = [
   ['Pasar el ratón', 'Ver los detalles del objeto'], ['Doble clic', 'Usar, comer o equipar (en el equipo, quitar)'], ['Clic derecho', 'Ficha del objeto (no en la mazmorra); arrastrando, lo gira'],

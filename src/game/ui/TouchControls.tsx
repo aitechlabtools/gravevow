@@ -1,10 +1,10 @@
 // Controles táctiles de la mazmorra: joystick analógico (izquierda), botón de acción y poción (derecha).
 // Tocar el resto de la pantalla mueve al personaje hasta ese punto (lo gestiona la escena).
+import { useQuickPotion } from './QuickPotion';
 import { useEffect, useRef, useState } from 'react';
 import { touchStick } from '../engine/touchInput';
 import { activeScene } from '../engine/DungeonScene';
 import { actions, useGame } from '../state/store';
-import { countItem } from '../../core/inventory';
 import { ItemIcon } from './inventory';
 import { TOUCH_CFG, safe, useTouchSize } from '../../config/touch';
 
@@ -30,7 +30,7 @@ function resetStick() { touchStick.x = 0; touchStick.y = 0; touchStick.active = 
 export function TouchControls() {
   const prompt = useGame((s) => s.hud.prompt);
   const blocked = useGame((s) => !!s.modal || !!s.combat || s.suspended);
-  const potions = useGame((s) => (s.expedition ? countItem(s.expedition.backpack, 'health_potion') : 0));
+  const { qty: potions, itemId: potionId } = useQuickPotion();
   const [stick, setStick] = useState<{ ox: number; oy: number; dx: number; dy: number } | null>(null);
   const pid = useRef<number | null>(null);
   // Medidas según el aparato: base del joystick de 120 px en móvil y 150 px en tableta
@@ -98,7 +98,7 @@ export function TouchControls() {
       {/* Botones de la derecha */}
       <div className="absolute z-20 flex items-end select-none" style={{ right: safe('right', edge), bottom: safe('bottom', edge), gap: TOUCH_CFG.btnGap }} data-testid="touch-buttons">
         <button className={`touch-btn ${potions ? '' : 'is-idle'}`} style={{ width: TOUCH_CFG.potionBtn, height: TOUCH_CFG.potionBtn }} {...potionBtn} aria-disabled={!potions} aria-label={`Beber poción (${potions})`} data-testid="touch-potion">
-          <ItemIcon itemId="health_potion" size={26} />
+          <ItemIcon itemId={potionId ?? 'health_potion'} size={26} />
           <span className="absolute -top-1 -right-1 text-[11px] bg-black/80 px-1 border border-stone-600">{potions}</span>
         </button>
         <button className={`touch-btn text-sm ${prompt ? 'is-ready' : 'is-idle'}`} style={{ width: TOUCH_CFG.actionBtn, height: TOUCH_CFG.actionBtn }}

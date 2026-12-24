@@ -3,7 +3,7 @@ import type { ClassId, ItemStack } from './types';
 import { CLASSES } from './data/classes';
 import type { Rng } from './rng';
 import { makeUid } from './rng';
-import { ITEMS } from './data/items';
+import { ITEMS, maxStack } from './data/items';
 import { itemsOfSubzone } from './data/subzoneItems';
 import { CHEST_BY_POSITION, GEAR_LEVEL_WEIGHT } from '../config/subzones';
 import { CRIPTA_CHESTS } from './data/zones/cripta';
@@ -24,9 +24,12 @@ export function rollLoot(table: LootTable, rng: Rng): LootResult {
       if (roll < 0) {
         if (e.itemId !== 'nothing') {
           const qty = rng.int(e.min ?? 1, e.max ?? 1);
-          const existing = items.find((i) => i.itemId === e.itemId);
+          // 24/12 (BUG-16): solo se suma lo que se apila; dos piezas iguales de equipo son dos objetos, cada uno con su rareza
+          const max = maxStack(e.itemId);
+          const existing = max > 1 ? items.find((i) => i.itemId === e.itemId) : undefined;
           if (existing) existing.qty += qty;
-          else items.push({ uid: makeUid(), itemId: e.itemId, qty });
+          else if (max > 1) items.push({ uid: makeUid(), itemId: e.itemId, qty });
+          else for (let k = 0; k < qty; k++) items.push({ uid: makeUid(), itemId: e.itemId, qty: 1 });
         }
         break;
       }

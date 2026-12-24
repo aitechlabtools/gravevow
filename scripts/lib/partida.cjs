@@ -1,7 +1,7 @@
 // Arranque común de las pruebas (23/12): abre el juego, crea un personaje y deja la partida lista (tutorial visto,
 // nivel 16 para conocer a los ocho mercaderes, oro y lo que se pida). Así, si cambia el principio, se toca solo aquí.
 const { chromium, devices } = require('playwright');
-module.exports = async (url, dev, { level = 16, gold = 500, expeditions = 3, items = [], patch = {} } = {}) => {
+module.exports = async (url, dev, { level = 16, gold = 500, expeditions = 3, items = [], patch = {}, debug = '' } = {}) => {
   const b = await chromium.launch();
   const ctx = await b.newContext(dev ? devices[dev] : { viewport: { width: 1440, height: 900 } });
   await ctx.addInitScript(() => { try { localStorage.setItem('gv-consent', '{"analytics":false}'); } catch {} });
@@ -12,7 +12,7 @@ module.exports = async (url, dev, { level = 16, gold = 500, expeditions = 3, ite
   const tap = async (sel) => { await (dev ? p.tap(sel) : p.click(sel)); };
   const fail = (m) => { console.log('FALLO:', m); process.exitCode = 1; };
   const box = async (sel) => (await p.$(sel))?.boundingBox();
-  await p.goto(url + '?debug'); await tap(T('btn-play'));
+  await p.goto(url + '?debug' + debug); await tap(T('btn-play'));
   await p.fill(T('name-input'), 'Aldric'); await tap(T('btn-create')); await p.waitForSelector(T('tab-play'));
   await G(({ level, gold, expeditions, items, patch }) => { const g = window.__GRAVEVOW__, pr = g.getState().profile;
     const bp = pr.backpack.map(() => null); items.forEach(([itemId, qty = 1, more = {}], i) => { bp[i] = { uid: 'it' + i, itemId, qty, ...more }; });

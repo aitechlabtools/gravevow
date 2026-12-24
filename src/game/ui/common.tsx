@@ -1,3 +1,4 @@
+import { isHealPotion } from '../../core/quickPotion';
 import { useLayout } from '../../config/ui';
 import { capacityOf, isCoins } from '../../core/gold';
 import { BAG_SIZES } from '../../config/gold';
@@ -134,6 +135,11 @@ export function ItemActions({ loc, mode, onClear, lootId, buttonsOnly = false, b
   if (inGrid && loc.container !== 'loot' && loc.container !== 'pocket' && canRotate(st.itemId)) btns.push(b('Girar ⟳', () => { if (actions.rotate(loc) === 'held') onClear(); }, '', 'act-rotate'));
   const eatVerb = def.use?.kind === 'need' ? (def.use.hyd && !def.use.sat ? 'Beber' : 'Comer') : '';
   if (def.use && def.use.kind !== 'bomb' && def.use.kind !== 'need' && mode === 'dungeon' && inGrid && (loc.container === 'backpack' || loc.container === 'pocket')) btns.push(b('Usar', () => actions.useItem(loc), 'btn-gold', 'act-use'));
+  // 24/12: la que beben Q y el botón de poción (lo mismo que arrastrarla a su hueco)
+  if ((mode === 'dungeon' || mode === 'lobby') && inGrid && loc.container !== 'loot' && isHealPotion(st.itemId)) {
+    const on = getState().profile?.quickPotion === st.itemId;
+    btns.push(b(on ? 'Quitar de poción rápida' : 'Poción rápida', () => { actions.setQuickPotion(on ? null : st.itemId); onClear(); }, '', 'act-quick'));
+  }
   // Comer o beber desde el objeto: en la expedición, solo de la mochila; en el Bastión, también del almacén (los platos, en la Cocina)
   if (eatVerb && !(def.use as { dish?: boolean }).dish && mode === 'dungeon' && inGrid && loc.container === 'backpack') btns.push(b(eatVerb, () => actions.eat(loc), 'btn-gold', 'act-eat'));
   if (eatVerb && mode === 'lobby' && inGrid && (loc.container === 'backpack' || loc.container === 'stash')) btns.push(b(eatVerb, () => { actions.eat(loc); }, 'btn-gold', 'act-eat'));

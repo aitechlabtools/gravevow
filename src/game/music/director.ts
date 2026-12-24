@@ -11,6 +11,7 @@ import { getState, subscribe } from '../state/store';
 import { getEnemy } from '../../core/data/enemies';
 import { getItem } from '../../core/data/items';
 import { timeLeft } from '../../core/expedition';
+import { gameNow } from '../state/run';
 import { ambienteActivado, DEFAULT_VARIATION, listasActivadas, MUSIC_CFG, musicaActivada, PLAYLISTS, SUBZONE_MUSIC, type AmbientId, type FanfareId, type SubzoneVariation, type TrackId } from '../../config/music';
 import { MusicEngine } from './engine';
 import { PlaylistPlayer } from './playlist';
@@ -76,7 +77,7 @@ function inDanger(): boolean {
   if (s.screen !== 'dungeon' || !e) return false;
   const max = e.body?.total || 0;
   if (max > 0 && e.hp / max < MUSIC_CFG.danger.hpBelow) return true;
-  return !s.tutorial && timeLeft(e, Date.now()) < MUSIC_CFG.danger.timeBelowMs;
+  return !s.tutorial && timeLeft(e, gameNow()) < MUSIC_CFG.danger.timeBelowMs;
 }
 
 function fanfares() {

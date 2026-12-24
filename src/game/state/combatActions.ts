@@ -1,5 +1,4 @@
 import { isSkinnable } from '../../core/skinning';
-import { markPreCombat } from './run';
 import { healBody, summaryHp } from '../../core/anatomy';
 import { RECOVER_AFTER_WIN } from '../../config/subzones';
 // Acciones del combate: empezar, actuar, turno de la IA, resultado y cierre.
@@ -100,7 +99,6 @@ export const combatActions = {
     else if (s.rival.disposition === 'allied' && kind === 'pve') combat.log.push(`${getWanderer(s.rival.who).name} combate a tu lado.`);
     if (s.merc?.alive) combat.log.push(`${getMerc(s.merc.id).name} combate a tu lado.`);
     const entityIds = foesB.map((c) => c.id).filter((id) => id !== 'rival' && id !== 'enemy');
-    markPreCombat();
     set({ combat: { state: combat, kind, entityId, entityIds, title, rewards: null }, modal: null });
     bus.emit('cancel-channel');
   },
@@ -216,8 +214,8 @@ export const combatActions = {
             xp += 60;
             const rivalCoins = rival.gold;
             // El cuerpo del errante deja una bolsa con sus pertenencias (y lo que te robó o le diste). Él queda vacío: nada se coge dos veces
-            const bagGrid = lootGrid(allyBodyStacks(rival.bagItemIds, rivalCoins, 0));
-            rival = { ...rival, disposition: 'dead', bagItemIds: [], gold: 0 };
+            const bagGrid = lootGrid(allyBodyStacks(rival.bagItemIds, rivalCoins, 0, rival.bagStacks));
+            rival = { ...rival, disposition: 'dead', bagItemIds: [], bagStacks: [], gold: 0 };
             const [x, y] = s.hud.playerTile;
             rivalBag = { id: makeUid('bag'), x, y, grid: bagGrid, label: `Pertenencias de ${getWanderer(rival.who).name.split(' ')[0]}` };
           }
@@ -271,9 +269,9 @@ export const combatActions = {
         toast(mc.side === 'B' ? `${getMerc(merc.id).name} cae. No lo vio venir.` : `${getMerc(merc.id).name} ha caído en combate.${merc.rescued ? '' : ' El contrato se rompe.'}`, 'danger');
       }
       if (rc && rc.side === 'A' && rc.hp <= 0 && rival.disposition !== 'dead') {
-        const stacks = allyBodyStacks(rival.bagItemIds, rival.gold, rival.potions);
+        const stacks = allyBodyStacks(rival.bagItemIds, rival.gold, rival.potions, rival.bagStacks);
         if (alive && stacks.length) bodies.push({ id: makeUid('bag'), x: bx, y: by, grid: lootGrid(stacks), label: bodyLabel(getWanderer(rival.who).name) });
-        rival = { ...rival, disposition: 'dead', bagItemIds: [], gold: 0, potions: 0 };
+        rival = { ...rival, disposition: 'dead', bagItemIds: [], bagStacks: [], gold: 0, potions: 0 };
         toast(`${getWanderer(rival.who).name} ha caído en combate.`, 'danger');
       }
       if (bodies.length) {

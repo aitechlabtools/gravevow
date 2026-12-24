@@ -4,6 +4,7 @@
 // tiene: Tienda, Vender, Misiones, sus servicios y SU estación, que es una por mercader) y «◂ Bastión»; a la derecha, tu
 // mochila, tus materiales o la zona de venta. La estación se reconstruye, se usa y se mejora dentro de su pestaña.
 // En el móvil, el retrato y el nombre van en la misma línea que las pestañas y la tercera zona en un cajón.
+import { Tri } from '../kit/Tri';
 import { BAG_SIZES } from '../../../config/gold';
 import { vendorMet } from '../../../core/intro';
 import { InsureTab, Seal } from '../InsurePanels';
@@ -203,7 +204,7 @@ function StationTab({ id, onGo, extraTop }: { id: ModuleId; onGo: (v: VendorId, 
   if (lvl < 1 || detail) {
     return (
       <div className="flex flex-col gap-2" data-testid="station-panel">{lvl < 1 && <span hidden data-testid={`craft-locked-${id}`} />}
-        {detail && <div><button className="btn font-display tracking-[0.1em] uppercase" style={{ minHeight: 44 }} onClick={() => { setDetail(false); sfx('click'); }} data-testid="detail-back">◂ Volver</button></div>}
+        {detail && <div><button className="btn font-display tracking-[0.1em] uppercase" style={{ minHeight: 44 }} onClick={() => { setDetail(false); sfx('click'); }} data-testid="detail-back"><Tri dir="left" />Volver</button></div>}
         <StationDetail id={id} onUse={() => setDetail(false)} onGo={onGo}>{lvl >= 1 && <Panel title="Tus materiales" className="min-h-0 h-full" bodyClassName="overflow-y-auto scroll-thin flex flex-col"><Materials /></Panel>}</StationDetail>
       </div>
     );
@@ -249,8 +250,11 @@ function VendorInterior({ vendor, initial, onBack, onGo, onQuests }: { vendor: V
   // Quién compra al vender (Grizk solo joyas y tesoros, y paga mejor)
   // 03/12: el comprador solo cuenta en Vender (en Desguace y Reparar no se atenúa lo que no compra)
   useEffect(() => { actions.setActiveVendor(view === 'sell' ? vendor : null); return () => actions.setActiveVendor(null); }, [vendor, view]);
+  // 24/12: la lista de «Recomprar» dura mientras sigas con el mercader, aunque cambies de pestaña
+  useEffect(() => () => actions.clearBuyback(), [vendor]);
   // Tocar la cesta de Desguace o Reparar con un objeto elegido lo marca (como en Vender)
-  const dropProps = { 'data-drop': SELL_DROP, onClick: () => {
+  const dropProps = { 'data-drop': SELL_DROP, onClick: (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest('button')) return;
     if (!sel || sel.kind !== 'grid' || (view !== 'scrap' && view !== 'repair')) return;
     const k = markKey(sel); const c = sel.container;
     const g = c === 'backpack' || c === 'stash' ? profile[c][sel.index] : null;
@@ -296,7 +300,7 @@ function VendorInterior({ vendor, initial, onBack, onGo, onQuests }: { vendor: V
   );
   // 03/12 (prueba): en la estación, la imagen de la estación sustituye al busto del mercader
   const swap = view === 'station' && !!st && STRIP.has(st) && refugeOf(profile)[st] >= 1;
-  const backBtn = <button type="button" className="btn vback" onClick={onBack} data-testid="vendor-back">◂ Bastión</button>;
+  const backBtn = <button type="button" className="btn vback" onClick={onBack} data-testid="vendor-back"><Tri dir="left" />Bastión</button>;
   // 03/12: sin recuadro «Pendiente»; basta el punto de la pestaña
   const left = (
     <div className="min-h-0 flex flex-col overflow-y-auto scroll-thin" style={{ gap: 'var(--gap)' }} data-testid="vendor-panel">
@@ -320,7 +324,7 @@ function VendorInterior({ vendor, initial, onBack, onGo, onQuests }: { vendor: V
   );
   // 02/12: en Vender (escritorio y tableta) la venta y la mochila/almacén van en dos paneles separados
   // 20/12: aviso pequeño de encargos listos; se cobran en Misiones
-  const notice = ready > 0 && onQuests ? <button type="button" className="vq-note" onClick={() => { onQuests(vendor); sfx('click'); }} data-testid="vendor-quests-link"><span>{v.name} tiene {ready} {ready === 1 ? 'encargo listo' : 'encargos listos'}</span><b>Misiones ›</b></button> : null;
+  const notice = ready > 0 && onQuests ? <button type="button" className="vq-note" onClick={() => { onQuests(vendor); sfx('click'); }} data-testid="vendor-quests-link"><span>{v.name} tiene {ready} {ready === 1 ? 'encargo listo' : 'encargos listos'}</span><b>Misiones<Tri /></b></button> : null;
   const centerN: ReactNode = notice ? <>{notice}{center}</> : center;
   const main = (view === 'sell' || view === 'scrap' || view === 'repair') && !phone ? <div className="min-h-0 flex-1 flex flex-col" data-testid={`vendor-main-${view}`}>{centerN}</div>
     : <Panel className="min-h-0 flex-1" bodyClassName={`overflow-y-auto scroll-thin ${view === 'sell' || view === 'scrap' || view === 'repair' ? 'flex flex-col' : ''}`} testId={`vendor-main-${view}`}>{centerN}</Panel>;
@@ -582,7 +586,8 @@ function SalePanel({ vendor, marks, setMarks, onSold, sel, setSel }: { vendor: V
       <div className={`flex items-center justify-between gap-2 shrink-0 ${small || rows.length > 1 ? 'mb-2' : ''}`}>
         <span className="sr-only" data-testid="sale-title">A vender{rows.length ? ` · ${rows.length}` : ''}</span>
       </div>
-      <div className={`sell-drop border-2 border-dashed border-stone-700 p-2 min-h-[64px] flex-1 overflow-y-auto scroll-thin ${over ? 'drag-over' : ''}`} style={{ flexBasis: 0 }} data-drop={SELL_DROP} onClick={() => {
+      <div className={`sell-drop border-2 border-dashed border-stone-700 p-2 min-h-[64px] flex-1 overflow-y-auto scroll-thin ${over ? 'drag-over' : ''}`} style={{ flexBasis: 0 }} data-drop={SELL_DROP} onClick={(e) => {
+        if ((e.target as HTMLElement).closest('button')) return; // 24/12: quitar, cambiar cantidad o recomprar no marcan de paso lo elegido
         // 02/12: con un objeto elegido, tocar la zona de venta lo marca (como mover en el resto del juego)
         if (!sel || sel.kind !== 'grid') return;
         const k = markKey(sel); const c = sel.container;
@@ -611,12 +616,12 @@ function SalePanel({ vendor, marks, setMarks, onSold, sel, setSel }: { vendor: V
             </li>))}</ul>
         ) : !buyerOpen(profile, vendor)
           ? <p className="text-[14px] text-center py-3" style={{ color: '#e0a060' }} data-testid="sell-closed">{VENDORS[vendor].name} aún no compra: reconstruye su estación. Mientras, lo compra Nira en El Mercado.</p>
-          : <p className="text-[13px] text-stone-400 italic text-center py-3">Toca objetos para marcarlos o arrástralos aquí.</p>}
+          : !(small && buyback.length > 0) && <p className="text-[13px] text-stone-400 italic text-center py-3">Toca un objeto y luego toca aquí, o arrástralo.</p>}
         {buyback.length > 0 && (
-          <div className="mt-3 pt-2 border-t border-stone-800" data-testid="buyback">
-            <div className="text-[12px] tracking-[0.15em] uppercase text-stone-400 mb-1">Recomprar (mientras sigas aquí)</div>
+          <div className={small && !rows.length ? '' : 'mt-3 pt-2 border-t border-stone-800'} data-testid="buyback">{/* 24/12: en móvil, recién vendido, la lista se ve sin desplazarse */}
+            <div className="text-[12px] tracking-[0.15em] uppercase text-stone-400 mb-1">Recomprar{small ? '' : ' (mientras sigas aquí)'}</div>
             {buyback.map((b, i) => (
-              <button key={i} className="w-full flex items-center gap-2 text-[14px] py-1 hover:bg-[#15131a]" style={{ minHeight: 36 }} onClick={() => actions.buyBack(i)} data-testid={`buyback-${i}`}>
+              <button key={i} className="w-full flex items-center gap-2 text-[14px] py-1 hover:bg-[#15131a]" style={{ minHeight: 44 }} onClick={() => actions.buyBack(i)} data-testid={`buyback-${i}`}>
                 <ItemIcon itemId={b.stack.itemId} size={20} /><span className="flex-1 text-left truncate">{getItem(b.stack.itemId).name}{b.stack.qty > 1 ? ` ×${b.stack.qty}` : ''}</span><span className="text-gold">↺ {b.price}</span>
               </button>))}
           </div>

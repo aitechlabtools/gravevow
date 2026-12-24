@@ -1410,6 +1410,8 @@ button.share-slot{cursor:pointer}
 .cb-foes>.cb-foe:only-child{width:calc(240px * var(--k))}
 .cb-card .lvl.cb-lvl{flex:none;width:calc(16px * var(--k) + 2px);height:calc(18px * var(--k) + 2px);font-size:max(12px,calc(8px * var(--k) + 2px))}.cb-row>.cb-name{flex:1}
 @media (max-height:560px){.combat-stage .foe{transform:translateY(18px)}}
+/* 24/12: en las pantallas más bajas,algo más arriba para que tu ficha no les roce los pies */
+@media (max-height:365px){.combat-stage .foe{transform:translateY(10px)}}
 .cb-hero-info .cb-chips{flex-wrap:wrap}
 /* Móvil: estados e intención solo con icono y número,todo en una línea (el nombre sale en el title) */
 .cb-short{display:none}
@@ -2861,6 +2863,17 @@ div:has(> .ruin){display:flex;flex-direction:column;min-height:0}
 .cb-card.hero .bar{height:calc(6px * var(--k))}
 .cb-card.hero .cb-bar .w-full{flex:1}
 .cb-card.ally-card{grid-template-columns:auto minmax(0,1fr)}
+/* 24/12 (BUG-11): en móvil (pantalla baja),la ficha del aliado va sin foto y a la izquierda de la tuya,con él un poco más
+   arriba: así ni la ficha tapa a los enemigos ni a él las piernas */
+.cb-allies{width:100%;display:flex;flex-direction:column;gap:calc(4px * var(--k))}
+@media (max-height:560px){
+  .cb-allies{position:absolute;right:calc(100% + 6px);bottom:0;width:max-content}
+  .cb-card.hero.ally-card{display:block!important;padding:3px 8px}
+  .cb-card.hero.ally-card .ally-bust-cb{display:none}
+  .cb-card.hero.ally-card .cb-hero-info{gap:2px}
+  .cb-card.ally-card .cb-bar .w-full{flex:none;width:52px}
+  .combat-stage .ally{margin-bottom:26px}
+}
 
 /* 09/12: componentes unificados */
 .al-vsw button{position:relative}
@@ -3214,6 +3227,8 @@ div:has(> .ruin){display:flex;flex-direction:column;min-height:0}
 .dlg-text{font-family:var(--font-body);color:var(--color-parchment);font-size:17px;line-height:1.35;margin:4px 0 10px}
 .dlg-foot{display:flex;align-items:center;gap:8px;margin-top:auto}
 .dlg-foot .btn{min-height:44px;min-width:44px;font-size:15px;white-space:nowrap}
+/* 24/12: triángulo de los botones de volver y de dirección (kit/Tri.tsx) */
+.tri{display:inline-block;flex:none;vertical-align:middle;position:relative;top:-1px;margin:0 0 0 9px}.tri.left{margin:0 9px 0 0}.tri.solo{margin:0}.ui-drawer-tab .tri{margin:0 0 8px}
 .dlg-foot .dlg-ok{min-width:112px}
 .dlg-dots{display:flex;flex-wrap:wrap;gap:8px;margin-right:auto;padding-left:2px}
 .dlg-dia{display:inline-block;width:7px;height:7px;transform:rotate(45deg);background:#4a4552;flex:none}
@@ -3514,3 +3529,22 @@ html.is-touch .tut-guide.tg2{max-width:min(560px,calc(100vw - 340px))}
 @media (max-height:520px){.rank-wrap.in-dun{top:56px}.rank-wrap.in-dun .rank-news{display:none}}
 /* La ficha en la columna de la tableta: su ✕ no tapa el nombre */
 [data-testid=item-sheet] .ficha .fi-head{padding-right:52px}
+
+/* Poción rápida (24/12): hueco junto al bolsillo seguro; discontinuo = automática, rojo entero = la elegida */
+.qp-slot{--qp:max(44px,var(--slot));position:relative;width:var(--qp);height:var(--qp);display:flex;align-items:center;justify-content:center;background:#140b0e;border:2px dashed rgba(200,70,64,.6);border-radius:50%;cursor:pointer;flex:none;padding:0}
+.qp-slot.is-own{border:2px solid #d8564c;background:radial-gradient(circle,#3a1216,#140b0e 75%)}
+.qp-slot.is-target{border-color:#f0c65a;animation:guardpulse 1s ease-in-out infinite}
+.qp-slot.is-over{background:#3a2c0c}.qp-slot.is-bad{border-color:#7a6f6a;opacity:.6}
+.qp-slot .qp-auto{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);font-size:12px;line-height:1;padding:1px 4px;background:#0b0a0f;color:#c9b98f}
+.qp-slot .qp-empty{opacity:.3;filter:grayscale(1)}
+@media (prefers-reduced-motion:reduce){.qp-slot.is-target{animation:none}}
+/* Mochila de combate: 3 columnas, seis casillas a la vista */
+.cmdgrid.sub.is-bag{grid-template-columns:88px repeat(3,minmax(0,1fr))}
+.cmdgrid.sub.is-bag .cmd:not(.back){padding-left:14px;padding-right:6px;gap:8px}
+@media (max-height:520px){.cmdgrid.sub.is-bag{grid-template-columns:64px repeat(3,minmax(0,1fr))}.cmdgrid.sub.is-bag .cmd:not(.back){padding-left:8px!important;padding-right:4px!important;gap:5px!important}}
+.is-touch .cmdgrid.sub kbd{display:none}
+/* En casillas de menos de 44 px (móvil bajo), el hueco mide 44 sin ensanchar la columna del bolsillo */
+[data-testid=pocket-col] .qp-slot{margin-inline:calc((var(--slot) - var(--qp)) / 2)}
+.cmdgrid.is-bag .cmd-sub{white-space:nowrap}
+/* Reparar (24/12): el nombre entero, en dos líneas si hace falta; el desgaste va debajo */
+.work-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.15}

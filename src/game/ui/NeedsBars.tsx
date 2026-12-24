@@ -95,7 +95,7 @@ function aprox(pulses: number): string {
 export function nextText(need: Need, n: Needs, body?: Body): string {
   const v = n[need];
   const p = pulsesToNext(n, need, body);
-  if (p === null) return 'Iniciativa −20 % hasta que duermas en el catre.';
+  if (p === null) return 'Iniciativa −20 % hasta que vuelvas al Bastión.';
   if (v > NEED_CFG.warnAt) return `Penaliza en ~${aprox(p)}.`;
   if (v > NEED_CFG.criticalAt) return `Grave en ~${aprox(p)}.`;
   if (v > 0) return need === 'rest' ? `Agotado en ~${aprox(p)}.` : `A cero en ~${aprox(p)}; después hiere el tórax.`;

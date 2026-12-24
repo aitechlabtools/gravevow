@@ -1,5 +1,6 @@
 // Elige quién baja: los 4 huecos de personaje. Tocar uno entra al refugio con él; los vacíos crean uno nuevo.
 // Borrar pide escribir el nombre (doble confirmación) y avisa de que se pierde todo lo suyo, salvo la página «Compartido».
+import { Tri } from '../kit/Tri';
 import { LevelBadge } from '../kit/LevelBadge';
 import { className } from '../../../core/gender';
 import { useEffect, useState } from 'react';
@@ -41,7 +42,7 @@ export function ElegirPersonaje() {
   return (
     <div className="h-full flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 30%, #1a1520 0%, #0d0b11 55%, #07060a 100%)' }} data-testid="screen-select">
       <header className="ui-nav" style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <button className="btn" style={{ minHeight: 44 }} onClick={() => { sfx('click'); actions.goto('title'); }} data-testid="btn-select-back">‹ Menú</button>
+        <button className="btn" style={{ minHeight: 44 }} onClick={() => { sfx('click'); actions.goto('title'); }} data-testid="btn-select-back"><Tri dir="left" />Menú</button>
         <h1 className="font-display text-parchment tracking-[0.14em] uppercase" style={{ fontSize: phone ? 15 : 22 }}>Elige quién baja</h1>
         <div className="flex justify-end" style={{ minWidth: 96 }}><FullscreenButton className="icon-btn" /></div>
       </header>

@@ -319,7 +319,9 @@ function VENDOR_MINIS(): MiniTutorial[] {
     ]),
     v('valerius', [
       { text: 'Placas y cotas. Lo que se interpone entre tus tripas y una hoja.', target: 'vendor-view-shop' },
-      { text: 'En mi **Forja de armaduras** te hago las tuyas: yelmos, corazas y escudos. Los lingotes, pídeselos a Brand.', target: 'vendor-view-station' },
+      // 24/12: el seguro se explica al conocerlo, para poder priorizar los talleres (la pestaña no sale hasta tener uno)
+      { text: 'Y lo más importante: **aseguro** lo que llevas puesto. Pagas unas monedas antes de bajar y, si caes, te lo **reforjo** tal como era. Sin seguro, lo pierdes.', target: 'vendor-view-insure' },
+      { text: 'Para asegurar cada pieza hace falta su taller en pie: **armas y anillos**, la Forja de Brand; **armadura y escudos**, mi **Forja de armaduras**, donde también te hago las tuyas; **amuletos**, el Laboratorio de Eldrin.', target: 'vendor-view-station' },
       { text: 'Armadura pesada y escudos que te sobren, **véndemelos**. La ligera, a Nira.', target: 'vendor-view-sell' },
     ]),
     v('eldrin', [

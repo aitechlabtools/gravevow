@@ -73,6 +73,7 @@ Todo está en un sitio: `src/config/ui.ts` (para el código) y el bloque «Base 
 - Para dibujar al héroe con su atuendo: `<HeroSprite … skin={id}/>` o `PlayerSprite` (usa el que lleva puesto: `wornSkin(profile)`).
 - Añadir uno: entrada en `SKINS` (`src/core/data/skins.ts`) con `order`, `price: { currency: 'gold', amount }` y `body`.
   Con arte final: `sprites.sheet` apuntando a `public/skins/<id>.png` (los tonos #FF00FF/#B000B0 se cambian por la piel del jugador).
+- Avanzar («Siguiente», «Empezar») es un botón dorado sin triángulo; volver es oscuro con ◀. El triángulo es `kit/Tri.tsx`, nunca un carácter (24/12).
 - Comprar exige confirmación; los botones miden `var(--btn-h)` (44 px o más en táctil).
 
 ## Tutoriales

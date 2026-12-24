@@ -5,6 +5,7 @@ export { Segmented, IconSeg } from './Segmented';
 export { LevelBadge } from './LevelBadge';
 export { Drawer } from './Drawer';
 export { Card } from './Card';
+export { Tri } from './Tri';
 export { usePixelScale } from './Pixel';
 // Casillas e inventario (ya existían): la casilla mide var(--slot).
 export { Bar } from '../inventory';

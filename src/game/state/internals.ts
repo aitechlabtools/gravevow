@@ -30,7 +30,7 @@ import { type MercState } from '../../core/mercenaries';
 import { type DungeonDef } from '../../core/dungeon';
 import { sfx } from '../audio';
 
-export type Screen = 'boot' | 'title' | 'select' | 'backup' | 'create' | 'lobby' | 'dungeon' | 'summary';
+export type Screen = 'boot' | 'title' | 'select' | 'backup' | 'create' | 'lobby' | 'dungeon' | 'summary' | /** 24/12: la partida está abierta en otra pestaña */ 'taken';
 
 /** Un personaje en la pantalla de selección (lo justo para dibujarlo y describirlo). */
 export interface RosterEntry {
@@ -63,7 +63,7 @@ export interface LootSession {
   source: 'chest' | 'bag';
   title: string;
   initialCount: number;
-  given: string[];
+  given: ItemStack[];
   shareAsked: boolean;
   /** Valor del botín al abrirlo y lo que le has dado al errante (monedas incluidas). */
   totalValue?: number;

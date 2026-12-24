@@ -38,7 +38,7 @@ const NAV = [['mecanicas', 'El juego'], ['varkhollow', 'El mundo'], ['hoja-de-ru
 /** Cada apartado del menú abarca varias secciones seguidas: sigue marcado mientras se recorren. Lo que no está aquí no marca nada. */
 const PART: Record<string, string> = { mecanicas: 'mecanicas', sistemas: 'mecanicas', varkhollow: 'varkhollow', zonas: 'varkhollow', 'hoja-de-ruta': 'hoja-de-ruta', discord: 'discord' };
 
-/** Menú fijo: 4 enlaces discretos (en móvil, plegados en ☰), Apoyar (borde rojo), Discord (borde violeta) y Jugar, lo único en dorado.
+/** Menú fijo: 4 enlaces discretos (en móvil, plegados en ☰), Apoyar (texto con icono), Discord (solo contorno) y Jugar (sólido), lo único en dorado.
  *  En pantallas estrechas, Apoyar y Discord se quedan en su icono. Las preguntas están en el pie. */
 export function SiteHeader({ home = '' }: { home?: string }) {
   const [open, setOpen] = useState(false);

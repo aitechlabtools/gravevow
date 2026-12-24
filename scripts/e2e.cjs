@@ -110,7 +110,7 @@ fs.mkdirSync(OUT, { recursive: true });
       if (s.outcome) break;
       const myTurn = await page.$('[data-testid=act-attack]:not([disabled])');
       if (myTurn) {
-        if (s.hp < 40 && (await page.$('[data-testid=act-bag]:not([disabled])'))) { await page.click('[data-testid=act-bag]'); await page.click('[data-testid=use-health_potion]'); }
+        if (s.hp < 40 && (await page.$('[data-testid=act-bag]:not([disabled])'))) { await page.click('[data-testid=act-bag]'); const pot = await page.waitForSelector('[data-testid^=use-][data-testid*=potion]', { timeout: 1500 }).catch(() => null); if (pot) await pot.click(); else { await page.click('[data-testid=btn-menu-back]'); await page.click('[data-testid=act-attack]'); } } // sin pociones, a pegar
         else if (i === 1) {
           await page.click('[data-testid=act-special]');
           await page.waitForSelector('[data-testid=special-menu]');
@@ -150,6 +150,11 @@ fs.mkdirSync(OUT, { recursive: true });
     await page.waitForTimeout(400);
     await shot('10-near-chest');
     await page.keyboard.press('e');
+    // Si hay algo más al lado (un cautivo, Kael…), sale el menú de acciones: se elige el cofre
+    if (await page.waitForSelector('[data-testid=interact-menu]', { timeout: 700 }).catch(() => null)) {
+      const labels = await page.$$eval('[data-testid^=interact-]:not([data-testid=interact-menu])', (els) => els.map((e) => e.textContent));
+      await page.keyboard.press(String(labels.findIndex((l) => /cofre|baúl|arca|relicario/i.test(l)) + 1));
+    }
     await page.waitForSelector('[data-testid=loot-modal]');
     await shot('11-chest');
     await page.click('[data-testid=btn-take-all]');

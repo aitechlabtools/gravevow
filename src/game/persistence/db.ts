@@ -1,6 +1,7 @@
 // Persistencia local con IndexedDB (con respaldo en localStorage si no está disponible).
 import type { Profile } from '../../core/types';
 import { sanitizeProfile } from '../../core/profile';
+import { canSave } from './tabs';
 import { isNewerSave, migrateProfileToSave, sanitizeSave, type SaveData } from '../../core/save';
 
 const DB_NAME = 'gravevow';
@@ -181,27 +182,27 @@ export async function loadSave(): Promise<SaveData | null> {
 }
 
 export async function saveSave(s: SaveData): Promise<void> {
-  if (newerSave) return;
+  if (newerSave || !canSave()) return; // 24/12 (BUG-09): si la partida está en otra pestaña, esta no escribe
   await rawSet(SAVE_KEY, s);
 }
 
 // ── Expedición en curso (11/12, B02): se guarda aparte para retomarla tras recargar la página ──
 const runKey = (charId: string) => 'run.' + charId;
-export async function saveRun(charId: string, run: unknown): Promise<void> { if (!newerSave) await rawSet(runKey(charId), run); }
+export async function saveRun(charId: string, run: unknown): Promise<void> { if (!newerSave && canSave()) await rawSet(runKey(charId), run); }
 export async function loadRun<T>(charId: string): Promise<T | null> { return (await rawGet<T>(runKey(charId))) ?? null; }
 /** Copia inmediata en localStorage (al cerrar u ocultar la página no da tiempo a IndexedDB). */
 export function saveRunSync(charId: string, run: unknown): void {
-  if (newerSave) return;
+  if (newerSave || !canSave()) return;
   const key = runKey(charId);
   try { localStorage.setItem(LS_PREFIX + key, JSON.stringify(run)); localStorage.setItem(stamp(key, 'ls'), String(Date.now())); } catch { /* sin sitio: queda la última copia */ }
 }
-export async function clearRun(charId: string): Promise<void> { await rawDel(runKey(charId)); }
+export async function clearRun(charId: string): Promise<void> { if (canSave()) await rawDel(runKey(charId)); }
 
 
-export async function saveUndo(s: SaveData): Promise<void> { await rawSet(UNDO_KEY, { at: Date.now(), save: s }); }
+export async function saveUndo(s: SaveData): Promise<void> { if (canSave()) await rawSet(UNDO_KEY, { at: Date.now(), save: s }); }
 export async function loadUndo(): Promise<{ at: number; save: SaveData } | null> {
   const u = await rawGet<{ at: number; save: unknown }>(UNDO_KEY);
   const save = u ? sanitizeSave(u.save) : null;
   return u && save ? { at: u.at, save } : null;
 }
-export async function clearUndo(): Promise<void> { await rawDel(UNDO_KEY); }
+export async function clearUndo(): Promise<void> { if (canSave()) await rawDel(UNDO_KEY); }

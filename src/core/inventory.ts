@@ -3,7 +3,7 @@ import type { ClassId, EquipSlot, Equipment, Grid, ItemStack } from './types';
 import { EQUIP_SLOTS } from './types';
 import { isTwoHanded } from './data/weapons';
 import { getItem, maxStack, RARITY_INFO } from './data/items';
-import { makeUid } from './rng';
+import { makeUid, type Rng } from './rng';
 import { COIN_ID, CONTAINER_CAPACITY, GOLD_SCALE } from '../config/gold';
 import { CATEGORY_SIZE, FAMILY_SIZE, HEAVY_ARMOR_SIZE, type Size } from '../config/carry';
 import { isHeavyArmor } from './carry';
@@ -94,6 +94,17 @@ export function removeAt(g: Grid, i: number): { index: number; stack: ItemStack 
   else g[a] = null;
   return { index: a, stack: s };
 }
+/** 24/12 (BUG-06): quita al azar `n` objetos enteros (un objeto grande cuenta como uno y libera todas sus casillas). */
+export function robItems(grid: Grid, n: number, rng: Rng): { backpack: Grid; stolen: ItemStack[] } {
+  const g = [...grid];
+  const at = g.map((x, i) => (x && !isCover(x) ? i : -1)).filter((i) => i >= 0);
+  const stolen: ItemStack[] = [];
+  while (stolen.length < n && at.length) {
+    const s = removeAt(g, at.splice(rng.int(0, at.length - 1), 1)[0]).stack;
+    if (s) stolen.push(s);
+  }
+  return { backpack: g, stolen };
+}
 /** Primera casilla donde cabe un objeto grande, o -1. */
 export function findPlace(grid: Grid, L: GridLayout, w: number, h: number): number {
   for (let i = 0; i < grid.length; i++) if (canPlace(grid, L, i, w, h)) return i;
@@ -115,6 +126,19 @@ export function placeHere(g: Grid, L: GridLayout, i: number, s: ItemStack, selfU
     if (canPlace(g, L, i, f.w, f.h, selfUid)) { placeAt(g, L, i, t); return true; }
   }
   return false;
+}
+/**
+ * Separa las piezas que quedaron juntas («×2») sin poder apilarse (partidas de antes del 24/12, BUG-16): deja una en su sitio
+ * y devuelve las demás, iguales y con su propio uid, para que quien llama les busque casilla. No borra ni inventa nada.
+ */
+export function splitUnstackable(grid: Grid): { grid: Grid; extra: ItemStack[] } {
+  const extra: ItemStack[] = [];
+  const g = grid.map((s) => {
+    if (!s || isCover(s) || s.qty < 2 || maxStack(s.itemId) > 1) return s;
+    for (let k = 1; k < s.qty; k++) extra.push({ ...s, uid: makeUid(), qty: 1 });
+    return { ...s, qty: 1 };
+  });
+  return { grid: g, extra };
 }
 /**
  * Repara una rejilla cargada: quita marcas sin dueño y vuelve a marcar (o recoloca, girando si hace falta) los objetos grandes.
@@ -153,6 +177,18 @@ export function sameKind(a: ItemStack, b: ItemStack, manual = false): boolean {
 }
 
 export function addToGrid(grid: Grid, stack: ItemStack, layout?: GridLayout): { grid: Grid; leftover: ItemStack | null } {
+  // 24/12 (BUG-16): lo que no se apila va de uno en uno, aunque llegue junto (los objetos de varias casillas entraban como «×2»)
+  if (isMulti(stack) && layout && stack.qty > maxStack(stack.itemId)) {
+    let g = grid, left = stack.qty;
+    const max = maxStack(stack.itemId);
+    while (left > 0) {
+      const n = Math.min(max, left);
+      const r = addToGrid(g, { ...stack, uid: left === stack.qty ? stack.uid : makeUid(), qty: n }, layout);
+      if (r.leftover) return { grid: g, leftover: { ...stack, uid: left === stack.qty ? stack.uid : makeUid(), qty: left } };
+      g = r.grid; left -= n;
+    }
+    return { grid: g, leftover: null };
+  }
   if (isMulti(stack) && layout) {
     const p = findPlaceFor(grid, layout, stack);
     if (!p) return { grid, leftover: stack };

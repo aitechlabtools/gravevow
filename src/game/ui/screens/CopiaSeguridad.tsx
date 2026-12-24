@@ -1,6 +1,7 @@
 // Copia de seguridad: guardar la partida fuera del navegador (archivo o código) y cargarla en otro dispositivo.
 // Avisos muy claros y sencillos. Antes de cargar se enseña qué contiene la copia y se pide confirmación;
 // la partida actual se guarda sola para poder deshacerlo.
+import { Tri } from '../kit/Tri';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { actions, useGame } from '../../state/store';
 import { backupAgoLabel, parseBackup, summarize, type BackupSummaryEntry } from '../../../core/backup';
@@ -75,7 +76,7 @@ export function CopiaSeguridad() {
   return (
     <div className="h-full flex flex-col relative" style={{ background: '#0b0a0d' }} data-testid="screen-backup">
       <header className="ui-nav" style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <button className="btn" style={{ minHeight: 44 }} onClick={() => { sfx('click'); actions.goto('title'); }} data-testid="btn-backup-back">‹ Menú</button>
+        <button className="btn" style={{ minHeight: 44 }} onClick={() => { sfx('click'); actions.goto('title'); }} data-testid="btn-backup-back"><Tri dir="left" />Menú</button>
         <h1 className="font-display text-parchment tracking-[0.14em] uppercase" style={{ fontSize: phone ? 15 : 22 }}>Copia de seguridad</h1>
         <div className="flex justify-end" style={{ minWidth: 96 }}><FullscreenButton className="icon-btn" /></div>
       </header>

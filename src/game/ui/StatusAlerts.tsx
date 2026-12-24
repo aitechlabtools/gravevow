@@ -1,10 +1,10 @@
 // 09/12: avisos de Estado en la mazmorra (columna derecha con la cruz). Muy visual y con poco texto: un icono grande,
 // el nombre, la lesión o el estado en dos o tres palabras y una barra con su color. No dice qué objeto cura cada cosa:
-// eso lo descubre el jugador con la mochila. Orden: lo grave primero; las partes que solo han perdido vida, al final.
+// eso lo descubre el jugador con la mochila. Las necesidades sí dicen cómo se arreglan (24/12: con el Descanso a cero no se sabía). Orden: lo grave primero; las partes que solo han perdido vida, al final.
 import type { ReactNode } from 'react';
 import { PixelIcon } from '../../shared/community';
 import { REGION_NAME, VITAL_REGIONS, type Region } from '../../config/anatomy';
-import { NEED_COLOR, NEED_LOW, NEEDS } from '../../config/needs';
+import { NEED_COLOR, NEED_FIX, NEED_LOW, NEEDS } from '../../config/needs';
 import { REGIONS, isDisabled, regionCap, type Body } from '../../core/anatomy';
 import { needLevel, type Needs } from '../../core/needs';
 import { getPact } from '../../core/data/altars';
@@ -40,7 +40,7 @@ export function StatusAlerts({ body, needs, pact, sel = null, onSel }: { body: B
   for (const k of NEEDS) {
     const v = needs[k]; const l = needLevel(v);
     if (l === 'ok') continue;
-    list.push({ id: `need-${k}`, sev: l === 'low' ? 'leve' : 'grave', icon: <PixelIcon rows={NEED_ICON[k]} size={28} color={NEED_COLOR[k]} />, title: NEED_LOW[k], sub: l === 'low' ? 'Te resta recurso' : 'Grave', pct: v / 100, color: NEED_COLOR[k], tip: `${Math.floor(v)} / 100` });
+    list.push({ id: `need-${k}`, sev: l === 'low' ? 'leve' : 'grave', icon: <PixelIcon rows={NEED_ICON[k]} size={28} color={NEED_COLOR[k]} />, title: NEED_LOW[k], sub: NEED_FIX[k], pct: v / 100, color: NEED_COLOR[k], tip: `${Math.floor(v)} / 100. ${l === 'low' ? 'Te resta un 10 % de recurso' : 'Te resta un 20 % de recurso'}.` });
   }
   if (load?.tier) list.push({ id: 'load', sev: load.tier >= 2 ? 'grave' : 'leve', icon: <span style={{ color: SEV_COL[load.tier >= 2 ? 'grave' : 'leve'] }}><HudIcon name="weight" px={28} /></span>, title: 'Sobrecarga', sub: `${Math.round(load.pct * 100)} % de carga`, pct: null, color: '', tip: loadText(load.tier) });
   const pd = getPact(pact);

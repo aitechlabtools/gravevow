@@ -327,6 +327,8 @@ export interface Profile {
   kael: { missStreak: number; met?: number; /** Antiguo rencor (ya no se usa: ver `trust`). */ grudge?: number; /** Puntos de traición: deciden su confianza (config/wanderers.ts, KAEL_TRUST). */ trust?: number };
   /** Habilidades de clase: las desbloqueadas (la primera es la inicial) y la que llevas equipada. */
   classSkills: { unlocked: string[]; equipped: string };
+  /** Poción de vida elegida para Q y el botón de poción (24/12). Sin valor: automática, la más floja que lleve. */
+  quickPotion?: string | null;
   /** Mochila puesta (decide cuántas casillas tiene la mochila). No se pierde al morir. */
   bag: ItemStack;
   /** El oro ya es físico (monedas en el almacén). Sin valor: partida de antes, se convierte al cargarla. */

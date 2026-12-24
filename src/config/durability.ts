@@ -12,7 +12,7 @@ export const DURABILITY = {
   /** Aviso «muy gastada» (25 %) y «a punto de romperse» (10 %). */
   worn: 0.25,
   critical: 0.1,
-  /** Brand cobra esta parte del valor del objeto por repararlo entero desde cero. */
+  /** Brand cobra esta parte del precio del objeto nuevo por repararlo entero desde cero. */
   repairValueShare: 0.3,
   /** Un kit de campo devuelve esta parte del máximo a cada pieza. */
   kitShare: 0.4,

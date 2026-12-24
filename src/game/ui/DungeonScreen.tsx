@@ -23,6 +23,7 @@ import { CLASSES } from '../../core/data/classes';
 import { getItem } from '../../core/data/items';
 import { countItem, stackAt, type Loc, type ContainerId } from '../../core/inventory';
 import type { ItemStack } from '../../core/types';
+import { QuickPotionSlot, useQuickPotion } from './QuickPotion';
 import { timeLeft } from '../../core/expedition';
 import { CombatScreen } from './CombatScreen';
 import { expBody } from '../state/medicalActions';
@@ -259,11 +260,11 @@ type HudVariant = 'desktop' | 'tablet' | 'phone';
 
 /** Escritorio: la poción abajo a la derecha, en el mismo sitio que en tableta y móvil, con la tecla debajo. */
 function DesktopPotion() {
-  const potions = useGame((s) => (s.expedition ? countItem(s.expedition.backpack, 'health_potion') : 0));
+  const { qty: potions, itemId } = useQuickPotion();
   return (
     <div className="absolute z-10 flex flex-col items-center gap-1" style={{ right: 24, bottom: 20 }}>
       <button className={`touch-btn ${potions ? '' : 'is-idle'}`} style={{ width: 64, height: 64 }} onClick={() => { if (potions) actions.drinkPotion(); }} aria-disabled={!potions} aria-label={`Beber poción (${potions})`} title="Beber poción (Q)" data-testid="btn-potion">
-        <ItemIcon itemId="health_potion" size={26} />
+        <ItemIcon itemId={itemId ?? 'health_potion'} size={26} />
         <kbd className="absolute -top-1 -left-1 text-xs bg-black/80 px-1 border border-stone-600 text-stone-300">Q</kbd>
       </button>
     </div>
@@ -762,7 +763,7 @@ function RivalModal() {
       line={beat === 0 ? noName(line ?? w.lines.greet[0]) : '«Te presto mi navaja. A cambio, una parte del botín. ¿Trato?»'}>
       {beat === 1 && <p className="talk-hint"><RiskBadge tier={riskTier(rival)} size={18} /><span><b>Triángulo</b>: <b style={{ color: RISK_TIER.low.color }}>verde</b>, de fiar · <b style={{ color: RISK_TIER.mid.color }}>naranja</b>, dudoso · <b style={{ color: RISK_TIER.high.color }}>rojo</b>, te la jugará.</span></p>}
       <TalkActs>{[beat === 0
-        ? <button key="n" className="btn btn-gold" onClick={() => setBeat(1)} data-testid="rival-next">¿Qué propones? →</button>
+        ? <button key="n" className="btn btn-gold" onClick={() => setBeat(1)} data-testid="rival-next">¿Qué propones?</button>
         : <button key="a" className="btn btn-gold" onClick={() => actions.rivalPropose()} data-testid="rival-ally">Aliarse con {first}</button>]}</TalkActs>
     </TalkPanel>
   );
@@ -1115,7 +1116,7 @@ function InvBagColumn({ sel, setSel, onOpen, onSelect, onEmpty, lootId, onQuickB
         lootId={lootId} onQuick={(l, st) => (onQuickBag ? onQuickBag(l) : onOpen ? onOpen(l) : getItem(st.itemId).slot ? actions.quickEquip(l) : getItem(st.itemId).use ? actions.useItem(l) : undefined)} />
       {lockedCells}
           </div>
-          <div className="flex flex-col items-center gap-1" data-testid="pocket-col" title="Bolsillo seguro: no se pierde al morir" aria-label="Bolsillo seguro"><GridView grid={exp.pocket} container="pocket" cols={1} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={onSelect ?? setSel} onEmpty={onEmpty} onQuick={(l) => (onOpen ? onOpen(l) : actions.quickMove(l, 'backpack'))} /><span className="text-gold opacity-80 flex items-center justify-center" style={{ height: `${slot}px`, marginTop: -6 }} data-testid="pocket-lock"><LockGlyph /></span><span className="pocket-word">Bolsillo</span></div>
+          <div className="flex flex-col items-center gap-1" data-testid="pocket-col" title="Bolsillo seguro: no se pierde al morir" aria-label="Bolsillo seguro"><GridView grid={exp.pocket} container="pocket" cols={1} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={onSelect ?? setSel} onEmpty={onEmpty} onQuick={(l) => (onOpen ? onOpen(l) : actions.quickMove(l, 'backpack'))} /><span className="text-gold opacity-80 flex items-center justify-center" style={{ height: `${slot}px`, marginTop: -6 }} data-testid="pocket-lock"><LockGlyph /></span><span className="pocket-word">Bolsillo</span><QuickPotionSlot /></div>
         </div>
       ) : (<div data-testid="bag-grid">
       <GridView grid={exp.backpack} container="backpack" cols={6} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={onSelect ?? setSel} onEmpty={onEmpty}
@@ -1124,8 +1125,10 @@ function InvBagColumn({ sel, setSel, onOpen, onSelect, onEmpty, lootId, onQuickB
       {lockedCells}
       </div>)}
       {!colPocket && <div className={`${phone ? 'mt-2' : 'mt-3'} flex items-center gap-3`} data-testid="pocket-row">
+        {/* 24/12: el mismo orden que en el Alijo: poción rápida a la izquierda y bolsillo seguro a la derecha */}
+        <QuickPotionSlot className="ml-1.5" />
+        <span className="pocket-lock ml-auto text-gold flex items-center gap-2" title="Bolsillo seguro: no se pierde al morir" aria-label="Bolsillo seguro"><LockGlyph scale={3} /><span className="al-box-t pocket-word" style={{ margin: 0 }}>Bolsillo</span></span>
         <GridView grid={exp.pocket} container="pocket" cols={3} equipment={exp.equipment} mode="dungeon" selected={sel} onSelect={onSelect ?? setSel} onEmpty={onEmpty} onQuick={(l) => (onOpen ? onOpen(l) : actions.quickMove(l, 'backpack'))} />
-        <span className="pocket-lock text-gold flex items-center gap-2" title="Bolsillo seguro: no se pierde al morir" aria-label="Bolsillo seguro"><LockGlyph scale={3} /><span className="al-box-t pocket-word" style={{ margin: 0 }}>Bolsillo</span></span>
       </div>}
       {!tutorial && <CarryBar className={phone ? 'mt-2 carry-fit' : 'mt-3'} />}
     </div>

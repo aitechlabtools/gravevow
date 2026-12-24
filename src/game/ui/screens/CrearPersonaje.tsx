@@ -1,6 +1,7 @@
 // Crear personaje (opción D): tres columnas. Izquierda: pestañas Clase y Aspecto (género, capa, piel, pelo, peinado, barba y Aleatorio). Centro: la clase elegida en grande.
 // Centro: se gira entre frente y espalda (flechas o arrastrar). Derecha: sobre la clase (descripción, arma, puntos fuertes y débiles, habilidades y equipo inicial).
 // Abajo: Volver, el nombre del personaje y Confirmar.
+import { Tri } from '../kit/Tri';
 import { useEffect, useRef, useState } from 'react';
 import { actions, tutorialDoneOnDevice, useGame } from '../../state/store';
 import { CLASSES } from '../../../core/data/classes';
@@ -176,7 +177,7 @@ export function CrearPersonaje() {
 
       {/* Volver · Saltar el tutorial · Comenzar aventura */}
       <div className="grid items-center" style={{ gridTemplateColumns: `${side}px minmax(0,1fr) ${side}px`, gap: 'var(--gap)' }}>
-        <button className="btn cta self-stretch" style={{ fontSize: btnFs, letterSpacing: '.1em' }} onClick={() => (hasRoster ? void actions.openSelect() : actions.goto('title'))} data-testid="btn-create-back">‹ VOLVER</button>
+        <button className="btn cta self-stretch" style={{ fontSize: btnFs, letterSpacing: '.1em' }} onClick={() => (hasRoster ? void actions.openSelect() : actions.goto('title'))} data-testid="btn-create-back"><Tri dir="left" />VOLVER</button>
         <div className="flex items-center justify-self-center w-full gap-1" style={{ maxWidth: phone ? 360 : 560 }}>
           <input data-testid="name-input" value={name} maxLength={18} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && create()}
             placeholder="Nombre del personaje" aria-label="Nombre del personaje"
@@ -192,7 +193,7 @@ export function CrearPersonaje() {
           )}
         </div>
         <button className="btn btn-gold cta self-stretch" style={{ fontSize: btnFs, letterSpacing: '.1em' }} disabled={!valid} onClick={create} data-testid="btn-create"
-          title={valid ? undefined : 'Escribe un nombre (mín. 2 letras)'}>EMPEZAR ›</button>
+          title={valid ? undefined : 'Escribe un nombre (mín. 2 letras)'}>EMPEZAR</button>
       </div>
     </div>
   );
@@ -294,7 +295,7 @@ function Heads({ label, names, value, onChange, make, testId, extra }: { label: 
 function TurnArrow({ dir, onClick }: { dir: 'left' | 'right'; onClick: () => void }) {
   return (
     <button className="btn flex items-center justify-center shrink-0" aria-label={dir === 'left' ? 'Girar a la izquierda' : 'Girar a la derecha'} title="Girar"
-      style={{ width: 44, height: 44, fontSize: 16, padding: 0 }} onClick={onClick} data-testid={`turn-${dir}`}>{dir === 'left' ? '◂' : '▸'}</button>
+      style={{ width: 44, height: 44, fontSize: 16, padding: 0 }} onClick={onClick} data-testid={`turn-${dir}`}><Tri dir={dir} solo /></button>
   );
 }
 

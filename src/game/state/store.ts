@@ -9,7 +9,8 @@ import { effectiveMaxMp, feed, needsOf, sleep, toSaved } from '../../core/needs'
 import type { Appearance, ClassId, ItemStack, Profile } from '../../core/types';
 import { createProfile, grantRecruitKit, needsRecruitKit, recruitGaps } from '../../core/profile';
 import { clearUndo, loadSave, loadUndo, saveIsNewer, saveSave, saveUndo } from '../persistence/db';
-import { dropRun, resumeRun } from './run';
+import { dropRun, resumeRun, saveRunNow } from './run';
+import { claimTab, watchTabs } from '../persistence/tabs';
 import { backupFileName, backupToCode, backupToJson, buildBackup, totalExpeditions } from '../../core/backup';
 import { STASH_PAGE_SIZE } from '../../config/stash';
 import { addCharacter, applyProfile, composeProfile, currentCharacterId, emptySave, MAX_CHARACTERS, removeCharacter, type SaveData } from '../../core/save';
@@ -39,6 +40,7 @@ import { getSkill } from '../../core/data/skills';
 import { questDef, isComplete, acceptQuest as acceptQuestCore, abandonQuest as abandonQuestCore, togglePin as togglePinCore, afterClaim, craftQuests, rerollOffer, canReroll, questCraftXp, unseenOffers, boardQuests } from '../../core/quests';
 import { applyXp } from '../../core/stats';
 import { potionAmount, resourcePotionAmount } from '../../config/progression';
+import { isHealPotion, quickPotion } from '../../core/quickPotion';
 import { makeUid, randomSeed } from '../../core/rng';
 import { STATION_FX } from '../../config/stations';
 import { addCraftXp, makeXp, recipeCraft, recipeCraftLevel } from '../../core/crafts';
@@ -91,8 +93,14 @@ function saveTutorials(tutorials: TutorialsSave) {
   void saveSave(ss.save);
 }
 
+/** Al volver a una pelea a medias, se dice: nadie espera encontrarse ya dentro del combate. */
+function resumedFight() { if (state.combat && !state.combat.state.outcome) toast('Retomas la pelea donde la dejaste.', 'info'); }
+
+let watching = false;
 export const actions = {
   async boot() {
+    if (!watching) { watching = true; watchTabs(async () => { await saveNow(); await saveRunNow(); }, () => set({ screen: 'taken', modal: null, notice: null, toasts: [], miniQueue: [] })); }
+    await claimTab();
     ss.save = await loadSave();
     void requestPersist();
     void loadUndo().then((u) => set({ undoAt: u?.at ?? null }));
@@ -115,13 +123,14 @@ export const actions = {
         // 11/12: la expedición interrumpida se retoma donde estabas; si no se puede, se anula como antes
         const run = await resumeRun(ss.activeId!);
         refreshRoster();
-        if (run) { set({ profile: p, ...run, notice: null }); return; }
+        if (run) { set({ profile: p, ...run, notice: null }); resumedFight(); return; }
         const fixed = abandonInterruptedExpedition(p);
         set({ profile: fixed, screen: 'title', ...(tutorialPending(fixed) ? { noticeTitle: 'Tutorial a medias' } : {}), notice: tutorialPending(fixed) ? 'Dejaste el tutorial sin terminar. Puedes empezarlo otra vez desde el Bastión: no has perdido nada.' : 'Tu última expedición se interrumpió y no se ha podido recuperar. Se ha anulado: conservas el equipo con el que entraste, pero no el botín que encontraste.' });
         await saveNow();
         return;
       }
     }
+    if (p) void dropRun(ss.activeId); // restos de una bajada ya terminada (la página se cerró justo al guardar el final)
     set({ profile: p && needsRecruitKit(p) ? grantRecruitKit(p) : p, screen: 'title' });
     refreshRoster();
   },
@@ -228,10 +237,11 @@ export const actions = {
         refreshRoster();
         if (p.settings) setAudio(p.settings);
         await saveNow();
+        resumedFight();
         return;
       }
       p = abandonInterruptedExpedition(p);
-    }
+    } else void dropRun(id); // restos de una bajada ya terminada
     if (needsRecruitKit(p)) p = grantRecruitKit(p);
     ss.activeId = id;
     ss.save = applyProfile(ss.save, p, id); // pasa a ser el último usado
@@ -549,7 +559,11 @@ export const actions = {
   setActiveVendor(v: VendorId | null) {
     // 21/12 (progresión): a quien aún no te han presentado no se le puede visitar
     if (v && state.profile && !vendorMet(state.profile, v)) { const by = INTRO[v]?.by; toast(by ? `Aún no conoces a ese mercader. ${VENDORS[by].name} te lo presentará.` : 'Aún no conoces a ese mercader.', 'info'); return; }
-    set({ activeVendor: v, buyback: [] });
+    set({ activeVendor: v });
+  },
+  /** Al irse del mercader, lo vendido ya no se puede recomprar. */
+  clearBuyback() {
+    if (state.buyback.length) set({ buyback: [] });
   },
 
   /** Se pone otra mochila (solo en el refugio). La que llevabas ocupa su sitio. */
@@ -769,9 +783,21 @@ export const actions = {
   drinkPotion() {
     const s = state;
     if (!s.expedition) return;
-    const idx = s.expedition.backpack.findIndex((x) => x?.itemId === 'health_potion');
+    const id = quickPotion(s.expedition.backpack, s.profile?.quickPotion).itemId;
+    const idx = id ? s.expedition.backpack.findIndex((x) => x?.itemId === id) : -1;
     if (idx < 0) return invError('No te quedan pociones de vida.');
     actions.useItem({ kind: 'grid', container: 'backpack', index: idx });
+  },
+
+  /** Elige la poción que beben Q y el botón (null = automática: la más floja que lleves). */
+  setQuickPotion(itemId: string | null) {
+    const p = state.profile;
+    if (!p) return;
+    if (itemId && !isHealPotion(itemId)) return invError('En este hueco solo van pociones de vida.');
+    if ((p.quickPotion ?? null) === itemId) return;
+    sfx('click');
+    set({ profile: { ...p, quickPotion: itemId } });
+    toast(itemId ? `Poción rápida: ${getItem(itemId).name}.` : 'Poción rápida: automática (la más floja que lleves).', 'info');
   },
 
   /** Suelta un objeto en el suelo de la mazmorra (crea o amplía una bolsa). */
@@ -1023,23 +1049,9 @@ export const actions = {
     bus.emit('merc-changed');
   },
 
+  /** Vender una casilla (una unidad o toda la pila). 24/12 (BUG-04): por el mismo camino que la cesta, así también se puede recomprar. */
   sell(container: 'backpack' | 'stash', index: number, all = false) {
-    const p = state.profile;
-    if (!p) return;
-    const item = p[container][index];
-    const vendor = state.activeVendor ?? 'nira';
-    let r = sell(p, container, index, all, vendor);
-    // Sin sitio para el oro: se prueba a agrupar las monedas sueltas de cada página en sus sacos y se vuelve a intentar
-    if (!r.ok && r.error === NO_ROOM_FOR_GOLD) {
-      const grouped = joinPages(splitPages(p.stash).map((pg) => groupGold(pg).grid));
-      const r2 = sell({ ...p, stash: grouped }, container, index, all, vendor);
-      if (r2.ok) { r = r2; toast('Se han agrupado tus monedas sueltas para hacer sitio.', 'info'); }
-    }
-    if (!r.ok) return invError(r.error);
-    sfx('coin');
-    set({ profile: r.profile });
-    if (item) toast(`Vendes ${getItem(item.itemId).name} por ${r.profile.gold - p.gold} de oro.`, 'good', getItem(item.itemId).icon);
-    actions.tutorialEvent('bastion:sale');
+    actions.sellMany([{ container, index, qty: all ? undefined : 1 }]);
   },
 
   /** Vender de una vez todo lo marcado (casillas de la mochila y del almacén). Devuelve cuánto se ha ganado. */
@@ -1059,14 +1071,14 @@ export const actions = {
         r = sell({ ...p, stash: grouped }, l.container, l.index, !part, vendor, l.qty ?? 1);
       }
       if (!r.ok) { fail = r.error; continue; }
-      bought.push({ stack: part ? { ...item, qty: l.qty! } : item, price: r.profile.gold - p.gold });
+      bought.push({ stack: part ? { ...item, uid: makeUid(), qty: l.qty! } : item, price: r.profile.gold - p.gold });
       p = r.profile; sold++;
     }
     const gain = p.gold - p0.gold;
     if (sold) {
       sfx('coin');
-      set({ profile: p, buyback: [...bought.reverse(), ...state.buyback].slice(0, 5) });
-      if (!quiet) toast(`Vendes ${sold === 1 ? '1 objeto' : `${sold} objetos`} por ${gain} de oro.`, 'good', 'coin');
+      set({ profile: p, buyback: [...bought.reverse(), ...state.buyback] }); // 24/12: todas, no solo las 5 últimas
+      if (!quiet) { const one = sold === 1 ? getItem(bought[0].stack.itemId) : null; toast(`Vendes ${one ? one.name : `${sold} objetos`} por ${gain} de oro.`, 'good', one ? one.icon : 'coin'); }
       actions.tutorialEvent('bastion:sale');
     }
     if (fail) invError(sold ? `No se pudo vender todo: ${fail}` : fail);

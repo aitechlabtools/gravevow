@@ -124,7 +124,7 @@ function MiniCard({ who, text, step, total, big, later, top, phone, wait, onSkip
           <span className="dlg-dots" aria-hidden>{Array.from({ length: total }, (_, i) => <i key={i} className={`dlg-dia ${i === step ? 'on' : ''}`} />)}</span>
           <button className="btn" onClick={onSkip} data-testid="mini-skip">{later ? 'Más tarde' : 'Saltar'}</button>
           {wait ? <span className="dlg-wait" data-testid="mini-wait">{wait}</span>
-            : <button className="btn btn-gold dlg-ok" onClick={onNext} data-testid="mini-ok">{last ? 'Entendido' : 'Siguiente →'}</button>}
+            : <button className="btn btn-gold dlg-ok" onClick={onNext} data-testid="mini-ok">{last ? 'Entendido' : 'Siguiente'}</button>}
         </div>
       </div>
     </div>

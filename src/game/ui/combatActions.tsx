@@ -86,7 +86,7 @@ export function skillLines(sk: SkillDef, res: string, maxMp = 0): string[] {
 }
 
 export interface Slot {
-  id: string; key: string; name: string; fx: string; source: Source; sourceLabel?: string;
+  id: string; key: string; name: string; /** Nombre corto para casillas pequeñas. */ short?: string; fx: string; source: Source; sourceLabel?: string;
   cost: number; disabled: boolean; reason?: string; desc: string; lines: string[]; onUse: () => void; testId: string; itemId?: string;
 }
 
