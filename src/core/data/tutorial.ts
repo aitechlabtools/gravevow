@@ -118,13 +118,13 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     touch: 'La rata te ha mordido la **pierna** y sangra. Toca la **cruz** (tu Estado), abre la **Mochila**, toca la **venda** y luego la pierna. Cada parte se cura por separado.' },
   { id: 'box', part: 3, checkpoint: 2, target: { tile: [rx(2) + 1, Y + 1] }, highlight: ['[data-testid="btn-take-all"]'],
     desktop: 'Ese baúl no tiene cerradura. Acércate y ábrelo con **E**. Dentro hay una llave.',
-    touch: 'Ese baúl no tiene cerradura. Acércate y toca **Usar**. Dentro hay una llave.' },
+    touch: 'Ese baúl no tiene cerradura. Acércate y toca **Abrir**. Dentro hay una llave.' },
   { id: 'rich', part: 3, checkpoint: 2, target: { tile: [rx(2) + 4, Y + 3] }, highlight: ['[data-testid="btn-unlock"]', '[data-testid="btn-take-all"]'],
     desktop: 'Abre el **cofre de hierro** con la llave (**E**) y llévate lo que haya.',
-    touch: 'Abre el **cofre de hierro** con la llave (toca **Usar**) y llévate lo que haya.' },
+    touch: 'Abre el **cofre de hierro** con la llave (toca **Abrir**) y llévate lo que haya.' },
   { id: 'weapon', part: 4, checkpoint: 3, target: { tile: TUTORIAL_WEAPON_TILE }, highlight: ['[data-testid="btn-take-all"]'],
     desktop: 'Alguien dejó un arma junto a la hoguera. Recógela (**E**).',
-    touch: 'Alguien dejó un arma junto a la hoguera. Acércate y toca **Usar** para recogerla.' },
+    touch: 'Alguien dejó un arma junto a la hoguera. Acércate y toca **Registrar** para recogerla.' },
   { id: 'equip', part: 4, checkpoint: 3, freeze: true, target: { ui: 'btn-inventory' }, highlight: [
       // 23/12: con el arma elegida, su botón «Equipar» (en la ficha del móvil o en la barra de la tableta)
       '[data-testid="dungeon-inventory"]:has([data-item="{weapon}"].selected) [data-testid="item-sheet"].open [data-testid="act-equip"]',
@@ -137,7 +137,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     touch: 'El camino cansa. Abre la mochila, toca **dos veces** el **pan** y luego **Comer**. Verás subir la Saciedad.' },
   { id: 'ally', part: 6, checkpoint: 4, target: { tile: [rx(4) + 3, Y + 2] }, highlight: ['[data-testid="rival-ally"]', '[data-testid="rival-next"]'],
     desktop: 'Osric ofrece su espada a cambio de parte del botín. Habla con él (**E**) y **alíate**. El **triángulo** sobre su cabeza dice cuánto puedes fiarte.',
-    touch: 'Osric ofrece su espada a cambio de parte del botín. Acércate, toca **Usar** y luego **Aliarse**. El **triángulo** sobre su cabeza dice cuánto puedes fiarte.' },
+    touch: 'Osric ofrece su espada a cambio de parte del botín. Acércate, toca **Hablar** y luego **Aliarse**. El **triángulo** sobre su cabeza dice cuánto puedes fiarte.' },
   { id: 'together', part: 6, checkpoint: 4, target: { tile: [rx(5) + 3, Y + 2] }, highlight: ['[data-testid="act-attack"]'],
     desktop: 'Dos bandidos en el patio. Osric lucha a tu lado: tú sigue atacando.',
     touch: 'Dos bandidos en el patio. Osric lucha a tu lado: tú sigue atacando.' },
@@ -146,7 +146,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     touch: 'Sigue hacia la brecha de la muralla. Y vigila a tu aliado…' },
   { id: 'extract', part: 8, checkpoint: 6, target: { tile: [rx(7) + 3, Y + 2] },
     desktop: 'Así acaban muchas alianzas aquí abajo. Llega al **portal**, actívalo con **E** y no te muevas hasta que se llene. Si caes antes, pierdes lo que llevas.',
-    touch: 'Así acaban muchas alianzas aquí abajo. Llega al **portal**, toca **Usar** y no te muevas hasta que se llene. Si caes antes, pierdes lo que llevas.' },
+    touch: 'Así acaban muchas alianzas aquí abajo. Llega al **portal**, toca **Extraer** y no te muevas hasta que se llene. Si caes antes, pierdes lo que llevas.' },
 ];
 
 

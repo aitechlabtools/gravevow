@@ -282,7 +282,7 @@ export const actions = {
   // ── Mini tutoriales (data/tutorials.ts) ──
   /** Algo ha pasado (abrir una pestaña, desbloquear algo…): pone en cola los mini tutoriales de ese disparador. */
   tutorialEvent(trigger: string) {
-    if (dev.skipMinis || !ss.save) return;
+    if (dev.skipMinis || !ss.save || state.tutorial) return; // 24/12: en el tutorial inicial no salen, así que tampoco se guardan para luego
     const q = enqueueTrigger(state.miniQueue, state.tutorials, trigger);
     if (q !== state.miniQueue) set({ miniQueue: q, miniStep: state.miniQueue.length ? state.miniStep : 0 });
   },

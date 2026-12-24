@@ -29,6 +29,13 @@ export function enqueueTrigger(queue: string[], t: TutorialsSave, trigger: strin
   return add.length ? [...queue, ...add] : queue;
 }
 
+/** 24/12 (BUG-01): al salir de la mazmorra, fuera de la cola lo que explica algo de allí: saldrá la próxima vez que toque.
+ *  Se queda la confianza de Kael, que se cuenta justo al volver. */
+export function leaveDungeon(queue: string[]): string[] {
+  const keep = queue.filter((id) => id === 'exp.kael-trust' || !/^(exp|combat)\./.test(id));
+  return keep.length === queue.length ? queue : keep;
+}
+
 export function markSeen(t: TutorialsSave, id: string): TutorialsSave {
   return t.seen.includes(id) ? t : { ...t, seen: [...t.seen, id] };
 }

@@ -152,7 +152,7 @@ fs.mkdirSync(OUT, { recursive: true });
     await page.keyboard.press('e');
     // Si hay algo más al lado (un cautivo, Kael…), sale el menú de acciones: se elige el cofre
     if (await page.waitForSelector('[data-testid=interact-menu]', { timeout: 700 }).catch(() => null)) {
-      const labels = await page.$$eval('[data-testid^=interact-]:not([data-testid=interact-menu])', (els) => els.map((e) => e.textContent));
+      const labels = await page.$$eval('[data-testid^=interact-]:not([data-testid=interact-menu])', (els) => els.map((e) => e.getAttribute('aria-label') ?? e.textContent));
       await page.keyboard.press(String(labels.findIndex((l) => /cofre|baúl|arca|relicario/i.test(l)) + 1));
     }
     await page.waitForSelector('[data-testid=loot-modal]');
@@ -169,7 +169,7 @@ fs.mkdirSync(OUT, { recursive: true });
     await page.waitForTimeout(300);
     await page.keyboard.press('e');
     if (await page.waitForSelector('[data-testid=interact-menu]', { timeout: 500 }).catch(() => null)) {
-      const labels = await page.$$eval('[data-testid^=interact-]:not([data-testid=interact-menu])', (els) => els.map((e) => e.textContent));
+      const labels = await page.$$eval('[data-testid^=interact-]:not([data-testid=interact-menu])', (els) => els.map((e) => e.getAttribute('aria-label') ?? e.textContent));
       await page.keyboard.press(String(labels.findIndex((l) => /Kael/.test(l)) + 1));
     }
     await page.waitForSelector('[data-testid=rival-modal]');
@@ -195,7 +195,7 @@ fs.mkdirSync(OUT, { recursive: true });
     await page.keyboard.press('e');
     await page.waitForSelector('[data-testid=interact-menu]');
     await shot('13b-interact-menu');
-    const labels = await page.$$eval('[data-testid^=interact-]:not([data-testid=interact-menu])', (els) => els.map((e) => e.textContent));
+    const labels = await page.$$eval('[data-testid^=interact-]:not([data-testid=interact-menu])', (els) => els.map((e) => e.getAttribute('aria-label') ?? e.textContent));
     const idx = labels.findIndex((l) => /cofre|baúl|arca|relicario/i.test(l));
     if (idx < 0) throw new Error('no aparece el cofre: ' + labels);
     // Por si es un cofre con cerradura: una llave de hierro en la mochila
@@ -263,7 +263,7 @@ fs.mkdirSync(OUT, { recursive: true });
     await shot('21-procedural-portal');
     await page.keyboard.press('e');
     if (await page.$('[data-testid=interact-menu]')) {
-      const labels = await page.$$eval('[data-testid^=interact-]:not([data-testid=interact-menu])', (els) => els.map((e) => e.textContent));
+      const labels = await page.$$eval('[data-testid^=interact-]:not([data-testid=interact-menu])', (els) => els.map((e) => e.getAttribute('aria-label') ?? e.textContent));
       await page.keyboard.press(String(labels.findIndex((l) => /portal/i.test(l)) + 1));
     }
     await page.waitForSelector('[data-testid=summary]', { timeout: 30000 });

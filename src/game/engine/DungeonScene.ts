@@ -31,6 +31,7 @@ import { CLASSES } from '../../core/data/classes';
 import { EXPLORE_SECONDS, TRAP_DAMAGE } from '../../config/exploration';
 import type { DoorLock } from '../../core/dungeon';
 import { riskTier } from '../../core/social';
+import { nearOptions, nextInChain, type NearAction, type NearOption } from '../../core/interactions';
 import { keepWorld, setWorldProvider, takeResumeWorld, type RunWorld } from '../state/run';
 
 // ════════════════════════════════════════════════════════════════════
@@ -94,6 +95,7 @@ interface TileVis {
   tall: Set<Phaser.GameObjects.Image>;
 }
 
+/** Elección con frases largas (el altar): sin icono ni verbo. */
 export interface Interactable { label: string; run: () => void }
 type Door = { id: string; x: number; y: number; img: Phaser.GameObjects.Image; open: boolean; lock?: DoorLock; extra?: Phaser.GameObjects.Image[]; name?: string };
 
@@ -112,7 +114,9 @@ export class DungeonScene extends Phaser.Scene {
   /** Oficios, fase 3 (13/12): plantas que se cortan con hoz. */
   plants: { id: string; plant: PlantId; x: number; y: number; img: Phaser.GameObjects.Image; spent: boolean}[] = [];
   /** Lo que se está canalizando ahora: null = el portal. */
-  job: { label: string; seconds: number; done: () => void; tool?: WorkTool } | null = null;
+  job: { label: string; icon: string; seconds: number; done: () => void; tool?: WorkTool } | null = null;
+  /** 24/12: varias iguales seguidas con una sola pulsación (dos cuervos, tres setas). Se corta al moverte o si te atacan. */
+  chain: { key: string; n: number; k: number; left: number } | null = null;
   /** 13/12 (oficios, fase 3B): herramienta en la mano mientras picas, cortas o desuellas. */
   workImg = false;
   workTex: string | null = null;
@@ -988,19 +992,21 @@ export class DungeonScene extends Phaser.Scene {
   // ── Interacción ──
 
   /** Todo lo que se puede usar desde la posición actual, ordenado de más cerca a más lejos. */
-  interactables(): Interactable[] {
+  interactables(): NearAction[] { return nearOptions(this.nearRaw()); }
+
+  nearRaw(): NearOption[] {
     const p = this.player;
     const d = (x: number, y: number) => Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y);
     const st = getState();
-    const out: (Interactable & { dist: number })[] = [];
+    const out: NearOption[] = [];
     if (this.rival && !this.rival.gone && ['neutral', 'allied'].includes(st.rival.disposition)) {
       const dist = Math.hypot(this.rival.x - p.x, this.rival.y - p.y);
-      if (dist < 1.6) out.push({ dist, label: st.rival.disposition === 'allied' ? `Hablar con tu aliado ${getWanderer(st.rival.who).name.split(' ')[0]}` : `Hablar con ${getWanderer(st.rival.who).name}`, run: () => actions.interactRival() });
+      if (dist < 1.6) out.push({ dist, verb: 'Hablar', name: getWanderer(st.rival.who).name, icon: `npc:${getWanderer(st.rival.who).sprite}`, label: st.rival.disposition === 'allied' ? `Hablar con tu aliado ${getWanderer(st.rival.who).name.split(' ')[0]}` : `Hablar con ${getWanderer(st.rival.who).name}`, always: st.rival.disposition === 'allied', run: () => actions.interactRival() });
     }
     if (this.captive) {
       const dist = Math.hypot(this.captive.x - p.x, this.captive.y - p.y);
       const id = this.captive.mercId;
-      if (dist < 1.6) out.push({ dist, label: `Liberar al prisionero: ${getMerc(id).name}`, run: () => actions.interactCaptive(id) });
+      if (dist < 1.6) out.push({ dist, verb: 'Liberar', name: getMerc(id).name, icon: `npc:${getMerc(id).sprite}`, label: `Liberar al prisionero: ${getMerc(id).name}`, run: () => actions.interactCaptive(id) });
     }
     for (const v of this.veins) {
       if (st.mined[v.id] && !v.spent) { v.spent = true; v.img.setTexture('vein_spent'); }
@@ -1012,10 +1018,12 @@ export class DungeonScene extends Phaser.Scene {
       out.push({
         dist: d(v.x, v.y),
         label: lowLv ? `${name} · Necesitas Minería ${need}` : pick ? `Picar: ${name}` : `${name} · Necesitas un pico`,
+        verb: 'Picar', name: lowLv ? `Necesitas Minería ${need}` : pick ? name : 'Necesitas un pico', icon: `item:${pick ? getItem(pick.stack.itemId).icon : 'pick'}`,
+        blocked: lowLv || !pick, once: true,
         run: () => {
           if (!pick || lowLv) return actions.mineVein(v.id, v.vein);
           const secs = getItem(pick.stack.itemId).mineTime ?? 2.5;
-          this.startChannel({ label: `Picando la ${name.toLowerCase()}… no te muevas`, seconds: secs, tool: 'pick', done: () => { actions.mineVein(v.id, v.vein); this.cameras.main.shake(90, 0.003); } });
+          this.startChannel({ label: 'Picando', icon: `item:${getItem(pick.stack.itemId).icon}`, seconds: secs, tool: 'pick', done: () => { actions.mineVein(v.id, v.vein); this.cameras.main.shake(90, 0.003); } });
         },
       });
     }
@@ -1030,10 +1038,12 @@ export class DungeonScene extends Phaser.Scene {
       out.push({
         dist: d(e.x - 0.5, e.y - 0.5),
         label: lowLv ? `${name} · Necesitas Desuello ${def.level}` : knife ? `Desollar: ${name}` : `${name} · Necesitas un cuchillo de desollar`,
+        verb: 'Desollar', name: lowLv ? `Necesitas Desuello ${def.level}` : knife ? name : 'Necesitas un cuchillo', icon: `item:${knife ? getItem(knife.stack.itemId).icon : 'skinning_knife'}`,
+        blocked: lowLv || !knife, once: true,
         run: () => {
           if (!knife || lowLv) return actions.skinCorpse(e.id, e.enemyId);
           const secs = getItem(knife.stack.itemId).skinTime ?? 3;
-          this.startChannel({ label: `Desollando: ${name.toLowerCase()}… no te muevas`, seconds: secs, tool: 'knife', done: () => actions.skinCorpse(e.id, e.enemyId) });
+          this.startChannel({ label: 'Desollando', icon: `item:${getItem(knife.stack.itemId).icon}`, seconds: secs, tool: 'knife', done: () => actions.skinCorpse(e.id, e.enemyId) });
         },
       });
     }
@@ -1046,22 +1056,27 @@ export class DungeonScene extends Phaser.Scene {
       out.push({
         dist: d(pl.x, pl.y),
         label: lowLv ? `${def.name} · Necesitas Recolección ${def.level}` : sickle ? `Cortar: ${def.name}` : `${def.name} · Necesitas una hoz`,
+        verb: 'Cortar', name: lowLv ? `Necesitas Recolección ${def.level}` : sickle ? def.name : 'Necesitas una hoz', icon: `item:${sickle ? getItem(sickle.stack.itemId).icon : 'sickle_rusty'}`,
+        blocked: lowLv || !sickle, once: true,
         run: () => {
           if (!sickle || lowLv) return actions.gatherPlant(pl.id, pl.plant);
           const secs = getItem(sickle.stack.itemId).sickleTime ?? 2;
-          this.startChannel({ label: `Cortando: ${def.name.toLowerCase()}… no te muevas`, seconds: secs, tool: 'sickle', done: () => actions.gatherPlant(pl.id, pl.plant) });
+          this.startChannel({ label: 'Cortando', icon: `item:${getItem(sickle.stack.itemId).icon}`, seconds: secs, tool: 'sickle', done: () => actions.gatherPlant(pl.id, pl.plant) });
         },
       });
     }
-    for (const b of Object.values(st.bags)) if (d(b.x, b.y) < 1.1) out.push({ dist: d(b.x, b.y), label: `Registrar: ${b.label}`, run: () => actions.openBag(b.id) });
+    for (const b of Object.values(st.bags)) if (d(b.x, b.y) < 1.1) out.push({ dist: d(b.x, b.y), verb: 'Registrar', name: b.label, icon: 'item:sack', label: `Registrar: ${b.label}`, run: () => actions.openBag(b.id) });
     for (const c of this.chests) {
       const type = chestType(c.table);
       if (st.chests[c.id] && !c.opened) { c.opened = true; c.img.setTexture(`chest_${type.look}_open`); }
       if (d(c.x, c.y) < 1.35) {
         const keyName = type.key ? getItem(type.key).name.toLowerCase() : null;
+        const noKey = !c.opened && !!type.key && !!st.expedition && ![...st.expedition.backpack, ...st.expedition.pocket].some((x) => x?.itemId === type.key);
         out.push({
           dist: d(c.x, c.y),
           label: c.opened ? `Revisar: ${type.name}` : keyName ? `Abrir: ${type.name} (${keyName})` : `Abrir: ${type.name}`,
+          verb: c.opened ? 'Revisar' : 'Abrir', name: !c.opened && keyName ? `${type.name} · ${noKey ? `falta la ${keyName}` : keyName}` : type.name, icon: `tex:chest_${type.look}${c.opened ? '_open' : ''}`,
+          always: noKey, // sin su llave se ve igual, pero no esconde lo que le falta a lo demás
           run: () => actions.openChest(c.id, c.table),
         });
       }
@@ -1069,37 +1084,55 @@ export class DungeonScene extends Phaser.Scene {
     for (const door of this.doors.values()) if (!door.open && d(door.x, door.y) < 1.45) out.push({ dist: d(door.x, door.y), ...this.doorAction(door) });
     // Fase 7: trampas a la vista que se pueden desarmar (quieto unos segundos) y altares
     for (const t of this.traps) if (t.state === 'armed' && d(t.x, t.y) < 1.45 && !(Math.floor(p.x) === t.x && Math.floor(p.y) === t.y)) {
-      out.push({ dist: d(t.x, t.y), label: `Desarmar la trampa (${EXPLORE_SECONDS.disarm} s)`, run: () => this.startChannel({ label: 'Desarmando la trampa… no te muevas', seconds: EXPLORE_SECONDS.disarm, done: () => { t.state = 'disarmed'; t.img.setTexture('trap_spent'); sfx('click'); toast('Trampa desarmada: ya no saltará.'); } }) });
+      out.push({ dist: d(t.x, t.y), verb: 'Desarmar', name: 'Trampa', icon: 'tex:trap_on', label: `Desarmar la trampa (${EXPLORE_SECONDS.disarm} s)`, once: true, run: () => this.startChannel({ label: 'Desarmando', icon: 'tex:trap_on', seconds: EXPLORE_SECONDS.disarm, done: () => { t.state = 'disarmed'; t.img.setTexture('trap_spent'); sfx('click'); toast('Trampa desarmada: ya no saltará.'); } }) });
     }
     for (const a of this.altars) {
       if (a.used || d(a.x, a.y) >= 1.45) continue;
       const pact = getPact(a.pact);
       if (!pact) continue;
-      out.push({ dist: d(a.x, a.y), label: `Altar: ${pact.name}`, run: () => this.offerPact(a) });
+      out.push({ dist: d(a.x, a.y), verb: 'Altar', name: pact.name, icon: 'tex:altar', label: `Altar: ${pact.name}`, run: () => this.offerPact(a) });
     }
-    if (this.channel < 0 && d(this.portal.x, this.portal.y) < 1.3) out.push({ dist: d(this.portal.x, this.portal.y), label: 'Activar el portal y extraer', run: () => {
+    if (this.channel < 0 && d(this.portal.x, this.portal.y) < 1.3) out.push({ dist: d(this.portal.x, this.portal.y), verb: 'Extraer', name: 'Portal', icon: 'portal', label: 'Activar el portal y extraer', run: () => {
       // Tutorial: el portal no responde hasta el último paso
       const tut = getState().tutorial;
       if (tut && TUTORIAL_STEPS[tut.step]?.id !== 'extract') { toast(TUTORIAL_BLOCK.portal, 'info'); sfx('error'); return; }
       this.startChannel();
     } });
-    return out.sort((a, b) => a.dist - b.dist).map(({ label, run }) => ({ label, run }));
+    return out;
   }
 
   updateInteractionPrompt() {
     const list = this.channel >= 0 ? [] : this.interactables();
-    actions.setHud({ prompt: list.length === 0 ? null : list.length === 1 ? list[0].label : `Elegir acción (${list.length} opciones)` });
+    actions.setHud({
+      prompt: list.length === 0 ? null : list.length === 1 ? list[0].label : `Elegir acción (${list.length} opciones)`,
+      near: list.map(({ label, verb, name, icon, blocked, n }) => ({ label, verb, name, icon, blocked, n })),
+    });
   }
 
   /** Llamado desde la interfaz al pulsar E: si hay varias opciones, abre un menú para elegir. */
   interact() {
-    if (this.paused()) return;
+    if (this.paused() || this.channel >= 0) return;
     const list = this.interactables();
-    if (list.length === 1) list[0].run();
+    if (list.length === 1) this.runNear(list[0]);
     else if (list.length > 1) {
-      this.pendingChoices = list;
-      actions.openModal({ type: 'interact', options: list.map((i) => i.label) });
+      this.pendingChoices = list.map((o) => ({ label: o.label, run: () => this.runNear(o) }));
+      actions.openModal({ type: 'interact', options: list.map(({ label, verb, name, icon, blocked, n }) => ({ label, verb, name, icon, blocked, n })) });
     }
+  }
+
+  /** Hace una línea del menú; si son varias iguales, seguidas. */
+  runNear(o: NearAction) {
+    this.chain = o.n > 1 ? { key: o.key, n: o.n, k: 1, left: o.n } : null;
+    o.run();
+  }
+
+  /** Al acabar una de la tanda, empieza la siguiente (si sigue ahí, nadie te ha interrumpido y la anterior salió bien). */
+  nextOfChain() {
+    const c = this.chain; if (!c) return;
+    const next = this.paused() ? null : nextInChain(this.nearRaw(), c.key, c.left);
+    if (!next) { this.chain = null; return; }
+    c.k += 1; c.left -= 1;
+    next.run();
   }
 
   /** El jugador ha elegido una opción del menú de interacción. */
@@ -1110,22 +1143,30 @@ export class DungeonScene extends Phaser.Scene {
     choice?.run();
   }
 
+  /** Dónde está la cabeza del personaje en la pantalla (el menú y la barra flotan encima). */
+  headOnScreen(): { x: number; y: number } | null {
+    const cam = this.cameras?.main, sp = this.player?.sprite;
+    if (!cam || !sp?.active) return null;
+    const r = this.game.canvas.getBoundingClientRect(), f = r.width / this.scale.width;
+    return { x: r.x + (sp.x - cam.worldView.x) * cam.zoom * f, y: r.y + (sp.y - sp.displayHeight * 1.05 - cam.worldView.y) * cam.zoom * f };
+  }
+
   /** Qué se hace con una puerta según su acceso (Fase 7). */
-  doorAction(door: Door): Interactable {
+  doorAction(door: Door): Omit<NearOption, 'dist'> {
     const lock = door.lock;
-    if (!lock) return { label: 'Abrir la puerta', run: () => this.openDoor(door) };
-    if (lock.type === 'secret') return { label: 'Examinar las marcas del muro', run: () => this.startChannel({ label: 'Buscando el mecanismo… no te muevas', seconds: EXPLORE_SECONDS.secret, done: () => { this.openDoor(door); toast(`¡Un pasaje oculto${door.name ? ': ' + door.name : ''}!`); } }) };
+    if (!lock) return { verb: 'Abrir', name: 'Puerta', icon: 'door', label: 'Abrir la puerta', run: () => this.openDoor(door) };
+    if (lock.type === 'secret') return { verb: 'Examinar', name: 'Marcas en el muro', icon: 'door', label: 'Examinar las marcas del muro', run: () => this.startChannel({ label: 'Buscando', icon: 'door', seconds: EXPLORE_SECONDS.secret, done: () => { this.openDoor(door); toast(`¡Un pasaje oculto${door.name ? ': ' + door.name : ''}!`); } }) };
     if (lock.type === 'key') {
       const e = getState().expedition;
       const have = !!e && [...e.backpack, ...e.pocket].some((x) => x?.itemId === lock.key);
       const key = getItem(lock.key).name.toLowerCase();
-      return { label: have ? `Abrir ${door.name ?? 'la puerta'} (gasta tu ${key})` : `Cerrada: necesitas una ${key}`, run: () => { if (actions.useDoorKey(lock.key)) this.openDoor(door); } };
+      return { verb: 'Abrir', name: have ? `${door.name ?? 'Puerta'} · ${key}` : `Necesitas una ${key}`, icon: `item:${getItem(lock.key).icon}`, label: have ? `Abrir ${door.name ?? 'la puerta'} (gasta tu ${key})` : `Cerrada: necesitas una ${key}`, blocked: !have, always: !have, run: () => { if (actions.useDoorKey(lock.key)) this.openDoor(door); } };
     }
     // Rastrillo: solo desde su lado (la sala honda)
     const p = this.player;
     const fromSide = (p.x - (door.x + 0.5)) * lock.side[0] + (p.y - (door.y + 0.5)) * lock.side[1] > 0;
-    if (!fromSide) return { label: 'Rastrillo: se levanta desde el otro lado', run: () => { sfx('error'); toast('El torno del rastrillo está al otro lado. Búscalo desde dentro.'); } };
-    return { label: `Levantar el rastrillo (atajo, ${EXPLORE_SECONDS.gate} s)`, run: () => this.startChannel({ label: 'Girando el torno… no te muevas', seconds: EXPLORE_SECONDS.gate, done: () => { this.openDoor(door); toast('Atajo abierto: el camino de vuelta es más corto.'); } }) };
+    if (!fromSide) return { verb: 'Levantar', name: 'Solo desde el otro lado', icon: 'door', label: 'Rastrillo: se levanta desde el otro lado', blocked: true, always: true, run: () => { sfx('error'); toast('El torno del rastrillo está al otro lado. Búscalo desde dentro.'); } };
+    return { verb: 'Levantar', name: 'Rastrillo · atajo', icon: 'door', label: `Levantar el rastrillo (atajo, ${EXPLORE_SECONDS.gate} s)`, run: () => this.startChannel({ label: 'Levantando', icon: 'door', seconds: EXPLORE_SECONDS.gate, done: () => { this.openDoor(door); toast('Atajo abierto: el camino de vuelta es más corto.'); } }) };
   }
 
   /** Altar: el beneficio y el precio se leen antes de aceptar. Rechazar no cuesta nada. */
@@ -1137,7 +1178,7 @@ export class DungeonScene extends Phaser.Scene {
       { label: busy ? `Ya tienes un pacto (${getPact(busy)?.name}): solo cabe uno` : `Aceptar el ${pact.name.toLowerCase()}: ${pact.boon}; precio: ${price} (hasta salir)`, run: () => { if (!busy && actions.acceptPact(a.pact)) { a.used = true; a.img.setTexture('altar_used'); } } },
       { label: 'Rechazar y seguir', run: () => {} },
     ];
-    actions.openModal({ type: 'interact', options: this.pendingChoices.map((i) => i.label) });
+    actions.openModal({ type: 'interact', options: this.pendingChoices.map((i) => ({ label: i.label })) });
   }
 
   openDoor(door: Door, instant = false) {
@@ -1161,7 +1202,8 @@ export class DungeonScene extends Phaser.Scene {
     this.channel = 0;
     this.job = job;
     this.path = [];
-    actions.setHud({ channelLabel: job?.label ?? 'Canalizando el portal… no te muevas' });
+    const c = this.chain;
+    actions.setHud({ channelLabel: job?.label ?? 'Extrayendo', channelIcon: job?.icon ?? 'portal', channelOf: job && c ? [c.k, c.n] : null, near: [], prompt: null });
     sfx(job ? 'click' : 'portal');
   }
 
@@ -1184,6 +1226,7 @@ export class DungeonScene extends Phaser.Scene {
   }
 
   cancelChannel() {
+    this.chain = null;
     if (this.channel >= 0) {
       this.channel = -1;
       this.job = null;
@@ -1202,6 +1245,7 @@ export class DungeonScene extends Phaser.Scene {
       this.job = null;
       actions.setHud({ channel: 0 });
       job.done();
+      this.nextOfChain();
       return;
     }
     if (this.channel >= 1) {

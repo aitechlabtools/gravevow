@@ -41,6 +41,7 @@ import { sfx } from '../audio';
 import { getPact, pactPrice } from '../../core/data/altars';
 import { CLASSES } from '../../core/data/classes';
 import { effectiveMaxMp, needsOf } from '../../core/needs';
+import { leaveDungeon } from '../../core/tutorials';
 import { ss, dev, invError, markTutorialDoneOnDevice, saveNow, set, state, subzoneDepth, toast } from './internals';
 import type { Bag, DungeonHud, LootSession, Modal } from './internals';
 import { actions } from './store';
@@ -147,18 +148,23 @@ export const expeditionActions = {
     if (t.replay) {
       // Repetido desde Ajustes: tu personaje vuelve exactamente como estaba
       const { summary } = endExpedition(s.profile, s.expedition, 'extracted', Date.now());
-      set({ profile: t.replay, tutorial: null, expedition: null, screen: 'summary', combat: null, modal: null, merc: null,
+      set({ ...miniOut(), profile: t.replay, tutorial: null, expedition: null, screen: 'summary', combat: null, modal: null, merc: null,
         summary: { ...summary, tutorialNote: 'Tutorial repetido. Tu personaje y tu inventario no han cambiado.' } });
       return;
     }
     let { profile, summary } = endExpedition(s.profile, s.expedition, 'extracted', Date.now());
     // Recompensa: oro y objetos para empezar (config en data/tutorial.ts)
-    let stash = profile.backpack;
-    for (const it of TUTORIAL_REWARD.items) stash = addToGrid(stash, { uid: makeUid(), itemId: it.itemId, qty: it.qty }, LAYOUTS.stash).grid;
-    profile = { ...earnGoldSafe({ ...profile, backpack: stash }, TUTORIAL_REWARD.gold), wounds: null, tutorialDone: true, tutorialSeen: { lobby: false, dungeon: true } };
-    summary = { ...summary, tutorialNote: `Has sobrevivido a tu primera bajada. El intendente te espera en el Bastión: te ha dejado ${TUTORIAL_REWARD.gold} monedas de oro, 3 pociones y unos guantes de cuero en tu almacén.` };
+    // 24/12: a la mochila, con su cuadrícula (iba con la del almacén); si algo no cabe, al almacén
+    let { backpack, stash } = profile;
+    for (const it of TUTORIAL_REWARD.items) {
+      const r = addToGrid(backpack, { uid: makeUid(), itemId: it.itemId, qty: it.qty }, LAYOUTS.backpack);
+      backpack = r.grid;
+      if (r.leftover) stash = addToGrid(stash, r.leftover, LAYOUTS.stash).grid;
+    }
+    profile = { ...earnGoldSafe({ ...profile, backpack, stash }, TUTORIAL_REWARD.gold), wounds: null, tutorialDone: true, tutorialSeen: { lobby: false, dungeon: true } };
+    summary = { ...summary, tutorialNote: `Has sobrevivido a tu primera bajada. El intendente te espera en el Bastión: te ha dejado 3 pociones y unos guantes de cuero en la mochila, y ${TUTORIAL_REWARD.gold} monedas de oro en el almacén.` };
     markTutorialDoneOnDevice();
-    set({ profile, summary, tutorial: null, expedition: null, screen: 'summary', combat: null, modal: null, merc: null });
+    set({ ...miniOut(), profile, summary, tutorial: null, expedition: null, screen: 'summary', combat: null, modal: null, merc: null });
     await saveNow();
   },
 
@@ -169,7 +175,7 @@ export const expeditionActions = {
     if (!t || !s.profile) return;
     const profile = t.replay ?? { ...s.profile, tutorialDone: true, tutorialSeen: { lobby: false, dungeon: true } };
     if (!t.replay) markTutorialDoneOnDevice();
-    set({ profile, tutorial: null, expedition: null, dungeon: null, screen: 'lobby', summary: null, combat: null, modal: null, merc: null, bags: {}, chests: {} });
+    set({ ...miniOut(), profile, tutorial: null, expedition: null, dungeon: null, screen: 'lobby', summary: null, combat: null, modal: null, merc: null, bags: {}, chests: {} });
     if (!t.replay) await saveNow();
   },
 
@@ -316,7 +322,7 @@ export const expeditionActions = {
       summary = { ...summary, recruitKit: true };
     }
     // 21/12: los planos ya no se aprenden solos: llegan como objetos y se aprenden desde su ficha («Aprender»)
-    set({ profile, summary, expedition: null, screen: 'summary', combat: null, modal: null, merc: null });
+    set({ ...miniOut(), profile, summary, expedition: null, screen: 'summary', combat: null, modal: null, merc: null });
     sfx(reason === 'extracted' ? 'victory' : 'defeat');
     // 24/12: primero se guarda el final y después se borra la bajada: si la página se cierra entre medias, no se pierde el resultado
     await saveNow();
@@ -890,6 +896,12 @@ function kaelAware(who: string, risk: RiskLevel, hostile: boolean, p: P) {
   const lv = kaelTrust(p.kael.trust);
   if (lv === 'hostile') return initialRival('kael', 'hostile', true);
   return initialRival('kael', hostile ? risk : KAEL_TRUST_LEVEL[lv].risk, hostile);
+}
+
+/** Cola de mini tutoriales sin lo de la mazmorra (al salir de ella). */
+function miniOut() {
+  const miniQueue = leaveDungeon(state.miniQueue);
+  return { miniQueue, miniStep: miniQueue[0] === state.miniQueue[0] ? state.miniStep : 0 };
 }
 
 /** La sesión de botín con el montón del aliado y lo que cuenta como dado (valor, monedas y objetos) recalculado. */

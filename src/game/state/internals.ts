@@ -83,7 +83,7 @@ export type Modal =
   | { type: 'inventory' }
   | { type: 'pause' }
   | { type: 'chestLock'; chestId: string; table: string }
-  | { type: 'interact'; options: string[] }
+  | { type: 'interact'; options: MenuOption[] }
   | { type: 'captive'; mercId: string }
   | { type: 'merc' }
   /** Panel de heridas: silueta de siete regiones y tratamientos. */
@@ -92,12 +92,20 @@ export type Modal =
 
 export interface Bag { id: string; x: number; y: number; grid: Grid; label: string; /** Saco de un combate en el que luchó el errante aliado: espera su parte. */ allyShare?: boolean }
 
+/** Una línea del menú de acciones (core/interactions.ts). Las del altar solo llevan la frase. */
+export interface MenuOption { label: string; verb?: string; name?: string; icon?: string; blocked?: boolean; n?: number }
+
 export interface DungeonHud {
   room: string;
   prompt: string | null;
+  /** Lo que hay al alcance, con su icono (24/12). */
+  near?: MenuOption[];
   channel: number; // 0..1 canalizando el portal o picando
   /** Qué se está canalizando (portal o una veta). */
   channelLabel?: string;
+  channelIcon?: string;
+  /** De una tanda de iguales: cuál va y cuántas son. */
+  channelOf?: [number, number] | null;
   playerTile: [number, number];
 }
 

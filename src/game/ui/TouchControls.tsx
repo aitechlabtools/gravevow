@@ -1,5 +1,6 @@
 // Controles táctiles de la mazmorra: joystick analógico (izquierda), botón de acción y poción (derecha).
 // Tocar el resto de la pantalla mueve al personaje hasta ese punto (lo gestiona la escena).
+import { ActionIcon } from './ActionMenu';
 import { useQuickPotion } from './QuickPotion';
 import { useEffect, useRef, useState } from 'react';
 import { touchStick } from '../engine/touchInput';
@@ -29,6 +30,7 @@ function resetStick() { touchStick.x = 0; touchStick.y = 0; touchStick.active = 
 
 export function TouchControls() {
   const prompt = useGame((s) => s.hud.prompt);
+  const near = useGame((s) => s.hud.near);
   const blocked = useGame((s) => !!s.modal || !!s.combat || s.suspended);
   const { qty: potions, itemId: potionId } = useQuickPotion();
   const [stick, setStick] = useState<{ ox: number; oy: number; dx: number; dy: number } | null>(null);
@@ -103,7 +105,10 @@ export function TouchControls() {
         </button>
         <button className={`touch-btn text-sm ${prompt ? 'is-ready' : 'is-idle'}`} style={{ width: TOUCH_CFG.actionBtn, height: TOUCH_CFG.actionBtn }}
           {...actionBtn} aria-disabled={!prompt} aria-label={prompt ?? 'Usar (no hay nada cerca)'} data-testid="touch-action">
-          Usar
+          {/* 24/12: el botón dice lo que va a hacer, con su icono */}
+          {!near?.length ? 'Usar' : near.length === 1
+            ? <span className={`act-btn ${near[0].blocked ? 'off' : ''}`}><ActionIcon icon={near[0].icon ?? 'door'} /><b>{near[0].verb}</b></span>
+            : <span className="act-btn"><span className="flex"><ActionIcon icon={near[0].icon ?? 'door'} size={24} /><ActionIcon icon={near[1].icon ?? 'door'} size={24} /></span><b>Elegir</b></span>}
         </button>
       </div>
     </>

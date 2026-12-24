@@ -35,6 +35,7 @@ import { HeroBust, PlayerSprite, MonsterSprite, Modal, formatTime, ItemActions }
 import { SettingsModal } from './TitleScreen';
 import { chestType } from '../../core/data/chests';
 import { TouchControls } from './TouchControls';
+import { ActionHint, ActionMenu } from './ActionMenu';
 import { useIsTouch } from '../../shared/device';
 import { FullscreenButton } from './FullscreenButton';
 import { HudIcon } from './hudIcons';
@@ -101,6 +102,7 @@ export function DungeonScreen() {
       }
       if (k === 'escape') {
         e.preventDefault();
+        if (!s.modal && s.hud.channel > 0) { activeScene?.cancelChannel(); return; } // 24/12: Esc interrumpe lo que estés haciendo
         if (s.modal?.type === 'rival' && s.tutorial && s.rival.disposition !== 'allied') return; // tutorial: hay que aliarse
         if (s.modal) actions.closeModal();
         else actions.openModal({ type: 'pause' });
@@ -139,7 +141,7 @@ export function DungeonScreen() {
       {modal?.type === 'inventory' && <DungeonInventory />}
       {modal?.type === 'pause' && <PauseModal />}
       {modal?.type === 'chestLock' && <ChestLockModal chestId={modal.chestId} table={modal.table} />}
-      {modal?.type === 'interact' && <InteractMenu options={modal.options} />}
+      {modal?.type === 'interact' && <ActionMenu options={modal.options} />}
       {modal?.type === 'captive' && <CaptiveModal mercId={modal.mercId} />}
       {modal?.type === 'merc' && <MercModal />}
       {modal?.type === 'body' && <BodyModal />}
@@ -172,20 +174,8 @@ function Hud() {
       {/* Aliado y misiones fijadas: debajo de la ficha del héroe, del mismo ancho */}
       {variant !== 'phone' && <UnderHero><Companions width="w-full" /></UnderHero>}
 
-      {/* Centro abajo: canalización del portal y lo que se puede usar (en táctil, sin tecla y sobre los pulgares) */}
-      <div className="absolute left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 pointer-events-none max-w-[44vw]"
-        style={{ bottom: touch ? safe('bottom', 16) : '1.5rem' }}>
-        {s.hud.channel > 0 && (
-          <div className="panel p-2 w-72 max-w-full text-center border-arcane" data-testid="hud-channel">
-            <div className="text-arcane text-sm mb-1">{s.hud.channelLabel ?? 'Canalizando el portal… no te muevas'}</div>
-            <div className="bar"><div style={{ width: `${s.hud.channel * 100}%`, background: '#a35ae0' }} /></div>
-          </div>
-        )}
-        {/* En táctil, lo que hará «Usar» va encima del propio botón */}
-        {s.hud.prompt && !s.modal && !s.combat && !touch && (
-          <div className="panel px-4 py-2 fade-in text-center" data-testid="hud-prompt"><kbd className="bg-gold text-black px-1.5 mr-2">E</kbd>{s.hud.prompt}</div>
-        )}
-      </div>
+      {/* Lo que se puede usar y la barra mientras se hace, sobre el personaje (24/12) */}
+      <ActionHint />
     </>
   );
 }
@@ -1163,23 +1153,6 @@ function PauseModal() {
     </Modal>
   );
 }
-
-function InteractMenu({ options }: { options: string[] }) {
-  return (
-    <div className="absolute left-1/2 -translate-x-1/2 bottom-6 z-50 panel panel-gold p-3 w-80 fade-in" data-testid="interact-menu" role="menu">
-      <div className="text-sm text-stone-300 mb-2">¿Qué quieres hacer?</div>
-      <div className="flex flex-col gap-1.5">
-        {options.map((o, i) => (
-          <button key={o} className="btn text-left flex items-center gap-2" onClick={() => activeScene?.chooseInteraction(i)} data-testid={`interact-${i}`} autoFocus={i === 0} role="menuitem">
-            <kbd className="text-xs bg-black/40 px-1.5">{i + 1}</kbd>{o}
-          </button>
-        ))}
-      </div>
-      <button className="btn w-full mt-2 text-sm" onClick={() => actions.closeModal()}>Cancelar <kbd className="opacity-60">Esc</kbd></button>
-    </div>
-  );
-}
-
 
 /**
  * Solo cabe un aliado (13/11): con alguien ya contigo, el nuevo (errante o prisionero) se decide aquí.

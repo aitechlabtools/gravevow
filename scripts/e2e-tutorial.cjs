@@ -3,7 +3,7 @@
 // aliarse con Osric y luchar juntos; su traición (sin temporizador); y extraer. Comprueba los bloqueos (soltar
 // objetos, huir, portal antes de tiempo, dejar o traicionar a Osric), que caer no hace perder nada, el cartel
 // «Paso N de 8» con «Saltar» (y su confirmación), botones de 44 px, «Repetir el tutorial» y saltarlo de verdad.
-// Uso: node scripts/e2e-tutorial.cjs [url] [carpeta] [dispositivo de Playwright]
+// Uso: node scripts/e2e-tutorial.cjs [url] [carpeta] [dispositivo de Playwright].
 const { leaveSummary, summaryPage } = require('./lib/summary.cjs');
 const { chromium, devices } = require('playwright');
 const BASE = process.argv[2] || 'http://localhost:5173/play/';
@@ -67,6 +67,7 @@ const DEVICE = process.argv[4];
   await tap('[data-testid=btn-create]');
   
   await tap('[data-testid=btn-enter-dungeon]');
+  await G(() => { window.__GRAVEVOW__.dev.skipMinis = false; }); // con las explicaciones activadas, como en una partida de verdad
   await page.waitForSelector('[data-testid=tutorial-guide]');
   ok((await G(() => window.__GRAVEVOW__.getState().dungeon.id)) === 'tutorial', 'la primera expedición es el tutorial (mapa a mano en las Afueras)');
   ok((await G(() => window.__GRAVEVOW__.getState().rival.who)) === 'osric', 'el mercenario del tutorial es Osric, no Kael');
@@ -258,6 +259,10 @@ const DEVICE = process.argv[4];
   const p = await G(() => window.__GRAVEVOW__.getState().profile);
   ok(p.tutorialDone && p.gold >= 10, 'al extraer: tutorial completado, oro y equipo básico');
   ok(p.kael.missStreak === 0, 'el tutorial no cuenta para la aparición de Kael');
+  // 24/12 (BUG-01 y BUG-15): ninguna explicación tapa los resultados y el resumen dice dónde está el premio
+  await page.waitForTimeout(500); ok(!(await page.$('[data-testid=mini-tutorial]')), 'los resultados salen sin explicaciones encima');
+  ok(/guantes de cuero en la mochila, y \d+ monedas de oro en el almacén/.test(await G(() => window.__GRAVEVOW__.getState().summary.tutorialNote)), 'el resumen dice dónde está el premio');
+  await G(() => { window.__GRAVEVOW__.dev.skipMinis = true; });
   await leaveSummary(page);
 
   // Repetir desde Ajustes: sin recompensas ni cambios en el inventario

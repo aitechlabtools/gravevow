@@ -144,7 +144,7 @@ fs.mkdirSync(out, { recursive: true });
   await p.waitForTimeout(600);
   await p.keyboard.press('e');
   if (await p.$('[data-testid=interact-menu]')) {
-    const labels = await p.$$eval('[data-testid^=interact-]:not([data-testid=interact-menu])', (els) => els.map((e) => e.textContent));
+    const labels = await p.$$eval('[data-testid^=interact-]:not([data-testid=interact-menu])', (els) => els.map((e) => e.getAttribute('aria-label') ?? e.textContent));
     await p.keyboard.press(String(labels.findIndex((l) => /portal/i.test(l)) + 1));
   }
   await p.waitForSelector('[data-testid=summary]', { timeout: 30000 });

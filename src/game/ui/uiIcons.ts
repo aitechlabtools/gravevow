@@ -83,6 +83,10 @@ export const selectAllIcon = (on: boolean, s = 3) => draw([
 export const stairsIcon = (s = 3) => draw([
   'ooooooooo', 'oaaaaaaao', 'oa......o', 'oahhh...o', 'oaAAAhh.o', 'oaAAAAAho', 'oaAAAAAAo', 'ooooooooo',
 ], { o: O, a: '#6b6772', A: '#3a3741', h: '#b8b2a8' }, s);
+// Puerta (menú de acciones): 12×12
+export const doorIcon = (s = 3) => draw([
+  '..oooooooo..', '.oaaaaaaaao.', '.oaAAaaAAao.', '.oaAAaaAAao.', '.oaAAaaAAao.', '.oaaaaaaaao.', '.oaaaaaahao.', '.oaAAaaAAao.', '.oaAAaaAAao.', '.oaAAaaAAao.', '.oaaaaaaaao.', '.oooooooooo.',
+], { o: O, a: '#7a4e2a', A: '#553318', h: '#e8b33a' }, s);
 // Extracción: portal morado
 export const portalIcon = (s = 3) => draw([
   '..ooooo..', '.oaAAAao.', 'oaAhhhAao', 'oAhaaahAo', 'oAhaHahAo', 'oAhaaahAo', 'oaAhhhAao', '.oaAAAao.', '..ooooo..',

@@ -72,7 +72,7 @@ function build(s: GameState): SavedRun | null {
   const { expedition, dungeon, rival, merc, chests, mined, bags, clock, hud, combat } = s;
   return {
     v: 1, charId: ss.activeId!, at: Date.now(), leftMs: timeLeft(expedition!, gameNow()),
-    state: { expedition, dungeon, rival, merc, chests, mined, bags, clock: { ...clock, last: null }, hud: { ...hud, prompt: null, channel: 0 }, combat },
+    state: { expedition, dungeon, rival, merc, chests, mined, bags, clock: { ...clock, last: null }, hud: { ...hud, prompt: null, near: [], channel: 0 }, combat },
     world: worldOf ? worldOf() : takeResumeWorld(),
   };
 }
