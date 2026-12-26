@@ -7,16 +7,17 @@ import type { SkillDef } from '../types';
 //  · Criaturas: solo las usan los enemigos.
 export const SKILLS: Record<string, SkillDef> = {
   // ── Clase ──
-  war_cry: { id: 'war_cry', name: 'Grito de guerra', description: 'Tu rabia sube: causas un 30% más de daño durante 3 turnos.', cost: 4, target: 'self', applies: [{ status: 'empower', chance: 1, turns: 3, self: true }], fx: 'holy' },
+  // 25/12: `lasting` = el turno en que se usa no cuenta: dura de verdad los turnos que dice (sin él, uno menos)
+  war_cry: { id: 'war_cry', name: 'Grito de guerra', description: 'Golpe (x1.2) y tu rabia sube: causas un 30% más de daño en tus 3 turnos siguientes.', cost: 4, target: 'enemy', kind: 'physical', power: 1.2, applies: [{ status: 'empower', chance: 1, turns: 3, self: true, lasting: true }], fx: 'slash', icon: 'holy' },
   meditation: { id: 'meditation', name: 'Meditación', description: 'Recuperas cerca del 40% de tu maná a cambio del turno.', cost: 0, target: 'self', manaGain: 18, fx: 'holy' },
   shadow_veil: { id: 'shadow_veil', name: 'Velo de sombras', description: 'Te ocultas: recibes un 40% menos de daño durante 2 turnos.', cost: 3, target: 'self', applies: [{ status: 'protect', chance: 1, turns: 2, self: true }], fx: 'dark' },
   prayer: { id: 'prayer', name: 'Plegaria', description: 'Recuperas un 25% de tu vida.', cost: 5, target: 'self', healPct: 0.25, fx: 'holy' },
 
   // ── Clase: Guerrero (se desbloquean a elegir en los niveles 20, 40, 60 y 80) ──
   bloodthirst: { id: 'bloodthirst', name: 'Sed de sangre', description: 'Golpe (x1.3) que te cura la mitad del daño hecho.', cost: 4, cooldown: 3, target: 'enemy', kind: 'physical', power: 1.3, lifesteal: 0.5, fx: 'slash' },
-  hold_line: { id: 'hold_line', name: 'Aguantar la línea', description: 'Durante 2 turnos recibes un 40% menos de daño y no puedes bajar de 1 de vida.', cost: 4, cooldown: 6, target: 'self', applies: [{ status: 'protect', chance: 1, turns: 2, self: true }, { status: 'endure', chance: 1, turns: 2, self: true }], fx: 'shield' },
+  hold_line: { id: 'hold_line', name: 'Aguantar la línea', description: 'Te curas un 12%. Durante 2 rondas recibes un 40% menos de daño y no puedes morir.', cost: 4, cooldown: 6, target: 'self', healPct: 0.12, applies: [{ status: 'protect', chance: 1, turns: 2, self: true, lasting: true }, { status: 'endure', chance: 1, turns: 2, self: true, lasting: true }], fx: 'shield' },
   steel_whirl: { id: 'steel_whirl', name: 'Torbellino de acero', description: 'Golpeas a todos los enemigos (x1.2) y les haces sangrar.', cost: 5, cooldown: 4, target: 'enemy', kind: 'physical', power: 1.2, aoe: true, applies: [{ status: 'bleed', chance: 0.8, turns: 3 }], fx: 'slash' },
-  last_bastion: { id: 'last_bastion', name: 'Último bastión', description: 'Durante 2 turnos no puedes bajar de 1 de vida y causas un 30% más de daño.', cost: 6, cooldown: 9, target: 'self', applies: [{ status: 'endure', chance: 1, turns: 2, self: true }, { status: 'empower', chance: 1, turns: 2, self: true }], fx: 'holy' },
+  last_bastion: { id: 'last_bastion', name: 'Último bastión', description: 'Te curas un 15%. No puedes morir en 2 rondas y causas un 30% más de daño 3 turnos.', cost: 6, cooldown: 9, target: 'self', healPct: 0.15, applies: [{ status: 'endure', chance: 1, turns: 2, self: true, lasting: true }, { status: 'empower', chance: 1, turns: 3, self: true, lasting: true }], fx: 'holy' },
   // ── Clase: Mago ──
   mana_shield: { id: 'mana_shield', name: 'Escudo de maná', description: 'Un escudo absorbe daño igual al 30% de tu vida máxima durante 3 turnos.', cost: 4, cooldown: 3, target: 'self', shieldPct: 0.3, applies: [{ status: 'ward', chance: 1, turns: 3, self: true }], fx: 'shield' },
   blink: { id: 'blink', name: 'Parpadeo', description: 'Esquivas el próximo ataque y causas un 30% más de daño durante 2 turnos.', cost: 3, cooldown: 3, target: 'self', applies: [{ status: 'evade', chance: 1, turns: 2, self: true }, { status: 'empower', chance: 1, turns: 2, self: true }], fx: 'dark' },
@@ -102,6 +103,8 @@ export const SKILLS: Record<string, SkillDef> = {
   dirty_cut: { id: 'dirty_cut', name: 'Corte sucio', description: 'Cuchillada traicionera con 50% de sangrado.', cost: 0, target: 'enemy', kind: 'physical', power: 1.0, applies: [{ status: 'bleed', chance: 0.5, turns: 2 }], fx: 'slash' },
   aimed_shot: { id: 'aimed_shot', name: 'Disparo certero', description: 'Flecha (x1.3) que no se puede esquivar.', cost: 0, target: 'enemy', kind: 'physical', power: 1.3, ignoresEvasion: true, fx: 'slash' },
   plague_bite: { id: 'plague_bite', name: 'Mordisco pestilente', description: 'Mordisco con 70% de veneno.', cost: 0, target: 'enemy', kind: 'physical', power: 0.8, applies: [{ status: 'poison', chance: 0.7, turns: 3 }], fx: 'bite' },
+  // El grito de siempre, para mercenarios y enemigos: el del jugador cambió el 25/12
+  npc_war_cry: { id: 'npc_war_cry', name: 'Grito de guerra', description: 'Su rabia sube: causa un 30% más de daño durante 3 turnos.', cost: 4, target: 'self', applies: [{ status: 'empower', chance: 1, turns: 3, self: true }], fx: 'holy' },
   rally_cry: { id: 'rally_cry', name: 'Grito de mando', description: 'Se enfurece: +30% de daño durante 3 turnos.', cost: 0, target: 'self', applies: [{ status: 'empower', chance: 1, turns: 3, self: true }], fx: 'holy' },
   // ── Criaturas de la Cripta ──
   wail: { id: 'wail', name: 'Lamento helado', description: 'Grito espectral (mágico) con 35% de congelar.', cost: 0, target: 'enemy', kind: 'magical', power: 1.1, applies: [{ status: 'freeze', chance: 0.35, turns: 1 }], fx: 'frost' },
@@ -125,7 +128,7 @@ export const SKILLS: Record<string, SkillDef> = {
 /** Turnos de recarga de las habilidades del jugador (editable). Las de las criaturas no tienen. */
 export const COOLDOWNS: Record<string, number> = {
   // Clase
-  war_cry: 4, meditation: 3, shadow_veil: 3, prayer: 4, sanctuary: 5,
+  war_cry: 4, npc_war_cry: 4, meditation: 3, shadow_veil: 3, prayer: 4, sanctuary: 5,
   // Sin arma
   low_blow: 1, wild_swing: 1, brace: 1, shove: 1,
   // Espadas, hachas y dagas

@@ -3,8 +3,12 @@ import { createProfile, sanitizeProfile } from '../src/core/profile';
 import { buy } from '../src/core/economy';
 import { endExpedition, startExpedition } from '../src/core/expedition';
 import { VENDORS, VENDOR_ORDER } from '../src/core/data/vendors';
-import { isIngredient, shopRunsLeft, shopStock, unitsLeft, unitsPerTurn, SHOP_UNITS } from '../src/core/shopRotation';
+import { isIngredient, minePieces, shopRunsLeft, shopStock, unitsLeft, unitsPerTurn, SHOP_UNITS } from '../src/core/shopRotation';
 import { coins } from '../src/core/gold';
+import { getItem } from '../src/core/data/items';
+import { canEquip } from '../src/core/inventory';
+import { ENEMIES } from '../src/core/data/enemies';
+import { SUBZONES } from '../src/core/data/subzones';
 import type { Profile } from '../src/core/types';
 import { onSale } from './tienda.ayuda';
 
@@ -63,5 +67,37 @@ describe('Tiendas rotatorias (22/12)', () => {
     const p = createProfile('A', 'warrior', { cloak: 0, skin: 0 }); const { shop: _s, ...old } = p;
     expect(sanitizeProfile(JSON.parse(JSON.stringify(old)))!.shop!.epoch).toBe(0);
     expect(sanitizeProfile(JSON.parse(JSON.stringify({ ...old, shop: { epoch: 'x' } })))!.shop!.sold).toEqual({});
+  });
+});
+
+describe('Dos piezas de tu clase y nivel (25/12)', () => {
+  const de = (classId: 'warrior' | 'mage', level: number, rep = 0, name = 'Ashka'): Profile => { const p = nuevo(rep, name); return { ...p, character: { ...p.character, classId, level } }; };
+  const utiles = (p: Profile) => VENDOR_ORDER.flatMap((v) => shopStock(p, v)).map((id) => getItem(id)).filter((d) => d.slot && (!d.classes || d.classes.includes(p.character.classId)) && (d.levelReq ?? 1) <= p.character.level);
+  it('siempre hay dos que puedes ponerte, de huecos distintos, y se compran', () => {
+    for (const c of ['warrior', 'mage'] as const) for (const L of [1, 5, 10, 15, 20, 30, 45, 60, 80, 100]) for (const rep of [0, 100, 1500]) for (let e = 0; e < 12; e++) {
+      const p = tanda(de(c, L, rep), e), m = minePieces(p);
+      expect(m, `${c} ${L} ${rep}`).toHaveLength(2);
+      expect(getItem(m[0][1]).slot).not.toBe(getItem(m[1][1]).slot);
+      for (const [v, id] of m) { expect(shopStock(p, v)).toContain(id); expect(canEquip(id, getItem(id).slot!, { classId: c, level: L })).toBeNull(); }
+    }
+  });
+  it('sin rango, a nivel 20 hay algo de nivel 12 o más en todas las tandas', () => {
+    for (const c of ['warrior', 'mage'] as const) for (let e = 0; e < 24; e++) expect(utiles(tanda(de(c, 20), e)).some((d) => (d.levelReq ?? 1) >= 12), `${c} ${e}`).toBe(true);
+  });
+  it('las piezas reservadas rotan', () => {
+    for (const c of ['warrior', 'mage'] as const) expect(new Set(Array.from({ length: 12 }, (_, e) => minePieces(tanda(de(c, 20), e))).flat().map((x) => x[1])).size).toBeGreaterThanOrEqual(4);
+  });
+  it('subir de nivel a media tanda no las cambia; una tanda guardada antes las recibe al cargar', () => {
+    const p = createProfile('A', 'warrior', { cloak: 0, skin: 0 }); const antes = VENDOR_ORDER.map((v) => shopStock(p, v));
+    expect(VENDOR_ORDER.map((v) => shopStock({ ...p, character: { ...p.character, level: 14 } }, v))).toEqual(antes);
+    const { mine: _m, ...shop } = p.shop!; const q = sanitizeProfile(JSON.parse(JSON.stringify({ ...p, shop })))!;
+    expect(q.shop!.mine).toHaveLength(2); expect(q.shop!.sold).toEqual(shop.sold);
+    expect(sanitizeProfile(JSON.parse(JSON.stringify({ ...p, shop: { ...shop, mine: 'x' } })))!.shop!.mine).toHaveLength(2);
+  });
+  it('el oro de las comunes sube de subzona en subzona en la Mazmorra', () => {
+    const media = (s: 'afueras' | 'castillo' | 'calabozos' | 'osario') => { const e = SUBZONES[s].enemies, w = e.reduce((n, x) => n + x.weight, 0); return e.reduce((n, x) => n + x.weight * (ENEMIES[x.id].loot.gold[0] + ENEMIES[x.id].loot.gold[1]) / 20, 0) / w; };
+    const m = (['afueras', 'castillo', 'calabozos', 'osario'] as const).map(media); // en monedas
+    [1.5, 1.6, 1.7].forEach((x, i) => expect(m[i]).toBeCloseTo(x, 1));
+    for (let i = 1; i < 4; i++) expect(m[i]).toBeGreaterThan(m[i - 1]);
   });
 });

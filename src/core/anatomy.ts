@@ -197,6 +197,29 @@ export function healBody(b: Body, amount: number): { body: Body; healed: number 
 }
 
 
+/** «la pierna izquierda», «el abdomen»… */
+const theRegion = (r: Region) => `${r === 'head' || r === 'legL' || r === 'legR' ? 'la' : 'el'} ${REGION_NAME[r].toLowerCase()}`;
+const andList = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`);
+
+/** Vida que ninguna poción devuelve ahora: partes inutilizadas y lo que les quita la operación. Es el rayado de la barra. */
+export function lockedHp(b: Body): number {
+  const m = regionMaxes(b.total);
+  return REGIONS.reduce((n, r) => n + (isDisabled(b, r) ? m[r] : m[r] - regionCap(b, r)), 0);
+}
+
+/** Por qué una poción ya no cura nada: vida entera de verdad, o partes que las pociones no recuperan (25/12). */
+export function noHealReason(b: Body): string {
+  const off = REGIONS.filter((r) => isDisabled(b, r));
+  const cut = REGIONS.filter((r) => b.parts[r].operated && !isDisabled(b, r));
+  if (!off.length && !cut.length) return 'Ya tienes la vida al máximo.';
+  if (!off.length) return `No puedes curarte más: ${andList(cut.map(theRegion))} no se ${cut.length > 1 ? 'recuperarán' : 'recuperará'} del todo hasta el Bastión.`;
+  // Solo se opera una vez por incursión: si ya se operó, no queda más que volver
+  const cure = off.some((r) => !b.parts[r].operated) ? `Necesita${off.length > 1 ? 'n' : ''} cirugía.` : 'Se recuperará en el Bastión.';
+  const plural = off.length > 1 ? 's' : '';
+  const gender = off.every((r) => r === 'legL' || r === 'legR') ? 'a' : 'o';
+  return `No puedes curarte más: tienes ${andList(off.map(theRegion))} inutilizad${gender}${plural}. ${off.length > 1 && cure.startsWith('Se') ? 'Se recuperarán en el Bastión.' : cure}`;
+}
+
 // ── Lesiones ──
 
 /** Abre o agrava un sangrado: el grave sustituye al leve de la misma región. */
@@ -299,7 +322,7 @@ export const TREATMENT_NAME: Record<Treatment, string> = { bandage: 'Venda', hem
 /** ¿Se puede aplicar aquí? Devuelve el motivo si no (y entonces no se gasta nada). */
 export function treatError(b: Body, t: Treatment, r: Region): string | null {
   const p = b.parts[r];
-  const where = `${r === 'head' || r === 'legL' || r === 'legR' ? 'la' : 'el'} ${REGION_NAME[r].toLowerCase()}`;
+  const where = theRegion(r);
   if (isDead(b)) return 'Ya no hay nada que curar.';
   switch (t) {
     case 'bandage':

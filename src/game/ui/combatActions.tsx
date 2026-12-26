@@ -95,7 +95,7 @@ export function skillSlot(id: string, key: string, source: Source, sourceLabel: 
   const sk = getSkill(id);
   const ok = canUseSkill(player, id);
   return {
-    id, key, name: sk.name, fx: sk.fx ?? 'slash', source, sourceLabel, cost: costOf(player, id), disabled: !ok,
+    id, key, name: sk.name, fx: sk.icon ?? sk.fx ?? 'slash', source, sourceLabel, cost: costOf(player, id), disabled: !ok,
     reason: ok ? undefined : cooldownLeft(player, id) > 0 ? `En recarga: faltan ${cooldownLeft(player, id)} turno${cooldownLeft(player, id) > 1 ? 's' : ''}.` : `Te falta ${player.resourceName.toLowerCase()}: necesitas ${costOf(player, id)} y tienes ${player.mp}.`,
     desc: sk.description, lines: [...skillLines(sk, player.resourceName, player.stats.maxMp), ...modLine(player.skillMods?.[id])], onUse, testId: `skill-${id}`,
   };

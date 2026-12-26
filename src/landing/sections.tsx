@@ -34,9 +34,9 @@ export function VarkHollowSection() {
 
 // ── Descenso en zigzag ────────────────────────────────────────────────────────
 const DEPTHS: { id: RoomId; name: string; levels: string; text: string; color: string; alt: string }[] = [
-  { id: 'mazmorra', name: 'La Mazmorra', levels: 'Niveles 1–30', text: 'Murallas rotas, salones quemados y celdas.\nAquí empiezan todos.', color: '#d9ae6c', alt: 'Sala de la Mazmorra con antorchas, barriles, un esqueleto y un lobo' },
-  { id: 'cripta', name: 'La Cripta', levels: 'Niveles 30–60', text: 'Huesos, agua negra y mármol.\nLos muertos no duermen solos.', color: '#8fb8e8', alt: 'Sala de la Cripta inundada, con ataúdes y dos muertos vivientes' },
-  { id: 'infierno', name: 'El Infierno', levels: 'Niveles 60–100', text: 'Ríos de lava y cadenas.\nPocos bajan. Menos vuelven.', color: '#ff8a4a', alt: 'Sala del Infierno con lava, braseros y criaturas de fuego' },
+  { id: 'mazmorra', name: 'La Mazmorra', levels: 'Niveles 1–30', text: 'Murallas rotas, salones quemados y celdas.\nAquí empiezan todos.', color: '#d9ae6c', alt: 'Salón quemado de la Mazmorra, con chimenea, alfombra roja, un esqueleto y una armadura hueca' },
+  { id: 'cripta', name: 'La Cripta', levels: 'Niveles 30–60', text: 'Huesos, agua negra y mármol.\nLos muertos no duermen solos.', color: '#8fb8e8', alt: 'Embarcadero inundado de la Cripta, con una barca, hongos que brillan, un ahogado y un espectro' },
+  { id: 'infierno', name: 'El Infierno', levels: 'Niveles 60–100', text: 'Ríos de lava y cadenas.\nPocos bajan. Menos vuelven.', color: '#ff8a4a', alt: 'Orilla del Infierno, con cascadas de lava, árboles quemados y criaturas de fuego' },
 ];
 
 export function DescentSection() {

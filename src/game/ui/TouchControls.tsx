@@ -101,7 +101,7 @@ export function TouchControls() {
       <div className="absolute z-20 flex items-end select-none" style={{ right: safe('right', edge), bottom: safe('bottom', edge), gap: TOUCH_CFG.btnGap }} data-testid="touch-buttons">
         <button className={`touch-btn ${potions ? '' : 'is-idle'}`} style={{ width: TOUCH_CFG.potionBtn, height: TOUCH_CFG.potionBtn }} {...potionBtn} aria-disabled={!potions} aria-label={`Beber poción (${potions})`} data-testid="touch-potion">
           <ItemIcon itemId={potionId ?? 'health_potion'} size={26} />
-          <span className="absolute -top-1 -right-1 text-[11px] bg-black/80 px-1 border border-stone-600">{potions}</span>
+          <span className="absolute -top-1 -right-1 text-[12px] bg-black/80 px-1 border border-stone-600">{potions}</span>
         </button>
         <button className={`touch-btn text-sm ${prompt ? 'is-ready' : 'is-idle'}`} style={{ width: TOUCH_CFG.actionBtn, height: TOUCH_CFG.actionBtn }}
           {...actionBtn} aria-disabled={!prompt} aria-label={prompt ?? 'Usar (no hay nada cerca)'} data-testid="touch-action">

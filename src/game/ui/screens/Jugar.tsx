@@ -12,7 +12,7 @@ import { getEnemy } from '../../../core/data/enemies';
 import { getMerc } from '../../../core/data/mercenaries';
 import { pinnedQuests, questDef, questProgress } from '../../../core/quests';
 import { PlayerSprite, MonsterSprite, Modal } from '../common';
-import { zoneBackdrop, zoneFor } from '../combatZones';
+import { Fondo, PORTADA } from '../combatZones';
 import { usePixelScale } from '../kit';
 import { useLayout } from '../../../config/ui';
 import { DISCORD_HINT, DISCORD_URL, DiscordIcon, EXTERNAL, HeartIcon, SUPPORT_HINT, SUPPORT_URL } from '../../../shared/community';
@@ -197,10 +197,11 @@ function Figure({ label, scale, phone, children, testId, lift = 0 }: { label: Re
   );
 }
 
-function ZoneArt({ sub, height, k = 1 }: { sub: SubzoneDef; height: number; /** 11/12: escala entera (2 en las tarjetas grandes del mapa). */ k?: number }) {
-  // Ilustración provisional: el fondo de combate de la subzona (320×180), recortado. La definitiva (240×120) la dibujará el usuario.
-  const src = zoneBackdrop(zoneFor(sub.backdrops, '', 0, true));
-  return <div className="w-full overflow-hidden bg-black flex justify-center" style={{ height }}><img src={src} alt="" className="pixelated max-w-none" style={{ width: 320 * k, height: 180 * k, marginTop: -(180 * k - height) / 2 }} draggable={false} /></div>;
+/** Qué subzona ilustra cada zona cuando no estás en ella. */
+const ENTRADA: Record<ZoneId, SubzoneId> = { mazmorra: 'castillo', cripta: 'osario', infierno: 'puertas' };
+/** Dibujo de la subzona en su tarjeta: su sala más representativa, la misma que se ve al combatir allí. */
+function ZoneArt({ sub, height }: { sub: SubzoneDef; height: number }) {
+  return <div className="relative w-full overflow-hidden bg-black" style={{ height }}><Fondo sub={sub.id} sala={PORTADA[sub.id]} suelo={0.64} tarjeta /></div>;
 }
 
 function QuickLink({ label, href, hint, icon, testId }: { label: string; href: string; hint: string; icon: React.ReactNode; testId: string }) {
@@ -227,7 +228,7 @@ function ZoneMap({ current, onPick, onClose }: { current: SubzoneId; onPick: (z:
   const short = (t: string) => t.replace(/^Necesitas nivel (\d+) y derrotar al jefe de (.*?)\.?$/, 'Nv $1 + jefe de $2').replace(/^Derrota antes al jefe de (.*?)\.?$/, 'Derrota al jefe de $1').replace(/\.$/, '');
   const card = (key: string, art: SubzoneDef, name: string, lv: [number, number], here: boolean, lock: string | null, note: import('react').ReactNode, onClick: () => void, testId: string, title?: string, boss?: import('react').ReactNode) => (
     <button key={key} className={`zm-card ${here ? 'here' : ''} ${lock ? 'locked' : ''}`} onClick={() => !lock && onClick()} disabled={!!lock} aria-pressed={here} title={lock ?? title} data-testid={testId}>
-      <span className="zm-art"><ZoneArt sub={art} height={artH} k={phone ? 1 : 2} />{lock && <span className="zm-lock"><InlineLock /></span>}{here && <span className="zm-here">◆ Estás aquí</span>}{boss}</span>
+      <span className="zm-art"><ZoneArt sub={art} height={artH} />{lock && <span className="zm-lock"><InlineLock /></span>}{here && <span className="zm-here">◆ Estás aquí</span>}{boss}</span>
       <span className="zm-info"><span className="zm-name">{name}</span><span className="zm-lv">Nv {lv[0]}–{lv[1]}</span>
         {lock ? <span className="zm-req">{short(lock)}</span> : note}</span>
     </button>
@@ -242,7 +243,7 @@ function ZoneMap({ current, onPick, onClose }: { current: SubzoneId; onPick: (z:
       </div>
       {!zone ? (
         <div className="zm-grid" style={{ gridTemplateColumns: `repeat(${ZONE_ORDER.length}, minmax(0,1fr))` }} data-testid="zone-picker">
-          {ZONE_ORDER.map((id) => card(id, id === curZone ? getSubzone(current) : subzonesOf(id)[0], ZONES[id].name, ZONES[id].levels, id === curZone,
+          {ZONE_ORDER.map((id) => card(id, id === curZone ? getSubzone(current) : getSubzone(ENTRADA[id]), ZONES[id].name, ZONES[id].levels, id === curZone,
             zoneLock(ZONES[id], profile.character.level, profile.bossesDefeated), null, () => { setZone(id); sfx('click'); }, `zone-${id}`))}
         </div>
       ) : (

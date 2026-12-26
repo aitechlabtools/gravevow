@@ -225,7 +225,7 @@ ahora: comunes ≥ 75 % de victorias, élites ≥ 35 %, jefes entre 15 % y 99 % 
 | Trono (95) | 100 % / 79 % | 94 % / 43 % |
 
 Cambios respecto a la propuesta: recargas 1 turno más cortas; costes a la mitad; Escudo de maná 30 % (recarga 3);
-Aguantar la línea −40 %; Último bastión 2 turnos (+30 %, recarga 9); Parpadeo +30 %; Maldición de debilidad hace x1.0.
+Aguantar la línea −40 %; Último bastión 2 turnos (+30 %, recarga 9) (cambiadas el 25/12, g435: ver ESTADO_PROYECTO); Parpadeo +30 %; Maldición de debilidad hace x1.0.
 
 ## 9. Plan por fases
 

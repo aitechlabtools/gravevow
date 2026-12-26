@@ -26,7 +26,7 @@ export function App() {
 
       {/* Portada: la escena a la derecha (en vertical, arriba) y el texto al lado, sin pisarse */}
       <section id="top" className="hero6">
-        <Diorama className="hero6-art" ay={0.47} />
+        <Diorama className="hero6-art" ay={0.52} />
         <div className="hero6-fade" />
         <div className="hero6-in max-w-6xl mx-auto px-4">
           <GravevowLogo className="hero6-logo" />

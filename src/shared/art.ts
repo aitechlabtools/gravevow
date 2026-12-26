@@ -2828,6 +2828,16 @@ export function drawDangerSkull(color: string): Canvas {
   return p.c;
 }
 
+/** 25/12: pelea arriesgada, dos espadas cruzadas ámbar (9×9 px + borde). Otra forma que la calavera, para no depender del color. */
+export function drawRiskMark(color = '#f0a030'): Canvas {
+  const rows = ['x.......x', 'xx.....xx', '.xx...xx.', '..xx.xx..', '...xxx...', '..xx.xx..', 'x.x...x.x', '.x.....x.', 'x.x...x.x'];
+  const p = new Pix(11, 11);
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === 'x') p.px(x + 1, y + 1, color); }));
+  p.outline();
+  return p.c;
+}
+export function riskMarkUrl(scale = 2): string { return cachedUrl('risk-mark', () => drawRiskMark(), scale); }
+
 /** 13/12 (g295): marcador de objetivo de misión, un «!» dorado con contorno (5×9 + borde). */
 export function drawQuestMark(): Canvas {
   const rows = ['xxx', 'xxy', 'xxy', 'xxy', 'xyy', '.y.', '...', 'xxy', 'xyy'];

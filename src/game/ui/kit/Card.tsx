@@ -15,7 +15,7 @@ export function Card({ title, art, children, on = false, badge, className = '', 
       <div className="ui-arch relative">
         {art}
         {tutDot && testId && <TutDot testId={testId} inset />}
-        {!!badge && <span className="absolute top-2 right-2 text-[11px] min-w-[18px] h-[18px] leading-[18px] text-center bg-heal text-black" aria-label={`${badge} misiones listas`}>{badge}</span>}
+        {!!badge && <span className="absolute top-2 right-2 text-[12px] min-w-[18px] h-[18px] leading-[18px] text-center bg-heal text-black" aria-label={`${badge} misiones listas`}>{badge}</span>}
       </div>
       {children}
     </article>

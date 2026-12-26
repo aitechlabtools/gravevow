@@ -5,7 +5,7 @@ Vida, recurso (Aguante / Maná / Energía / Fe), Ataque, Defensa, Poder mágico,
 Estadísticas finales = base de clase + crecimiento por nivel + equipo.
 
 ## Clase, arma y nivel
-- **La clase define quién eres:** 1 habilidad exclusiva siempre disponible (Guerrero: Grito de guerra, +30 % de daño 3 turnos; Mago: Meditación, +18 de maná) y qué familias de armas puede usar (Guerrero: espadas, hachas y escudos; Mago: báculos y tomos).
+- **La clase define quién eres:** 1 habilidad exclusiva siempre disponible (Guerrero: Grito de guerra, golpe x1,2 y +30 % de daño 3 turnos; Mago: Meditación, +18 de maná) y qué familias de armas puede usar (Guerrero: espadas, hachas y escudos; Mago: báculos y tomos).
 - **El arma define cómo luchas:** da el ataque básico y sus habilidades (3-4 en total). Sin arma: Puñetazo y Golpe bajo. Cada báculo da hechizos distintos.
 - **Las defensivas dependen del equipo:** Bloqueo, Embestida y Muro de hierro solo con escudo; Barrera arcana solo con tomo. «Defender» (-50 % ese turno) está siempre.
 - **El nivel marca tu progresión:** todo el equipo tiene nivel mínimo (1, 3, 5 u 8). Puedes llevar y guardar objetos de nivel superior, pero no equiparlos.

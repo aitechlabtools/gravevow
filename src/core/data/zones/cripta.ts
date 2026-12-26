@@ -118,7 +118,6 @@ export const CRIPTA: ZoneDef = {
   chests: { common: 'cripta:common', rich: 'cripta:rich', boss: 'cripta:boss' },
   rarity: { common: 40, uncommon: 32, rare: 20, epic: 7, legendary: 1 },
   tint: [0.68, 0.84, 1.25],
-  backdrops: ['necropolis', 'necropolis'],
 };
 
 export const CRIPTA_CHESTS: Record<string, LootTable> = {

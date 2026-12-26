@@ -86,7 +86,7 @@ export const MINI_TUTORIALS: MiniTutorial[] = [
       { text: 'Lo que traes de abajo va en la **mochila**, y la mochila **se pierde si mueres**. El oro también **ocupa sitio**: las monedas sueltas llenan casillas. Elige un objeto para ver su ficha; arrástralo para moverlo y haz **doble clic** para la acción rápida.', touch: 'Lo que traes de abajo va en la **mochila**, y la mochila **se pierde si mueres**. El oro también **ocupa sitio**: las monedas sueltas llenan casillas. Toca un objeto para elegirlo y luego una casilla libre para moverlo; con **dos toques** abres su ficha y sus acciones.', target: 'alijo-backpack' },
       { text: 'Los **saquitos** y **sacos** que vende Grizk guardan muchas monedas en una sola casilla. Pulsa **Ordenar** (el icono de barras): mete el oro en ellos y coloca la mochila.', touch: 'Los **saquitos** y **sacos** que vende Grizk guardan muchas monedas en una sola casilla. Toca **Ordenar** (el icono de barras): mete el oro en ellos y coloca la mochila.', target: 'sort-backpack', action: 'click' },
       { text: 'Este es tu **bolsillo seguro**: lo que guardes ahí **no se pierde al morir**. Caben cosas pequeñas, como llaves o saquitos. Arrastra ahí lo más valioso antes de bajar.', touch: 'Este es tu **bolsillo seguro**: lo que guardes ahí **no se pierde al morir**. Caben llaves o saquitos: toca uno y luego una casilla del bolsillo.', target: 'alijo-pocket' },
-      { text: 'Pulsa **Vaciar** (el icono de la flecha al cofre): todo lo que llevas pasa al almacén, donde está a salvo.', touch: 'Toca **Vaciar** (el icono de la flecha al cofre): todo lo que llevas pasa al almacén, donde está a salvo.', target: 'empty-backpack', action: 'click' },
+      { text: 'Pulsa **Vaciar** (el icono de la flecha al cofre): todo lo que llevas pasa al almacén, donde está a salvo. Las monedas entran solas en tus **saquitos**.', touch: 'Toca **Vaciar** (el icono de la flecha al cofre): todo lo que llevas pasa al almacén, donde está a salvo. Las monedas entran solas en tus **saquitos**.', target: 'empty-backpack', action: 'click' },
       { text: 'Ahora, la pestaña **Bastión**. Haz clic en ella.', touch: 'Ahora, la pestaña **Bastión**. Tócala.', target: 'tab-merchants', action: 'click' },
       { text: 'Aquí están los **mercaderes**: compran, venden, dan encargos y cada uno cuida una **estación** del Bastión en ruinas que vas reconstruyendo. Ya los irás conociendo.', target: 'vendor-list' },
       { text: 'Tu partida vive en este navegador. Haz una **copia de seguridad** de vez en cuando: está en **Ajustes › Partida** y en el menú principal.', target: 'btn-lobby-settings' },
@@ -286,7 +286,7 @@ function VENDOR_MINIS(): MiniTutorial[] {
   const v = (id: VendorId, steps: TutStep[]): MiniTutorial => ({ id: `vendor.${id}`, topic: 'mercaderes', trigger: `vendor:${id}`, narrator: id, badge: `vendor-card-${id}`, steps });
   return [
     v('nira', [
-      { text: 'Cuero, telas y mochilas. Aquí las tiendas cambian cada **3 bajadas** y hay **pocas unidades**. Lo que falte, **fabrícalo**.', target: 'vendor-view-shop' },
+      { text: 'Cuero, telas y mochilas. Aquí las tiendas cambian cada **3 bajadas** y hay **pocas unidades**. Entre todos te guardamos **dos piezas** de tu clase. Lo que falte, **fabrícalo**.', target: 'vendor-view-shop' },
       { text: 'Te compro cuero, tela y armadura ligera. Y lo de quien aún no tenga su taller en pie. En **Vender**, «Marcar todo» te lo marca de una vez.', target: 'vendor-view-sell' },
       { text: 'Te iré pidiendo cosas: mis **encargos** están en **Misiones**. Cúmplelos y subirá tu **reputación** conmigo.', target: 'tab-quests' },
       { text: 'Y en mi **Curtiduría** te enseño a trabajar el cuero y la tela.', target: 'vendor-view-station' },
@@ -431,6 +431,10 @@ function EXPEDITION_MINIS(): MiniTutorial[] {
     { id: 'exp.kael-trust', topic: 'combate', trigger: 'kael:trust-down', important: true, steps: [
       { text: '**Kael no olvida.** Cada traición le hace fiarse menos: su triangulito pasa a naranja y es más fácil que te la juegue.' },
       { text: 'Extraed juntos y págale su parte para que recupere la confianza. Tres traiciones y será **hostil** para siempre.' },
+    ] },
+    { id: 'exp.danger', topic: 'combate', trigger: 'exp:danger', steps: [
+      { text: 'Las marcas sobre un enemigo dicen cómo te iría **ahora mismo**. **Calavera roja**: lo normal es que te mate. **Espadas ámbar**: puede salir mal.' },
+      { text: 'Cuentan tu vida, tus heridas y si tiene a otro al lado. **Cúrate** o rodéalo: al curarte, la marca puede bajar.' },
     ] },
     { id: 'exp.elite', topic: 'combate', trigger: 'exp:elite', inCombat: true, steps: [
       { text: '**Élite**. Más vida, golpes más duros y mejor botín. No te dejes nada en la recámara.' },

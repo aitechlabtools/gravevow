@@ -96,7 +96,7 @@ export function StashPanel({ cols, sel, onSelect, onEmpty, onQuick, onAlt, mode 
             </div>
           : <PageTabs sel={sel} onMoved={() => sel && onSelect(sel)} hideShared={hideShared} />}
       </div>
-      {shownPage === 'shared' && <p className="text-[11px] px-3 pt-2" style={{ color: SHARED_COLOR }}>Lo que dejes aquí lo verán y podrán coger todos tus personajes.</p>}
+      {shownPage === 'shared' && <p className="text-[12px] px-3 pt-2" style={{ color: SHARED_COLOR }}>Lo que dejes aquí lo verán y podrán coger todos tus personajes.</p>}
       <div className="ui-pbody min-h-0 flex flex-col">
         <div ref={box} className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden scroll-thin${flat ? ' pt-1.5' : ''}`} style={slot ? ({ '--slot': `${slot}px` } as CSSProperties) : undefined}>
           <div className={fill || ptitle || bare ? 'flex justify-center' : undefined}><GridView key={String(shownPage)} marked={marked} grid={grid} container={shownPage === 'shared' ? 'shared' : 'stash'} offset={shownPage === 'shared' ? 0 : pageStart(shownPage)}

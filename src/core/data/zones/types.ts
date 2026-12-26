@@ -27,8 +27,6 @@ export interface ZoneDef {
   rarity: Record<Rarity, number>;
   /** Tinte de la iluminación del mapa (multiplica rojo, verde, azul). */
   tint: [number, number, number];
-  /** Escenarios de combate de la zona (ver ui/combatZones.ts). El primero es el del jefe. */
-  backdrops: string[];
 }
 
 /** Construye una tabla de botín repartiendo el peso de cada rareza entre los objetos de esa rareza. */

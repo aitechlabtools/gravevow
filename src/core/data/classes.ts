@@ -35,7 +35,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     base: { maxHp: 120, maxMp: 20, atk: 16, def: 12, mag: 4, res: 8, spd: 9, crit: 5, eva: 3 },
     perLevel: { maxHp: 12, maxMp: 2, atk: 2, def: 2, res: 1 },
     classSkill: 'war_cry', classSkills: ['war_cry', 'bloodthirst', 'hold_line', 'steel_whirl', 'last_bastion'], weapons: 'Espadas, hachas y escudos',
-    pros: ['Mucha vida y defensa', 'Sus tajos hacen sangrar', 'Grito de guerra: +30 % de daño durante 3 turnos'],
+    pros: ['Mucha vida y defensa', 'Sus tajos hacen sangrar', 'Grito de guerra: golpe y +30 % de daño 3 turnos'],
     cons: ['Lento', 'Casi sin poder mágico', 'Poco ímpetu para encadenar ataques especiales'],
     starterKit: [{ itemId: 'rusty_sword', qty: 1 }, { itemId: 'wooden_shield', qty: 1 }, { itemId: 'padded_tunic', qty: 1 }, { itemId: 'health_potion', qty: 3 }, { itemId: 'focus_tonic', qty: 1 }, { itemId: 'ration', qty: 1 }, { itemId: 'water', qty: 1 }],
     color: '#c0563b',

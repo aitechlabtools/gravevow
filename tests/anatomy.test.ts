@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { intentResponse } from './intentPlayer';
 import {
-  applyTreatment, bleedTick, bodyHp, damageRegion, damageSpread, fromWounds, fullBody, healBody, initiativeMult, isDead,
+  applyTreatment, bleedTick, bodyHp, damageRegion, damageSpread, fromWounds, fullBody, healBody, lockedHp, noHealReason, initiativeMult, isDead,
   offenseMult, regionMaxes, REGIONS, rollRegion, tickPain, stabilize, summaryHp, toWounds, treatError, urgencies, bestTreatment, vesperPrice, type Body,
 } from '../src/core/anatomy';
 import { createCombat, performAction, runAITurn, currentActor, canUseSkill, getCombatant, opponents, distinctNames, type CombatState, type CombatAction } from '../src/core/combat';
@@ -348,5 +348,43 @@ describe('Cirugía en combate (dos turnos)', () => {
     s = performAction(s, { type: 'defend' });
     expect(getCombatant(s, 'player').surgery).toBeUndefined();
     expect(getCombatant(s, 'player').body!.parts.armL.hp).toBe(0);
+  });
+});
+
+describe('Por qué una poción no cura más', () => {
+  const only = (over: Partial<Record<(typeof REGIONS)[number], { hp?: number; operated?: boolean }>>): Body => {
+    const b = clone(fullBody(100));
+    for (const r of REGIONS) Object.assign(b.parts[r], over[r] ?? {});
+    return b;
+  };
+  it('dice la parte que lo impide, y si hace falta cirugía o volver al Bastión', () => {
+    expect(noHealReason(only({}))).toBe('Ya tienes la vida al máximo.');
+    expect(noHealReason(only({ legL: { hp: 0 } }))).toBe('No puedes curarte más: tienes la pierna izquierda inutilizada. Necesita cirugía.');
+    expect(noHealReason(only({ armR: { hp: 0 }, legL: { hp: 0 } }))).toBe('No puedes curarte más: tienes el brazo derecho y la pierna izquierda inutilizados. Necesitan cirugía.');
+    expect(noHealReason(only({ legL: { hp: 0 }, legR: { hp: 0 } }))).toContain('inutilizadas. Necesitan cirugía.');
+    expect(noHealReason(only({ abdomen: { hp: 0, operated: true } }))).toBe('No puedes curarte más: tienes el abdomen inutilizado. Se recuperará en el Bastión.');
+    const op = only({ legR: { hp: 9, operated: true } });
+    expect(healBody(op, 50).healed).toBe(0);
+    // El rayado de la barra es justo lo que falta cuando ya no se puede curar más
+    for (const b of [only({}), only({ legL: { hp: 0 }, armR: { hp: 0 } }), op]) { const full = healBody(b, 999).body; expect(bodyHp(full) + lockedHp(full)).toBe(100); }
+    expect(noHealReason(op)).toBe('No puedes curarte más: la pierna derecha no se recuperará del todo hasta el Bastión.');
+  });
+});
+
+describe('En combate, una poción que no haría nada no se bebe', () => {
+  it('ni gasta el turno ni el objeto, y dice por qué; si cura algo, sí', () => {
+    const p = createProfile('Aldric', 'warrior', { cloak: 0, skin: 0 });
+    const hero = playerCombatant(p.character, p.equipment, 9999, 9999);
+    const s0 = createCombat([hero, enemyCombatant('bandit', 'e1')], 4);
+    let s = s0; for (let i = 0; i < 6 && currentActor(s)?.id !== 'player'; i++) s = runAITurn(s);
+    const me = getCombatant(s, 'player'); me.body = fullBody(me.stats.maxHp); me.hp = me.stats.maxHp; me.mp = me.stats.maxMp;
+    expect(() => performAction(s, { type: 'item', itemId: 'health_potion' })).toThrow('Ya tienes la vida al máximo.');
+    expect(() => performAction(s, { type: 'item', itemId: 'focus_tonic' })).toThrow('al máximo');
+    me.body.parts.legL.hp = 0; me.hp = summaryHp(me.body);
+    expect(() => performAction(s, { type: 'item', itemId: 'health_potion' })).toThrow('la pierna izquierda inutilizada');
+    expect(currentActor(s)?.id).toBe('player');
+    me.body.parts.thorax.hp -= 5; me.hp = summaryHp(me.body);
+    const next = performAction(s, { type: 'item', itemId: 'health_potion' });
+    expect(next.events.some((e) => e.type === 'itemUsed')).toBe(true);
   });
 });

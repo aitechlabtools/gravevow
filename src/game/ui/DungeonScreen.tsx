@@ -11,7 +11,7 @@ import type { Region } from '../../config/anatomy';
 import { currentMini } from '../../core/tutorials';
 import { CarryBar, OverloadChip, PactChip } from './CarryBar';
 import { effectiveMaxMp, exhaustionLoss, needsOf } from '../../core/needs';
-import { offenseMult, initiativeMult, REGIONS, type Body } from '../../core/anatomy';
+import { offenseMult, initiativeMult, lockedHp, REGIONS, type Body } from '../../core/anatomy';
 import { playerCombatant } from '../../core/combatants';
 import { getPact } from '../../core/data/altars';
 import { useClearOnDrop, useDrag, startPointerDrag, dragJustEnded } from './pointerDrag';
@@ -30,7 +30,7 @@ import { expBody } from '../state/medicalActions';
 import { ItemCard } from './screens/ItemCard';
 import { SheetDrawer } from './screens/Alijo';
 import { DialogBust, useBustSide } from './DialogBust';
-import { Bar, EquipmentView, GridView, StatsList, ItemIcon, LockGlyph } from './inventory';
+import { Bar, EquipmentView, GridView, StatsList, ItemIcon, LockedBar, LockGlyph } from './inventory';
 import { HeroBust, PlayerSprite, MonsterSprite, Modal, formatTime, ItemActions } from './common';
 import { SettingsModal } from './TitleScreen';
 import { chestType } from '../../core/data/chests';
@@ -283,7 +283,7 @@ function PlayerPanel({ variant }: { variant: HudVariant }) {
         {/* 09/12: el cuadrado de Estado (silueta) vuelve a la ficha; vida y recurso, solo barras */}
         <BodyFigure body={exp.body} unit={3} onClick={() => actions.openModal({ type: 'body' })} testId="hud-body-fig" label="Estado" />
       </div>
-      <Bar value={exp.hp} max={stats.maxHp} color="#c4283b" testId="hud-hp" />
+      <Bar value={exp.hp} max={stats.maxHp} color="#c4283b" locked={exp.body ? lockedHp(exp.body) : 0} testId="hud-hp" />
       <div className="h-1" />
       <Bar value={exp.mp} max={effectiveMaxMp(stats.maxMp, needs, getPact(exp.pact)?.mpLoss ?? 0)} color={CLASSES[ch.classId].resource === 'impetus' ? '#e08a3d' : '#3d7be0'} />
       {/* 09/12: supervivencia, sobrecarga y pacto solo cuando importan; oro, botín y carga ya se ven en la mochila */}
@@ -308,7 +308,7 @@ function PhoneStrip() {
         <span className="hud-strip-bust" aria-hidden><HeroBust size={34} scale={3} /></span>
         <LevelBadge level={ch.level} title={`${ch.name} · Nivel ${ch.level}`} testId="hud-level" />
         <div className="hud-strip-bars">
-          <ThinBar value={exp.hp} max={stats.maxHp} color="#c4283b" testId="hud-hp" />
+          <ThinBar value={exp.hp} max={stats.maxHp} color="#c4283b" locked={exp.body ? lockedHp(exp.body) : 0} testId="hud-hp" />
           <ThinBar value={exp.mp} max={maxMp} color={CLASSES[ch.classId].resource === 'impetus' ? '#e08a3d' : '#3d7be0'} />
         </div>
       </div>
@@ -320,11 +320,11 @@ function PhoneStrip() {
 }
 
 /** Barra fina con el número a la derecha (móvil). */
-function ThinBar({ value, max, color, testId }: { value: number; max: number; color: string; testId?: string }) {
+function ThinBar({ value, max, color, testId, locked = 0 }: { value: number; max: number; color: string; locked?: number; testId?: string }) {
   const pct = Math.max(0, Math.min(100, (value / Math.max(1, max)) * 100));
   return (
     <div className="hud-thin" data-testid={testId}>
-      <div className="hud-thin-bar"><div style={{ width: `${pct}%`, background: color }} /></div>
+      <div className="hud-thin-bar"><div style={{ width: `${pct}%`, background: color }} />{locked > 0 && <LockedBar pct={(locked / Math.max(1, max)) * 100} />}</div>
       <span className="hud-thin-num">{Math.ceil(value)}</span>
     </div>
   );

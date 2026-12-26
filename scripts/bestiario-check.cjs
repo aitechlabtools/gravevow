@@ -57,14 +57,14 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await tap(`[data-testid=beast-${order[12]}]`);
   await p.waitForSelector('[data-testid=beast-card]'); await p.waitForTimeout(450);
   ok((await p.$$('[data-testid=beast-locked]')).length === 3, 'a medias: habilidades, estadísticas y botín con candado');
-  ok(/Derrótala 2 veces más/.test(await p.textContent('[data-testid=beast-card]')), 'el candado dice cuántas veces faltan');
+  ok(/Derrota a esta criatura 2 veces más/.test(await p.textContent('[data-testid=beast-card]')), 'el candado dice cuántas veces faltan');
   await shot('2-ficha-a-medias');
   await p.keyboard.press('Escape').catch(() => {});
   if (await p.$('[data-testid=beast-card]')) await tap('[data-testid=beast-close]');
   ok(!(await p.$('[data-testid=beast-card]')), 'la ficha se cierra');
   await tap(`[data-testid=beast-${order[0]}]`);
   await p.waitForSelector('[data-testid=beast-card]'); await p.waitForTimeout(450);
-  ok((await p.$$('[data-testid=beast-locked]')).length === 0 && /Estudiada/.test(await p.textContent('[data-testid=beast-knowledge]')), 'completa: todo desbloqueado');
+  ok((await p.$$('[data-testid=beast-locked]')).length === 0 && (await p.getAttribute('[data-testid=beast-knowledge]', 'title')) === 'Estudiada', 'completa: todo desbloqueado');
   await shot('3-ficha-completa');
   await tap('[data-testid=beast-close]');
 

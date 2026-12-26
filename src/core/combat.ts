@@ -17,7 +17,7 @@ import { guardVs, type RegionGuard } from './armor';
 import type { EquipSlot } from './types';
 import { DEFEND_TELEGRAPHED, EXPOSED_MULT, DRAIN_PCT } from '../config/intents';
 import { getMove, type BossPhaseDef, type PatternDef } from './data/intents';
-import { resizeBody, tickPain, addBleed, bleedTick, applyTreatment, damageRegion, damageSpread, healBody, initiativeMult, offenseMult, rollInjury, rollRegion, summaryHp, treatError, REGION_NAME, type Body, type Region } from './anatomy';
+import { resizeBody, tickPain, addBleed, bleedTick, applyTreatment, damageRegion, damageSpread, healBody, noHealReason, initiativeMult, offenseMult, rollInjury, rollRegion, summaryHp, treatError, REGION_NAME, type Body, type Region } from './anatomy';
 
 // ════════════════════════════════════════════════════════════════════
 // Motor de combate por turnos.
@@ -582,6 +582,16 @@ function applyStatus(s: CombatState, target: Combatant, id: StatusId, turns: num
   s.log.push(`${target.name} sufre ${STATUSES[id].name.toLowerCase()}.`);
 }
 
+/** Por qué una poción de vida o de recurso no haría nada ahora (25/12): entonces no se bebe, ni gasta turno ni objeto. */
+export function potionBlock(actor: Combatant, use: ItemEffect): string | null {
+  if (use.kind === 'heal') {
+    if (!actor.body) return actor.hp >= actor.stats.maxHp ? 'Ya tienes la vida al máximo.' : null;
+    return healBody(actor.body, 1).healed > 0 ? null : noHealReason(actor.body);
+  }
+  if (use.kind === 'mana' && actor.mp >= actor.stats.maxMp) return `Ya tienes el ${actor.resourceName.toLowerCase()} al máximo.`;
+  return null;
+}
+
 function applyItemEffect(s: CombatState, actor: Combatant, effect: ItemEffect) {
   if (effect.kind === 'heal') {
     const h = heal(s, actor, potionAmount(effect.amount, actor.stats.maxHp));
@@ -741,7 +751,7 @@ function executeAction(s: CombatState, actor: Combatant, action: CombatAction, r
             const piece = who.armor?.[who.lastRegion];
             if (piece && rng.chance(guardVs(piece, damageTypeOf(sk.kind, sk.fx, actor, sk.id)))) { s.log.push(`${PIECE_NAME[piece.slot] ?? 'Tu armadura'} encaja el golpe: no te aturde.`); continue; }
           }
-          applyStatus(s, who, ap.status, ap.turns, rng);
+          applyStatus(s, who, ap.status, ap.turns + (ap.self && ap.lasting ? 1 : 0), rng); // `lasting`: el turno de usarla no cuenta
         }
       }
       return;
@@ -755,6 +765,8 @@ function executeAction(s: CombatState, actor: Combatant, action: CombatAction, r
     case 'item': {
       const def = getItem(action.itemId);
       if (!def.use || def.use.kind === 'repair') throw new Error('Objeto no utilizable');
+      const useless = potionBlock(actor, def.use);
+      if (useless) throw new Error(useless);
       if (def.use.kind === 'treat') {
         // Tratamientos: se validan antes de gastar nada (si no sirven, ni turno ni objeto)
         if (!actor.body) throw new Error('Objeto no utilizable');

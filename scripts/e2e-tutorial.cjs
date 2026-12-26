@@ -79,6 +79,7 @@ const DEVICE = process.argv[4];
   { const low = await G(() => Object.values(window.__GRAVEVOW__.getState().expedition.needs ?? {}).some((v) => v <= 30));
     ok(!!(await page.$('[data-testid=hud-needs]')) === low, 'las necesidades solo se avisan en el HUD cuando penalizan'); }
   ok(await size44('[data-testid=tutorial-skip]'), '«Saltar» mide al menos 44 px');
+  ok(await G(() => !!window.__SCENE__?.textures.exists('nz')), 'las zonas llevan puesto su decorado');
   // Saltar pide confirmación; «Seguir» la cierra sin saltar
   await tap('[data-testid=tutorial-skip]');
   ok(!!(await page.$('[data-testid=tutorial-skip-confirm]')), '«Saltar» pide confirmación');

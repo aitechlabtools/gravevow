@@ -19,6 +19,7 @@ Todo está en un sitio: `src/config/ui.ts` (para el código) y el bloque «Base 
 - En código: `useLayout()` devuelve `'desktop' | 'tablet' | 'phone'`; `UI.slot[layout]`, etc.
 - En CSS: `var(--pad)`, `var(--gap)`, `var(--slot)`, `var(--slot-big)`, `var(--cta-h)`, `var(--touch)`.
 - Todo lo que se toca mide al menos **44 px** (`var(--touch)`), también en móvil.
+- Ningún texto baja de **12 px**, tampoco los números de las casillas (25/12). Si un botón debe verse pequeño, se amplía su zona de toque con `::after`. Antes de entregar: `movil-medidas-check`.
 - Respeta las zonas seguras: `max(var(--pad), env(safe-area-inset-left))` en los bordes.
 
 ## Pixel art
@@ -254,6 +255,7 @@ Sin botón «Ver detalles». En el móvil, nivel y atributos van bajo el equipo,
 - **Notas de misión** (`ui/QuestNotes.tsx`, CSS «Notas de misión» en `game.css`): `QuestNote` (aceptada o del tablón), `EmptySlot`, `QuestDetail` (lateral o a pantalla completa con `QuestDetailOverlay`), `BoardNotes` y `VendorQuestNotes`. Se usan en la pantalla Misiones y en la pestaña Misiones de cada mercader: si cambias una nota, cambia en los dos sitios.
 - Solo se ve sin abrir la nota el botón que importa (Cobrar/Entregar si está lista; Aceptar en el tablón). Fijar y Dejar van en el detalle.
 - **Bestiario** (`ui/BestiaryTab.tsx`, CSS «Bestiario»): el nivel de conocimiento es el color del borde, no un texto. Jefes en casilla doble (`.btile.boss`), avisos rectos en la esquina superior izquierda para no tapar el sprite.
+- Bestiario (25/12): los nombres salen enteros, en dos líneas como mucho. La corona va junto a «Por derrotar» o «Derrotado», nunca encima. Las criaturas se miden por su dibujo, sin el margen vacío del lienzo (`measureSprite`), para que todas salgan a la misma escala.
 - **Estilo plano:** en estas dos pantallas los paneles y botones van sin degradado (`.qscreen`, `.qdetail`, `.bscreen`). Usa solo colores de `theme.css`/`game.css`; la única luz permitida es la cálida de las tarjetas del Bastión detrás de los personajes.
 - Iconos pequeños nuevos (XP, reputación, repetible, clavo, chincheta, candado, corona, calavera, libro, sombra): `ui/uiIcons.ts`, a escala entera.
 
@@ -384,6 +386,7 @@ Todo a la vista, sin pestañas (`screens/Personaje.tsx`). Escritorio 22/44/34 y 
 ## Heridas en el cuerpo (11/12)
 - El cuerpo es de frente: la derecha del personaje sale a la izquierda de la pantalla; «D» e «I» bajo los pies lo aclaran.
 - **Relleno = vida** (verde > 75 %, naranja > 40 %, rojo, gris sin vida). **Contorno = herida**: naranja si es leve (sangrado leve), rojo y más grueso si es grave (sangrado grave, fractura, inutilizada). Una sola regla (`woundSev`) para el cuerpo y la lista de avisos.
+- **Barra de vida:** negro = vida que puedes curar; rayado gris al final (`.bar-locked`) = vida que las pociones no recuperan (partes inutilizadas u operadas). Mazmorra y combate, en todos los tamaños.
 - En el cuerpo grande, el icono de la herida más grave (los mismos píxeles de la lista) en el centro de la parte, y un número dorado si hay varias.
 - Selección en los dos sentidos: tocar una parte resalta sus avisos (o «Parte · Sana»); tocar un aviso resalta su parte con borde dorado discontinuo. Con una cura elegida, tocar la parte la aplica (dorado y «+» de cura mandan).
 - Zonas pulsables de al menos 44 px: cada parte lleva un borde invisible más ancho que el dibujo.
@@ -426,6 +429,7 @@ Todo a la vista, sin pestañas (`screens/Personaje.tsx`). Escritorio 22/44/34 y 
 - Progreso en vivo: bajas, cofres abiertos y vetas picadas de esta bajada (`liveProgress`). Al subir: destello dorado del borde y el número crece (sin animación con reducir movimiento). Al cumplir: «✓ Misión completada» en verde 3,5 s; luego qué falta («Sal y cóbrala con Garth», «Sal y entrégalo a Grizk»).
 - Al tocar (o pasar el ratón): panel con título, descripción, pista de dónde está, recompensas y quién la encarga; hacia abajo, alineado a la derecha; en táctil se cierra tocando fuera.
 - Varias: ordenadas por la más cercana a completarse (empate: la última fijada). Móvil 1, tableta 3, escritorio 4; el resto tras «+N» (despliega hacia abajo; «Ver menos»).
+- Peligro (25/12): calavera roja (`skull_red`, mortal) o espadas cruzadas ámbar (`danger_amber`, arriesgado) sobre el enemigo y en su ficha de combate. Formas distintas, nunca solo el color. Sin marca, pelea normal.
 - Mapa: «!» dorado (`quest_mark`) sobre criaturas, cofres y vetas que cuentan para una misión activa sin cumplir; opaco si está fijada, a medias si no. Encima de la calavera de peligro si la hay. Datos en `core/questMarks.ts`.
 - Ventana de Misiones: botón «☆ Fijar» / «★ Fijada» junto a «Abandonar misión».
 

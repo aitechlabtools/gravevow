@@ -469,7 +469,7 @@ function BagSlot({ sel, onDone }: { sel: Loc | null; onDone: () => void }) {
         <ItemIcon itemId={bag.itemId} size={36} />
         <span className="qty">{profile.backpack.length}</span>
       </button>
-      <span className="text-[10px] text-stone-300 uppercase tracking-wider">Mochila</span>
+      <span className="text-[12px] text-stone-300 uppercase tracking-wider">Mochila</span>
       {info && (
         <Modal onClose={() => setInfo(false)} testId="bag-info">
           <h2 className="panel-title text-lg mb-2">{def.name}</h2>

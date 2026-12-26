@@ -32,7 +32,7 @@ function simulate(cls: ClassId, enemyId: string, runs = 300, potions = 2, level 
       let action: CombatAction = { type: 'attack', targetId: tgt };
       void cheapest;
       if (me.skills.includes('mana_shield') && canUseSkill(me, 'mana_shield') && !me.shield) action = { type: 'skill', skillId: 'mana_shield' };
-      else if (me.skills.includes('war_cry') && canUseSkill(me, 'war_cry') && !me.statuses.some((x) => x.id === 'empower') && s.round <= 1) action = { type: 'skill', skillId: 'war_cry' };
+      else if (me.skills.includes('war_cry') && canUseSkill(me, 'war_cry') && !me.statuses.some((x) => x.id === 'empower') && s.round <= 1) action = { type: 'skill', skillId: 'war_cry', targetId: tgt };
       else if (offensive.length && (seed % 2 === 0 || me.mp >= me.stats.maxMp - 4)) action = { type: 'skill', skillId: offensive[0].id, targetId: tgt };
       s = performAction(s, action);
     }

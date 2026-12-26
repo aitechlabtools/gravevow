@@ -2,8 +2,6 @@ import { isSkinnable } from '../../core/skinning';
 import { healBody, summaryHp } from '../../core/anatomy';
 import { RECOVER_AFTER_WIN } from '../../config/subzones';
 // Acciones del combate: empezar, actuar, turno de la IA, resultado y cierre.
-import { needsOf } from '../../core/needs';
-import { prepMods } from '../../core/refuge';
 import type { ItemStack } from '../../core/types';
 import { rollStacks } from '../../core/data/rarity';
 import { countItem, removeItem, isCover, lootGrid } from '../../core/inventory';
@@ -14,7 +12,7 @@ import { knowledge, noteKill, noteSeen } from '../../core/bestiary';
 import { ZONES } from '../../core/data/zones';
 import { getSubzone } from '../../core/data/subzones';
 import { overlevelPenalty } from '../../config/subzones';
-import { enemyCombatant, playerCombatant, rivalCombatant, enemyXp, rivalHpBack } from '../../core/combatants';
+import { enemyCombatant, rivalCombatant, enemyXp, rivalHpBack } from '../../core/combatants';
 import { getEnemy } from '../../core/data/enemies';
 import { getItem } from '../../core/data/items';
 import { rollLoot, adaptDrops } from '../../core/loot';
@@ -28,10 +26,11 @@ import { getMerc } from '../../core/data/mercenaries';
 import { sfx } from '../audio';
 import { noticeText, wearEquipment } from '../../core/durability';
 import { TUTORIAL_BLOCK } from '../../core/data/tutorial';
-import { combatLevel, enemyLevel, invError, loadNow, set, state, subzoneDepth, toast } from './internals';
+import { combatLevel, enemyLevel, invError, set, state, subzoneDepth, toast } from './internals';
 import type { Bag, CombatKind } from './internals';
 import { actions } from './store';
-import { headHitsHere } from './medicalActions';
+import { playerNow } from './danger';
+import { dangerOf } from '../../core/danger';
 
 export const combatActions = {
   // ── Combate ──
@@ -39,9 +38,8 @@ export const combatActions = {
   startCombat(kind: CombatKind, entityId: string | null, enemyId?: string, partner?: { entityId: string; enemyId: string }) {
     const s = state;
     if (!s.profile || !s.expedition || s.combat) return;
-    const ch = s.profile.character;
     if (s.expedition.surgery) actions.interruptSurgery('Te atacan');
-    const player = playerCombatant(ch, s.expedition.equipment, s.expedition.hp, s.expedition.mp, s.expedition.cooldowns, s.profile.classSkills.equipped, { body: state.expedition!.body, headHits: headHitsHere(), depth: subzoneDepth(), noInjuries: !!s.tutorial, unbreakable: !!s.tutorial, needs: s.tutorial ? undefined : needsOf(s.expedition.needs), restExtra: loadNow()?.restExtra ?? 0, prepMods: prepMods(s.expedition.prep), pact: s.expedition.pact ?? null, foodBuffs: s.tutorial ? undefined : s.expedition.foodBuffs });
+    const player = playerNow();
     const list = [player];
     let title = '';
     let canFlee = true;
@@ -99,7 +97,9 @@ export const combatActions = {
     else if (s.rival.disposition === 'allied' && kind === 'pve') combat.log.push(`${getWanderer(s.rival.who).name} combate a tu lado.`);
     if (s.merc?.alive) combat.log.push(`${getMerc(s.merc.id).name} combate a tu lado.`);
     const entityIds = foesB.map((c) => c.id).filter((id) => id !== 'rival' && id !== 'enemy');
-    set({ combat: { state: combat, kind, entityId, entityIds, title, rewards: null }, modal: null });
+    // 25/12: el peligro se mira al empezar, con los que entran de verdad, y no cambia a media pelea
+    const danger = kind === 'pve' && !s.tutorial ? dangerOf(list.filter((c) => c.side === 'A'), foesB) : 'none';
+    set({ combat: { state: combat, kind, entityId, entityIds, title, rewards: null, ...(danger !== 'none' ? { danger } : {}) }, modal: null });
     bus.emit('cancel-channel');
   },
 

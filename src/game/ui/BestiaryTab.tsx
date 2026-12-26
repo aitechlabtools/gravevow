@@ -4,7 +4,7 @@ import { SKINNABLE } from '../../core/skinning';
 // Los jefes ocupan dos casillas, con corona: «Derrotado» o «Por derrotar» (silueta) en la esquina. Las victorias, con una
 // calavera en la otra esquina. Al tocar una criatura se abre su ficha; lo que aún no conoces sale con candado.
 // Estilos: bloque «Bestiario» de game.css (.bgrid, .btile, .bcard…).
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { useGame } from '../state/store';
 import { ENEMIES, getEnemy } from '../../core/data/enemies';
@@ -30,11 +30,42 @@ const TIER_NAME = ['Desconocida', 'Vista', 'Derrotada', 'Estudiada'] as const;
 /** Baldosa de cada zona para su pestaña. */
 const ZONE_TILE: Record<ZoneId, string> = { mazmorra: 'castillo', cripta: 'catacumbas', infierno: 'puertas' };
 
-/** Tamaño real (a escala 1) del sprite: las bestias y los murciélagos no miden como los humanoides. */
-function useSpriteSize(sprite: string): [number, number] {
-  const [wh, setWh] = useState<[number, number]>([20, 26]);
-  useEffect(() => { const i = new Image(); i.onload = () => setWh([i.naturalWidth, i.naturalHeight]); i.src = monsterUrl(sprite, 1); }, [sprite]);
-  return wh;
+/** Parte dibujada de un sprite a escala 1: x e y del recorte, ancho y alto. */
+type Box = { x: number; y: number; w: number; h: number };
+const boxes = new Map<string, Box>();
+/** Mide el sprite sin el margen transparente de los lados y de arriba (unos lienzos son de 20×26 y otros de 40×40): así todas
+ *  las criaturas salen a la misma escala. El hueco de abajo se respeta: es lo que separa del suelo a las que vuelan. */
+function measureSprite(sprite: string, done: (b: Box) => void) {
+  const known = boxes.get(sprite);
+  if (known) { done(known); return; }
+  // Las dos poses a la vez: el recorte no puede cortar el ataque ni saltar al cambiar de pose
+  const imgs = (['idle', 'attack'] as const).map((pose) => { const i = new Image(); i.src = monsterUrl(sprite, 1, pose); return i; });
+  Promise.all(imgs.map((i) => i.decode())).then(() => {
+    let l = Infinity, t = Infinity, r = 0;
+    const H = Math.max(...imgs.map((i) => i.naturalHeight));
+    for (const i of imgs) {
+      const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight;
+      const g = c.getContext('2d')!; g.drawImage(i, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 0) { l = Math.min(l, x); r = Math.max(r, x + 1); t = Math.min(t, y); }
+    }
+    const b = r > 0 ? { x: l, y: t, w: r - l, h: H - t } : { x: 0, y: 0, w: imgs[0].naturalWidth, h: H };
+    boxes.set(sprite, b); done(b);
+  }).catch(() => undefined);
+}
+function useSpriteBox(sprite: string): Box {
+  const [b, setB] = useState<Box>(() => boxes.get(sprite) ?? { x: 0, y: 0, w: 20, h: 26 });
+  useEffect(() => { let on = true; measureSprite(sprite, (x) => { if (on) setB(x); }); return () => { on = false; }; }, [sprite]);
+  return b;
+}
+
+/** La criatura recortada a su dibujo, a escala entera. */
+function BeastArt({ sprite, box, s, pose = 'idle', alt = '', style }: { sprite: string; box: Box; s: number; pose?: 'idle' | 'attack'; alt?: string; style?: CSSProperties }) {
+  return (
+    <span className="btile-art" style={{ width: box.w * s, height: box.h * s }}>
+      <img src={monsterUrl(sprite, s, pose)} className="pixelated" alt={alt} draggable={false} style={{ marginLeft: -box.x * s, marginTop: -box.y * s, ...style }} />
+    </span>
+  );
 }
 
 export function BestiaryTab() {
@@ -87,8 +118,10 @@ export function BestiaryTab() {
 function BeastTile({ id, k, kills, down, onOpen }: { id: string; k: Knowledge; kills: number; down: boolean; onOpen: () => void }) {
   const e = ENEMIES[id];
   const boss = !!e.boss;
-  const [w, h] = useSpriteSize(e.sprite);
-  const [ref, s] = useFitScale(w, h + 6, boss ? 30 : 22, boss ? 7 : 5);
+  const desktop = useLayout() === 'desktop';
+  const box = useSpriteBox(e.sprite);
+  // Las bajitas se miden como una persona (28 px): no salen más ampliadas que las demás
+  const [ref, s] = useFitScale(box.w, Math.max(box.h, 28) + 6, desktop ? 22 : 14, 5);
   // Desconocida, o jefe aún sin derrotar: silueta negra (sin brillo)
   const silhouette = k === 0 || (boss && !down);
   return (
@@ -97,7 +130,7 @@ function BeastTile({ id, k, kills, down, onOpen }: { id: string; k: Knowledge; k
       <span ref={ref} className="btile-stage">
         {boss && <span className="btile-crown"><Px src={crownIcon(3)} title="Jefe" /></span>}
         <span className="btile-fig">
-          <img src={monsterUrl(e.sprite, s)} className="pixelated" alt="" draggable={false} style={silhouette ? { filter: 'brightness(0)', opacity: k === 0 ? 0.6 : 1 } : undefined} />
+          <BeastArt sprite={e.sprite} box={box} s={s} style={silhouette ? { filter: 'brightness(0)', opacity: k === 0 ? 0.6 : 1 } : undefined} />
           <img src={floorShadow(Math.max(2, Math.ceil(s / 2)))} className="pixelated btile-shadow" alt="" draggable={false} />
         </span>
         {kills > 0 && <span className="btile-kills" title={`${kills} ${kills === 1 ? 'derrotada' : 'derrotadas'}`} data-testid={`beast-kills-${id}`}><Px src={skullIcon(1)} />{kills}</span>}
@@ -105,7 +138,7 @@ function BeastTile({ id, k, kills, down, onOpen }: { id: string; k: Knowledge; k
           ? <span className="btile-stamp" data-testid={`beast-boss-${id}`}>Derrotado</span>
           : <span className="btile-threat" data-testid={`beast-boss-${id}`}>Por derrotar</span>)}
       </span>
-      <span className="btile-name">{k === 0 ? '???' : e.name}</span>
+      <span className="btile-name"><span>{k === 0 ? '???' : e.name}</span></span>
     </button>
   );
 }
@@ -147,8 +180,8 @@ function BeastCard({ id, k, kills, onClose }: { id: string; k: Knowledge; kills:
   const [pose, setPose] = useState<'idle' | 'attack'>('idle');
   useEffect(() => { const t = setInterval(() => setPose((p) => (p === 'idle' ? 'attack' : 'idle')), 900); return () => clearInterval(t); }, []);
   useEffect(() => { const h = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { ev.stopPropagation(); onClose(); } }; window.addEventListener('keydown', h, true); return () => window.removeEventListener('keydown', h, true); }, [onClose]);
-  const [w, h] = useSpriteSize(e.sprite);
-  const [ref, s] = useFitScale(w, h + 6, 30, 9);
+  const box = useSpriteBox(e.sprite);
+  const [ref, s] = useFitScale(box.w, box.h + 6, 30, 9);
   const loot = [...(e.loot.always ?? []).map((a) => a.itemId), ...e.loot.entries.map((l) => l.itemId)].filter((x, i, a) => x !== 'nothing' && a.indexOf(x) === i);
   // Se pinta sobre <body>: las animaciones del refugio crean un contexto que recortaría la ficha
   return createPortal(
@@ -156,7 +189,7 @@ function BeastCard({ id, k, kills, onClose }: { id: string; k: Knowledge; kills:
       <div className="bcard" style={{ ['--tier' as string]: TIER_COLOR[k] }}>
         <div className="bcard-left">
           <div ref={ref} className="bcard-stage">
-            <span className="btile-fig"><img src={monsterUrl(e.sprite, s, pose)} className="pixelated" alt={e.name} draggable={false} /><img src={floorShadow(Math.max(2, Math.ceil(s / 2)))} className="pixelated btile-shadow" alt="" draggable={false} /></span>
+            <span className="btile-fig"><BeastArt sprite={e.sprite} box={box} s={s} pose={pose} alt={e.name} /><img src={floorShadow(Math.max(2, Math.ceil(s / 2)))} className="pixelated btile-shadow" alt="" draggable={false} /></span>
           </div>
           <div className="text-center">
             <h3 className="bk-name">{e.name}</h3>

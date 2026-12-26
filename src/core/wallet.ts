@@ -2,8 +2,8 @@
 // `profile.gold` es solo un reflejo de esa suma (lo pone al día el juego después de cada cambio).
 // Pagar: primero monedas sueltas, luego saquitos y por último sacos. Cobrar: primero en los sacos con hueco, luego sueltas.
 import type { Grid, ItemStack, Profile } from './types';
-import { addToGrid, cloneGrid, isCover } from './inventory';
-import { capacityOf, coins, gridGold, isCoins } from './gold';
+import { addToGrid, cloneGrid, isCover, LAYOUTS } from './inventory';
+import { capacityOf, coins, gridGold, groupGold, isCoins } from './gold';
 import { makeUid } from './rng';
 import { getItem } from './data/items';
 import { COIN_STACK, CONTAINER_CAPACITY, GOLD_SCALE } from '../config/gold';
@@ -25,13 +25,21 @@ export function takeCoins(grid: Grid, amount: number): Grid | null {
   return left ? null : g;
 }
 
+/** Mete monedas solo en los saquitos y sacos con hueco (los más llenos antes). Devuelve las que no han entrado. */
+export function fillBags(grid: Grid, amount: number): { grid: Grid; left: number } {
+  const g = cloneGrid(grid);
+  let left = Math.max(0, amount);
+  const bags = g.map((s, i) => [s, i] as const).filter(([s]) => capacityOf(s) > (s?.gold ?? 0)).sort((a, b) => (b[0]!.gold ?? 0) - (a[0]!.gold ?? 0));
+  for (const [s, i] of bags) { if (!left) break; const n = Math.min(left, capacityOf(s) - (s!.gold ?? 0)); left -= n; g[i] = { ...s!, gold: (s!.gold ?? 0) + n }; }
+  return { grid: g, left };
+}
+
 /** Mete `amount` monedas en la rejilla: primero en los sacos con hueco (los más llenos antes) y luego sueltas. Null si no caben. */
 export function putCoins(grid: Grid, amount: number): Grid | null {
   if (amount <= 0) return grid;
-  let g = cloneGrid(grid);
-  let left = amount;
-  const bags = g.map((s, i) => [s, i] as const).filter(([s]) => capacityOf(s) > (s?.gold ?? 0)).sort((a, b) => (b[0]!.gold ?? 0) - (a[0]!.gold ?? 0));
-  for (const [s, i] of bags) { if (!left) break; const n = Math.min(left, capacityOf(s) - (s!.gold ?? 0)); left -= n; g[i] = { ...s!, gold: (s!.gold ?? 0) + n }; }
+  const f = fillBags(grid, amount);
+  let g = f.grid;
+  const left = f.left;
   if (left) { const r = addToGrid(g, coins(left)); if (r.leftover) return null; g = r.grid; }
   return g;
 }
@@ -50,6 +58,28 @@ export function earnGold(p: Profile, amount: number): WalletResult {
   if (!stash) return { ok: false, error: NO_ROOM_FOR_GOLD };
   return { ok: true, profile: syncGold({ ...p, stash }) };
 }
+const looseGold = (g: Grid) => g.reduce((n, s) => n + (isCoins(s) ? s!.qty : 0), 0);
+/**
+ * Un saquito o saco recién comprado se llena con las monedas sueltas (25/12). Si las hay en el almacén, se queda allí: solo ese
+ * oro sirve para pagar y pasarlo a la mochila lo sacaría de la cartera. Si no, va a la mochila, con las sueltas que lleves.
+ * Lo que sobre entra en los demás sacos con hueco. Null si no cabe en ningún sitio.
+ */
+export function placeNewBag(p: Profile, itemId: string): { profile: Profile; where: 'stash' | 'backpack'; gold: number } | null {
+  const cap = CONTAINER_CAPACITY[itemId];
+  const inStash = Math.min(cap, looseGold(p.stash));
+  if (inStash > 0) {
+    const rest = takeCoins(p.stash, inStash)!; // paga primero con las sueltas: no toca los sacos
+    const fromBag = Math.min(cap - inStash, looseGold(p.backpack));
+    const gold = inStash + fromBag;
+    const r = addToGrid(rest, { uid: makeUid(), itemId, qty: 1, gold }, LAYOUTS.stash);
+    if (!r.leftover) return { profile: syncGold({ ...p, stash: groupGold(r.grid).grid, backpack: takeCoins(p.backpack, fromBag)! }), where: 'stash', gold };
+  }
+  const gold = Math.min(cap, looseGold(p.backpack));
+  const r = addToGrid(takeCoins(p.backpack, gold)!, { uid: makeUid(), itemId, qty: 1, ...(gold ? { gold } : {}) }, LAYOUTS.backpack);
+  if (r.leftover) return null;
+  return { profile: { ...p, backpack: groupGold(r.grid).grid }, where: 'backpack', gold };
+}
+
 /** Cobrar sin poder fallar (recompensas): si no cabe en el almacén, lo que sobre va a la mochila; nunca se pierde. */
 export function earnGoldSafe(p: Profile, amount: number): Profile {
   const r = earnGold(p, amount);

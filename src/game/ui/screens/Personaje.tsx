@@ -38,7 +38,7 @@ export function useKit() {
   const kit = combatLoadout(ch.classId, profile.equipment, profile.classSkills.equipped);
   const res = cls.resourceName.toLowerCase();
   const maxMp = computeStats(ch.classId, ch.level, profile.equipment).maxMp;
-  const mk = (id: string, src: Src): Atk => { const s = getSkill(id); return { id, name: s.name, desc: s.description, cost: skillCost(s.cost, maxMp, cls.resource), cd: s.cooldown ?? 0, fx: s.fx ?? 'slash', src }; };
+  const mk = (id: string, src: Src): Atk => { const s = getSkill(id); return { id, name: s.name, desc: s.description, cost: skillCost(s.cost, maxMp, cls.resource), cd: s.cooldown ?? 0, fx: s.icon ?? s.fx ?? 'slash', src }; };
   const basic: Atk = { id: 'basic', name: kit.basicAttack.name, desc: 'Ataque básico del arma que llevas. No gasta nada.', cost: 0, cd: 0, fx: kit.basicAttack.fx ?? 'slash', src: 'basic' };
   const mainId = profile.equipment.mainHand?.itemId; const offId = profile.equipment.offHand?.itemId;
   const two = mainId ? isTwoHanded(getItem(mainId)) : false;
@@ -326,7 +326,7 @@ function SkillsBoard({ k, focus, onFocus, earned, tab, onTab, part = 'all', sel 
             <h3 className="sk-band" style={{ ['--sk' as string]: C.class }}>{cls.name}</h3>
             <div className="sk-grid">{cls.classSkills.map((id) => {
               const sk = getSkill(id); const own = unlocked.includes(id); const eq = id === equipped;
-              return <SkTile key={id} id={id} name={sk.name} fx={sk.fx ?? 'holy'} color={eq || own || canUnlock ? C.class : '#8c8693'} cost={skillCost(sk.cost, k.maxMp, cls.resource)} cd={sk.cooldown ?? 0}
+              return <SkTile key={id} id={id} name={sk.name} fx={sk.icon ?? sk.fx ?? 'holy'} color={eq || own || canUnlock ? C.class : '#8c8693'} cost={skillCost(sk.cost, k.maxMp, cls.resource)} cd={sk.cooldown ?? 0}
                 on={clsSel === id} dim={!own && !canUnlock} lockLv={!own && !canUnlock ? nextLv : undefined} mark={eq ? '✓' : canUnlock && !own ? '◆' : undefined}
                 onPick={() => { setCsel(id); if (own) onFocus(id); }} testId={`class-skill-${id}`} state={eq ? 'equipped' : own ? 'owned' : canUnlock ? 'choose' : 'locked'} k={k} />;
             })}</div>
@@ -337,7 +337,7 @@ function SkillsBoard({ k, focus, onFocus, earned, tab, onTab, part = 'all', sel 
         {tab === 'atk' ? (atkSel && <SkDetail id={atkSel.id} name={atkSel.name} fx={atkSel.fx} color={C[atkSel.src]} desc={atkSel.desc} cost={atkSel.cost} cd={atkSel.cd} k={k} />)
           : (() => {
             const id = clsSel; const sk = getSkill(id); const own = unlocked.includes(id); const eq = id === equipped;
-            return <SkDetail id={id} name={sk.name} fx={sk.fx ?? 'holy'} color={C.class} desc={sk.description} cost={skillCost(sk.cost, k.maxMp, cls.resource)} cd={sk.cooldown ?? 0} k={k}>
+            return <SkDetail id={id} name={sk.name} fx={sk.icon ?? sk.fx ?? 'holy'} color={C.class} desc={sk.description} cost={skillCost(sk.cost, k.maxMp, cls.resource)} cd={sk.cooldown ?? 0} k={k}>
               {eq ? <span className="sk-btn done" style={{ color: "#f2c75a" }} data-testid="class-equipped">✓ En uso</span>
                 : own ? <button className="btn sk-btn" onClick={() => actions.equipClassSkill(id)} data-testid={`equip-class-${id}`}>Usar</button>
                 : canUnlock ? <button className="btn btn-gold sk-btn" onClick={() => actions.unlockClassSkill(id)} data-testid={`btn-unlock-class-${id}`}>Desbloquear</button>

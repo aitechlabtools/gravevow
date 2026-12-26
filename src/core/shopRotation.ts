@@ -8,9 +8,13 @@ import { QUEST_REFRESH_RUNS } from './data/questTemplates';
 import { rankOf } from '../config/reputation';
 import { CRAFT_RECIPES, recipeFor } from './crafting';
 import { isDone } from './quests';
+import { vendorMet } from './intro';
 import type { Profile } from './types';
 
 export const SHOP_REFRESH_RUNS = QUEST_REFRESH_RUNS;
+/** 25/12: piezas de tu clase y nivel que hay siempre, sumando a todos los mercaderes que conoces. `near`: niveles por debajo del
+ *  tuyo que aún cuentan como tuyos; `pool`: si hay menos que eso, se completa con las más altas que puedas ponerte. */
+export const SHOP_MINE = { pieces: 2, near: 12, pool: 4 };
 /** Unidades por tanda: piezas, planos y herramientas · consumibles y materiales · ingredientes que casi solo se consiguen comprando. */
 export const SHOP_UNITS = { piece: 1, supply: 3, ingredient: 10 };
 /** Productos a la vez: un 60 % de lo que tiene, entre 2 y 6 (8 si tiene más de 16). */
@@ -44,9 +48,23 @@ function openIds(p: Profile, v: VendorId): string[] {
   return VENDORS[v].stock.filter((s) => rank >= s.rank && (!s.story || isDone(p, `s_${v}_10`))).map((s) => s.itemId);
 }
 
+/** Las piezas reservadas de esta tanda: de tu clase, lo más cerca posible de tu nivel y para dos huecos distintos. Van rotando. */
+export function minePieces(p: Profile): [VendorId, string][] {
+  const { classId, level } = p.character;
+  const all = (Object.keys(VENDORS) as VendorId[]).filter((v) => vendorMet(p, v)).flatMap((v) => openIds(p, v).map((id) => ({ v, id, d: getItem(id) })))
+    .filter(({ d }) => d.slot && (!d.classes || d.classes.includes(classId)) && (d.levelReq ?? 1) <= level)
+    .sort((a, b) => (b.d.levelReq ?? 1) - (a.d.levelReq ?? 1) || a.id.localeCompare(b.id));
+  const near = all.filter((x) => (x.d.levelReq ?? 1) >= level - SHOP_MINE.near).length;
+  const seed = `${p.character.name}|mine|`;
+  const pool = all.slice(0, Math.max(near, SHOP_MINE.pool)).sort((a, b) => hash(seed + a.id) - hash(seed + b.id));
+  const from = shopEpoch(p) * SHOP_MINE.pieces, out: typeof pool = [];
+  for (let k = 0; k < pool.length && out.length < SHOP_MINE.pieces; k++) { const x = pool[(from + k) % pool.length]; if (!out.some((y) => y.d.slot === x.d.slot)) out.push(x); }
+  return out.map((x) => [x.v, x.id]);
+}
+
 /** Tanda nueva: guarda lo que tenías abierto al empezarla (así subir de rango no baraja la tienda) y pone a cero lo comprado. */
 export function newShopTurn(p: Profile): NonNullable<Profile['shop']> {
-  return { epoch: shopEpoch(p), open: Object.fromEntries((Object.keys(VENDORS) as VendorId[]).map((v) => [v, openIds(p, v)])), sold: {} };
+  return { epoch: shopEpoch(p), open: Object.fromEntries((Object.keys(VENDORS) as VendorId[]).map((v) => [v, openIds(p, v)])), sold: {}, mine: minePieces(p) };
 }
 /** Tras una bajada: si toca, cambia la tanda. */
 export function refreshShop(p: Profile): Profile {
@@ -79,7 +97,8 @@ export function shopStock(p: Profile, v: VendorId): string[] {
   const open = openIds(p, v);
   const saved = p.shop?.epoch === shopEpoch(p) ? p.shop.open[v] : undefined;
   const base = saved ? saved.filter((id) => open.includes(id)) : open;
-  const now = new Set([...rotate(p, v, base), ...open.filter((id) => !base.includes(id))]);
+  const mine: [string, string][] = saved ? p.shop!.mine ?? [] : minePieces(p);
+  const now = new Set([...rotate(p, v, base), ...mine.filter(([w]) => w === v).map(([, id]) => id), ...open.filter((id) => !base.includes(id))]);
   return open.filter((id) => now.has(id));
 }
 
@@ -104,5 +123,8 @@ export function markSold(p: Profile, v: VendorId, itemId: string): Profile {
 export function sanitizeShop(p: Profile): Profile {
   const s = p.shop as Profile['shop'] | null;
   const ok = !!s && typeof s === 'object' && typeof s.epoch === 'number' && !!s.open && typeof s.open === 'object' && Object.values(s.open).every(Array.isArray) && !!s.sold && typeof s.sold === 'object' && Object.values(s.sold).every((n) => typeof n === 'number' && n >= 0);
-  return refreshShop(ok ? p : { ...p, shop: undefined });
+  if (!ok) return refreshShop({ ...p, shop: undefined });
+  // Tandas guardadas antes del 25/12 (o con datos raros): se les añaden las piezas reservadas
+  const m = s!.mine, good = Array.isArray(m) && m.every((x) => Array.isArray(x) && x.length === 2 && x.every((y) => typeof y === 'string'));
+  return refreshShop(good ? p : { ...p, shop: { ...s!, mine: minePieces(p) } });
 }

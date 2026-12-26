@@ -58,7 +58,8 @@ export const VENDORS: Record<VendorId, VendorDef> = {
     stock: [
       { itemId: 'leather_hood', rank: 0 }, { itemId: 'padded_tunic', rank: 0 }, { itemId: 'leather_gloves', rank: 0 }, { itemId: 'worn_boots', rank: 0 }, { itemId: 'wizard_hat', rank: 0 }, { itemId: 'linen_robe', rank: 0 },
       { itemId: 'backpack_30', rank: 0 }, { itemId: 'backpack_36', rank: 0 }, { itemId: 'ragged_cloth', rank: 0 },
-      { itemId: 'shadow_robe', rank: 1 }, { itemId: 'swift_boots', rank: 1 },
+      { itemId: 'courtyard_boots', rank: 0 }, // 25/12: piezas poco comunes de nivel 12 a 46 para poder reponerse
+      { itemId: 'shadow_robe', rank: 1 }, { itemId: 'swift_boots', rank: 1 }, { itemId: 'jailer_hood', rank: 1 }, { itemId: 'bone_mask', rank: 1 }, { itemId: 'soaked_robe', rank: 1 }, { itemId: 'silt_boots', rank: 1 },
       { itemId: 'mourner_hood', rank: 2 }, { itemId: 'grave_boots', rank: 2 },
       { itemId: 'ash_cowl', rank: 3 }, { itemId: 'cinder_boots', rank: 3 },
     ],
@@ -90,6 +91,8 @@ export const VENDORS: Record<VendorId, VendorDef> = {
     blurb: 'Tráeme metal del fondo y te haré algo que no se rompa. Cuanto más confíe en ti, mejores planos te enseño.',
     stock: [
       { itemId: 'rusty_sword', rank: 0 }, { itemId: 'iron_sword', rank: 0 }, { itemId: 'battle_axe', rank: 0 }, { itemId: 'apprentice_staff', rank: 0 }, { itemId: 'ember_staff', rank: 0 },
+      { itemId: 'parry_dagger', rank: 0 }, { itemId: 'war_mace', rank: 0 },
+      { itemId: 'vertebra_wand', rank: 1 }, { itemId: 'femur_spear', rank: 1 },
       { itemId: 'knight_sword', rank: 1 }, { itemId: 'executioner_axe', rank: 1 }, { itemId: 'frost_staff', rank: 1 },
       { itemId: 'sepulchral_sword', rank: 2 }, { itemId: 'headsman_axe', rank: 2 }, { itemId: 'ossuary_staff', rank: 2 },
       { itemId: 'obsidian_sword', rank: 3 }, { itemId: 'sulfur_staff', rank: 3 },
@@ -99,7 +102,7 @@ export const VENDORS: Record<VendorId, VendorDef> = {
     id: 'valerius', name: 'Valerius', role: 'Armero de placas', sprite: 'vendor_valerius', color: '#c8ccd8', place: 'armeria', buysItems: true,
     blurb: 'Una espada mata una vez. Un buen escudo te salva cien. Elige bien lo que llevas encima.',
     stock: [
-      { itemId: 'wooden_shield', rank: 0 }, { itemId: 'iron_shield', rank: 0 }, { itemId: 'iron_helm', rank: 0 }, { itemId: 'chainmail', rank: 0 }, { itemId: 'gauntlets', rank: 0 },
+      { itemId: 'wooden_shield', rank: 0 }, { itemId: 'iron_shield', rank: 0 }, { itemId: 'iron_helm', rank: 0 }, { itemId: 'chainmail', rank: 0 }, { itemId: 'gauntlets', rank: 0 }, { itemId: 'guard_helm', rank: 0 },
       { itemId: 'bastion_shield', rank: 1 }, { itemId: 'knight_helm', rank: 1 },
       { itemId: 'headstone_shield', rank: 2 }, { itemId: 'silver_helm', rank: 2 }, { itemId: 'silver_gauntlets', rank: 2 },
       { itemId: 'demonscale_shield', rank: 3 }, { itemId: 'demon_gauntlets', rank: 3 },
@@ -110,7 +113,7 @@ export const VENDORS: Record<VendorId, VendorDef> = {
     id: 'eldrin', name: 'Eldrin', role: 'Alquimista', sprite: 'vendor_eldrin', color: '#b58cff', place: 'laboratorio', buysItems: true,
     blurb: 'El fuego de abajo no se apaga con agua. Con azufre, paciencia y la mezcla justa, quizá.',
     stock: [
-      { itemId: 'arcane_tome', rank: 0 }, { itemId: 'copper_ring', rank: 0 }, { itemId: 'bone_amulet', rank: 0 },
+      { itemId: 'arcane_tome', rank: 0 }, { itemId: 'copper_ring', rank: 0 }, { itemId: 'bone_amulet', rank: 0 }, { itemId: 'murky_orb', rank: 0 },
       { itemId: 'sulfur', rank: 1 }, { itemId: 'ring_of_embers', rank: 1 },
       { itemId: 'ember_ring', rank: 2 }, { itemId: 'reliquary_amulet', rank: 2 },
       { itemId: 'heart_of_umbravel', rank: 4 }, { itemId: 'veiled_ring', rank: 4 },

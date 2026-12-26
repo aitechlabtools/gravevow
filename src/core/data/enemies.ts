@@ -40,7 +40,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     skills: ['bone_bash'], skillChance: 0.3,
     basicAttack: { name: 'Espada mellada', kind: 'physical', power: 1, fx: 'slash' },
     xp: 45, undead: true,
-    loot: { rolls: 1, gold: [3, 12], entries: [
+    loot: { rolls: 1, gold: [8, 22], entries: [
       { itemId: 'bone_dust', weight: 40, min: 1, max: 3 }, { itemId: 'old_coin', weight: 20, min: 1, max: 2 },
       { itemId: 'rusty_sword', weight: 10 }, { itemId: 'health_potion', weight: 15 }, { itemId: 'iron_key', weight: 4 }, { itemId: 'nothing', weight: 11 },
     ] },
@@ -52,7 +52,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     skills: ['leech_bite'], skillChance: 0.4,
     basicAttack: { name: 'Zarpazo', kind: 'physical', power: 0.9, fx: 'bite' },
     xp: 30, undead: false,
-    loot: { rolls: 1, gold: [0, 5], entries: [
+    loot: { rolls: 1, gold: [4, 20], entries: [
       { itemId: 'bat_wing', weight: 60, min: 1, max: 2 }, { itemId: 'nothing', weight: 40 },
     ] },
     wander: { speed: 2.4, aggroRange: 4 },

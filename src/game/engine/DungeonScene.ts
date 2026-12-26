@@ -1,3 +1,5 @@
+import { DECOR_VIEJO } from '../decor/flag';
+import { aplicaDecor } from '../decor';
 import { DEBUG } from '../../shared/debug';
 import { enemyDanger } from '../state/danger';
 import { FLYER_SPECS, TALL_DECOR } from '../../shared/art';
@@ -249,6 +251,7 @@ export class DungeonScene extends Phaser.Scene {
     this.events.once('destroy', () => this.cleanup());
     this.updateLighting(0);
     this.refreshRival();
+    if (!DECOR_VIEJO) try { aplicaDecor(this); } catch (e) { console.error('Decorado', e); } // solo aspecto: si algo falla, se juega igual
   }
 
   /** Lo que el estado no guarda del mapa (para retomar la expedición). */
@@ -610,18 +613,37 @@ export class DungeonScene extends Phaser.Scene {
     return !!s.combat || !!s.modal || !!s.buffConfirm || s.suspended || s.screen !== 'dungeon';
   }
 
-  /** 09/12: calavera roja sobre los enemigos que, en peleas simuladas, te suelen ganar (uno por vuelta para no tirones). */
+  /** 25/12: el otro enemigo que entraría en la pelea con `e`: el más cercano a su guarida que lo vería (como `joiningEnemy`).
+   *  Con las guaridas y no con donde pasean ahora, para que la marca no parpadee. */
+  private mateOf(e: EnemyEnt): EnemyEnt | null {
+    if (e.boss) return null;
+    let best: EnemyEnt | null = null, bestD = Infinity;
+    for (const o of this.enemies) {
+      if (o.dead || o === e || o.boss) continue;
+      const d = Math.hypot(e.homeX - o.homeX, e.homeY - o.homeY);
+      if (d > DungeonScene.JOIN_RADIUS || d > o.aggro || d >= bestD || !this.losClear(Math.floor(o.homeX), Math.floor(o.homeY), Math.floor(e.homeX), Math.floor(e.homeY))) continue;
+      best = o; bestD = d;
+    }
+    return best;
+  }
+
+  /** 09/12: peligro sobre los enemigos según unas peleas simuladas: calavera roja o, desde el 25/12, marca ámbar (uno por vuelta para no dar tirones). */
   private dangerT = 0;
   private dangerIdx = 0;
   refreshDanger(dt: number) {
     this.dangerT -= dt;
     if (this.dangerT > 0 || !this.enemies.length) return;
     this.dangerT = 0.25;
-    const e = this.enemies[this.dangerIdx++ % this.enemies.length];
-    if (e.dead) return;
-    const deadly = enemyDanger(e.id, e.enemyId) === 'deadly';
-    if (deadly && !e.marker) { e.marker = this.add.image(0, 0, 'skull_red').setDepth(99980).setVisible(e.sprite.visible); this.placeMob(e, 0); }
-    else if (!deadly && e.marker) { e.marker.destroy(); e.marker = undefined; }
+    // Solo los que están cerca: cada cálculo son varias peleas y en un móvil lento se notaría
+    const near = this.enemies.filter((e) => !e.dead && (e.sprite.visible || Math.hypot(e.x - this.player.x, e.y - this.player.y) < 10));
+    if (!near.length) return;
+    const e = near[this.dangerIdx++ % near.length];
+    const d = enemyDanger(e.id, e.enemyId, this.mateOf(e));
+    const tex = d === 'deadly' ? 'skull_red' : d === 'risky' ? 'danger_amber' : null;
+    if (!tex) { e.marker?.destroy(); e.marker = undefined; return; }
+    if (!e.marker) { e.marker = this.add.image(0, 0, tex).setDepth(99980).setVisible(e.sprite.visible); this.placeMob(e, 0); }
+    else if (e.marker.texture.key !== tex) e.marker.setTexture(tex);
+    if (e.sprite.visible) actions.tutorialEvent('exp:danger');
   }
 
   /** 13/12 (g295): «!» dorado sobre lo que cuenta para una misión activa sin cumplir (fijada: entero; sin fijar: a medias). */

@@ -101,7 +101,7 @@ export function CrearPersonaje() {
                   </span>
                   <span className="min-w-0">
                     <span className={`block font-display leading-tight ${on ? 'text-gold' : 'text-stone-200'}`} style={{ fontSize: phone ? 14 : 18 }} data-testid={on ? 'create-class-name' : undefined}>{cname(id)}</span>
-                    <span className="block text-stone-400 leading-tight" style={{ fontSize: phone ? 11 : 13 }}>{c.playable ? CLASS_SUB[id] : 'Próximamente'}</span>
+                    <span className="block text-stone-400 leading-tight" style={{ fontSize: phone ? 12 : 13 }}>{c.playable ? CLASS_SUB[id] : 'Próximamente'}</span>
                   </span>
                 </button>
               );
@@ -156,7 +156,7 @@ export function CrearPersonaje() {
           <ClassBars classId={cls} small={phone} />
           <div className={`border-t border-[#3a3340] ${phone ? 'mt-1.5 pt-1.5' : 'mt-3 pt-3'}`}>
             <div className="text-[12px] tracking-[0.2em] uppercase text-stone-400 mb-1">Habilidades</div>
-            <StartingSkills classId={cls} size={phone ? 32 : 44} />
+            <StartingSkills classId={cls} size={44} />
           </div>
           <div className={phone ? 'mt-1.5' : 'mt-3'}>
             <div className="text-[12px] tracking-[0.2em] uppercase text-stone-400 mb-1">Equipo inicial</div>
@@ -268,7 +268,7 @@ function StartingSkills({ classId, size }: { classId: ClassId; size: number }) {
       {ids.map((id) => { const sk = getSkill(id); return (
         <Tip key={id} label={sk.name} testId={`start-skill-${id}`} className="slot flex items-center justify-center" style={{ width: size, height: size }}
           tip={<SkillTip id={id} classId={classId} />}>
-          <ActionIcon fx={sk.fx ?? 'slash'} size={Math.round(size * 0.65)} />
+          <ActionIcon fx={sk.icon ?? sk.fx ?? 'slash'} size={Math.round(size * 0.65)} />
         </Tip>); })}
     </div>
   );

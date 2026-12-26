@@ -79,9 +79,9 @@ export function SummaryScreen() {
       <div className="flex items-center justify-between" style={{ minHeight: 44 }}>
         <span className="text-[12px] tracking-[0.25em] uppercase text-stone-400 w-44 whitespace-nowrap"></span>
         {/* 21/12: los puntos vuelven arriba (y siguen llevando a su página) */}
-        <div className="flex justify-center gap-2 items-center" role="navigation" aria-label={`Página ${page} de ${pages}`} data-testid="summary-dots">
-        {/* 21/12: cada punto lleva a su página (zona de toque de 28 px; el rombo sigue siendo pequeño) */}
-        {Array.from({ length: pages }, (_, i) => <button key={i} type="button" className={`grid place-items-center w-7 -mx-1.5 h-7`} onClick={() => setPage(i + 1)} aria-label={`Ir a la página ${i + 1}`} aria-current={i + 1 === page ? 'page' : undefined} data-testid={`summary-dot-${i + 1}`}><span className={`inline-block w-2.5 h-2.5 rotate-45 ${i + 1 === page ? 'bg-gold' : 'bg-stone-600 hover:bg-stone-400'}`} /></button>)}
+        <div className="flex justify-center items-center" role="navigation" aria-label={`Página ${page} de ${pages}`} data-testid="summary-dots">
+        {/* 21/12: cada punto lleva a su página (zona de toque de 44 px; el rombo sigue siendo pequeño) */}
+        {Array.from({ length: pages }, (_, i) => <button key={i} type="button" className="sum-dot grid place-items-center" onClick={() => setPage(i + 1)} aria-label={`Ir a la página ${i + 1}`} aria-current={i + 1 === page ? 'page' : undefined} data-testid={`summary-dot-${i + 1}`}><span className={`inline-block w-2.5 h-2.5 rotate-45 ${i + 1 === page ? 'bg-gold' : 'bg-stone-600 hover:bg-stone-400'}`} /></button>)}
       </div>
         <span className="w-44 flex justify-end">
           {!last && (
@@ -276,7 +276,7 @@ function PageBody({ phone }: { phone: boolean }) {
                 const w = regionWord(body, r);
                 return (
                   <li key={r}>
-                    <button className="text-left w-full flex items-baseline gap-2" style={{ minHeight: phone ? 28 : 32 }} onClick={() => setOpen(open === r ? null : r)} data-testid={`summary-wound-${r}`}>
+                    <button className="text-left w-full flex items-center gap-2" style={{ minHeight: 44 }} onClick={() => setOpen(open === r ? null : r)} data-testid={`summary-wound-${r}`}>
                       <span className="text-parchment">{REGION_NAME[r]}</span>
                       <span className={w.cls === 'bleed' ? 'text-blood' : w.cls === 'frac' ? 'text-gold' : 'text-stone-400'}>{w.ico} {w.word}</span>
                     </button>

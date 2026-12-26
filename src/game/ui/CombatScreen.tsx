@@ -7,7 +7,7 @@ import { buffLine } from '../../core/foodBuffs';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { g, className } from '../../core/gender';
 import { actions, useGame } from '../state/store';
-import { bombPreview, cooldownLeft, currentActor, fleeChance, intentDamage, opponents, readIntents, type Combatant, type CombatEvent } from '../../core/combat';
+import { potionBlock, bombPreview, cooldownLeft, currentActor, fleeChance, intentDamage, opponents, readIntents, type Combatant, type CombatEvent } from '../../core/combat';
 import { getMove } from '../../core/data/intents';
 import { DEFEND_TELEGRAPHED } from '../../config/intents';
 import { getSkill } from '../../core/data/skills';
@@ -19,12 +19,9 @@ import { BOMBS, BOMB_DMG_NAME } from '../../config/bombs';
 const BOMB_ORDER = ['nail_bomb', 'pitch_flask', 'silver_shrapnel', 'sulfur_flask'];
 import { countItem } from '../../core/inventory';
 import { wornSkin } from '../../core/skins';
-import { allyBackUrl, heroBackUrl, monsterUrl, FLYER_SPECS, uniqueHeight, uniqueUrl, UNIQUE_BEASTS, UNIQUE_SEQ, iconUrl, dangerSkullUrl } from '../../shared/art';
-import { enemyDanger } from '../state/danger';
-import { ENEMIES } from '../../core/data/enemies';
+import { allyBackUrl, heroBackUrl, monsterUrl, FLYER_SPECS, uniqueHeight, uniqueUrl, UNIQUE_BEASTS, UNIQUE_SEQ, iconUrl, dangerSkullUrl, riskMarkUrl } from '../../shared/art';
 import type { Appearance, ClassId, Equipment } from '../../core/types';
-import { zoneBackdrop, zoneFor } from './combatZones';
-import { areaDef } from '../../core/data/zones';
+import { Fondo, salaDe, subzonaDe } from './combatZones';
 import { getEnemy } from '../../core/data/enemies';
 import { Bar, ItemIcon } from './inventory';
 import { BodyFigure } from './BodyFigure';
@@ -32,7 +29,7 @@ import { HeroBust } from './common';
 import { DungeonStatus } from './DungeonScreen';
 import { LevelBadge } from './kit/LevelBadge';
 import { TREATMENT_ITEM } from '../state/medicalActions';
-import { bestTreatment, painfulRegions, REGIONS, regionMaxes, treatError, TREATMENT_NAME, urgencies, type Treatment } from '../../core/anatomy';
+import { bestTreatment, lockedHp, painfulRegions, REGIONS, regionMaxes, treatError, TREATMENT_NAME, urgencies, type Treatment } from '../../core/anatomy';
 import { REGION_NAME, type Region } from '../../config/anatomy';
 
 import { sfx } from '../audio';
@@ -149,8 +146,10 @@ export function CombatScreen() {
   const classCd = classSlot ? cooldownLeft(player, kit.classSkill) : 0;
   const phone = useLayout() === 'phone'; // en el móvil no cabe la unidad: el nombre ya la dice
   const cureText = (id: string) => { const u = getItem(id).use; return u?.kind === 'heal' ? ` · +${potionAmount(u.amount, player.stats.maxHp)}${phone ? '' : ' vida'}` : u?.kind === 'mana' ? ` · +${resourcePotionAmount(u.amount, player.stats.maxMp)}${phone ? '' : ` ${res.toLowerCase()}`}` : ''; };
+  // 25/12: si no haría nada, sale apagada y la ficha dice por qué (como una habilidad en recarga)
+  const cureBlock = (id: string) => { const u = getItem(id).use, reason = (u && potionBlock(player, u)) || undefined; return { disabled: !!reason, reason }; };
   const bagEntries: Slot[] = usableItems.map((id) => ({
-    id, key: '', name: getItem(id).name, short: POTION_SHORT[id], fx: 'bag', source: 'basic' as const, sourceLabel: `x${countItem(expedition!.backpack, id)}${cureText(id)}`, cost: 0, disabled: false,
+    id, key: '', name: getItem(id).name, short: POTION_SHORT[id], fx: 'bag', source: 'basic' as const, sourceLabel: `x${countItem(expedition!.backpack, id)}${cureText(id)}`, cost: 0, ...cureBlock(id),
     // Comida y bebida (12/12): pasan por «comer» para pedir confirmación si reemplazan un beneficio
     desc: [getItem(id).description, buffLine(id)].filter(Boolean).join(' '), lines: [], onUse: () => (getItem(id).use?.kind === 'need' ? actions.eatItem(id) : actions.combatAct({ type: 'item', itemId: id })), testId: `use-${id}`, itemId: id,
   }));
@@ -253,11 +252,10 @@ export function CombatScreen() {
 
   // Escena
   const room = useGame((s) => s.hud.room);
-  const seed = useGame((s) => s.dungeon?.seed);
   const dzone = useGame((s) => s.dungeon?.zone);
   const dsub = useGame((s) => s.dungeon?.subzone);
-  const zone = zoneFor(areaDef(dsub, dzone).backdrops, room || 'sala', seed, foes.some((f) => f.boss));
-  const bg = zoneBackdrop(zone);
+  // 26/12 (g438): el fondo es la sala en la que estás, vista de frente
+  const fsub = subzonaDe(dsub, dzone), fsala = salaDe(fsub, room || '', foes.some((f) => f.boss));
   const allies = sideA.filter((c) => c.control !== 'player');
   const playerX = allies.length > 1 ? 19 : allies.length ? 22 : 27;
   const lastLines = cs.log.slice(-2);
@@ -267,7 +265,7 @@ export function CombatScreen() {
   return (
     <div className="absolute inset-0 z-40 flex flex-col fade-in bg-void" data-testid="combat">
       <div className="relative flex-1 min-h-0 overflow-hidden combat-stage">
-        {bg && <img src={bg} alt="" className="absolute inset-0 w-full h-full object-cover pixelated" />}
+        <Fondo sub={fsub} sala={fsala} />
         {/* Pantalla completa también en combate (la pantalla de combate tapa el HUD de la mazmorra) */}
         <div className="absolute z-20" style={{ top: 'max(8px, env(safe-area-inset-top))', right: 'max(8px, env(safe-area-inset-right))' }}><FullscreenButton /></div>
         {anim.fx && <div key={`p${anim.step}`} className={`proj absolute w-5 h-5 rounded-full ${anim.fromLeft ? 'proj-up' : 'proj-down'}`} style={{ background: FX_COLOR[anim.fx], boxShadow: `0 0 24px 8px ${FX_COLOR[anim.fx]}` }} />}
@@ -400,11 +398,13 @@ function intentLine(c: Combatant, all: Combatant[]): { text: string; hint: strin
 function FoeCard({ c, target, intent }: { c: Combatant; target?: { on: boolean; pick: () => void }; intent?: { text: string; hint: string; short: string } | null }) {
   const exposed = (c.exposed ?? 0) > 0 && c.hp > 0;
   // 09/12: la misma calavera roja que sobre su cabeza en el mapa (muy fuerte para ti)
-  const deadly = !!c.ref && c.ref in ENEMIES && enemyDanger(c.id, c.ref) === 'deadly';
+  // 25/12: tres niveles, con tu estado al empezar la pelea; con dos enemigos, los dos llevan la misma
+  const danger = useGame((s) => s.combat?.danger);
+  const dangerTip = danger === 'deadly' ? 'Mortal: tal como empezaste la pelea, lo normal es que pierdas' : 'Arriesgado: tal como empezaste la pelea, puede salir mal';
   const pick = target ? { role: 'button', tabIndex: -1, 'aria-pressed': target.on, onClick: target.pick } : {};
   return (
     <div className={`cb-card cb-foe ${c.boss ? 'boss' : ''} ${target?.on ? 'tgt' : ''} ${target ? 'pick' : ''} ${c.hp <= 0 ? 'dead' : ''}`} data-testid={`info-${c.id}`} {...pick}>
-      <div className="cb-row">{c.level !== undefined && <LevelBadge level={c.level} boss={!!c.boss} className="cb-lvl" testId={`lvl-${c.id}`} />}<span className="cb-name">{target?.on && <span data-testid={`target-${c.id}`} aria-label="Objetivo" role="img" className="mr-1.5"><Tri solo /></span>}{deadly && <img src={dangerSkullUrl(2)} width={22} height={22} className="pixelated inline-block align-[-4px] mr-1" alt="Muy fuerte para ti" title="Muy fuerte para ti: en peleas simuladas suele ganarte" data-testid={`danger-${c.id}`} />}{c.name}</span><b className="cb-num" data-testid={`hpnum-${c.id}`}>{c.hp}/{c.stats.maxHp}</b></div>
+      <div className="cb-row">{c.level !== undefined && <LevelBadge level={c.level} boss={!!c.boss} className="cb-lvl" testId={`lvl-${c.id}`} />}<span className="cb-name">{target?.on && <span data-testid={`target-${c.id}`} aria-label="Objetivo" role="img" className="mr-1.5"><Tri solo /></span>}{danger && c.hp > 0 && <img src={danger === 'deadly' ? dangerSkullUrl(2) : riskMarkUrl(2)} width={22} height={22} className="pixelated cb-danger" alt={danger === 'deadly' ? 'Mortal' : 'Arriesgado'} title={dangerTip} data-testid={`danger-${c.id}`} data-danger={danger} />}{c.name}</span><b className="cb-num" data-testid={`hpnum-${c.id}`}>{c.hp}/{c.stats.maxHp}</b></div>
       <Bar value={c.hp} max={c.stats.maxHp} color="#c4283b" testId={`hp-${c.id}`} />
       {(c.statuses.length > 0 || intent || exposed || c.defending) && (
         <div className="cb-chips">
@@ -472,7 +472,7 @@ function HeroCard({ c, level, spend, onBody }: { c: Combatant; level: number; sp
             {c.statuses.map((st) => <span key={st.id} className="chip" style={{ color: STATUSES[st.id].color, borderColor: STATUSES[st.id].color }} title={`${STATUSES[st.id].name}: ${STATUSES[st.id].description}`}>{STATUS_ICON[st.id] ?? '•'}<span className="cb-full"> {STATUSES[st.id].name}</span> {st.turns}</span>)}
           </span>}
         </div>
-        <div className="cb-bar"><Bar value={c.hp} max={c.stats.maxHp} color="#c4283b" testId={`hp-${c.id}`} /><b className="cb-num" data-testid={`hpnum-${c.id}`}>{c.hp}/{c.stats.maxHp}</b></div>
+        <div className="cb-bar"><Bar value={c.hp} max={c.stats.maxHp} color="#c4283b" locked={c.body ? lockedHp(c.body) : 0} testId={`hp-${c.id}`} /><b className="cb-num" data-testid={`hpnum-${c.id}`}>{c.hp}/{c.stats.maxHp}</b></div>
         {c.stats.maxMp > 0 && <div className="cb-bar" title={c.resourceName}><Bar value={c.mp} max={c.stats.maxMp} color={imp ? '#e08a3d' : '#3d7be0'} spend={spend} testId={`mp-${c.id}`} /><b className="cb-num" data-testid={`mpnum-${c.id}`}>{c.mp}/{c.stats.maxMp}</b></div>}
       </div>
       {c.body && <span className={`cb-fig-box ${hurt ? 'hurt' : ''}`}>{onBody

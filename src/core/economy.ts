@@ -8,13 +8,14 @@ import './vendors'; // añade los planos raros a las tiendas
 import { VENDORS, type VendorId } from './data/vendors';
 import { REP_RANKS, rankOf } from '../config/reputation';
 import { addToGrid, anchorIndex, cloneGrid, isCover, LAYOUTS, removeAt } from './inventory';
-import { BAG_SIZES, COIN_ID, COLLECTOR_PRICE_MULT, GOLD_SCALE } from '../config/gold';
-import { earnGold, NOT_ENOUGH, spendGold } from './wallet';
+import { BAG_SIZES, COIN_ID, COLLECTOR_PRICE_MULT, CONTAINER_CAPACITY, GOLD_SCALE } from '../config/gold';
+import { earnGold, NOT_ENOUGH, placeNewBag, spendGold } from './wallet';
 import { makeUid } from './rng';
 import { markSold, SHOP_REFRESH_RUNS, shopStock, unitsLeft } from './shopRotation';
 import { buyerOf, SPECIALIST_BONUS, whoBuys, wrongBuyerText } from './sellRoutes';
 
-export type EconomyResult = { ok: true; profile: Profile } | { ok: false; error: string };
+/** `bag`: dónde ha quedado un saquito o saco recién comprado y cuántas monedas lleva dentro. */
+export type EconomyResult = { ok: true; profile: Profile; bag?: { where: 'stash' | 'backpack'; gold: number } } | { ok: false; error: string };
 
 /** Precio de compra: el valor del objeto, con el descuento del rango de reputación con ese vendedor. */
 export function buyPrice(itemId: string, rep = 0): number {
@@ -51,6 +52,14 @@ export function buy(p: Profile, itemId: string, vendorId: VendorId = 'nira'): Ec
     if (r0.leftover) return { ok: false, error: 'Tu mochila está llena.' };
     backpack = r0.grid;
     return { ok: true, profile: markSold({ ...q, backpack, bag: { uid: makeUid(), itemId, qty: 1 } }, vendorId, itemId) };
+  }
+  // Saquitos y sacos: llegan ya con las monedas sueltas dentro
+  if (CONTAINER_CAPACITY[itemId]) {
+    const paidSack = spendGold(p, price);
+    if (!paidSack.ok) return paidSack;
+    const b = placeNewBag(paidSack.profile, itemId);
+    if (!b) return { ok: false, error: 'Tu mochila está llena.' };
+    return { ok: true, profile: markSold(b.profile, vendorId, itemId), bag: { where: b.where, gold: b.gold } };
   }
   const r = addToGrid(p.backpack, { uid: makeUid(), itemId, qty: 1 }, LAYOUTS.backpack);
   if (r.leftover) return { ok: false, error: 'Tu mochila está llena.' };

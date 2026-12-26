@@ -52,6 +52,8 @@ export interface CombatSession {
   entityId: string | null;
   /** Enemigos del mapa que entraron en el combate (hasta dos). */
   entityIds?: string[];
+  /** 25/12: peligro de la pelea al empezarla (sin valor: normal). */
+  danger?: 'risky' | 'deadly';
   title: string;
   /** Al ganar, liberar a este prisionero (traicionaste a tu aliado para quedarte con él). */
   thenFree?: string;

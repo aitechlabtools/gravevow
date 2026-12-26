@@ -11,14 +11,15 @@ import { INFIERNO_ITEMS } from './infierno';
 
 const st = (maxHp: number, atk: number, def: number, mag: number, res: number, spd: number, crit = 7, eva = 6) => ({ maxHp, maxMp: 0, atk, def, mag, res, spd, crit, eva });
 
-/** Botín de una común según su zona: materiales de la zona, alguna poción y, a veces, la llave de los cofres. */
-function commonLoot(zone: 'mazmorra' | 'cripta' | 'infierno', extra: LootTable['entries'] = []): LootTable {
+/** `gold` (25/12): el oro propio de la criatura; en la Mazmorra sube de subzona en subzona (media por común: 1,5 · 1,6 · 1,7 monedas).
+ *  Botín de una común según su zona: materiales de la zona, alguna poción y, a veces, la llave de los cofres. */
+function commonLoot(zone: 'mazmorra' | 'cripta' | 'infierno', extra: LootTable['entries'] = [], gold?: [number, number]): LootTable {
   const z = {
     mazmorra: { gold: [4, 16] as [number, number], mats: [{ itemId: 'old_coin', weight: 25, min: 1, max: 2 }, { itemId: 'bone_dust', weight: 20, min: 1, max: 2 }, { itemId: 'wild_honey', weight: 10 }], key: 'iron_key' },
     cripta: { gold: [10, 26] as [number, number], mats: [{ itemId: 'ancient_bone', weight: 25, min: 1, max: 2 }, { itemId: 'ectoplasm', weight: 15 }, { itemId: 'blessed_silver', weight: 8 }, { itemId: 'blind_fish', weight: 10 }], key: 'bone_key' },
     infierno: { gold: [18, 40] as [number, number], mats: [{ itemId: 'obsidian_shard', weight: 22, min: 1, max: 2 }, { itemId: 'demon_blood', weight: 12 }], key: 'sulfur_key' },
   }[zone];
-  return { rolls: 1, gold: z.gold, entries: [...z.mats, ...extra, { itemId: 'health_potion', weight: 12 }, { itemId: z.key, weight: 4 }, { itemId: 'nothing', weight: 30 }] };
+  return { rolls: 1, gold: gold ?? z.gold, entries: [...z.mats, ...extra, { itemId: 'health_potion', weight: 12 }, { itemId: z.key, weight: 4 }, { itemId: 'nothing', weight: 30 }] };
 }
 
 const gearOf = (items: { id: string; rarity: string; slot?: string }[], rar: string[]) => items.filter((i) => i.slot && rar.includes(i.rarity)).map((i) => ({ itemId: i.id, weight: 6 }));
@@ -40,8 +41,8 @@ const walk = (speed: number, aggroRange: number) => ({ speed, aggroRange });
 
 export const SUBZONE_ENEMIES: Record<string, EnemyDef> = {
   // ═══ 1 · Afueras del castillo ═══
-  starving_wolf: { id: 'starving_wolf', name: 'Lobo famélico', sprite: 'starving_wolf', role: 'Bestia', stats: st(44, 15, 4, 0, 4, 16, 9, 12), skills: ['leech_bite'], skillChance: 0.4, basicAttack: { name: 'Dentellada', kind: 'physical', power: 1, fx: 'bite' }, xp: 34, undead: false, loot: commonLoot('mazmorra', [{ itemId: 'bat_wing', weight: 10 }]), wander: walk(2.4, 4.5) },
-  carrion_crow: { id: 'carrion_crow', name: 'Cuervo carroñero', sprite: 'carrion_crow', role: 'Rápido', stats: st(28, 11, 3, 0, 4, 19, 10, 20), skills: ['leech_bite'], skillChance: 0.35, basicAttack: { name: 'Picotazo', kind: 'physical', power: 0.9, fx: 'bite' }, xp: 26, undead: false, loot: commonLoot('mazmorra'), wander: walk(2.6, 4) },
+  starving_wolf: { id: 'starving_wolf', name: 'Lobo famélico', sprite: 'starving_wolf', role: 'Bestia', stats: st(44, 15, 4, 0, 4, 16, 9, 12), skills: ['leech_bite'], skillChance: 0.4, basicAttack: { name: 'Dentellada', kind: 'physical', power: 1, fx: 'bite' }, xp: 34, undead: false, loot: commonLoot('mazmorra', [{ itemId: 'bat_wing', weight: 10 }], [5, 20]), wander: walk(2.4, 4.5) },
+  carrion_crow: { id: 'carrion_crow', name: 'Cuervo carroñero', sprite: 'carrion_crow', role: 'Rápido', stats: st(28, 11, 3, 0, 4, 19, 10, 20), skills: ['leech_bite'], skillChance: 0.35, basicAttack: { name: 'Picotazo', kind: 'physical', power: 0.9, fx: 'bite' }, xp: 26, undead: false, loot: commonLoot('mazmorra', [], [5, 20]), wander: walk(2.6, 4) },
   mordrek: {
     id: 'mordrek', name: 'Mordrek el Desertor', sprite: 'mordrek', role: 'Jefe', boss: true,
     stats: st(260, 26, 12, 0, 10, 10, 10, 4), skills: ['dirty_cut', 'rally_cry', 'shield_bash'], skillChance: 0.45,
@@ -50,11 +51,11 @@ export const SUBZONE_ENEMIES: Record<string, EnemyDef> = {
     loot: bossLoot('mazmorra', [40, 80]), wander: walk(1, 3),
   },
   // ═══ 2 · El castillo ═══
-  hollow_armor: { id: 'hollow_armor', name: 'Armadura hueca', sprite: 'hollow_armor', role: 'Tanque', stats: st(70, 13, 12, 0, 8, 6, 5, 2), skills: ['block', 'bone_bash'], skillChance: 0.35, basicAttack: { name: 'Espadazo', kind: 'physical', power: 1, fx: 'slash' }, xp: 44, undead: true, loot: commonLoot('mazmorra', [{ itemId: 'rusty_sword', weight: 8 }]), wander: walk(0.8, 3) },
-  hanged_servant: { id: 'hanged_servant', name: 'Criado ahorcado', sprite: 'hanged_servant', role: 'Cuerpo a cuerpo', stats: st(50, 15, 5, 0, 5, 10), skills: ['rotting_claw'], skillChance: 0.4, basicAttack: { name: 'Zarpazo', kind: 'physical', power: 1, fx: 'bite' }, xp: 38, undead: true, loot: commonLoot('mazmorra'), wander: walk(1.4, 3.5) },
+  hollow_armor: { id: 'hollow_armor', name: 'Armadura hueca', sprite: 'hollow_armor', role: 'Tanque', stats: st(70, 13, 12, 0, 8, 6, 5, 2), skills: ['block', 'bone_bash'], skillChance: 0.35, basicAttack: { name: 'Espadazo', kind: 'physical', power: 1, fx: 'slash' }, xp: 44, undead: true, loot: commonLoot('mazmorra', [{ itemId: 'rusty_sword', weight: 8 }], [10, 28]), wander: walk(0.8, 3) },
+  hanged_servant: { id: 'hanged_servant', name: 'Criado ahorcado', sprite: 'hanged_servant', role: 'Cuerpo a cuerpo', stats: st(50, 15, 5, 0, 5, 10), skills: ['rotting_claw'], skillChance: 0.4, basicAttack: { name: 'Zarpazo', kind: 'physical', power: 1, fx: 'bite' }, xp: 38, undead: true, loot: commonLoot('mazmorra', [], [8, 26]), wander: walk(1.4, 3.5) },
   fallen_guard_knight: {
     id: 'fallen_guard_knight', name: 'Caballero de la guardia caída', sprite: 'fallen_guard_knight', role: 'Élite', elite: true,
-    stats: st(200, 27, 14, 0, 10, 8, 8, 3), skills: ['rending_slash', 'block', 'war_cry'], skillChance: 0.45,
+    stats: st(200, 27, 14, 0, 10, 8, 8, 3), skills: ['rending_slash', 'block', 'npc_war_cry'], skillChance: 0.45,
     basicAttack: { name: 'Mandoble', kind: 'physical', power: 1.05, fx: 'slash' }, xp: 120, undead: true, loot: eliteLoot('mazmorra'), wander: walk(0.9, 3),
   },
   burned_seneschal: {
@@ -65,9 +66,9 @@ export const SUBZONE_ENEMIES: Record<string, EnemyDef> = {
     loot: bossLoot('mazmorra', [50, 95]), wander: walk(0.8, 3),
   },
   // ═══ 3 · Las mazmorras del castillo ═══
-  torturer: { id: 'torturer', name: 'Torturador', sprite: 'torturer', role: 'Cuerpo a cuerpo', stats: st(58, 17, 6, 0, 5, 8, 8, 4), skills: ['dirty_cut', 'skull_splitter'], skillChance: 0.4, basicAttack: { name: 'Mazazo', kind: 'physical', power: 1, fx: 'smash' }, xp: 46, undead: false, loot: commonLoot('mazmorra', [{ itemId: 'iron_key', weight: 6 }]), wander: walk(1.1, 3) },
-  mad_prisoner: { id: 'mad_prisoner', name: 'Preso enloquecido', sprite: 'mad_prisoner', role: 'Rápido', stats: st(40, 16, 3, 0, 3, 14, 12, 12), skills: ['low_blow', 'leech_bite'], skillChance: 0.45, basicAttack: { name: 'Uñas', kind: 'physical', power: 0.95, fx: 'bite' }, xp: 36, undead: false, loot: commonLoot('mazmorra'), wander: walk(2, 4) },
-  pit_worm: { id: 'pit_worm', name: 'Gusano de pozo', sprite: 'pit_worm', role: 'Bestia', stats: st(60, 13, 5, 0, 6, 9, 5, 4), skills: ['plague_bite'], skillChance: 0.45, basicAttack: { name: 'Succión', kind: 'physical', power: 1, fx: 'bite' }, xp: 40, undead: false, loot: commonLoot('mazmorra'), wander: walk(1.2, 3) },
+  torturer: { id: 'torturer', name: 'Torturador', sprite: 'torturer', role: 'Cuerpo a cuerpo', stats: st(58, 17, 6, 0, 5, 8, 8, 4), skills: ['dirty_cut', 'skull_splitter'], skillChance: 0.4, basicAttack: { name: 'Mazazo', kind: 'physical', power: 1, fx: 'smash' }, xp: 46, undead: false, loot: commonLoot('mazmorra', [{ itemId: 'iron_key', weight: 6 }], [12, 32]), wander: walk(1.1, 3) },
+  mad_prisoner: { id: 'mad_prisoner', name: 'Preso enloquecido', sprite: 'mad_prisoner', role: 'Rápido', stats: st(40, 16, 3, 0, 3, 14, 12, 12), skills: ['low_blow', 'leech_bite'], skillChance: 0.45, basicAttack: { name: 'Uñas', kind: 'physical', power: 0.95, fx: 'bite' }, xp: 36, undead: false, loot: commonLoot('mazmorra', [], [10, 28]), wander: walk(2, 4) },
+  pit_worm: { id: 'pit_worm', name: 'Gusano de pozo', sprite: 'pit_worm', role: 'Bestia', stats: st(60, 13, 5, 0, 6, 9, 5, 4), skills: ['plague_bite'], skillChance: 0.45, basicAttack: { name: 'Succión', kind: 'physical', power: 1, fx: 'bite' }, xp: 40, undead: false, loot: commonLoot('mazmorra', [], [8, 24]), wander: walk(1.2, 3) },
   executioner: {
     id: 'executioner', name: 'El Verdugo', sprite: 'executioner', role: 'Élite', elite: true,
     stats: st(180, 25, 10, 0, 9, 8, 10, 2), skills: ['reaping', 'skull_splitter'], skillChance: 0.35,
@@ -110,7 +111,7 @@ export const SUBZONE_ENEMIES: Record<string, EnemyDef> = {
   // ═══ 7 · La Cripta Carmesí ═══
   flame_cultist: { id: 'flame_cultist', name: 'Cultista de la Llama', sprite: 'flame_cultist', role: 'Lanzador', stats: st(46, 7, 5, 17, 9, 11), skills: ['ember_spit', 'dark_mend'], skillChance: 0.55, basicAttack: { name: 'Daga ritual', kind: 'magical', power: 0.9, fx: 'fire' }, xp: 52, undead: false, loot: commonLoot('infierno'), wander: walk(1.2, 4) },
   bleeding_ghoul: { id: 'bleeding_ghoul', name: 'Necrófago sangrante', sprite: 'bleeding_ghoul', role: 'Cuerpo a cuerpo', stats: st(58, 16, 6, 0, 6, 10), skills: ['leech_bite', 'rotting_claw'], skillChance: 0.45, basicAttack: { name: 'Zarpazo', kind: 'physical', power: 1, fx: 'bite' }, xp: 52, undead: true, loot: commonLoot('infierno'), wander: walk(1.3, 3.5) },
-  flayed_penitent: { id: 'flayed_penitent', name: 'Penitente desollado', sprite: 'flayed_penitent', role: 'Furia', stats: st(52, 17, 4, 0, 5, 11, 12, 6), skills: ['dirty_cut', 'war_cry'], skillChance: 0.45, basicAttack: { name: 'Látigo', kind: 'physical', power: 1, fx: 'slash' }, xp: 50, undead: false, loot: commonLoot('infierno'), wander: walk(1.5, 4) },
+  flayed_penitent: { id: 'flayed_penitent', name: 'Penitente desollado', sprite: 'flayed_penitent', role: 'Furia', stats: st(52, 17, 4, 0, 5, 11, 12, 6), skills: ['dirty_cut', 'npc_war_cry'], skillChance: 0.45, basicAttack: { name: 'Látigo', kind: 'physical', power: 1, fx: 'slash' }, xp: 50, undead: false, loot: commonLoot('infierno'), wander: walk(1.5, 4) },
   umbral_priest: {
     id: 'umbral_priest', name: 'Sumo sacerdote del Umbral', sprite: 'umbral_priest', role: 'Élite', elite: true,
     stats: st(170, 12, 9, 27, 14, 10, 8, 5), skills: ['necrotic_wave', 'hellfire', 'dark_mend'], skillChance: 0.6,

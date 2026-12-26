@@ -4,6 +4,7 @@ Mapa de los tutoriales: qué hay, qué los dispara y qué resaltan. Si cambias u
 
 ## Piezas
 - **Tutorial inicial de expedición**: `src/core/data/tutorial.ts` (pasos y mapa) y el cartel `TutorialGuide`. Se salta con la casilla «Saltar el tutorial» (marcada por defecto) y se repite desde Ajustes › Partida.
+  - Desde el 26/12 su mapa lleva el mismo decorado que las Afueras: las escenas de los ocho claros están en `TUTORIAL` (`src/game/decor/zonas.ts`). Los objetos que chocan solo van pegados a los muros; las casillas del guion quedan libres y lo comprueba `tests/decor-zonas.test.ts`.
 - **Mini tutoriales**: datos en `src/core/data/tutorials.ts`; cola y reglas en `src/core/tutorials.ts`; cartel en `src/game/ui/MiniTutorial.tsx`.
   - Se lanzan con `actions.tutorialEvent('<disparador>')`. La cola descarta lo ya visto y lo repetido, y saca uno cada vez.
   - No salen durante el tutorial inicial. Si hay una ventana abierta, esperan (salvo `overModal`). En combate solo salen los `inCombat`.
@@ -64,6 +65,7 @@ Mapa de los tutoriales: qué hay, qué los dispara y qué resaltan. Si cambias u
 | `exp.kael-trust` | Combate | `kael:trust-down` | intendant | — | — | 2 | mensaje importante; al volver, la primera vez que baja la confianza de Kael |
 | `exp.share` | Combate | `ally:share` | intendant | — | `share-meter`, `btn-fair-share` | 3 | sobre ventana; la primera vez que un aliado espera su parte de un cofre o un saco (barra, montón «Para …» y Reparto justo) |
 | `exp.ally-body` | Combate | `ally:body` | intendant | — | — | 2 | la primera vez que cae un aliado y deja su cuerpo (bolsa con lo que compartisteis) |
+| `exp.danger` | Combate | `exp:danger` | intendant | — | — | 2 | la primera vez que se ve una marca de peligro (calavera roja o espadas ámbar) sobre un enemigo |
 | `exp.elite` | Combate | `exp:elite` | intendant | — | — | 2 | en combate |
 | `exp.boss` | Combate | `exp:boss` | intendant | — | — | 2 | en combate |
 | `combat.class-skill` | Combate | `combat:class-skill` | intendant | — | `act-class` | 2 | en combate |

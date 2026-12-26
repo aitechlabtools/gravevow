@@ -43,7 +43,7 @@ export function areaDef(sub: SubzoneId | string | undefined, zone?: ZoneId): Zon
   const z = ZONES[s.zone];
   return {
     ...z, levels: s.levels, enemies: s.enemies, elite: s.elite, boss: s.boss, roomNames: s.roomNames,
-    dungeonNames: s.dungeonNames, bossRoom: s.bossRoom, rarity: s.rarity, tint: s.tint, backdrops: s.backdrops,
+    dungeonNames: s.dungeonNames, bossRoom: s.bossRoom, rarity: s.rarity, tint: s.tint,
     ...(s.decor ? { decor: s.decor } : {}),
   } as ZoneDef;
 }

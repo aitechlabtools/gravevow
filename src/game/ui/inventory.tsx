@@ -246,7 +246,7 @@ export function ItemSlot({ stack, loc, lootId, equipment, mode, selected, placeh
       {stack && capacityOf(stack) > 0 && <span className="qty" data-testid="slot-gold" style={{ color: stack.gold ? '#f2c75a' : '#a8a29e', fontSize: cell && cell.w > 1 ? 13 : 12 }}>{stack.gold ?? 0}/{capacityOf(stack)}</span>}
       {stack && loc.kind === 'grid' && !tooHigh && !wrongClass && upgrade && <span className="slot-up" title="Mejor que lo que llevas puesto" data-testid="slot-upgrade">▲</span>}
       {stack && loc.kind === 'grid' && (tooHigh || wrongClass) && (
-        <span className="absolute left-0.5 top-0 text-[10px] leading-none px-0.5 bg-black/80 text-blood" data-testid="slot-locked" title={wrongClass ? 'Tu clase no puede usarlo' : `Requiere nivel ${sdef!.levelReq}`}>
+        <span className="absolute left-0.5 top-0 text-[12px] leading-none px-0.5 bg-black/80 text-blood" data-testid="slot-locked" title={wrongClass ? 'Tu clase no puede usarlo' : `Requiere nivel ${sdef!.levelReq}`}>
           {wrongClass ? '✕' : `Nv${sdef!.levelReq}`}
         </span>
       )}
@@ -329,7 +329,7 @@ export function EquipmentView({ equipment, portrait, selected, onSelect, onEmpty
         onQuick={(l) => (onOpen ? onOpen(l) : actions.unequip(l))}
         onAlt={(l) => actions.unequip(l)}
       />
-      <span className="text-[10px] text-stone-300 uppercase tracking-wider">{SLOT_LABELS[s]}</span>
+      <span className="text-[12px] text-stone-300 uppercase tracking-wider">{SLOT_LABELS[s]}</span>
     </div>
   );
   const [left, right] = [EQUIP_SLOTS.slice(0, 4), EQUIP_SLOTS.slice(4)];
@@ -397,7 +397,12 @@ export function StatsList({ stats, base, resourceName, grouped, eff }: { stats: 
   );
 }
 
-export function Bar({ value, max, color, label, testId, spend = 0 }: { value: number; max: number; color: string; label?: string; testId?: string; /** Trozo que se gastaría (se marca parpadeando al final de la barra). */ spend?: number }) {
+/** Vida que las pociones no recuperan: rayado gris al final de la barra (partes inutilizadas u operadas). */
+export function LockedBar({ pct }: { pct: number }) {
+  return <span className="bar-locked" style={{ width: `${Math.min(100, pct)}%` }} title="Vida que no se recupera con pociones" data-testid="bar-locked" />;
+}
+
+export function Bar({ value, max, color, label, testId, spend = 0, locked = 0 }: { /** Trozo que no se puede recuperar (rayado al final) */ locked?: number; value: number; max: number; color: string; label?: string; testId?: string; /** Trozo que se gastaría (se marca parpadeando al final de la barra). */ spend?: number }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   const lack = spend > value;
   const spendPct = max > 0 && spend > 0 ? Math.min(pct, (Math.min(spend, value) / max) * 100) : 0;
@@ -411,6 +416,7 @@ export function Bar({ value, max, color, label, testId, spend = 0 }: { value: nu
       )}
       <div className="bar">
         <div style={{ width: `${pct}%`, background: `linear-gradient(180deg, ${color} 0%, ${color} 55%, rgba(0,0,0,0.35) 100%)`, backgroundColor: color }} />
+        {locked > 0 && max > 0 && <LockedBar pct={(locked / max) * 100} />}
         {spend > 0 && (lack
           ? <span className="bar-spend lack" style={{ left: 0, width: `${pct}%` }} data-testid={testId ? `${testId}-spend` : undefined} />
           : <span className="bar-spend" style={{ left: `${pct - spendPct}%`, width: `${spendPct}%` }} data-testid={testId ? `${testId}-spend` : undefined} />)}

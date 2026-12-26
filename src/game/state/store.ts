@@ -22,12 +22,12 @@ import { getPact } from '../../core/data/altars';
 import { buy, sell } from '../../core/economy';
 import { addToPage, buySharedPage, buyStashPage, joinPages, pageCount, pageSlice as pageSliceOf, sortPage, splitPages, type StashPage } from '../../core/stashPages';
 import { equipBag } from '../../core/bag';
-import { coins as coinsStack, gridGold, groupGold, splitCoins, withdrawCoins } from '../../core/gold';
+import { coins as coinsStack, gridGold, groupGold, isGoldContainer, splitCoins, withdrawCoins } from '../../core/gold';
 import { spendGold } from '../../core/wallet';
 import { QUEST_REFRESH_RUNS, rerollCost } from '../../core/data/questTemplates';
 import { GIFT_RANK, REP_GIFT } from '../../core/vendors';
 import { RANK_PERK } from '../../config/reputation';
-import { earnGoldSafe, NO_ROOM_FOR_GOLD, putCoinsPartial, setGoldExactly } from '../../core/wallet';
+import { earnGoldSafe, fillBags, NO_ROOM_FOR_GOLD, putCoinsPartial, setGoldExactly } from '../../core/wallet';
 import { COIN_ID } from '../../config/gold';
 import { repair, type RepairRef } from '../../core/repair';
 import { fieldRepair } from '../../core/durability';
@@ -65,7 +65,7 @@ import { sfx, setAudio } from '../audio';
 import { expeditionActions } from './expeditionActions';
 import { combatActions } from './combatActions';
 import { medicalActions, expBody, withBody } from './medicalActions';
-import { healBody, resizeBody, summaryHp } from '../../core/anatomy';
+import { healBody, noHealReason, resizeBody, summaryHp } from '../../core/anatomy';
 import { applyContainers, loadNow, containersFor, dev, equipCtx, getSave, getState, initial, invError, kept, recordFound, refreshRoster, requestPersist, saveNow, set, ss, state, toast } from './internals';
 import type { Bag, GameState, Screen } from './internals';
 
@@ -97,6 +97,21 @@ function saveTutorials(tutorials: TutorialsSave) {
 function resumedFight() { if (state.combat && !state.combat.state.outcome) toast('Retomas la pelea donde la dejaste.', 'info'); }
 
 let watching = false;
+/** Monedas que llegan al almacén (25/12): entran primero en los saquitos y sacos con hueco. true si han entrado todas;
+ *  las que no, se quedan en su casilla y siguen el camino normal (sueltas). */
+function pourCoins(from: Loc, dest: 'stash' | 'shared'): boolean {
+  const c = containersFor(state);
+  const src = c && stackAt(c, from);
+  if (!c || !src || src.itemId !== COIN_ID || from.kind !== 'grid' || from.container === dest) return false;
+  const f = fillBags(c[dest], src.qty);
+  if (f.left === src.qty) return false;
+  const n = { ...c, [dest]: f.grid, [from.container]: [...c[from.container]] };
+  n[from.container][from.index] = f.left ? { ...src, qty: f.left } : null;
+  applyContainers(n);
+  if (!f.left) sfx('coin');
+  return !f.left;
+}
+
 export const actions = {
   async boot() {
     if (!watching) { watching = true; watchTabs(async () => { await saveNow(); await saveRunNow(); }, () => set({ screen: 'taken', modal: null, notice: null, toasts: [], miniQueue: [] })); }
@@ -337,6 +352,11 @@ export const actions = {
 
   // ── Inventario ──
   transfer(from: Loc, to: Loc, lootId?: string) {
+    // Monedas arrastradas al almacén: también entran antes en los sacos (salvo que las sueltes sobre otro objeto)
+    if (to.kind === 'grid' && (to.container === 'stash' || to.container === 'shared') && !lootId) {
+      const c0 = containersFor(state), dst = c0 && stackAt(c0, to);
+      if (c0 && (!c0[to.container][to.index] || dst?.itemId === COIN_ID) && pourCoins(from, to.container)) return;
+    }
     const c = containersFor(state, lootId);
     if (!c) return;
     const moving = stackAt(c, from);
@@ -405,6 +425,7 @@ export const actions = {
     // «Al almacén» va a la página que se está viendo (o a «Compartido» si es la abierta); si no cabe, a cualquier otra propia
     if (target === 'stash' && !lootId && state.screen === 'lobby') {
       const pg = state.stashPage;
+      if (pourCoins(from, pg === 'shared' && state.profile?.shared ? 'shared' : 'stash')) return;
       const c0 = containersFor(state);
       const src0 = c0 && stackAt(c0, from);
       if (c0 && src0) {
@@ -604,6 +625,7 @@ export const actions = {
    * Se apila primero; si no cabe entero, lo que sobra se queda donde estaba.
    */
   moveToPage(from: Loc, page: StashPage) {
+    if ((page !== 'shared' || state.profile?.shared) && pourCoins(from, page === 'shared' ? 'shared' : 'stash')) return;
     const c = containersFor(state);
     if (!c) return;
     const src = stackAt(c, from);
@@ -649,7 +671,7 @@ export const actions = {
     if (def.use.kind === 'heal') {
       // Anatomía: la poción reparte la vida entre las regiones que funcionan (no cierra heridas ni suelda huesos)
       const h = healBody(expBody(exp, s.profile), potionAmount(def.use.amount, stats.maxHp));
-      if (h.healed <= 0) return invError('Ya tienes la vida al máximo (lo inutilizado solo se recupera con cirugía).');
+      if (h.healed <= 0) return invError(noHealReason(h.body));
       Object.assign(exp, withBody(exp, h.body));
     } else if (def.use.kind === 'mana') {
       const cls = CLASSES[s.profile.character.classId];
@@ -827,7 +849,8 @@ export const actions = {
     sfx('coin');
     // 21/12: un plano comprado llega como objeto; se aprende desde su ficha
     set({ profile: r.profile });
-    toast(`Compras ${getItem(itemId).name}.`, 'good', getItem(itemId).icon);
+    const b = r.bag;
+    toast(b?.gold ? `Compras ${getItem(itemId).name}: ${b.where === 'stash' ? 'en tu almacén' : 'en tu mochila'}, con ${b.gold} ${b.gold === 1 ? 'moneda' : 'monedas'} dentro.` : `Compras ${getItem(itemId).name}.`, 'good', getItem(itemId).icon);
   },
 
   /** Refugio (Fase 9): mejorar un módulo. */
@@ -1105,7 +1128,9 @@ export const actions = {
     const p = state.profile;
     if (!p) return 0;
     let moved = 0;
-    p.backpack.forEach((st, i) => {
+    // Los sacos, primero: así las monedas sueltas que van detrás entran en ellos
+    const order = p.backpack.map((st, i) => [st, i] as const).sort((a, b) => Number(isGoldContainer(b[0])) - Number(isGoldContainer(a[0])));
+    order.forEach(([st, i]) => {
       if (!st || isCover(st)) return;
       if (onlyMaterials && getItem(st.itemId).category !== 'material') return;
       const before = state.profile!.backpack[i];

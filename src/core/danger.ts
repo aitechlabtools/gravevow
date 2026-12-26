@@ -1,10 +1,10 @@
-// 09/12: calavera de peligro sobre los enemigos. Antes de cada encuentro se simulan unas cuantas peleas sencillas
-// (tú y tu compañero a vida completa contra ese enemigo, sin pociones; tus turnos los juega la IA del combate) y se mira
-// cuántas ganas. Solo es un aviso: no cambia cómo luchan ni cuánto pegan.
+// 09/12: peligro de los enemigos. Antes de cada encuentro se simulan unas cuantas peleas sencillas (tú y tu compañero
+// contra ese enemigo, sin pociones; tus turnos los juega la IA del combate) y se mira cuántas ganas.
+// 25/12: con la vida y las heridas de ese momento, y con el segundo enemigo si lo hay (state/danger.ts); en tres niveles. Solo es un aviso: no cambia cómo luchan ni cuánto pegan.
 import { createCombat, runAITurn, type Combatant, type CombatState } from './combat';
 import { DANGER } from '../config/danger';
 
-export type Danger = 'none' | 'deadly';
+export type Danger = 'none' | 'risky' | 'deadly';
 
 /** Parte de las peleas simuladas que ganas (0..1). */
 export function winRate(allies: Combatant[], foes: Combatant[], runs = DANGER.runs): number {
@@ -19,7 +19,8 @@ export function winRate(allies: Combatant[], foes: Combatant[], runs = DANGER.ru
   return wins / runs;
 }
 
-/** Calavera roja: lo normal es que pierdas. */
+/** Mortal (calavera roja): lo normal es que pierdas. Arriesgado (marca ámbar): puede salir mal. */
 export function dangerOf(allies: Combatant[], foes: Combatant[], runs = DANGER.runs): Danger {
-  return winRate(allies, foes, runs) < DANGER.deadlyBelow ? 'deadly' : 'none';
+  const w = winRate(allies, foes, runs);
+  return w < DANGER.deadlyBelow ? 'deadly' : w < DANGER.riskyBelow ? 'risky' : 'none';
 }

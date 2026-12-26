@@ -135,6 +135,8 @@ export interface StatusApplication {
   turns: number;
   /** Si es true se aplica al lanzador en vez de al objetivo. */
   self?: boolean;
+  /** 25/12: el turno en que se usa no gasta uno del efecto. */
+  lasting?: boolean;
 }
 
 export interface SkillDef {
@@ -148,6 +150,8 @@ export interface SkillDef {
   /** Curación como fracción de la vida máxima del lanzador. */
   healPct?: number;
   applies?: StatusApplication[];
+  /** Icono, si no es el de su efecto (`fx` decide también el tipo de golpe). */
+  icon?: SkillDef['fx'];
   /** Daño extra contra no-muertos (para el Clérigo). */
   bonusVsUndead?: number;
   ignoresEvasion?: boolean;
@@ -268,7 +272,8 @@ export interface Profile {
   /** 23/12: huecos del tablón cambiados en la tanda actual («mercader:hueco» → id del encargo). */
   questSwaps?: Record<string, string>;
   /** 22/12: tanda de las tiendas (core/shopRotation.ts): lo que cada mercader podía venderte al empezarla y lo ya comprado (`mercader:objeto`). */
-  shop?: { epoch: number; open: Record<string, string[]>; sold: Record<string, number> };
+  /** `mine`: las piezas reservadas para tu clase y nivel en esta tanda ([mercader, objeto]). */
+  shop?: { epoch: number; open: Record<string, string[]>; sold: Record<string, number>; mine?: [string, string][] };
   stats: ProfileStats;
   /** Reputación con cada vendedor (orvel, vesper, garra, brand). */
   reputation: Record<string, number>;

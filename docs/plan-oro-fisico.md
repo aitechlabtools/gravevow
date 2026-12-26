@@ -103,6 +103,8 @@ Cálculos con las tablas reales del juego: todos los enemigos y todos los cofres
   - El saco tiene «Cogerlo todo», «Coger el oro» y «Cerrar».
   - Lo que no cojas se queda en el suelo hasta que acabe la expedición.
 - **Al coger monedas,** van primero a los saquitos y sacos con hueco de la mochila y después sueltas, de 10 en 10.
+- **Al pasarlas al almacén** (25/12), igual: primero a los saquitos y sacos con hueco de cualquier página.
+- **Al comprar un saquito o un saco** (25/12), llega con las monedas sueltas dentro. Si las tenías en el almacén, se queda allí.
 - **El oro de la mochila se pierde al morir.** El del bolsillo seguro, no.
 - **Kael y el reparto:** se repartirán monedas de verdad de tu mochila, en lugar de un número. Habrá que revisar `goldShare`.
 - **Encargos de «extraer botín por valor de X»:** el oro extraído cuenta igual que ahora, en la escala nueva.

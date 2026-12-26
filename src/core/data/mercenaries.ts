@@ -37,7 +37,7 @@ export const MERCENARIES: Record<string, MercDef> = {
   bram: {
     hire: '¿Necesitas un hacha a tu lado? Por unas monedas, cuenta conmigo.',
     id: 'bram', name: 'Bram el Leñador', title: 'Hachero', zone: 'mazmorra', rank: 0, price: 60, sprite: 'merc_bram',
-    stats: s(118, 16, 10, 2, 6, 10), resourceName: 'Furia', skills: ['brutal_blow', 'war_cry'],
+    stats: s(118, 16, 10, 2, 6, 10), resourceName: 'Furia', skills: ['brutal_blow', 'npc_war_cry'],
     basicAttack: { name: 'Hachazo', kind: 'physical', power: 1, fx: 'slash' },
     blurb: 'Taló bosques enteros antes de bajar al Osario. Golpea fuerte y pregunta poco.',
   },

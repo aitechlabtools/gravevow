@@ -2,7 +2,7 @@
 // sangrado por pulso al explorar y el tratamiento completo de Hermana Vesper en el Bastión.
 import { buffFx, expStats, tickBuffs } from '../../core/foodBuffs';
 import { ANATOMY, REGION_NAME } from '../../config/anatomy';
-import { healBody, toWounds, tickPain, applyTreatment, bleedTick, bestTreatment, damageRegion, fromWounds, isDead, resizeBody, rollInjury, summaryHp, treatError, urgencies, cureCost, type Body, type Region, type Treatment } from '../../core/anatomy';
+import { healBody, noHealReason, toWounds, tickPain, applyTreatment, bleedTick, bestTreatment, damageRegion, fromWounds, isDead, resizeBody, rollInjury, summaryHp, treatError, urgencies, cureCost, type Body, type Region, type Treatment } from '../../core/anatomy';
 import { needLog, regionWith } from '../../core/combat';
 import { prepMods } from '../../core/refuge';
 import { effectiveMaxMp, needsOf, tickNeeds } from '../../core/needs';
@@ -205,7 +205,7 @@ export const medicalActions = {
     } else if (def.use?.kind === 'heal') {
       const max = computeStats(p.character.classId, p.character.level, p.equipment).maxHp;
       const h = healBody(body, potionAmount(def.use.amount, max));
-      if (h.healed <= 0) return invError('Ya tienes la vida al máximo (lo inutilizado solo se recupera con cirugía).');
+      if (h.healed <= 0) return invError(noHealReason(h.body));
       next = h.body; text = `Usas ${def.name}: recuperas ${Math.round(h.healed)} de vida.`;
     } else return invError('Esto no cura heridas.');
     const grid = [...c[loc.container]];
@@ -224,7 +224,7 @@ export const medicalActions = {
     if (def.use?.kind !== 'heal') return;
     const max = computeStats(p.character.classId, p.character.level, p.equipment).maxHp;
     const h = healBody(baseBody(p), potionAmount(def.use.amount, max));
-    if (h.healed <= 0) return invError('Ya tienes la vida al máximo (lo inutilizado solo se recupera con cirugía).');
+    if (h.healed <= 0) return invError(noHealReason(h.body));
     const backpack = removeItem(p.backpack, itemId, 1);
     if (!backpack) return;
     set({ profile: { ...p, backpack, wounds: toWounds(h.body) } });

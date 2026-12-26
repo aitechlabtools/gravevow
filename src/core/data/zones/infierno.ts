@@ -116,7 +116,6 @@ export const INFIERNO: ZoneDef = {
   chests: { common: 'infierno:common', rich: 'infierno:rich', boss: 'infierno:boss' },
   rarity: { common: 20, uncommon: 30, rare: 30, epic: 16, legendary: 4 },
   tint: [1.35, 0.7, 0.52],
-  backdrops: ['infierno', 'infierno'],
 };
 
 export const INFIERNO_CHESTS: Record<string, LootTable> = {

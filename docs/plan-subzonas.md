@@ -26,10 +26,10 @@ juego escenarios, enemigos o mercenarios nuevos, Claude enseña capturas y esper
   - rango de niveles (`levels`, p. ej. [1, 30]) y acceso (`access`: nivel mínimo y jefe de la zona anterior);
   - criaturas normales con peso y profundidad mínima de sala (`enemies`), un élite y un jefe;
   - nombres de salas y mazmorras, tablas de cofres (`chests`), reparto de rarezas del botín (`rarity`);
-  - un **tinte de color** (`tint`) y los fondos de combate (`backdrops`).
+  - un **tinte de color** (`tint`).
 - **Escenario:** todas las zonas usan las mismas baldosas (4 suelos y 2 muros de piedra, 32×16 y 32×38 px, dibujadas por
   código en `shared/art.ts` → `engine/textures.ts`). Lo único que cambia es el tinte (azul en la Cripta, rojo en el
-  Infierno). Hay 5 fondos de combate dibujados por código (`ui/combatZones.ts`, 320×180).
+  Infierno). Los fondos de combate salen de cada sala (desde g438: `decor/fondos.ts`, 256×144).
 - **Mapas:** `core/dungeonGen.ts` genera mapas deterministas por semilla: salas rectangulares unidas por pasillos, con portal,
   sala del jefe (la más honda), sala de Kael (a media profundidad), sala del élite, cofres, vetas, trampas y decorado.
   Todo es «interior»: no hay plantillas de sala ni piezas de exterior.

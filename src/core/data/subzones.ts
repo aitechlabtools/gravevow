@@ -34,8 +34,6 @@ export interface SubzoneDef {
   rarity: Record<Rarity, number>;
   /** Tinte de la luz del mapa (rojo, verde, azul) hasta que cada subzona tenga sus baldosas. */
   tint: [number, number, number];
-  /** Fondos de combate (ui/combatZones.ts). El primero es el del jefe. */
-  backdrops: string[];
   /** Forma de los mapas (salas más grandes y pasillos anchos en exteriores; estrechos en los túneles). */
   map?: Partial<MapStyle>;
   /** Piezas de decorado que salen por las salas. */
@@ -54,7 +52,6 @@ export const SUBZONES: Record<SubzoneId, SubzoneDef> = {
     bossRoom: 'Puerta del Castillo',
     rarity: { common: 66, uncommon: 26, rare: 7, epic: 1, legendary: 0 },
     tint: [0.86, 0.94, 1.12],
-    backdrops: ['afueras', 'afueras'],
     map: { roomW: [7, 11], roomH: [6, 10], corridor: 2, rooms: [6, 8], size: [46, 40] },
     decor: ['grass', 'grass', 'stake', 'barrel', 'crate', 'rubble', 'bones'],
   },
@@ -68,7 +65,6 @@ export const SUBZONES: Record<SubzoneId, SubzoneDef> = {
     bossRoom: 'Estrado del Senescal',
     rarity: { common: 62, uncommon: 28, rare: 9, epic: 1, legendary: 0 },
     tint: [1.1, 0.96, 0.84],
-    backdrops: ['castillo', 'castillo'],
     map: { roomW: [6, 10], roomH: [5, 9], corridor: 2, rooms: [7, 9], size: [44, 38] },
     decor: ['banner', 'barrel', 'candles', 'statue', 'rubble', 'crate'],
   },
@@ -82,7 +78,6 @@ export const SUBZONES: Record<SubzoneId, SubzoneDef> = {
     bossRoom: 'Trono del Osario',
     rarity: { common: 56, uncommon: 30, rare: 11, epic: 3, legendary: 0 },
     tint: [0.9, 1, 0.92],
-    backdrops: ['osario', 'calabozos', 'calabozos'],
     map: { roomW: [4, 7], roomH: [4, 6], corridor: 1, rooms: [8, 10], size: [40, 34] },
     decor: ['cage', 'chain', 'bones', 'skull', 'puddle', 'rubble'],
   },
@@ -97,7 +92,6 @@ export const SUBZONES: Record<SubzoneId, SubzoneDef> = {
     bossRoom: 'Altar de Hueso',
     rarity: { common: 44, uncommon: 32, rare: 18, epic: 6, legendary: 0 },
     tint: [0.82, 0.84, 0.98],
-    backdrops: ['osario_umbravel', 'osario_umbravel'],
     map: { roomW: [5, 8], roomH: [5, 8], corridor: 1, rooms: [8, 10], size: [42, 36] },
     decor: ['bones', 'skull', 'skull', 'urn', 'candles', 'coffin'],
   },
@@ -111,7 +105,6 @@ export const SUBZONES: Record<SubzoneId, SubzoneDef> = {
     bossRoom: 'Embarcadero del Barquero',
     rarity: { common: 40, uncommon: 32, rare: 20, epic: 7, legendary: 1 },
     tint: [0.6, 0.9, 1.12],
-    backdrops: ['catacumbas', 'catacumbas'],
     map: { roomW: [5, 9], roomH: [5, 8], corridor: 2, rooms: [7, 9], size: [44, 38] },
     decor: ['puddle', 'puddle', 'roots', 'urn', 'bones', 'coffin'],
   },
@@ -125,7 +118,6 @@ export const SUBZONES: Record<SubzoneId, SubzoneDef> = {
     bossRoom: 'Trono Velado',
     rarity: { common: 36, uncommon: 32, rare: 22, epic: 8, legendary: 2 },
     tint: [0.96, 0.9, 1.14],
-    backdrops: ['panteon', 'panteon'],
     map: { roomW: [7, 10], roomH: [6, 9], corridor: 2, rooms: [7, 8], size: [46, 40] },
     decor: ['statue', 'coffin', 'candles', 'urn', 'banner'],
   },
@@ -140,7 +132,6 @@ export const SUBZONES: Record<SubzoneId, SubzoneDef> = {
     bossRoom: 'La Puerta que Sangra',
     rarity: { common: 30, uncommon: 32, rare: 26, epic: 10, legendary: 2 },
     tint: [1.28, 0.62, 0.62],
-    backdrops: ['carmesi', 'carmesi'],
     map: { roomW: [5, 9], roomH: [5, 8], corridor: 1, rooms: [8, 9], size: [42, 36] },
     decor: ['candles', 'brazier', 'bones', 'coffin', 'chain', 'spikes'],
   },
@@ -154,7 +145,6 @@ export const SUBZONES: Record<SubzoneId, SubzoneDef> = {
     bossRoom: 'La Gran Fragua',
     rarity: { common: 24, uncommon: 32, rare: 28, epic: 13, legendary: 3 },
     tint: [1.32, 0.74, 0.54],
-    backdrops: ['puertas', 'puertas'],
     map: { roomW: [6, 10], roomH: [6, 9], corridor: 2, rooms: [7, 9], size: [46, 40] },
     decor: ['lava', 'crystal', 'brazier', 'rubble', 'chain', 'spikes'],
   },
@@ -168,7 +158,6 @@ export const SUBZONES: Record<SubzoneId, SubzoneDef> = {
     bossRoom: 'Cubil de Azufre',
     rarity: { common: 20, uncommon: 30, rare: 30, epic: 16, legendary: 4 },
     tint: [1.36, 0.7, 0.5],
-    backdrops: ['rios', 'rios'],
     map: { roomW: [8, 12], roomH: [7, 10], corridor: 2, rooms: [6, 8], size: [50, 42] },
     decor: ['lava', 'lava', 'crystal', 'rubble', 'bones', 'brazier'],
   },
@@ -182,7 +171,6 @@ export const SUBZONES: Record<SubzoneId, SubzoneDef> = {
     bossRoom: 'Trono de las Cadenas',
     rarity: { common: 16, uncommon: 28, rare: 32, epic: 19, legendary: 5 },
     tint: [1.22, 0.52, 0.56],
-    backdrops: ['infierno', 'trono'],
     map: { roomW: [6, 10], roomH: [6, 9], corridor: 2, rooms: [8, 10], size: [48, 42] },
     decor: ['chain', 'chain', 'spikes', 'brazier', 'lava', 'skull'],
   },

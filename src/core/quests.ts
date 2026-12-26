@@ -76,8 +76,8 @@ function templatesFor(profile: Profile, vendor: VendorId) {
 const epochOf = (profile: Profile) => Math.floor((profile.questRuns ?? 0) / QUEST_REFRESH_RUNS);
 const keyOf = (id: string) => id.split(':')[1];
 
-/** El encargo que hay ahora en un hueco del tablón de un mercader (cada hueco con una plantilla distinta mientras haya). */
-export function offerId(profile: Profile, vendor: VendorId, slot: number): string | null {
+/** El encargo que le toca a un hueco del tablón, sin mirar los que ya llevas (cada hueco con una plantilla distinta mientras haya). */
+function baseOffer(profile: Profile, vendor: VendorId, slot: number): string | null {
   const tier = tierOf(profile.character.level), tpls = templatesFor(profile, vendor), epoch = epochOf(profile);
   if (!tpls.length) return null;
   // 23/12: si el hueco se cambió en esta tanda (regenerar o cobrar), manda su cambio; los demás no se mueven
@@ -95,6 +95,42 @@ export function offerId(profile: Profile, vendor: VendorId, slot: number): strin
     id = `g:${tpl.key}:${opts[(h >>> 8) % opts.length]}:${tier}:${i}:${epoch}:${roll}`;
   }
   return id;
+}
+
+/**
+ * El encargo que hay ahora en un hueco. 25/12 (g429): si el mercader ya te tiene haciendo ese mismo encargo desde otro hueco o
+ * de una tanda anterior, el hueco trae otro distinto; si no le queda ninguno, null (el hueco se queda vacío).
+ */
+export function offerId(profile: Profile, vendor: VendorId, slot: number): string | null {
+  const own = baseOffer(profile, vendor, slot);
+  const act = activeQuests(profile, vendor).filter((q) => isGenerated(q.id));
+  if (!own || !act.length) return own;
+  const size = Math.max(slot + 1, boardSize(profile, vendor));
+  const base = Array.from({ length: size }, (_, i) => baseOffer(profile, vendor, i));
+  // Los huecos con un encargo en marcha esperan a que lo cobres: no cambian
+  const waits = (i: number) => act.some((q) => slotOf(q.id) === i);
+  const mine = new Set(act.map((q) => keyOf(q.id)));
+  const repeats = (i: number) => !waits(i) && !!base[i] && mine.has(keyOf(base[i]!));
+  if (!repeats(slot)) return own;
+  const taken = new Set([...mine, ...base.map((b) => (b ? keyOf(b) : ''))]);
+  const tier = tierOf(profile.character.level), epoch = epochOf(profile);
+  for (let i = 0; i <= slot; i++) {
+    if (!repeats(i)) continue;
+    const pool = templatesFor(profile, vendor).filter((t) => !taken.has(t.key));
+    if (!pool.length) return null;
+    const roll = base[i]!.split(':')[6];
+    const h = hash(`${profile.character.name}|${vendor}|${i}|${epoch}|other${roll}`), t = pool[h % pool.length], n = t.counts[tier];
+    taken.add(t.key);
+    if (i === slot) return `g:${t.key}:${n[(h >>> 8) % n.length]}:${tier}:${i}:${epoch}:${roll}`;
+  }
+  return null;
+}
+
+/** Deja fijos los huecos que ahora enseñan otro encargo por no repetir: al cobrar o dejar uno, los demás no se mueven. */
+function keepOffers(profile: Profile, vendor: VendorId): Profile {
+  const swaps = { ...profile.questSwaps };
+  for (let i = 0; i < boardSize(profile, vendor); i++) { const o = offerId(profile, vendor, i); if (o && o !== baseOffer(profile, vendor, i)) swaps[`${vendor}:${i}`] = o; }
+  return { ...profile, questSwaps: swaps };
 }
 
 /** Las que pueden entrar en el hueco de `id`: ni la que sale ni las que ya se ven o llevas de ese mercader. */
@@ -267,7 +303,7 @@ export function acceptQuest(profile: Profile, id: string): { ok: true; profile: 
 
 /** Dejar una misión: vuelve al tablón y pierde lo que llevabas. */
 export function abandonQuest(profile: Profile, id: string): Profile {
-  if (isGenerated(id)) return { ...profile, quests: profile.quests.filter((x) => x.id !== id) };
+  if (isGenerated(id)) { const kept = keepOffers(profile, questDef(id).vendor); return { ...kept, quests: kept.quests.filter((x) => x.id !== id) }; }
   return patch(profile, id, (x) => ({ ...x, accepted: false, pinned: false, progress: 0 }));
 }
 
@@ -279,7 +315,8 @@ export function togglePin(profile: Profile, id: string): Profile {
 export function afterClaim(profile: Profile, id: string): Profile {
   if (isGenerated(id)) {
     // Sale de la lista y su hueco del tablón trae uno nuevo
-    return swapSlot({ ...profile, quests: profile.quests.filter((x) => x.id !== id) }, id);
+    const kept = keepOffers(profile, questDef(id).vendor);
+    return swapSlot({ ...kept, quests: kept.quests.filter((x) => x.id !== id) }, id);
   }
   const rep = !!questDef(id).repeatable;
   return patch(profile, id, (x) => (rep ? { ...x, progress: 0, accepted: false, pinned: false } : { ...x, claimed: true, accepted: false, pinned: false }));
