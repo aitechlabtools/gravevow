@@ -60,7 +60,7 @@ export const MERCENARIES: Record<string, MercDef> = {
   ysolde: {
     hire: 'Mi espada sigue jurada a la luz. Mi bolsa, a quien la llene.',
     id: 'ysolde', name: 'Ysolde la Plateada', title: 'Caballera', zone: 'cripta', rank: 2, price: 180, sprite: 'merc_ysolde',
-    stats: s(140, 15, 15, 3, 10, 9), resourceName: 'Aguante', skills: ['shield_bash', 'iron_wall'],
+    stats: s(140, 15, 15, 3, 10, 9), resourceName: 'Aguante', skills: ['shield_bash', 'npc_iron_wall'],
     basicAttack: { name: 'Tajo', kind: 'physical', power: 1, fx: 'slash' },
     blurb: 'Juró proteger a los vivos en la Cripta. Aguanta golpes que tumbarían a un buey.',
   },
@@ -97,7 +97,7 @@ export const MERCENARIES: Record<string, MercDef> = {
   ulric: {
     hire: 'Me rompiste las cadenas. Ahora rompo lo que me digas.',
     id: 'ulric', name: 'Ulric el Encadenado', title: 'Bruto', zone: 'infierno', rank: 0, captive: true, price: 320, sprite: 'merc_ulric',
-    stats: s(170, 18, 14, 2, 10, 8), resourceName: 'Furia', skills: ['brutal_blow', 'iron_wall'],
+    stats: s(170, 18, 14, 2, 10, 8), resourceName: 'Furia', skills: ['brutal_blow', 'npc_iron_wall'],
     basicAttack: { name: 'Golpe de cadena', kind: 'physical', power: 1, fx: 'smash' },
     blurb: 'Belzar lo usaba como perro de presa. Las cadenas siguen en sus muñecas.',
     rescueLine: '«…No más cadenas. Llévame arriba y romperé lo que me pidas.»',

@@ -77,10 +77,11 @@ export const SUBZONE_ENEMIES: Record<string, EnemyDef> = {
   // ═══ 4 · El Osario de Umbravel ═══
   bone_colossus: { id: 'bone_colossus', name: 'Coloso de huesos', sprite: 'bone_colossus', role: 'Tanque', stats: st(80, 14, 12, 0, 8, 5, 5, 2), skills: ['bone_shield', 'bone_bash'], skillChance: 0.35, basicAttack: { name: 'Fémur', kind: 'physical', power: 1, fx: 'smash' }, xp: 48, undead: true, loot: commonLoot('cripta'), wander: walk(0.7, 3) },
   ossuary_monk: { id: 'ossuary_monk', name: 'Monje del osario', sprite: 'ossuary_monk', role: 'Lanzador', stats: st(46, 7, 5, 17, 10, 9), skills: ['grave_bolt', 'dark_mend'], skillChance: 0.55, basicAttack: { name: 'Bastón', kind: 'magical', power: 0.9, fx: 'dark' }, xp: 46, undead: true, loot: commonLoot('cripta'), wander: walk(1, 4) },
+  // 26/12 (punto 23 del QA): el báculo pega como una maza; con todo el daño mágico, la armadura del Guerrero no servía de nada
   bone_abbot: {
     id: 'bone_abbot', name: 'El Abad de los Huesos', sprite: 'bone_abbot', role: 'Jefe', boss: true,
-    stats: st(290, 18, 13, 24, 14, 8, 8, 2), skills: ['grave_bolt', 'necrotic_wave', 'bone_shield'], skillChance: 0.55,
-    basicAttack: { name: 'Báculo de vértebras', kind: 'magical', power: 1, fx: 'dark' }, xp: 300, undead: true,
+    stats: st(290, 18, 13, 22, 14, 8, 8, 2), skills: ['grave_bolt', 'necrotic_wave', 'bone_shield'], skillChance: 0.55,
+    basicAttack: { name: 'Báculo de vértebras', kind: 'physical', power: 1, fx: 'smash' }, xp: 300, undead: true,
     phase2: { skills: ['dark_nova', 'necrotic_wave', 'dark_mend'], line: 'Los huesos de los monjes se cierran sobre el Abad: «Rezad conmigo… para siempre.»', skillChance: 0.6 },
     loot: bossLoot('cripta', [110, 200]), wander: walk(0.8, 3),
   },
@@ -117,9 +118,10 @@ export const SUBZONE_ENEMIES: Record<string, EnemyDef> = {
     stats: st(170, 12, 9, 27, 14, 10, 8, 5), skills: ['necrotic_wave', 'hellfire', 'dark_mend'], skillChance: 0.6,
     basicAttack: { name: 'Cetro de sangre', kind: 'magical', power: 1, fx: 'fire' }, xp: 180, undead: false, loot: eliteLoot('infierno'), wander: walk(0.9, 3.5),
   },
+  // 26/12 (punto 23 del QA): menos resistencia mágica, que solo ayuda al Mago: caía antes de poder acabar con él
   vharok: {
     id: 'vharok', name: 'Vharok, Guardián del Umbral', sprite: 'vharok', role: 'Jefe', boss: true,
-    stats: st(410, 32, 15, 12, 13, 8, 9, 2), skills: ['hell_cleave', 'block', 'chain_bind'], skillChance: 0.5,
+    stats: st(410, 32, 15, 12, 6, 8, 9, 2), skills: ['hell_cleave', 'block', 'chain_bind'], skillChance: 0.5,
     basicAttack: { name: 'Espadón del Umbral', kind: 'physical', power: 1.05, fx: 'slash' }, xp: 380, undead: false,
     phase2: { skills: ['abyssal_rage', 'hellfire', 'hell_cleave'], line: 'La puerta tras Vharok se abre y el fuego lo envuelve: «Nadie cruza.»', skillChance: 0.55 },
     loot: bossLoot('infierno', [220, 380]), wander: walk(0.8, 3),
@@ -150,10 +152,11 @@ export const SUBZONE_ENEMIES: Record<string, EnemyDef> = {
     loot: bossLoot('infierno', [300, 500]), wander: walk(1, 3),
   },
   // ═══ 10 · El Trono de las Cadenas ═══
-  pit_lord: { id: 'pit_lord', name: 'Señor del foso', sprite: 'pit_lord', role: 'Tanque', stats: st(84, 18, 13, 0, 10, 6, 6, 2), skills: ['hell_cleave', 'abyssal_rage'], skillChance: 0.4, basicAttack: { name: 'Hacha del foso', kind: 'physical', power: 1, fx: 'slash' }, xp: 62, undead: false, loot: commonLoot('infierno'), wander: walk(0.8, 3) },
-  chained_herald: { id: 'chained_herald', name: 'Heraldo encadenado', sprite: 'chained_herald', role: 'Control', stats: st(62, 16, 8, 0, 8, 9), skills: ['chain_bind'], skillChance: 0.45, basicAttack: { name: 'Cadenazo', kind: 'physical', power: 1, fx: 'smash' }, xp: 58, undead: false, loot: commonLoot('infierno'), wander: walk(1, 3.5) },
-  abyss_spawn: { id: 'abyss_spawn', name: 'Engendro del abismo', sprite: 'abyss_spawn', role: 'Bestia', stats: st(66, 18, 6, 0, 7, 14, 10, 8), skills: ['savage_maul'], skillChance: 0.4, basicAttack: { name: 'Mordisco', kind: 'physical', power: 1, fx: 'bite' }, xp: 60, undead: false, loot: commonLoot('infierno'), wander: walk(2, 4.5) },
-  soul_devourer: { id: 'soul_devourer', name: 'Devorador de almas', sprite: 'soul_devourer', role: 'Lanzador', stats: st(54, 7, 6, 20, 12, 10), skills: ['brimstone', 'dark_mend', 'mesmerize'], skillChance: 0.55, basicAttack: { name: 'Hambre', kind: 'magical', power: 1, fx: 'dark' }, xp: 62, undead: true, loot: commonLoot('infierno'), wander: walk(1, 4) },
+  // 26/12 (punto 24 del QA): las cuatro comunes del Trono, con menos defensa: al Guerrero le costaba el doble de turnos que al Mago
+  pit_lord: { id: 'pit_lord', name: 'Señor del foso', sprite: 'pit_lord', role: 'Tanque', stats: st(84, 18, 8, 0, 10, 6, 6, 2), skills: ['hell_cleave', 'abyssal_rage'], skillChance: 0.4, basicAttack: { name: 'Hacha del foso', kind: 'physical', power: 1, fx: 'slash' }, xp: 62, undead: false, loot: commonLoot('infierno'), wander: walk(0.8, 3) },
+  chained_herald: { id: 'chained_herald', name: 'Heraldo encadenado', sprite: 'chained_herald', role: 'Control', stats: st(62, 16, 5, 0, 8, 9), skills: ['chain_bind'], skillChance: 0.45, basicAttack: { name: 'Cadenazo', kind: 'physical', power: 1, fx: 'smash' }, xp: 58, undead: false, loot: commonLoot('infierno'), wander: walk(1, 3.5) },
+  abyss_spawn: { id: 'abyss_spawn', name: 'Engendro del abismo', sprite: 'abyss_spawn', role: 'Bestia', stats: st(66, 18, 4, 0, 7, 14, 10, 8), skills: ['savage_maul'], skillChance: 0.4, basicAttack: { name: 'Mordisco', kind: 'physical', power: 1, fx: 'bite' }, xp: 60, undead: false, loot: commonLoot('infierno'), wander: walk(2, 4.5) },
+  soul_devourer: { id: 'soul_devourer', name: 'Devorador de almas', sprite: 'soul_devourer', role: 'Lanzador', stats: st(54, 7, 4, 20, 12, 10), skills: ['brimstone', 'dark_mend', 'mesmerize'], skillChance: 0.55, basicAttack: { name: 'Hambre', kind: 'magical', power: 1, fx: 'dark' }, xp: 62, undead: true, loot: commonLoot('infierno'), wander: walk(1, 4) },
   belzar_herald: {
     id: 'belzar_herald', name: 'Heraldo de Belzar', sprite: 'belzar_herald', role: 'Élite', elite: true,
     stats: st(220, 30, 14, 0, 12, 9, 10, 3), skills: ['hell_cleave', 'chain_bind', 'abyssal_rage'], skillChance: 0.5,

@@ -688,6 +688,12 @@ function executeAction(s: CombatState, actor: Combatant, action: CombatAction, r
       if (cooldownLeft(actor, sk.id) > 0) throw new Error('Habilidad en recarga');
       actor.mp -= cost;
       if (sk.resetCooldowns) actor.cooldowns = {};
+      // El precio en vida se paga antes de golpear: así la cura del golpe no se pierde con la vida llena
+      if (sk.selfDamagePct) {
+        const loss = Math.min(actor.hp - 1, Math.round(actor.stats.maxHp * sk.selfDamagePct));
+        if (loss > 0) { if (actor.body) { actor.body = damageSpread(actor.body, loss, { lethal: false }).body; actor.hp = summaryHp(actor.body); } else actor.hp -= loss; s.events.push({ type: 'damage', targetId: actor.id, amount: loss, crit: false, source: 'dot' }); s.log.push(`${actor.name} paga ${loss} de vida.`); }
+        if (sk.resetCooldowns) s.log.push(`Las recargas de ${actor.name} vuelven a cero.`);
+      }
       const mod = actor.skillMods?.[sk.id];
       const cd = sk.cooldown ? Math.max(1, sk.cooldown + (mod?.cooldown ?? 0)) : 0;
       if (cd) actor.cooldowns = { ...actor.cooldowns, [sk.id]: cd };
@@ -720,11 +726,6 @@ function executeAction(s: CombatState, actor: Combatant, action: CombatAction, r
       } else {
         for (const t of targets) landedOn.add(t);
         s.log.push(`${actor.name} usa ${sk.name}.`);
-      }
-      if (sk.selfDamagePct) {
-        const loss = Math.min(actor.hp - 1, Math.round(actor.stats.maxHp * sk.selfDamagePct));
-        if (loss > 0) { if (actor.body) { actor.body = damageSpread(actor.body, loss, { lethal: false }).body; actor.hp = summaryHp(actor.body); } else actor.hp -= loss; s.events.push({ type: 'damage', targetId: actor.id, amount: loss, crit: false, source: 'dot' }); s.log.push(`${actor.name} paga ${loss} de vida.`); }
-        if (sk.resetCooldowns) s.log.push(`Las recargas de ${actor.name} vuelven a cero.`);
       }
       if (sk.shieldPct) {
         actor.shield = Math.round(actor.stats.maxHp * sk.shieldPct);
